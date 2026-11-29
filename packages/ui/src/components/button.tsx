@@ -4,7 +4,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { useRender } from "@base-ui/react/use-render"
 import { IconLoader2 } from "@tabler/icons-react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { isValidElement, useEffect } from "react"
+import { isValidElement, useEffect, useRef } from "react"
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
@@ -49,21 +49,9 @@ const buttonVariants = cva(
   }
 )
 
-type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>
-type IconButtonSize = Extract<ButtonSize, `icon${string}`>
-
-// An icon-only button has no visible text, so it must be named for screen readers.
-type ButtonSizeProps =
-  | { size?: Exclude<ButtonSize, IconButtonSize> | null }
-  | ({ size: IconButtonSize } & (
-      | { "aria-label": string }
-      | { "aria-labelledby": string }
-    ))
-
 type ButtonProps = Omit<ButtonPrimitive.Props, "className"> & {
   className?: string
-} & Omit<VariantProps<typeof buttonVariants>, "size"> &
-  ButtonSizeProps & {
+} & VariantProps<typeof buttonVariants> & {
     /** Icon before the label. While loading, the spinner takes its place. */
     startIcon?: React.ReactNode
     /** Icon after the label. */
@@ -80,6 +68,45 @@ type ButtonProps = Omit<ButtonPrimitive.Props, "className"> & {
 
 const spinner = <IconLoader2 className="animate-spin" aria-hidden="true" />
 
+// An icon-only button has no visible text, so it must be named for screen
+// readers. Checked at runtime rather than in the types, because hidden
+// (sr-only) text and wrapper components that pass `size` through are valid
+// names TypeScript can't see.
+function useWarnIfUnnamed(size: string | null | undefined) {
+  const ref = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const element = ref.current
+    if (
+      process.env.NODE_ENV === "production" ||
+      !element ||
+      !size?.startsWith("icon")
+    ) {
+      return
+    }
+    const named =
+      element.hasAttribute("aria-label") ||
+      element.hasAttribute("aria-labelledby") ||
+      element.hasAttribute("title") ||
+      element.textContent.trim() !== ""
+    if (!named) {
+      console.warn(
+        `Button: an icon-only button (size="${size}") needs an aria-label, or hidden text such as <span className="sr-only">.`,
+        element
+      )
+    }
+  }, [size])
+  return ref
+}
+
+function mergeRefs<T>(...refs: (React.Ref<T> | undefined)[]) {
+  return (node: T | null) => {
+    for (const ref of refs) {
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    }
+  }
+}
+
 function Button({
   className,
   variant,
@@ -93,8 +120,15 @@ function Button({
   render,
   nativeButton,
   children,
+  ref,
   ...props
 }: ButtonProps) {
+  const nameRef = useWarnIfUnnamed(size)
+  const mergedRef = mergeRefs<HTMLElement>(
+    nameRef,
+    ref as React.Ref<HTMLElement>
+  )
+
   // A link (`<a>`, or an element with `href` such as Next's `<Link>`) navigates,
   // so it keeps link semantics and skips the button primitive entirely.
   const isLink =
@@ -164,6 +198,7 @@ function Button({
     enabled: isLink,
     render,
     state: { disabled: false },
+    ref: mergedRef,
     props: {
       "data-slot": "button",
       className: classNames,
@@ -178,6 +213,7 @@ function Button({
 
   const button = (
     <ButtonPrimitive
+      ref={mergedRef}
       data-slot="button"
       data-loading={loading || undefined}
       aria-busy={loading || undefined}
