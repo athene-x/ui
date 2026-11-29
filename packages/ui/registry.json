@@ -134,6 +134,18 @@
       ]
     },
     {
+      "name": "native-select",
+      "type": "registry:ui",
+      "dependencies": ["@tabler/icons-react"],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/native-select.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "separator",
       "type": "registry:ui",
       "registryDependencies": ["tokens", "utils"],

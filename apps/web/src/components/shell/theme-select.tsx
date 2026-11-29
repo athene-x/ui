@@ -3,6 +3,10 @@
 import { useState } from "react"
 
 import { THEME_COOKIE } from "@/lib/theme"
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@athene-x/ui/components/native-select"
 import { isTheme, themeLabels, themes, type Theme } from "@athene-x/ui/themes"
 
 const ONE_YEAR = 60 * 60 * 24 * 365
@@ -22,7 +26,7 @@ export function ThemeSelect({ initial }: { initial: Theme }) {
   const [theme, setTheme] = useState(initial)
 
   return (
-    <select
+    <NativeSelect
       aria-label="Theme"
       value={theme}
       onChange={(event) => {
@@ -31,13 +35,12 @@ export function ThemeSelect({ initial }: { initial: Theme }) {
         setTheme(next)
         applyTheme(next)
       }}
-      className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
     >
       {themes.map((value) => (
-        <option key={value} value={value}>
+        <NativeSelectOption key={value} value={value}>
           {themeLabels[value]}
-        </option>
+        </NativeSelectOption>
       ))}
-    </select>
+    </NativeSelect>
   )
 }
