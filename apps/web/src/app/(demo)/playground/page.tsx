@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { LayoutExample } from "@/features/playground/layout-example"
 import {
   Accordion,
   AccordionContent,
@@ -19,11 +20,6 @@ import {
   CollapsibleTrigger,
 } from "@athene-x/ui/components/collapsible"
 import { InputOTP } from "@athene-x/ui/components/input-otp"
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@athene-x/ui/components/resizable"
 import {
   Tabs,
   TabsContent,
@@ -94,19 +90,7 @@ export default function PlaygroundPage() {
           </Card>
         </TabsContent>
         <TabsContent value="layout">
-          <ResizablePanelGroup
-            variant="outline"
-            className="h-36"
-            defaultLayout={{ contacts: 45, "contact-details": 55 }}
-          >
-            <ResizablePanel id="contacts" minSize="25%">
-              <p className="p-4 font-medium">Contacts</p>
-            </ResizablePanel>
-            <ResizableHandle resizeLabel="Resize contacts panel" withHandle />
-            <ResizablePanel id="contact-details" minSize="25%">
-              <p className="p-4 font-medium">Contact details</p>
-            </ResizablePanel>
-          </ResizablePanelGroup>
+          <LayoutExample />
         </TabsContent>
       </Tabs>
     </div>

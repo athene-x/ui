@@ -293,6 +293,18 @@
       ]
     },
     {
+      "name": "menubar",
+      "type": "registry:ui",
+      "dependencies": ["@base-ui/react"],
+      "registryDependencies": ["dropdown-menu", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/menubar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "native-select",
       "type": "registry:ui",
       "dependencies": ["@tabler/icons-react"],
