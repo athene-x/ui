@@ -31,6 +31,8 @@ type ChartConfig = Record<
   )
 >
 
+const initialChartDimension = { width: 320, height: 200 }
+
 const ChartContext = createContext<ChartConfig | undefined>(undefined)
 
 function useChart() {
@@ -57,7 +59,7 @@ function ChartContainer({
   className,
   children,
   config,
-  initialDimension,
+  initialDimension = initialChartDimension,
   style,
   loading,
   loadingLabel = "Loading chart",
