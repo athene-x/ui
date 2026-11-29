@@ -3,6 +3,7 @@
 import {
   IconChevronLeft,
   IconChevronRight,
+  IconDots,
   IconMail,
   IconPlus,
   IconSearch,
@@ -29,6 +30,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@athene-x/ui/components/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@athene-x/ui/components/dropdown-menu"
 import {
   Empty,
   EmptyContent,
@@ -71,7 +79,6 @@ import { Toggle } from "@athene-x/ui/components/toggle"
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@athene-x/ui/components/tooltip"
 
@@ -290,40 +297,55 @@ export function CustomerList() {
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={`Email ${customer.name}`}
-                              // Named by aria-label above; the <a> gets the icon as children.
-                              // oxlint-disable-next-line jsx-a11y/control-has-associated-label, jsx-a11y/anchor-has-content
-                              render={<a href={`mailto:${customer.email}`} />}
-                            />
-                          }
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Email ${customer.name}`}
+                            // Named by aria-label above; the <a> gets the icon as children.
+                            // oxlint-disable-next-line jsx-a11y/control-has-associated-label, jsx-a11y/anchor-has-content
+                            render={<a href={`mailto:${customer.email}`} />}
+                          />
+                        }
+                      >
+                        <IconMail aria-hidden="true" />
+                      </TooltipTrigger>
+                      <TooltipContent size="sm">Email</TooltipContent>
+                    </Tooltip>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Actions for ${customer.name}`}
+                          />
+                        }
+                      >
+                        <IconDots aria-hidden="true" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" size="sm">
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setQuery(customer.company)
+                            setPage(1)
+                          }}
                         >
-                          <IconMail aria-hidden="true" />
-                        </TooltipTrigger>
-                        <TooltipContent size="sm">Email</TooltipContent>
-                      </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              aria-label={`Delete ${customer.name}`}
-                              onClick={() => setDeleting(customer)}
-                            />
-                          }
+                          <IconSearch aria-hidden="true" />
+                          Filter by company
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          tone="destructive"
+                          onClick={() => setDeleting(customer)}
                         >
                           <IconTrash aria-hidden="true" />
-                        </TooltipTrigger>
-                        <TooltipContent size="sm">Delete</TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                          Delete customer
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </TableCell>
               </TableRow>
