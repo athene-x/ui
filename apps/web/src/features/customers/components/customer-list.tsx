@@ -9,7 +9,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import {
   customers as initialCustomers,
@@ -28,6 +28,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@athene-x/ui/components/dialog"
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@athene-x/ui/components/empty"
 import { Input } from "@athene-x/ui/components/input"
 import { Kbd } from "@athene-x/ui/components/kbd"
 
@@ -45,6 +52,7 @@ export function CustomerList() {
   const [page, setPage] = useState(1)
   const [deleting, setDeleting] = useState<Customer | null>(null)
   const [pending, setPending] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const needle = query.trim().toLowerCase()
   const visible = customers.filter(
@@ -97,6 +105,7 @@ export function CustomerList() {
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
+            ref={searchRef}
             aria-label="Search customers"
             placeholder="Search by name, email or company"
             value={query}
@@ -179,11 +188,35 @@ export function CustomerList() {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td
-                  colSpan={5}
-                  className="p-8 text-center text-muted-foreground"
-                >
-                  No customers found
+                <td colSpan={5}>
+                  <Empty>
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <IconSearch />
+                      </EmptyMedia>
+                      <EmptyTitle>
+                        {customers.length
+                          ? "No customers found"
+                          : "No customers yet"}
+                      </EmptyTitle>
+                    </EmptyHeader>
+                    {customers.length > 0 && (
+                      <EmptyContent>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setQuery("")
+                            setStatus("all")
+                            setPage(1)
+                            searchRef.current?.focus()
+                          }}
+                        >
+                          Clear filters
+                        </Button>
+                      </EmptyContent>
+                    )}
+                  </Empty>
                 </td>
               </tr>
             )}

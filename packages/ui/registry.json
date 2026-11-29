@@ -54,6 +54,17 @@
       ]
     },
     {
+      "name": "empty",
+      "type": "registry:ui",
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/empty.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "kbd",
       "type": "registry:ui",
       "registryDependencies": ["tokens", "utils"],
