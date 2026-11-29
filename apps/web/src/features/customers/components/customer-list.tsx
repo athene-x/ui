@@ -40,6 +40,7 @@ import { Input } from "@athene-x/ui/components/input"
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
 import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
+import { Toggle } from "@athene-x/ui/components/toggle"
 
 const PAGE_SIZE = 5
 const filters: { value: CustomerStatus | "all"; label: string }[] = [
@@ -55,6 +56,7 @@ export function CustomerList() {
   const [page, setPage] = useState(1)
   const [deleting, setDeleting] = useState<Customer | null>(null)
   const [pending, setPending] = useState(false)
+  const [compact, setCompact] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const needle = query.trim().toLowerCase()
@@ -142,10 +144,21 @@ export function CustomerList() {
             </div>
           ))}
         </RadioGroup>
+        <Toggle
+          variant="outline"
+          pressed={compact}
+          onPressedChange={setCompact}
+          className="ms-auto"
+        >
+          Compact view
+        </Toggle>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-left text-sm">
+        <table
+          data-compact={compact}
+          className="w-full text-left text-sm data-[compact=true]:[&_td]:py-1"
+        >
           <thead className="bg-muted text-muted-foreground">
             <tr>
               <th className="p-3 font-medium">Name</th>
