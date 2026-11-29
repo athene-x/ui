@@ -12,6 +12,7 @@ export default defineConfig({
       "@tabler/icons-react",
       "class-variance-authority",
       "cn",
+      "input-otp",
     ],
   },
   test: {

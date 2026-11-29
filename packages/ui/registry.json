@@ -124,6 +124,18 @@
       ]
     },
     {
+      "name": "input-otp",
+      "type": "registry:ui",
+      "dependencies": ["input-otp", "@tabler/icons-react"],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/input-otp.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "kbd",
       "type": "registry:ui",
       "registryDependencies": ["tokens", "utils"],

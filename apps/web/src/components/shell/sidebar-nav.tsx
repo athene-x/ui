@@ -1,6 +1,6 @@
 "use client"
 
-import { IconSettings, IconUsers } from "@tabler/icons-react"
+import { IconSettings, IconShape, IconUsers } from "@tabler/icons-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -9,6 +9,7 @@ import { cn } from "@athene-x/ui/lib/utils"
 const items = [
   { title: "Customers", href: "/customers", icon: IconUsers },
   { title: "Settings", href: "/settings", icon: IconSettings },
+  { title: "Playground", href: "/playground", icon: IconShape },
 ]
 
 export function SidebarNav() {
