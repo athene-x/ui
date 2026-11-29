@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { DateExample } from "@/features/playground/date-example"
 import { LayoutExample } from "@/features/playground/layout-example"
 import {
   Accordion,
@@ -38,6 +39,7 @@ export default function PlaygroundPage() {
           <TabsTrigger value="forms">Forms</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
           <TabsTrigger value="layout">Layout</TabsTrigger>
+          <TabsTrigger value="dates">Dates</TabsTrigger>
         </TabsList>
         <TabsContent value="forms" keepMounted>
           <Card>
@@ -91,6 +93,9 @@ export default function PlaygroundPage() {
         </TabsContent>
         <TabsContent value="layout">
           <LayoutExample />
+        </TabsContent>
+        <TabsContent value="dates">
+          <DateExample />
         </TabsContent>
       </Tabs>
     </div>

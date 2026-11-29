@@ -13,6 +13,8 @@ export default defineConfig({
       "class-variance-authority",
       "cn",
       "input-otp",
+      "react-day-picker",
+      "react-day-picker/locale",
       "react-resizable-panels",
     ],
   },

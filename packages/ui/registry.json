@@ -112,6 +112,18 @@
       ]
     },
     {
+      "name": "calendar",
+      "type": "registry:ui",
+      "dependencies": ["react-day-picker", "@tabler/icons-react"],
+      "registryDependencies": ["button", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/calendar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "checkbox",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
