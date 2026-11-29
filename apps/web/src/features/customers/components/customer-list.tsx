@@ -93,6 +93,7 @@ import {
   TableHeader,
   TableRow,
 } from "@athene-x/ui/components/table"
+import { toast } from "@athene-x/ui/components/toast"
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -159,6 +160,11 @@ export function CustomerList() {
       setCustomers((list) => list.filter((c) => c.id !== deleting.id))
       setPending(false)
       setDeleting(null)
+      toast.add({
+        title: "Customer removed",
+        description: `${deleting.name} was removed from the customer list.`,
+        type: "success",
+      })
     }, 1500)
   }
 

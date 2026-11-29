@@ -2,6 +2,7 @@ import { IconBuildingCommunity } from "@tabler/icons-react"
 import { cookies } from "next/headers"
 import { AspectRatio } from "@athene-x/ui/components/aspect-ratio"
 import { Separator } from "@athene-x/ui/components/separator"
+import { Toaster } from "@athene-x/ui/components/toast"
 
 import { ModeToggle } from "@/components/shell/mode-toggle"
 import { MobileSidebarNav, SidebarNav } from "@/components/shell/sidebar-nav"
@@ -41,6 +42,7 @@ export default async function DemoLayout({
         <Separator decorative />
         <main className="flex-1 p-4 md:p-8">{children}</main>
       </div>
+      <Toaster />
     </div>
   )
 }
