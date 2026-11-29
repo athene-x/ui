@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { ChartExample } from "@/features/playground/chart-example"
 import { DateExample } from "@/features/playground/date-example"
 import { GalleryExample } from "@/features/playground/gallery-example"
 import { LayoutExample } from "@/features/playground/layout-example"
@@ -99,7 +100,10 @@ export default function PlaygroundPage() {
           </div>
         </TabsContent>
         <TabsContent value="dates">
-          <DateExample />
+          <div className="grid gap-6">
+            <DateExample />
+            <ChartExample />
+          </div>
         </TabsContent>
       </Tabs>
     </div>

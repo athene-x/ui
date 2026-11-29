@@ -17,6 +17,7 @@ export default defineConfig({
       "react-day-picker",
       "react-day-picker/locale",
       "react-resizable-panels",
+      "recharts",
     ],
   },
   test: {

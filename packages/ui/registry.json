@@ -136,6 +136,18 @@
       ]
     },
     {
+      "name": "chart",
+      "type": "registry:ui",
+      "dependencies": ["recharts@3.8.0"],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "checkbox",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
