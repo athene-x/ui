@@ -69,12 +69,12 @@ export const Keyboard: Story = {
     await userEvent.keyboard("{Enter}")
     await expect(canvas.getByRole("status")).toHaveTextContent("Undone")
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
-    await expect(edit).toHaveFocus()
+    await waitFor(() => expect(edit).toHaveFocus())
     await userEvent.keyboard("{ArrowLeft}{ArrowDown}")
     const upload = await screen.findByRole("menuitem", { name: "Upload" })
     await expect(upload).toHaveAttribute("aria-disabled", "true")
     await userEvent.keyboard("{Escape}")
-    await expect(file).toHaveFocus()
+    await waitFor(() => expect(file).toHaveFocus())
   },
 }
 
