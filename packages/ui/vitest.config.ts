@@ -9,8 +9,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "@base-ui/react/**",
-      "@hugeicons/react",
-      "@hugeicons/core-free-icons",
+      "@tabler/icons-react",
       "class-variance-authority",
       "cn",
     ],

@@ -1,11 +1,10 @@
-import { ArrowRight01Icon, FloppyDiskIcon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { IconArrowRight, IconDeviceFloppy } from "@tabler/icons-react"
 import type * as React from "react"
 import { expect, fn, spyOn, userEvent } from "storybook/test"
 
-import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
+import { Button } from "@athene-x/ui/components/button"
+import { Input } from "@athene-x/ui/components/input"
 
 const meta = {
   title: "Components/Button",
@@ -84,7 +83,7 @@ export const Sizes: Story = {
         </Button>
       ))}
       <Button {...args} size="icon" aria-label="Save">
-        <HugeiconsIcon icon={FloppyDiskIcon} strokeWidth={2} />
+        <IconDeviceFloppy />
       </Button>
     </div>
   ),
@@ -106,8 +105,8 @@ export const Sizes: Story = {
 
 export const WithIcons: Story = {
   args: {
-    startIcon: <HugeiconsIcon icon={FloppyDiskIcon} strokeWidth={2} />,
-    endIcon: <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} />,
+    startIcon: <IconDeviceFloppy />,
+    endIcon: <IconArrowRight />,
   },
 }
 
@@ -141,7 +140,7 @@ export const Loading: Story = {
 export const LoadingWithIcon: Story = {
   args: {
     loading: true,
-    startIcon: <HugeiconsIcon icon={FloppyDiskIcon} strokeWidth={2} />,
+    startIcon: <IconDeviceFloppy />,
   },
 }
 
@@ -150,7 +149,7 @@ export const LoadingIconOnly: Story = {
     loading: true,
     size: "icon",
     "aria-label": "Save",
-    children: <HugeiconsIcon icon={FloppyDiskIcon} strokeWidth={2} />,
+    children: <IconDeviceFloppy />,
   },
 }
 
@@ -161,14 +160,10 @@ export const LoadingKeepsSize: Story = {
       <Button {...args} loading loadingLabel="Saving">
         Save changes
       </Button>
-      <Button {...args} startIcon={<HugeiconsIcon icon={FloppyDiskIcon} />}>
+      <Button {...args} startIcon={<IconDeviceFloppy />}>
         Save changes
       </Button>
-      <Button
-        {...args}
-        loading
-        startIcon={<HugeiconsIcon icon={FloppyDiskIcon} />}
-      >
+      <Button {...args} loading startIcon={<IconDeviceFloppy />}>
         Save changes
       </Button>
     </div>
@@ -218,7 +213,7 @@ export const AsRouterLink: Story = {
   args: {
     children: "Open settings",
     render: <RouterLink href="#settings" />,
-    startIcon: <HugeiconsIcon icon={FloppyDiskIcon} strokeWidth={2} />,
+    startIcon: <IconDeviceFloppy />,
   },
   beforeEach: spyOnConsole,
   play: async ({ canvas }) => {

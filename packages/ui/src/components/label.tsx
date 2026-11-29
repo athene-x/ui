@@ -1,6 +1,6 @@
 import type * as React from "react"
 
-import { cn } from "@workspace/ui/lib/utils"
+import { cn } from "@athene-x/ui/lib/utils"
 
 function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (

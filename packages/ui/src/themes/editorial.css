@@ -1,0 +1,44 @@
+/* Editorial: serif type, square corners, cream paper and ink. */
+[data-theme="editorial"] {
+  --radius: 0;
+  --theme-font-sans: var(--font-app-serif, Georgia, serif);
+  --theme-font-heading: var(--font-app-serif, Georgia, serif);
+  --background: oklch(0.97 0.015 85);
+  --foreground: oklch(0.2 0.01 60);
+  --card: oklch(0.985 0.01 85);
+  --card-foreground: oklch(0.2 0.01 60);
+  --popover: oklch(0.985 0.01 85);
+  --popover-foreground: oklch(0.2 0.01 60);
+  --primary: oklch(0.22 0.01 60);
+  --primary-foreground: oklch(0.97 0.015 85);
+  --secondary: oklch(0.92 0.02 85);
+  --secondary-foreground: oklch(0.2 0.01 60);
+  --muted: oklch(0.93 0.015 85);
+  --muted-foreground: oklch(0.45 0.02 60);
+  --accent: oklch(0.92 0.02 85);
+  --accent-foreground: oklch(0.2 0.01 60);
+  --border: oklch(0.85 0.02 80);
+  --input: oklch(0.85 0.02 80);
+  --ring: oklch(0.45 0.02 60);
+}
+
+[data-theme="editorial"].dark,
+.dark [data-theme="editorial"] {
+  --background: oklch(0.18 0.01 60);
+  --foreground: oklch(0.93 0.02 85);
+  --card: oklch(0.22 0.01 60);
+  --card-foreground: oklch(0.93 0.02 85);
+  --popover: oklch(0.22 0.01 60);
+  --popover-foreground: oklch(0.93 0.02 85);
+  --primary: oklch(0.93 0.02 85);
+  --primary-foreground: oklch(0.18 0.01 60);
+  --secondary: oklch(0.28 0.01 60);
+  --secondary-foreground: oklch(0.93 0.02 85);
+  --muted: oklch(0.28 0.01 60);
+  --muted-foreground: oklch(0.72 0.02 80);
+  --accent: oklch(0.28 0.01 60);
+  --accent-foreground: oklch(0.93 0.02 85);
+  --border: oklch(0.32 0.01 60);
+  --input: oklch(0.32 0.01 60);
+  --ring: oklch(0.6 0.02 80);
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "athene-x",
+  "homepage": "https://github.com/athene-x/ui",
+  "items": [
+    {
+      "name": "utils",
+      "type": "registry:lib",
+      "dependencies": ["cn"],
+      "files": [{ "path": "src/lib/utils.ts", "type": "registry:lib" }]
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "@tabler/icons-react"
+      ],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [{ "path": "src/components/button.tsx", "type": "registry:ui" }]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+import { cookies } from "next/headers"
+
+import { ModeToggle } from "@/components/shell/mode-toggle"
+import { SidebarNav } from "@/components/shell/sidebar-nav"
+import { ThemeSelect } from "@/components/shell/theme-select"
+import { parseTheme, THEME_COOKIE } from "@/lib/theme"
+
+export default async function DemoLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value)
+
+  return (
+    <div className="flex min-h-svh bg-background text-foreground">
+      <aside className="flex w-60 shrink-0 flex-col gap-6 border-r border-border p-4">
+        <div className="px-3 font-heading text-lg font-semibold">
+          Acme Admin
+        </div>
+        <SidebarNav />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center justify-end gap-2 border-b border-border px-6">
+          <ThemeSelect initial={theme} />
+          <ModeToggle />
+        </header>
+        <main className="flex-1 p-8">{children}</main>
+      </div>
+    </div>
+  )
+}

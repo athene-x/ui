@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
 
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@athene-x/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@workspace/ui/components/dialog"
+} from "@athene-x/ui/components/dialog"
 
 const meta = {
   title: "Components/Dialog",

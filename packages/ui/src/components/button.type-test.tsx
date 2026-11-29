@@ -1,6 +1,6 @@
 // Compile-time checks only, run by `pnpm typecheck`. Each expect-error
 // directive fails the build if it goes unused, so each proves the rule holds.
-import { Button } from "@workspace/ui/components/button"
+import { Button } from "@athene-x/ui/components/button"
 
 export const typeChecks = [
   <Button key="text">Save</Button>,

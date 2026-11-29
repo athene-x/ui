@@ -9,13 +9,13 @@
     "baseColor": "neutral",
     "cssVariables": true
   },
-  "iconLibrary": "hugeicons",
+  "iconLibrary": "tabler",
   "aliases": {
-    "components": "@workspace/ui/components",
-    "utils": "@workspace/ui/lib/utils",
-    "hooks": "@workspace/ui/hooks",
-    "lib": "@workspace/ui/lib",
-    "ui": "@workspace/ui/components"
+    "components": "@athene-x/ui/components",
+    "utils": "@athene-x/ui/lib/utils",
+    "hooks": "@athene-x/ui/hooks",
+    "lib": "@athene-x/ui/lib",
+    "ui": "@athene-x/ui/components"
   },
   "rtl": false,
   "menuColor": "default",

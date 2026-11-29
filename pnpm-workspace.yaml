@@ -5,6 +5,7 @@ packages:
 catalog:
   "@storybook/addon-vitest": ^10.6.9
   "@storybook/react-vite": ^10.6.9
+  "@tabler/icons-react": ^3.53.0
   "@tailwindcss/postcss": ^4.3.5
   "@types/node": ^26.6.11
   "@types/react": ^19.3.3

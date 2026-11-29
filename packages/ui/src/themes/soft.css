@@ -1,0 +1,44 @@
+/* Soft: rounded type and large radius, pastel colors. */
+[data-theme="soft"] {
+  --radius: 1.25rem;
+  --theme-font-sans: var(--font-app-rounded, ui-rounded, system-ui, sans-serif);
+  --control-font-weight: 600;
+  --background: oklch(0.985 0.01 300);
+  --foreground: oklch(0.3 0.04 290);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.3 0.04 290);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.3 0.04 290);
+  --primary: oklch(0.52 0.14 295);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.94 0.03 200);
+  --secondary-foreground: oklch(0.3 0.04 290);
+  --muted: oklch(0.95 0.015 300);
+  --muted-foreground: oklch(0.5 0.04 290);
+  --accent: oklch(0.93 0.04 340);
+  --accent-foreground: oklch(0.3 0.04 290);
+  --border: oklch(0.9 0.02 300);
+  --input: oklch(0.9 0.02 300);
+  --ring: oklch(0.7 0.1 300);
+}
+
+[data-theme="soft"].dark,
+.dark [data-theme="soft"] {
+  --background: oklch(0.2 0.03 290);
+  --foreground: oklch(0.95 0.015 300);
+  --card: oklch(0.24 0.03 290);
+  --card-foreground: oklch(0.95 0.015 300);
+  --popover: oklch(0.24 0.03 290);
+  --popover-foreground: oklch(0.95 0.015 300);
+  --primary: oklch(0.8 0.09 300);
+  --primary-foreground: oklch(0.22 0.05 295);
+  --secondary: oklch(0.3 0.04 200);
+  --secondary-foreground: oklch(0.95 0.015 300);
+  --muted: oklch(0.28 0.03 290);
+  --muted-foreground: oklch(0.75 0.03 300);
+  --accent: oklch(0.32 0.05 340);
+  --accent-foreground: oklch(0.95 0.015 300);
+  --border: oklch(0.33 0.03 290);
+  --input: oklch(0.33 0.03 290);
+  --ring: oklch(0.65 0.1 300);
+}
