@@ -63,7 +63,11 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@athene-x/ui/components/hover-card"
-import { Input } from "@athene-x/ui/components/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@athene-x/ui/components/input-group"
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
 import {
@@ -216,24 +220,23 @@ export function CustomerList() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-xs">
-          <IconSearch
-            aria-hidden="true"
-            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
+        <InputGroup className="max-w-xs">
+          <InputGroupAddon htmlFor="customer-search">
+            <IconSearch aria-hidden="true" />
+            <span className="sr-only">Search customers</span>
+          </InputGroupAddon>
+          <InputGroupInput
+            id="customer-search"
             ref={searchRef}
             type="search"
-            aria-label="Search customers"
             placeholder="Search by name, email or company"
             value={query}
             onValueChange={(value) => {
               setQuery(value)
               setPage(1)
             }}
-            className="ps-9"
           />
-        </div>
+        </InputGroup>
         <div className="sm:hidden">
           <Select
             items={filters}
