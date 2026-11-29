@@ -77,6 +77,18 @@
       ]
     },
     {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "dependencies": ["@base-ui/react", "@tabler/icons-react"],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/checkbox.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "direction",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],

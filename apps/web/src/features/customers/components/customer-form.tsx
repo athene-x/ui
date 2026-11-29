@@ -14,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@athene-x/ui/components/card"
+import { Checkbox } from "@athene-x/ui/components/checkbox"
 import { Input } from "@athene-x/ui/components/input"
 import { Label } from "@athene-x/ui/components/label"
 import { Textarea } from "@athene-x/ui/components/textarea"
@@ -37,6 +38,7 @@ const fields = [
 export function CustomerForm() {
   const router = useRouter()
   const [saving, setSaving] = useState(false)
+  const [sendInvite, setSendInvite] = useState(true)
 
   return (
     <form
@@ -53,11 +55,6 @@ export function CustomerForm() {
           <CardTitle>New customer</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <Alert size="sm" tone="info" icon={<IconInfoCircle />}>
-            <AlertDescription>
-              They&apos;ll get an invitation email once saved.
-            </AlertDescription>
-          </Alert>
           {fields.map((field) => (
             <div key={field.id} className="flex flex-col gap-2">
               <Label htmlFor={field.id}>{field.label}</Label>
@@ -73,6 +70,22 @@ export function CustomerForm() {
             <Label htmlFor="notes">Customer notes</Label>
             <Textarea id="notes" name="notes" />
           </div>
+          <div className="flex min-h-9 items-center gap-2">
+            <Checkbox
+              id="send-invite"
+              name="sendInvite"
+              checked={sendInvite}
+              onCheckedChange={setSendInvite}
+            />
+            <Label htmlFor="send-invite">Send an invitation email</Label>
+          </div>
+          {sendInvite && (
+            <Alert size="sm" tone="info" icon={<IconInfoCircle />}>
+              <AlertDescription>
+                They&apos;ll get an invitation email once saved.
+              </AlertDescription>
+            </Alert>
+          )}
         </CardContent>
         <CardFooter className="justify-end gap-2">
           <Button variant="outline" render={<Link href="/customers" />}>
