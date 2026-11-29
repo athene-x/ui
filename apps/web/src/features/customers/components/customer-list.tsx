@@ -36,6 +36,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@athene-x/ui/components/empty"
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@athene-x/ui/components/hover-card"
 import { Input } from "@athene-x/ui/components/input"
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
@@ -115,13 +120,28 @@ export function CustomerList() {
             {customers.length} customers across all workspaces.
           </p>
         </div>
-        <Button
-          variant="brand"
-          startIcon={<IconPlus />}
-          render={<Link href="/customers/new" />}
-        >
-          Add customer
-        </Button>
+        <HoverCard>
+          <HoverCardTrigger
+            render={
+              <Button
+                variant="brand"
+                startIcon={<IconPlus />}
+                render={<Link href="/customers/new" />}
+              />
+            }
+          >
+            Add customer
+          </HoverCardTrigger>
+          <HoverCardContent align="end" size="sm">
+            <p className="font-heading text-base/snug font-semibold">
+              New customer
+            </p>
+            <p className="text-muted-foreground">
+              Enter a name, email, and company, then choose whether to send an
+              invitation.
+            </p>
+          </HoverCardContent>
+        </HoverCard>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
