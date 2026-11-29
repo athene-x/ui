@@ -17,6 +17,7 @@ import {
   type Customer,
   type CustomerStatus,
 } from "@/features/customers/data"
+import { Badge } from "@athene-x/ui/components/badge"
 import { Button } from "@athene-x/ui/components/button"
 import {
   Dialog,
@@ -29,7 +30,6 @@ import {
 } from "@athene-x/ui/components/dialog"
 import { Input } from "@athene-x/ui/components/input"
 import { Kbd } from "@athene-x/ui/components/kbd"
-import { cn } from "@athene-x/ui/lib/utils"
 
 const PAGE_SIZE = 5
 const filters: { value: CustomerStatus | "all"; label: string }[] = [
@@ -146,16 +146,12 @@ export function CustomerList() {
                 <td className="p-3 text-muted-foreground">{customer.email}</td>
                 <td className="p-3">{customer.company}</td>
                 <td className="p-3">
-                  <span
-                    className={cn(
-                      "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
-                      customer.status === "active"
-                        ? "bg-success/10 text-success"
-                        : "bg-muted text-muted-foreground"
-                    )}
+                  <Badge
+                    size="sm"
+                    tone={customer.status === "active" ? "success" : "neutral"}
                   >
                     {statusLabels[customer.status]}
-                  </span>
+                  </Badge>
                 </td>
                 <td className="p-3">
                   <div className="flex justify-end gap-1">
