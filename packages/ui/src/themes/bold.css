@@ -9,6 +9,7 @@
   --surface-border-width: 2px;
   --surface-shadow: 5px 5px 0 0 var(--foreground);
   --surface-shadow-hover: 8px 8px 0 0 var(--foreground);
+  --popup-shadow: 8px 8px 0 0 var(--foreground);
   --background: oklch(0.97 0.03 100);
   --foreground: oklch(0.15 0 0);
   --card: oklch(1 0 0);
