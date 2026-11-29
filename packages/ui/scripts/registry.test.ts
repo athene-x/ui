@@ -46,12 +46,14 @@ test("toRegistryImports maps package imports to client aliases", () => {
       [
         'import { Button } from "@athene-x/ui/components/button"',
         'import { cn } from "@athene-x/ui/lib/utils"',
+        'import { useIsMobile } from "@athene-x/ui/hooks/use-mobile"',
         'import { IconX } from "@tabler/icons-react"',
       ].join("\n")
     ),
     [
       'import { Button } from "@/components/ui/button"',
       'import { cn } from "@/lib/utils"',
+      'import { useIsMobile } from "@/hooks/use-mobile"',
       'import { IconX } from "@tabler/icons-react"',
     ].join("\n")
   )

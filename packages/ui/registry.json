@@ -508,6 +508,31 @@
       ]
     },
     {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "dependencies": ["@base-ui/react", "@tabler/icons-react"],
+      "registryDependencies": [
+        "button",
+        "input",
+        "separator",
+        "sheet",
+        "skeleton",
+        "tokens",
+        "tooltip",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "src/components/sidebar.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/hooks/use-mobile.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
       "name": "skeleton",
       "type": "registry:ui",
       "registryDependencies": ["tokens", "utils"],

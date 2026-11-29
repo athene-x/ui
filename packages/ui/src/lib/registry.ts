@@ -4,6 +4,7 @@
 // docs snippets) rewrite them here.
 const rewrites: [from: string, to: string][] = [
   ["@athene-x/ui/lib/", "@/lib/"],
+  ["@athene-x/ui/hooks/", "@/hooks/"],
   ["@athene-x/ui/components/", "@/components/ui/"],
 ]
 
