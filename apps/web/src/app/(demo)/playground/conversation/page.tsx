@@ -9,7 +9,6 @@ import {
   AttachmentTitle,
   AttachmentTrigger,
 } from "@athene-x/ui/components/attachment"
-
 import { Bubble, BubbleContent } from "@athene-x/ui/components/bubble"
 import { Marker, MarkerContent } from "@athene-x/ui/components/marker"
 import {
@@ -20,6 +19,15 @@ import {
   MessageGroup,
   MessageHeader,
 } from "@athene-x/ui/components/message"
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceDescription,
+  TraceLine,
+  TraceTitle,
+} from "@athene-x/ui/components/trace"
 
 import { CodeExample } from "@/features/playground/code-example"
 
@@ -99,6 +107,23 @@ export default function ConversationPage() {
                 }
               />
             </Attachment>
+            <Trace size="sm" className="max-w-md">
+              <TraceCollapsible>
+                <TraceCollapsibleTrigger>
+                  <TraceLine>
+                    <TraceTitle>Search tips</TraceTitle>
+                  </TraceLine>
+                </TraceCollapsibleTrigger>
+                <TraceCollapsibleContent>
+                  <TraceLine>
+                    <TraceDescription>
+                      Check the email for typos. If it still returns no results,
+                      try searching by the customer’s name or company.
+                    </TraceDescription>
+                  </TraceLine>
+                </TraceCollapsibleContent>
+              </TraceCollapsible>
+            </Trace>
             <CodeExample />
             <MessageFooter>
               <time dateTime="09:33">9:33 AM</time>
