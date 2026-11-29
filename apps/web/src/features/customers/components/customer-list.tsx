@@ -89,7 +89,10 @@ import {
   TableHeader,
   TableRow,
 } from "@athene-x/ui/components/table"
-import { Toggle } from "@athene-x/ui/components/toggle"
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@athene-x/ui/components/toggle-group"
 import {
   Tooltip,
   TooltipContent,
@@ -126,6 +129,22 @@ export function CustomerList() {
   const rows = visible.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
+  )
+
+  const densityOptions = (
+    <ToggleGroup<"comfortable" | "compact">
+      aria-label="Row density"
+      value={[compact ? "compact" : "comfortable"]}
+      onValueChange={([next]) => {
+        if (next) setCompact(next === "compact")
+      }}
+      variant="outline"
+      spacing={0}
+      className="self-start"
+    >
+      <ToggleGroupItem value="comfortable">Comfortable</ToggleGroupItem>
+      <ToggleGroupItem value="compact">Compact</ToggleGroupItem>
+    </ToggleGroup>
   )
 
   function confirmDelete() {
@@ -274,14 +293,7 @@ export function CustomerList() {
                 Adjust the spacing between customer rows.
               </DrawerDescription>
             </DrawerHeader>
-            <Toggle
-              variant="outline"
-              pressed={compact}
-              onPressedChange={setCompact}
-              className="self-start"
-            >
-              Compact view
-            </Toggle>
+            {densityOptions}
           </DrawerContent>
         </Drawer>
         <Popover>
@@ -293,14 +305,7 @@ export function CustomerList() {
           </PopoverTrigger>
           <PopoverContent align="end" size="sm" showCloseButton>
             <PopoverTitle>Table options</PopoverTitle>
-            <Toggle
-              variant="outline"
-              pressed={compact}
-              onPressedChange={setCompact}
-              className="self-start"
-            >
-              Compact view
-            </Toggle>
+            {densityOptions}
           </PopoverContent>
         </Popover>
       </div>
