@@ -21,6 +21,7 @@ import {
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { Badge } from "@athene-x/ui/components/badge"
 import { Button } from "@athene-x/ui/components/button"
+import { ButtonGroup } from "@athene-x/ui/components/button-group"
 import {
   ContextMenu,
   ContextMenuContent,
@@ -449,24 +450,26 @@ export function CustomerList() {
         <span className="text-sm text-muted-foreground">
           Page {currentPage} of {pageCount}
         </span>
-        <Button
-          variant="outline"
-          size="sm"
-          startIcon={<IconChevronLeft />}
-          disabled={currentPage === 1}
-          onClick={() => setPage(currentPage - 1)}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          endIcon={<IconChevronRight />}
-          disabled={currentPage === pageCount}
-          onClick={() => setPage(currentPage + 1)}
-        >
-          Next
-        </Button>
+        <ButtonGroup aria-label="Customer pages">
+          <Button
+            variant="outline"
+            size="sm"
+            startIcon={<IconChevronLeft />}
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            endIcon={<IconChevronRight />}
+            disabled={currentPage === pageCount}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next
+          </Button>
+        </ButtonGroup>
       </div>
 
       <Dialog
