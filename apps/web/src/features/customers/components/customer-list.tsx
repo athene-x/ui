@@ -103,18 +103,19 @@ export function CustomerList() {
         <div className="relative w-full max-w-xs">
           <IconSearch
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             ref={searchRef}
+            type="search"
             aria-label="Search customers"
             placeholder="Search by name, email or company"
             value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
+            onValueChange={(value) => {
+              setQuery(value)
               setPage(1)
             }}
-            className="pl-9"
+            className="ps-9"
           />
         </div>
         <fieldset className="m-0 flex min-w-0 gap-1 border-0 p-0">
