@@ -17,6 +17,7 @@ import {
   type Customer,
   type CustomerStatus,
 } from "@/features/customers/data"
+import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { Badge } from "@athene-x/ui/components/badge"
 import { Button } from "@athene-x/ui/components/button"
 import {
@@ -151,7 +152,21 @@ export function CustomerList() {
           <tbody>
             {rows.map((customer) => (
               <tr key={customer.id} className="border-t border-border">
-                <td className="p-3 font-medium">{customer.name}</td>
+                <td className="p-3 font-medium">
+                  <div className="flex items-center gap-2">
+                    <Avatar size="sm" decorative>
+                      <AvatarFallback>
+                        {customer.name
+                          .trim()
+                          .split(/\s+/)
+                          .slice(0, 2)
+                          .map((part) => Array.from(part)[0])
+                          .join("")}
+                      </AvatarFallback>
+                    </Avatar>
+                    {customer.name}
+                  </div>
+                </td>
                 <td className="p-3 text-muted-foreground">{customer.email}</td>
                 <td className="p-3">{customer.company}</td>
                 <td className="p-3">
