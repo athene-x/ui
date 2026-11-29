@@ -1,0 +1,160 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import { useState } from "react"
+import { expect, userEvent, waitFor, within } from "storybook/test"
+
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@athene-x/ui/components/message-scroller"
+
+const meta = {
+  title: "Components/Message Scroller",
+  component: MessageScroller,
+} satisfies Meta<typeof MessageScroller>
+export default meta
+type Story = StoryObj<typeof meta>
+
+function Conversation() {
+  const [count, setCount] = useState(8)
+  return (
+    <div className="grid w-56 max-w-full gap-2">
+      <MessageScrollerProvider defaultScrollPosition="end" autoScroll>
+        <MessageScroller className="h-44">
+          <MessageScrollerViewport>
+            <MessageScrollerContent>
+              {Array.from({ length: count }, (_, index) => (
+                <MessageScrollerItem messageId={String(index + 1)} key={index}>
+                  <p className="min-h-12 wrap-anywhere">Message {index + 1}</p>
+                </MessageScrollerItem>
+              ))}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton direction="start" behavior="instant" />
+          <MessageScrollerButton behavior="instant" />
+        </MessageScroller>
+      </MessageScrollerProvider>
+      <button
+        type="button"
+        onClick={() => setCount((previous) => previous + 1)}
+      >
+        Add message
+      </button>
+    </div>
+  )
+}
+
+function distanceFromEnd(viewport: HTMLElement) {
+  return viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
+}
+
+export const FollowNewMessages: Story = {
+  render: () => <Conversation />,
+  play: async ({ canvas }) => {
+    const viewport = canvas.getByRole("region", { name: "Messages" })
+    await expect(getComputedStyle(viewport).overflowY).toBe("auto")
+    await waitFor(() =>
+      expect(distanceFromEnd(viewport)).toBeLessThanOrEqual(2)
+    )
+    const first = await canvas.findByRole("button", {
+      name: "Jump to first message",
+    })
+    await expect(getComputedStyle(first).width).toBe("36px")
+    first.focus()
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(viewport.scrollTop).toBe(0))
+    await expect(viewport).toHaveFocus()
+
+    const add = canvas.getByRole("button", { name: "Add message" })
+    await userEvent.click(add)
+    await expect(within(viewport).getByText("Message 9")).toBeInTheDocument()
+    await expect(viewport.scrollTop).toBe(0)
+
+    const latest = await canvas.findByRole("button", {
+      name: "Jump to latest message",
+    })
+    await userEvent.click(latest)
+    await waitFor(() =>
+      expect(distanceFromEnd(viewport)).toBeLessThanOrEqual(2)
+    )
+    await userEvent.click(add)
+    await expect(within(viewport).getByText("Message 10")).toBeInTheDocument()
+    await waitFor(() =>
+      expect(distanceFromEnd(viewport)).toBeLessThanOrEqual(2)
+    )
+    await expect(
+      canvas.queryByRole("button", { name: "Jump to latest message" })
+    ).toBeNull()
+  },
+}
+
+export const Empty: Story = {
+  render: () => (
+    <MessageScrollerProvider defaultScrollPosition="start">
+      <MessageScroller variant="plain" className="h-40 w-56">
+        <MessageScrollerViewport viewportLabel="ข้อความ">
+          <MessageScrollerContent
+            logLabel="การสนทนา"
+            emptyLabel="ยังไม่มีข้อความ"
+          />
+        </MessageScrollerViewport>
+        <MessageScrollerButton jumpLabel="ไปที่ข้อความล่าสุด" />
+      </MessageScroller>
+    </MessageScrollerProvider>
+  ),
+  play: async ({ canvas }) => {
+    const viewport = canvas.getByRole("region", { name: "ข้อความ" })
+    const log = within(viewport).getByRole("log", { name: "การสนทนา" })
+    const empty = within(log).getByText("ยังไม่มีข้อความ")
+    await expect(empty).toBeVisible()
+    await expect(getComputedStyle(empty).fontSize).toBe("14px")
+    await expect(
+      canvas.queryByRole("button", { name: "ไปที่ข้อความล่าสุด" })
+    ).toBeNull()
+    await userEvent.tab()
+    await expect(viewport).toHaveFocus()
+    await expect(getComputedStyle(viewport).boxShadow).not.toBe("none")
+  },
+}
+
+function documentTheme(theme: "bold" | "soft" | "editorial") {
+  return () => {
+    const html = document.documentElement
+    const previous = html.dataset.theme
+    html.dataset.theme = theme
+    return () => {
+      if (previous === undefined) delete html.dataset.theme
+      else html.dataset.theme = previous
+    }
+  }
+}
+
+export const Themed: Story = {
+  globals: { theme: "dark" },
+  beforeEach: documentTheme("bold"),
+  render: () => <Conversation />,
+  play: async ({ canvas }) => {
+    const viewport = canvas.getByRole("region", { name: "Messages" })
+    const root = viewport.closest('[data-slot="message-scroller"]')!
+    const html = document.documentElement
+    await expect(html).toHaveClass("dark")
+    await expect(getComputedStyle(root).borderTopWidth).toBe(
+      getComputedStyle(html).getPropertyValue("--surface-border-width").trim()
+    )
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Jump to first message" })
+    )
+    await waitFor(() => expect(viewport.scrollTop).toBe(0))
+    await expect(
+      await canvas.findByRole("button", { name: "Jump to latest message" })
+    ).toBeVisible()
+  },
+}
+export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
+export const EditorialTheme: Story = {
+  ...Themed,
+  beforeEach: documentTheme("editorial"),
+}

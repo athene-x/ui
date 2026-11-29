@@ -434,6 +434,18 @@
       ]
     },
     {
+      "name": "message-scroller",
+      "type": "registry:ui",
+      "dependencies": ["@shadcn/react", "@tabler/icons-react"],
+      "registryDependencies": ["button", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/message-scroller.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "native-select",
       "type": "registry:ui",
       "dependencies": ["@tabler/icons-react"],

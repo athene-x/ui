@@ -9,6 +9,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "@base-ui/react/**",
+      "@shadcn/react/message-scroller",
       "@tabler/icons-react",
       "class-variance-authority",
       "cn",
