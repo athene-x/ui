@@ -38,6 +38,8 @@ import {
 } from "@athene-x/ui/components/empty"
 import { Input } from "@athene-x/ui/components/input"
 import { Kbd } from "@athene-x/ui/components/kbd"
+import { Label } from "@athene-x/ui/components/label"
+import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
 
 const PAGE_SIZE = 5
 const filters: { value: CustomerStatus | "all"; label: string }[] = [
@@ -118,23 +120,28 @@ export function CustomerList() {
             className="ps-9"
           />
         </div>
-        <fieldset className="m-0 flex min-w-0 gap-1 border-0 p-0">
-          <legend className="sr-only">Filter by status</legend>
+        <RadioGroup
+          aria-label="Filter by status"
+          orientation="horizontal"
+          value={status}
+          onValueChange={(next) => {
+            setStatus(next)
+            setPage(1)
+          }}
+        >
           {filters.map((filter) => (
-            <Button
-              key={filter.value}
-              size="sm"
-              variant={status === filter.value ? "secondary" : "ghost"}
-              aria-pressed={status === filter.value}
-              onClick={() => {
-                setStatus(filter.value)
-                setPage(1)
-              }}
-            >
-              {filter.label}
-            </Button>
+            <div key={filter.value} className="flex min-h-9 items-center gap-2">
+              <RadioGroupItem
+                id={`customer-status-${filter.value}`}
+                size="sm"
+                value={filter.value}
+              />
+              <Label htmlFor={`customer-status-${filter.value}`}>
+                {filter.label}
+              </Label>
+            </div>
           ))}
-        </fieldset>
+        </RadioGroup>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border">
