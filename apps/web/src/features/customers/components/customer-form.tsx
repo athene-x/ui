@@ -16,6 +16,7 @@ import {
 } from "@athene-x/ui/components/card"
 import { Input } from "@athene-x/ui/components/input"
 import { Label } from "@athene-x/ui/components/label"
+import { Textarea } from "@athene-x/ui/components/textarea"
 
 const fields = [
   { id: "name", label: "Name", type: "text", placeholder: "Jane Cooper" },
@@ -68,6 +69,10 @@ export function CustomerForm() {
               />
             </div>
           ))}
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="notes">Customer notes</Label>
+            <Textarea id="notes" name="notes" />
+          </div>
         </CardContent>
         <CardFooter className="justify-end gap-2">
           <Button variant="outline" render={<Link href="/customers" />}>
