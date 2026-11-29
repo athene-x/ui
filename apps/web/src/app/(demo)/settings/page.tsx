@@ -13,6 +13,14 @@ import {
 } from "@athene-x/ui/components/card"
 import { Input } from "@athene-x/ui/components/input"
 import { Label } from "@athene-x/ui/components/label"
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "@athene-x/ui/components/navigation-menu"
 
 export const metadata: Metadata = { title: "Settings" }
 
@@ -21,7 +29,31 @@ export default function SettingsPage() {
     <div className="flex max-w-2xl flex-col gap-6">
       <h1 className="font-heading text-2xl font-semibold">Settings</h1>
 
-      <Card>
+      <NavigationMenu
+        aria-label="Settings sections"
+        positioner={{ popupLabel: "Workspace settings" }}
+      >
+        <NavigationMenuList>
+          <NavigationMenuItem>
+            <NavigationMenuTrigger>Workspace</NavigationMenuTrigger>
+            <NavigationMenuContent>
+              <NavigationMenuLink href="#workspace">
+                Workspace details
+              </NavigationMenuLink>
+              <NavigationMenuLink href="#timeout-label">
+                Session timeout
+              </NavigationMenuLink>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+          <NavigationMenuItem>
+            <NavigationMenuLink href="#danger-zone">
+              Danger zone
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>
+
+      <Card id="workspace">
         <CardHeader>
           <CardTitle>Workspace</CardTitle>
           <CardDescription>Shown to your team and customers.</CardDescription>
@@ -46,7 +78,7 @@ export default function SettingsPage() {
         </CardFooter>
       </Card>
 
-      <Card tone="destructive">
+      <Card id="danger-zone" tone="destructive">
         <CardHeader>
           <CardTitle>Danger zone</CardTitle>
           <CardDescription>
