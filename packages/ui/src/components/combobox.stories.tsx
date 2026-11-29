@@ -164,14 +164,15 @@ export const Async: Story = {
     ).toBeDisabled()
     await userEvent.click(canvas.getByRole("button", { name: "แสดงตัวเลือก" }))
     const loading = await screen.findByText("กำลังโหลด")
-    await expect(loading).toBeVisible()
+    await waitFor(() => expect(loading).toBeVisible())
     await expect(screen.queryByText("ไม่พบตัวเลือก")).toBeNull()
     await userEvent.keyboard("{Escape}")
     await userEvent.click(
       canvas.getByRole("button", { name: "Finish request" })
     )
     await userEvent.click(canvas.getByRole("button", { name: "แสดงตัวเลือก" }))
-    await expect(await screen.findByText("ไม่พบตัวเลือก")).toBeVisible()
+    const empty = await screen.findByText("ไม่พบตัวเลือก")
+    await waitFor(() => expect(empty).toBeVisible())
     await expect(
       screen.getByRole("listbox", { name: "รายการตัวเลือก" })
     ).toBeInTheDocument()
