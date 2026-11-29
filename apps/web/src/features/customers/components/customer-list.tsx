@@ -56,6 +56,12 @@ import {
   TableRow,
 } from "@athene-x/ui/components/table"
 import { Toggle } from "@athene-x/ui/components/toggle"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@athene-x/ui/components/tooltip"
 
 const PAGE_SIZE = 5
 const filters: { value: CustomerStatus | "all"; label: string }[] = [
@@ -234,24 +240,40 @@ export function CustomerList() {
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Email ${customer.name}`}
-                      // Named by aria-label above; the <a> gets the icon as children.
-                      // oxlint-disable-next-line jsx-a11y/control-has-associated-label, jsx-a11y/anchor-has-content
-                      render={<a href={`mailto:${customer.email}`} />}
-                    >
-                      <IconMail />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Delete ${customer.name}`}
-                      onClick={() => setDeleting(customer)}
-                    >
-                      <IconTrash />
-                    </Button>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Email ${customer.name}`}
+                              // Named by aria-label above; the <a> gets the icon as children.
+                              // oxlint-disable-next-line jsx-a11y/control-has-associated-label, jsx-a11y/anchor-has-content
+                              render={<a href={`mailto:${customer.email}`} />}
+                            />
+                          }
+                        >
+                          <IconMail aria-hidden="true" />
+                        </TooltipTrigger>
+                        <TooltipContent size="sm">Email</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Delete ${customer.name}`}
+                              onClick={() => setDeleting(customer)}
+                            />
+                          }
+                        >
+                          <IconTrash aria-hidden="true" />
+                        </TooltipTrigger>
+                        <TooltipContent size="sm">Delete</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   </div>
                 </TableCell>
               </TableRow>
