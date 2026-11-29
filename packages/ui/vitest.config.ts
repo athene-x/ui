@@ -13,6 +13,7 @@ export default defineConfig({
       "class-variance-authority",
       "cn",
       "input-otp",
+      "embla-carousel-react",
       "react-day-picker",
       "react-day-picker/locale",
       "react-resizable-panels",

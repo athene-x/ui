@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { DateExample } from "@/features/playground/date-example"
+import { GalleryExample } from "@/features/playground/gallery-example"
 import { LayoutExample } from "@/features/playground/layout-example"
 import {
   Accordion,
@@ -92,7 +93,10 @@ export default function PlaygroundPage() {
           </Card>
         </TabsContent>
         <TabsContent value="layout">
-          <LayoutExample />
+          <div className="grid gap-6">
+            <LayoutExample />
+            <GalleryExample />
+          </div>
         </TabsContent>
         <TabsContent value="dates">
           <DateExample />
