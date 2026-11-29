@@ -98,6 +98,26 @@ export const States: Story = {
   },
 }
 
+export const FileInput: Story = {
+  render: () => (
+    <div className="grid max-w-xs gap-2">
+      <Label htmlFor="receipt">Receipt</Label>
+      <Input id="receipt" type="file" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const receipt = canvas.getByLabelText<HTMLInputElement>("Receipt")
+    await expect(
+      getComputedStyle(receipt, "::file-selector-button").cursor
+    ).toBe("pointer")
+    const file = new File(["Demo receipt"], "receipt.txt", {
+      type: "text/plain",
+    })
+    await userEvent.upload(receipt, file)
+    await expect(receipt.files?.[0]?.name).toBe("receipt.txt")
+  },
+}
+
 export const Themed: Story = {
   globals: { theme: "dark" },
   render: () => (
