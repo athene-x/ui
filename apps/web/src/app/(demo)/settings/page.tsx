@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { DangerZone } from "@/features/settings/danger-zone"
+import { SessionTimeout } from "@/features/settings/session-timeout"
 import { Button } from "@athene-x/ui/components/button"
 import {
   Card,
@@ -38,6 +39,7 @@ export default function SettingsPage() {
               defaultValue="support@acme.example"
             />
           </div>
+          <SessionTimeout />
         </CardContent>
         <CardFooter className="justify-end">
           <Button>Save changes</Button>
