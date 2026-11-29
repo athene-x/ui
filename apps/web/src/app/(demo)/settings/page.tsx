@@ -1,0 +1,60 @@
+import type { Metadata } from "next"
+
+import { DangerZone } from "@/features/settings/danger-zone"
+import { Button } from "@athene-x/ui/components/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@athene-x/ui/components/card"
+import { Input } from "@athene-x/ui/components/input"
+import { Label } from "@athene-x/ui/components/label"
+
+export const metadata: Metadata = { title: "Settings" }
+
+export default function SettingsPage() {
+  return (
+    <div className="flex max-w-2xl flex-col gap-6">
+      <h1 className="font-heading text-2xl font-semibold">Settings</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Workspace</CardTitle>
+          <CardDescription>Shown to your team and customers.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="workspace-name">Workspace name</Label>
+            <Input id="workspace-name" defaultValue="Acme" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="support-email">Support email</Label>
+            <Input
+              id="support-email"
+              type="email"
+              defaultValue="support@acme.example"
+            />
+          </div>
+        </CardContent>
+        <CardFooter className="justify-end">
+          <Button>Save changes</Button>
+        </CardFooter>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Danger zone</CardTitle>
+          <CardDescription>
+            Deleting the workspace removes all of its data.
+          </CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <DangerZone />
+        </CardFooter>
+      </Card>
+    </div>
+  )
+}

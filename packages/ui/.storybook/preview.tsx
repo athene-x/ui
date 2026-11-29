@@ -1,6 +1,9 @@
 import type { Preview } from "@storybook/react-vite"
 
 import "../src/styles/globals.css"
+import "../src/themes/editorial.css"
+import "../src/themes/soft.css"
+import "../src/themes/bold.css"
 
 const preview: Preview = {
   globalTypes: {

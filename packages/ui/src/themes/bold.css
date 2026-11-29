@@ -1,0 +1,47 @@
+/* Bold: grotesk type, heavy weight, thick borders and a hard offset shadow. */
+[data-theme="bold"] {
+  --radius: 0.25rem;
+  --theme-font-sans: var(--font-app-grotesk, system-ui, sans-serif);
+  --theme-font-heading: var(--font-app-grotesk, system-ui, sans-serif);
+  --control-font-weight: 700;
+  --control-border-width: 2px;
+  --control-shadow: 3px 3px 0 0 var(--foreground);
+  --background: oklch(0.97 0.03 100);
+  --foreground: oklch(0.15 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.15 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.15 0 0);
+  --primary: oklch(0.55 0.22 27);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.88 0.15 100);
+  --secondary-foreground: oklch(0.15 0 0);
+  --muted: oklch(0.92 0.03 100);
+  --muted-foreground: oklch(0.4 0 0);
+  --accent: oklch(0.85 0.12 200);
+  --accent-foreground: oklch(0.15 0 0);
+  --border: oklch(0.15 0 0);
+  --input: oklch(0.15 0 0);
+  --ring: oklch(0.15 0 0);
+}
+
+[data-theme="bold"].dark,
+.dark [data-theme="bold"] {
+  --background: oklch(0.17 0.01 100);
+  --foreground: oklch(0.97 0.03 100);
+  --card: oklch(0.21 0.01 100);
+  --card-foreground: oklch(0.97 0.03 100);
+  --popover: oklch(0.21 0.01 100);
+  --popover-foreground: oklch(0.97 0.03 100);
+  --primary: oklch(0.68 0.2 30);
+  --primary-foreground: oklch(0.15 0 0);
+  --secondary: oklch(0.8 0.15 100);
+  --secondary-foreground: oklch(0.15 0 0);
+  --muted: oklch(0.25 0.01 100);
+  --muted-foreground: oklch(0.75 0.02 100);
+  --accent: oklch(0.7 0.12 200);
+  --accent-foreground: oklch(0.15 0 0);
+  --border: oklch(0.97 0.03 100);
+  --input: oklch(0.97 0.03 100);
+  --ring: oklch(0.97 0.03 100);
+}

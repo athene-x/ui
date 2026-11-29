@@ -14,6 +14,9 @@ node_modules
 coverage
 storybook-static/
 
+# shadcn registry output (pnpm --filter @athene-x/ui registry:build)
+apps/web/public/r/
+
 # next.js
 .next/
 out/

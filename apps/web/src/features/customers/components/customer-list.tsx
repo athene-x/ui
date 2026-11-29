@@ -1,0 +1,255 @@
+"use client"
+
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconMail,
+  IconPlus,
+  IconSearch,
+  IconTrash,
+} from "@tabler/icons-react"
+import Link from "next/link"
+import { useState } from "react"
+
+import {
+  customers as initialCustomers,
+  statusLabels,
+  type Customer,
+  type CustomerStatus,
+} from "@/features/customers/data"
+import { Button } from "@athene-x/ui/components/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@athene-x/ui/components/dialog"
+import { Input } from "@athene-x/ui/components/input"
+import { cn } from "@athene-x/ui/lib/utils"
+
+const PAGE_SIZE = 5
+const filters: { value: CustomerStatus | "all"; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "active", label: statusLabels.active },
+  { value: "suspended", label: statusLabels.suspended },
+]
+
+export function CustomerList() {
+  const [customers, setCustomers] = useState(initialCustomers)
+  const [query, setQuery] = useState("")
+  const [status, setStatus] = useState<CustomerStatus | "all">("all")
+  const [page, setPage] = useState(1)
+  const [deleting, setDeleting] = useState<Customer | null>(null)
+  const [pending, setPending] = useState(false)
+
+  const needle = query.trim().toLowerCase()
+  const visible = customers.filter(
+    (customer) =>
+      (status === "all" || customer.status === status) &&
+      [customer.name, customer.email, customer.company].some((field) =>
+        field.toLowerCase().includes(needle)
+      )
+  )
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount)
+  const rows = visible.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  )
+
+  function confirmDelete() {
+    if (!deleting) return
+    setPending(true)
+    // Simulates the API call.
+    setTimeout(() => {
+      setCustomers((list) => list.filter((c) => c.id !== deleting.id))
+      setPending(false)
+      setDeleting(null)
+    }, 1500)
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-heading text-2xl font-semibold">Customers</h1>
+          <p className="text-sm text-muted-foreground">
+            {customers.length} customers across all workspaces.
+          </p>
+        </div>
+        <Button
+          variant="brand"
+          startIcon={<IconPlus />}
+          render={<Link href="/customers/new" />}
+        >
+          Add customer
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full max-w-xs">
+          <IconSearch
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            aria-label="Search customers"
+            placeholder="Search by name, email or company"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setPage(1)
+            }}
+            className="pl-9"
+          />
+        </div>
+        <fieldset className="m-0 flex min-w-0 gap-1 border-0 p-0">
+          <legend className="sr-only">Filter by status</legend>
+          {filters.map((filter) => (
+            <Button
+              key={filter.value}
+              size="sm"
+              variant={status === filter.value ? "secondary" : "ghost"}
+              aria-pressed={status === filter.value}
+              onClick={() => {
+                setStatus(filter.value)
+                setPage(1)
+              }}
+            >
+              {filter.label}
+            </Button>
+          ))}
+        </fieldset>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-muted text-muted-foreground">
+            <tr>
+              <th className="p-3 font-medium">Name</th>
+              <th className="p-3 font-medium">Email</th>
+              <th className="p-3 font-medium">Company</th>
+              <th className="p-3 font-medium">Status</th>
+              <th className="p-3 font-medium">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((customer) => (
+              <tr key={customer.id} className="border-t border-border">
+                <td className="p-3 font-medium">{customer.name}</td>
+                <td className="p-3 text-muted-foreground">{customer.email}</td>
+                <td className="p-3">{customer.company}</td>
+                <td className="p-3">
+                  <span
+                    className={cn(
+                      "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
+                      customer.status === "active"
+                        ? "bg-success/10 text-success"
+                        : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {statusLabels[customer.status]}
+                  </span>
+                </td>
+                <td className="p-3">
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Email ${customer.name}`}
+                      // Named by aria-label above; the <a> gets the icon as children.
+                      // oxlint-disable-next-line jsx-a11y/control-has-associated-label, jsx-a11y/anchor-has-content
+                      render={<a href={`mailto:${customer.email}`} />}
+                    >
+                      <IconMail />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Delete ${customer.name}`}
+                      onClick={() => setDeleting(customer)}
+                    >
+                      <IconTrash />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td
+                  colSpan={5}
+                  className="p-8 text-center text-muted-foreground"
+                >
+                  No customers found
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center justify-end gap-3">
+        <span className="text-sm text-muted-foreground">
+          Page {currentPage} of {pageCount}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          startIcon={<IconChevronLeft />}
+          disabled={currentPage === 1}
+          onClick={() => setPage(currentPage - 1)}
+        >
+          Previous
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          endIcon={<IconChevronRight />}
+          disabled={currentPage === pageCount}
+          onClick={() => setPage(currentPage + 1)}
+        >
+          Next
+        </Button>
+      </div>
+
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open && !pending) setDeleting(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete customer?</DialogTitle>
+            <DialogDescription>
+              {deleting?.name} and their history will be removed. This
+              can&apos;t be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose
+              disabled={pending}
+              render={<Button variant="outline" />}
+            >
+              Cancel
+            </DialogClose>
+            <Button
+              variant="destructive"
+              loading={pending}
+              loadingLabel="Deleting"
+              onClick={confirmDelete}
+            >
+              Delete customer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
