@@ -10,6 +10,10 @@ import {
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { parseTheme, THEME_COOKIE } from "@/lib/theme"
+import {
+  DirectionProvider,
+  type TextDirection,
+} from "@athene-x/ui/components/direction"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const inter = Inter({
@@ -38,6 +42,8 @@ const fontGrotesk = Space_Grotesk({
   variable: "--font-app-grotesk",
 })
 
+const direction: TextDirection = "ltr"
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -48,6 +54,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      dir={direction}
       suppressHydrationWarning
       // Set on the server so the first paint already uses the chosen theme.
       data-theme={theme === "default" ? undefined : theme}
@@ -61,7 +68,9 @@ export default async function RootLayout({
       )}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <DirectionProvider direction={direction}>
+          <ThemeProvider>{children}</ThemeProvider>
+        </DirectionProvider>
       </body>
     </html>
   )
