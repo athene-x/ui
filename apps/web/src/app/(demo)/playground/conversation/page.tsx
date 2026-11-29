@@ -21,6 +21,8 @@ import {
   MessageHeader,
 } from "@athene-x/ui/components/message"
 
+import { CodeExample } from "@/features/playground/code-example"
+
 export const metadata: Metadata = { title: "Support conversation" }
 
 export default function ConversationPage() {
@@ -97,6 +99,7 @@ export default function ConversationPage() {
                 }
               />
             </Attachment>
+            <CodeExample />
             <MessageFooter>
               <time dateTime="09:33">9:33 AM</time>
             </MessageFooter>

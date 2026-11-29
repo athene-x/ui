@@ -182,6 +182,30 @@
       ]
     },
     {
+      "name": "code-block",
+      "type": "registry:ui",
+      "dependencies": ["@tabler/icons-react", "shiki"],
+      "registryDependencies": ["button", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/code-block.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/code-block-copy-button.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/hooks/use-highlighted-code.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/lib/highlighter.tsx",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "collapsible",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],

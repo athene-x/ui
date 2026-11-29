@@ -19,6 +19,11 @@ export default defineConfig({
       "react-day-picker/locale",
       "react-resizable-panels",
       "recharts",
+      "shiki/core",
+      "shiki/engine/javascript",
+      "shiki/langs/json.mjs",
+      "shiki/themes/github-dark.mjs",
+      "shiki/themes/github-light.mjs",
     ],
   },
   test: {
