@@ -64,6 +64,18 @@
       ]
     },
     {
+      "name": "spinner",
+      "type": "registry:ui",
+      "dependencies": ["@tabler/icons-react"],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/spinner.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "card",
       "type": "registry:ui",
       "registryDependencies": ["tokens", "utils"],
