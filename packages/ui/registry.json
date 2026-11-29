@@ -73,6 +73,18 @@
       ]
     },
     {
+      "name": "breadcrumb",
+      "type": "registry:ui",
+      "dependencies": ["@tabler/icons-react"],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/breadcrumb.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "button",
       "type": "registry:ui",
       "dependencies": [
