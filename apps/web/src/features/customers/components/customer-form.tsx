@@ -17,6 +17,7 @@ import {
 import { Checkbox } from "@athene-x/ui/components/checkbox"
 import { Input } from "@athene-x/ui/components/input"
 import { Label } from "@athene-x/ui/components/label"
+import { Progress } from "@athene-x/ui/components/progress"
 import { Textarea } from "@athene-x/ui/components/textarea"
 
 const fields = [
@@ -86,6 +87,7 @@ export function CustomerForm() {
               </AlertDescription>
             </Alert>
           )}
+          {saving && <Progress value={null} aria-label="Saving customer" />}
         </CardContent>
         <CardFooter className="justify-end gap-2">
           <Button variant="outline" render={<Link href="/customers" />}>
