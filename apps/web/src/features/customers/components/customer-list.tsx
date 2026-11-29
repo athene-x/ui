@@ -40,6 +40,14 @@ import { Input } from "@athene-x/ui/components/input"
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
 import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@athene-x/ui/components/table"
 import { Toggle } from "@athene-x/ui/components/toggle"
 
 const PAGE_SIZE = 5
@@ -155,25 +163,22 @@ export function CustomerList() {
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border">
-        <table
-          data-compact={compact}
-          className="w-full text-left text-sm data-[compact=true]:[&_td]:py-1"
-        >
-          <thead className="bg-muted text-muted-foreground">
-            <tr>
-              <th className="p-3 font-medium">Name</th>
-              <th className="p-3 font-medium">Email</th>
-              <th className="p-3 font-medium">Company</th>
-              <th className="p-3 font-medium">Status</th>
-              <th className="p-3 font-medium">
+        <Table aria-label="Customers" size={compact ? "sm" : "default"}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Company</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((customer) => (
-              <tr key={customer.id} className="border-t border-border">
-                <td className="p-3 font-medium">
+              <TableRow key={customer.id}>
+                <TableHead scope="row">
                   <div className="flex items-center gap-2">
                     <Avatar size="sm" decorative>
                       <AvatarFallback>
@@ -187,18 +192,20 @@ export function CustomerList() {
                     </Avatar>
                     {customer.name}
                   </div>
-                </td>
-                <td className="p-3 text-muted-foreground">{customer.email}</td>
-                <td className="p-3">{customer.company}</td>
-                <td className="p-3">
+                </TableHead>
+                <TableCell className="text-muted-foreground">
+                  {customer.email}
+                </TableCell>
+                <TableCell>{customer.company}</TableCell>
+                <TableCell>
                   <Badge
                     size="sm"
                     tone={customer.status === "active" ? "success" : "neutral"}
                   >
                     {statusLabels[customer.status]}
                   </Badge>
-                </td>
-                <td className="p-3">
+                </TableCell>
+                <TableCell>
                   <div className="flex justify-end gap-1">
                     <Button
                       variant="ghost"
@@ -219,12 +226,12 @@ export function CustomerList() {
                       <IconTrash />
                     </Button>
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
             {rows.length === 0 && (
-              <tr>
-                <td colSpan={5}>
+              <TableRow>
+                <TableCell colSpan={5}>
                   <Empty>
                     <EmptyHeader>
                       <EmptyMedia variant="icon">
@@ -253,11 +260,11 @@ export function CustomerList() {
                       </EmptyContent>
                     )}
                   </Empty>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div className="flex items-center justify-end gap-3">
