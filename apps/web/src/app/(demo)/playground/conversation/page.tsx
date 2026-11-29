@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { Bubble, BubbleContent } from "@athene-x/ui/components/bubble"
+import { Marker, MarkerContent } from "@athene-x/ui/components/marker"
 import {
   Message,
   MessageAvatar,
@@ -25,6 +26,11 @@ export default function ConversationPage() {
         Support conversation
       </h1>
       <MessageGroup>
+        <Marker variant="separator">
+          <MarkerContent render={<time dateTime="2026-11-30" />}>
+            November 30, 2026
+          </MarkerContent>
+        </Marker>
         <Message>
           <MessageAvatar aria-hidden="true">A</MessageAvatar>
           <MessageContent>
