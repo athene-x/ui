@@ -7,6 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@athene-x/ui/components/card"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@athene-x/ui/components/collapsible"
 import { InputOTP } from "@athene-x/ui/components/input-otp"
 
 export const metadata: Metadata = { title: "Playground" }
@@ -22,8 +27,15 @@ export default function PlaygroundPage() {
             Type or paste six digits to try the code field.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
           <InputOTP />
+          <Collapsible variant="outline">
+            <CollapsibleTrigger showIndicator>Keyboard help</CollapsibleTrigger>
+            <CollapsibleContent>
+              Press Tab to focus the code field. Use Backspace to remove the
+              previous digit.
+            </CollapsibleContent>
+          </Collapsible>
         </CardContent>
       </Card>
     </div>
