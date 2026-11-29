@@ -1,5 +1,6 @@
 "use client"
 
+import { useCallback, useEffect, useRef, useState } from "react"
 import type * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
@@ -31,7 +32,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/80 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/50 duration-150 supports-backdrop-filter:backdrop-blur-xs motion-reduce:animate-none dark:bg-black/70 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -39,42 +40,94 @@ function DialogOverlay({
   )
 }
 
+type DialogContentProps = Omit<DialogPrimitive.Popup.Props, "className"> & {
+  className?: string
+  /** Width preset; `default` suits a short form or a confirmation. */
+  size?: "sm" | "default" | "lg" | "xl"
+  showCloseButton?: boolean
+  /** Accessible name of the close button, for translated apps. */
+  closeLabel?: string
+}
+
+function warnIfUnnamed(popup: HTMLElement | null) {
+  if (process.env.NODE_ENV === "production" || !popup) return
+  // The title registers itself in an effect, so check on the next frame.
+  requestAnimationFrame(() => {
+    if (
+      popup.isConnected &&
+      !popup.hasAttribute("aria-labelledby") &&
+      !popup.hasAttribute("aria-label")
+    ) {
+      console.warn(
+        'Dialog: add a <DialogTitle> (use className="sr-only" to hide it) or an aria-label, so screen readers can name the dialog.'
+      )
+    }
+  })
+}
+
 function DialogContent({
   className,
   children,
+  size = "default",
   showCloseButton = true,
+  closeLabel = "Close",
+  ref,
   ...props
-}: Omit<DialogPrimitive.Popup.Props, "className"> & {
-  className?: string
-  showCloseButton?: boolean
-}) {
+}: DialogContentProps & { ref?: React.Ref<HTMLDivElement> }) {
   return (
     <DialogPortal>
       <DialogOverlay />
-      <DialogPrimitive.Popup
-        data-slot="dialog-content"
-        className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-xs/relaxed text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          className
-        )}
-        {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <DialogClose
-            render={
-              <Button
-                variant="ghost"
-                className="absolute top-2 right-2"
-                size="icon-sm"
-                aria-label="Close"
-              />
-            }
+      {/* The viewport centers the popup with flexbox instead of a transform,
+          so text stays crisp and the popup can grow to the screen height. */}
+      <DialogPrimitive.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+        <DialogPrimitive.Popup
+          ref={(node) => {
+            warnIfUnnamed(node)
+            if (typeof ref === "function") ref(node)
+            else if (ref) ref.current = node
+          }}
+          data-slot="dialog-content"
+          data-size={size}
+          data-close-button={showCloseButton || undefined}
+          className={cn(
+            "group/dialog relative flex max-h-full w-full flex-col rounded-xl border-(length:--surface-border-width) border-border bg-popover text-sm text-popover-foreground shadow-(--popup-shadow) outline-none",
+            "max-w-lg data-[size=lg]:max-w-2xl data-[size=sm]:max-w-sm data-[size=xl]:max-w-4xl",
+            "duration-150 motion-reduce:animate-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "transition-[scale,opacity] data-nested-dialog-open:scale-[0.97] data-nested-dialog-open:opacity-60",
+            className
+          )}
+          {...props}
+        >
+          {/* Parts sit in their own box, apart from the close button, so a
+              body can tell when it is the first or last part. */}
+          <div
+            data-slot="dialog-layout"
+            className={cn(
+              "flex min-h-0 flex-1 flex-col gap-4 rounded-[inherit] py-6",
+              // A body at either edge reaches the popup edge and pads itself,
+              // so scrolled content isn't cut off in mid-air. A hidden title
+              // placed first doesn't count as a part.
+              "has-[>.sr-only:first-child+[data-slot=dialog-body]]:pt-0 has-[>[data-slot=dialog-body]:first-child]:pt-0 has-[>[data-slot=dialog-body]:last-child]:pb-0"
+            )}
           >
-            <IconX />
-          </DialogClose>
-        )}
-      </DialogPrimitive.Popup>
+            {children}
+          </div>
+          {showCloseButton && (
+            <DialogClose
+              render={
+                <Button
+                  variant="ghost"
+                  className="absolute top-4 right-4"
+                  size="icon-sm"
+                  aria-label={closeLabel}
+                />
+              }
+            >
+              <IconX />
+            </DialogClose>
+          )}
+        </DialogPrimitive.Popup>
+      </DialogPrimitive.Viewport>
     </DialogPortal>
   )
 }
@@ -83,7 +136,92 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-1", className)}
+      className={cn(
+        "flex flex-col gap-1.5 px-6 group-data-close-button/dialog:pr-14",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * The part of a dialog that scrolls when the content is taller than the
+ * screen, so the header and footer stay in view.
+ */
+function DialogBody({
+  className,
+  ref,
+  onScroll,
+  ...props
+}: React.ComponentProps<"div">) {
+  const nodeRef = useRef<HTMLDivElement | null>(null)
+  const [overflow, setOverflow] = useState({ top: false, bottom: false })
+
+  const measure = useCallback(() => {
+    const node = nodeRef.current
+    if (!node) return
+    const top = node.scrollTop > 0
+    // 1px of slack for fractional scroll positions at high zoom levels.
+    const bottom = node.scrollTop + node.clientHeight < node.scrollHeight - 1
+    setOverflow((current) =>
+      current.top === top && current.bottom === bottom
+        ? current
+        : { top, bottom }
+    )
+  }, [])
+
+  useEffect(() => {
+    const node = nodeRef.current
+    if (!node) return
+    // Content can grow without the body resizing (it's already capped), so
+    // watch the children too, including ones added later.
+    const resize = new ResizeObserver(measure)
+    const observeAll = () => {
+      resize.disconnect()
+      resize.observe(node)
+      for (const child of node.children) resize.observe(child)
+      measure()
+    }
+    const mutation = new MutationObserver(observeAll)
+    mutation.observe(node, { childList: true })
+    observeAll()
+    return () => {
+      resize.disconnect()
+      mutation.disconnect()
+    }
+  }, [measure])
+
+  const scrollable = overflow.top || overflow.bottom
+
+  return (
+    <div
+      ref={(node) => {
+        nodeRef.current = node
+        if (typeof ref === "function") ref(node)
+        else if (ref) ref.current = node
+      }}
+      data-slot="dialog-body"
+      data-overflow-top={overflow.top || undefined}
+      data-overflow-bottom={overflow.bottom || undefined}
+      // Keyboard users can only scroll a region they can focus, and a body of
+      // plain text has nothing else to focus (axe: scrollable-region-focusable).
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={scrollable ? 0 : undefined}
+      onScroll={(event) => {
+        measure()
+        onScroll?.(event)
+      }}
+      className={cn(
+        // The vertical padding (offset by the margin) leaves room for the
+        // focus rings of the first and last fields.
+        "-my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1",
+        // At the popup edge (no header or footer): pad like the popup, round
+        // the corners, drop the divider, and keep clear of the close button.
+        "first:mt-0 first:rounded-t-[inherit] first:border-t-0 first:pt-6 first:group-data-close-button/dialog:pr-14 last:mb-0 last:rounded-b-[inherit] last:border-b-0 last:pb-6 [.sr-only:first-child+&]:mt-0 [.sr-only:first-child+&]:rounded-t-[inherit] [.sr-only:first-child+&]:border-t-0 [.sr-only:first-child+&]:pt-6 [.sr-only:first-child+&]:group-data-close-button/dialog:pr-14",
+        "border-y border-transparent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset data-overflow-bottom:border-b-border data-overflow-top:border-t-border",
+        className
+      )}
       {...props}
     />
   )
@@ -92,16 +230,18 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 function DialogFooter({
   className,
   showCloseButton = false,
+  closeLabel = "Close",
   children,
   ...props
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
+  closeLabel?: string
 }) {
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
@@ -109,7 +249,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close render={<Button variant="outline" />}>
-          Close
+          {closeLabel}
         </DialogPrimitive.Close>
       )}
     </div>
@@ -123,7 +263,10 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-heading text-sm font-medium", className)}
+      className={cn(
+        "font-heading text-base leading-snug font-semibold break-words",
+        className
+      )}
       {...props}
     />
   )
@@ -139,7 +282,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-xs/relaxed text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}
@@ -149,6 +292,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

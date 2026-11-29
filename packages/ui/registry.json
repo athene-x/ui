@@ -7,7 +7,12 @@
       "name": "utils",
       "type": "registry:lib",
       "dependencies": ["cn"],
-      "files": [{ "path": "src/lib/utils.ts", "type": "registry:lib" }]
+      "files": [
+        {
+          "path": "src/lib/utils.ts",
+          "type": "registry:lib"
+        }
+      ]
     },
     {
       "name": "button",
@@ -18,7 +23,35 @@
         "@tabler/icons-react"
       ],
       "registryDependencies": ["tokens", "utils"],
-      "files": [{ "path": "src/components/button.tsx", "type": "registry:ui" }]
+      "files": [
+        {
+          "path": "src/components/button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "card",
+      "type": "registry:ui",
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "dialog",
+      "type": "registry:ui",
+      "dependencies": ["@base-ui/react", "@tabler/icons-react"],
+      "registryDependencies": ["button", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

@@ -3,6 +3,8 @@
   --radius: 1.25rem;
   --theme-font-sans: var(--font-app-rounded, ui-rounded, system-ui, sans-serif);
   --control-font-weight: 600;
+  --surface-shadow: 0 6px 20px -8px oklch(0.52 0.14 295 / 25%);
+  --surface-shadow-hover: 0 12px 28px -8px oklch(0.52 0.14 295 / 40%);
   --background: oklch(0.985 0.01 300);
   --foreground: oklch(0.3 0.04 290);
   --card: oklch(1 0 0);
@@ -24,6 +26,8 @@
 
 [data-theme="soft"].dark,
 .dark [data-theme="soft"] {
+  --surface-shadow: 0 6px 20px -8px oklch(0 0 0 / 50%);
+  --surface-shadow-hover: 0 12px 28px -8px oklch(0 0 0 / 65%);
   --background: oklch(0.2 0.03 290);
   --foreground: oklch(0.95 0.015 300);
   --card: oklch(0.24 0.03 290);
