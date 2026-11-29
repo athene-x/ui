@@ -6,6 +6,9 @@ import "../src/themes/soft.css"
 import "../src/themes/bold.css"
 
 const preview: Preview = {
+  parameters: {
+    a11y: { test: "error" },
+  },
   globalTypes: {
     theme: {
       description: "Color theme",

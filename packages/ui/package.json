@@ -37,6 +37,7 @@
     "react-dom": "^19"
   },
   "devDependencies": {
+    "@storybook/addon-a11y": "catalog:",
     "@storybook/addon-vitest": "catalog:",
     "@storybook/react-vite": "catalog:",
     "@tailwindcss/postcss": "catalog:",

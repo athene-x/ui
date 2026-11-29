@@ -3,6 +3,7 @@ packages:
   - "packages/*"
 
 catalog:
+  "@storybook/addon-a11y": ^10.6.9
   "@storybook/addon-vitest": ^10.6.9
   "@storybook/react-vite": ^10.6.9
   "@tabler/icons-react": ^3.53.0
