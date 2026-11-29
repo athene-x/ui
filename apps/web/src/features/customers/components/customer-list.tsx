@@ -53,6 +53,13 @@ import {
 import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
 import { ScrollArea } from "@athene-x/ui/components/scroll-area"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@athene-x/ui/components/select"
+import {
   Table,
   TableBody,
   TableCell,
@@ -163,7 +170,30 @@ export function CustomerList() {
             className="ps-9"
           />
         </div>
+        <div className="sm:hidden">
+          <Select
+            items={filters}
+            value={status}
+            onValueChange={(next) => {
+              if (next === null) return
+              setStatus(next)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger aria-label="Filter by status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent listLabel="Customer statuses">
+              {filters.map((filter) => (
+                <SelectItem key={filter.value} value={filter.value}>
+                  {filter.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <RadioGroup
+          className="hidden sm:flex"
           aria-label="Filter by status"
           orientation="horizontal"
           value={status}
