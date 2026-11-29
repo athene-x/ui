@@ -1,15 +1,14 @@
 "use client"
 
-import { IconMoon, IconSun } from "@tabler/icons-react"
 import { useTheme } from "next-themes"
 import { useSyncExternalStore } from "react"
 
-import { Button } from "@athene-x/ui/components/button"
+import { Label } from "@athene-x/ui/components/label"
+import { Switch } from "@athene-x/ui/components/switch"
 
 const subscribe = () => () => {}
 
-// The resolved mode is only known in the browser; render a neutral icon on the
-// server and during hydration so the markup matches.
+// The resolved mode is only available in the browser after hydration.
 function useMounted() {
   return useSyncExternalStore(
     subscribe,
@@ -24,13 +23,17 @@ export function ModeToggle() {
   const isDark = mounted && resolvedTheme === "dark"
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Toggle dark mode"
-      onClick={() => setTheme(isDark ? "light" : "dark")}
-    >
-      {isDark ? <IconSun /> : <IconMoon />}
-    </Button>
+    <div className="flex items-center gap-2">
+      <Label htmlFor="dark-mode" className="sr-only md:not-sr-only">
+        Dark mode
+      </Label>
+      <Switch
+        id="dark-mode"
+        size="sm"
+        checked={isDark}
+        disabled={!mounted}
+        onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
+      />
+    </div>
   )
 }
