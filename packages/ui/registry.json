@@ -243,6 +243,17 @@
       ]
     },
     {
+      "name": "item",
+      "type": "registry:ui",
+      "registryDependencies": ["separator", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/item.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "kbd",
       "type": "registry:ui",
       "registryDependencies": ["tokens", "utils"],
