@@ -62,7 +62,7 @@ export const Variants: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    for (const variant of ["brand", "success", "warning"]) {
+    for (const variant of ["brand", "destructive", "success", "warning"]) {
       const style = getComputedStyle(
         canvas.getByRole("button", { name: variant })
       )
@@ -71,6 +71,11 @@ export const Variants: Story = {
       await expect(style.color).not.toBe(getComputedStyle(document.body).color)
     }
   },
+}
+
+export const DarkVariants: Story = {
+  ...Variants,
+  globals: { theme: "dark" },
 }
 
 export const Sizes: Story = {
@@ -259,6 +264,9 @@ export const AsDiv: Story = {
 
 export const IconWithoutName: Story = {
   args: { size: "icon", children: <IconDeviceFloppy /> },
+  parameters: {
+    a11y: { config: { rules: [{ id: "button-name", enabled: false }] } },
+  },
   beforeEach: () => {
     const warn = spyOn(console, "warn").mockImplementation(() => {})
     return () => warn.mockRestore()
