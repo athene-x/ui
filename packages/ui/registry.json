@@ -49,6 +49,17 @@
       ]
     },
     {
+      "name": "attachment",
+      "type": "registry:ui",
+      "registryDependencies": ["button", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/attachment.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "avatar",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],

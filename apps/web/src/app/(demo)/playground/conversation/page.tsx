@@ -1,4 +1,14 @@
+import { IconFileSpreadsheet } from "@tabler/icons-react"
 import type { Metadata } from "next"
+
+import {
+  Attachment,
+  AttachmentContent,
+  AttachmentDescription,
+  AttachmentMedia,
+  AttachmentTitle,
+  AttachmentTrigger,
+} from "@athene-x/ui/components/attachment"
 
 import { Bubble, BubbleContent } from "@athene-x/ui/components/bubble"
 import { Marker, MarkerContent } from "@athene-x/ui/components/marker"
@@ -66,6 +76,27 @@ export default function ConversationPage() {
                 field.
               </BubbleContent>
             </Bubble>
+            <Attachment size="sm">
+              <AttachmentMedia>
+                <IconFileSpreadsheet aria-hidden="true" />
+              </AttachmentMedia>
+              <AttachmentContent>
+                <AttachmentTitle>customer-sample.csv</AttachmentTitle>
+                <AttachmentDescription>
+                  Sample customer record
+                </AttachmentDescription>
+              </AttachmentContent>
+              <AttachmentTrigger
+                openLabel="Download customer sample CSV"
+                render={
+                  <a
+                    download="customer-sample.csv"
+                    href="data:text/csv;charset=utf-8,name%2Cemail%0AJane%20Cooper%2Cjane%40example.com%0A"
+                    aria-label="Download customer sample CSV"
+                  />
+                }
+              />
+            </Attachment>
             <MessageFooter>
               <time dateTime="09:33">9:33 AM</time>
             </MessageFooter>
