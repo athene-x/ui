@@ -44,7 +44,7 @@ export default function SettingsPage() {
         </CardFooter>
       </Card>
 
-      <Card>
+      <Card tone="destructive">
         <CardHeader>
           <CardTitle>Danger zone</CardTitle>
           <CardDescription>
