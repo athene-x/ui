@@ -125,6 +125,18 @@
       ]
     },
     {
+      "name": "context-menu",
+      "type": "registry:ui",
+      "dependencies": ["@base-ui/react"],
+      "registryDependencies": ["dropdown-menu", "utils"],
+      "files": [
+        {
+          "path": "src/components/context-menu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "direction",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],

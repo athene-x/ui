@@ -22,6 +22,11 @@ import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { Badge } from "@athene-x/ui/components/badge"
 import { Button } from "@athene-x/ui/components/button"
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+} from "@athene-x/ui/components/context-menu"
+import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -123,6 +128,30 @@ export function CustomerList() {
       setPending(false)
       setDeleting(null)
     }, 1500)
+  }
+
+  function customerActions(customer: Customer) {
+    return (
+      <>
+        <DropdownMenuItem
+          onClick={() => {
+            setQuery(customer.company)
+            setPage(1)
+          }}
+        >
+          <IconSearch aria-hidden="true" />
+          Filter by company
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          tone="destructive"
+          onClick={() => setDeleting(customer)}
+        >
+          <IconTrash aria-hidden="true" />
+          Delete customer
+        </DropdownMenuItem>
+      </>
+    )
   }
 
   return (
@@ -268,21 +297,32 @@ export function CustomerList() {
           <TableBody>
             {rows.map((customer) => (
               <TableRow key={customer.id}>
-                <TableHead scope="row">
-                  <div className="flex items-center gap-2">
-                    <Avatar size="sm" decorative>
-                      <AvatarFallback>
-                        {customer.name
-                          .trim()
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((part) => Array.from(part)[0])
-                          .join("")}
-                      </AvatarFallback>
-                    </Avatar>
-                    {customer.name}
-                  </div>
-                </TableHead>
+                <ContextMenu>
+                  <ContextMenuTrigger render={<TableHead scope="row" />}>
+                    <div className="flex items-center gap-2">
+                      <Avatar size="sm" decorative>
+                        <AvatarFallback>
+                          {customer.name
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((part) => Array.from(part)[0])
+                            .join("")}
+                        </AvatarFallback>
+                      </Avatar>
+                      {customer.name}
+                    </div>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent
+                    aria-label={`Actions for ${customer.name}`}
+                    size="sm"
+                    finalFocus={() =>
+                      document.getElementById(`customer-actions-${customer.id}`)
+                    }
+                  >
+                    {customerActions(customer)}
+                  </ContextMenuContent>
+                </ContextMenu>
                 <TableCell className="text-muted-foreground">
                   {customer.email}
                 </TableCell>
@@ -316,6 +356,7 @@ export function CustomerList() {
                     </Tooltip>
                     <DropdownMenu>
                       <DropdownMenuTrigger
+                        id={`customer-actions-${customer.id}`}
                         render={
                           <Button
                             variant="ghost"
@@ -327,23 +368,7 @@ export function CustomerList() {
                         <IconDots aria-hidden="true" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" size="sm">
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setQuery(customer.company)
-                            setPage(1)
-                          }}
-                        >
-                          <IconSearch aria-hidden="true" />
-                          Filter by company
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          tone="destructive"
-                          onClick={() => setDeleting(customer)}
-                        >
-                          <IconTrash aria-hidden="true" />
-                          Delete customer
-                        </DropdownMenuItem>
+                        {customerActions(customer)}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
