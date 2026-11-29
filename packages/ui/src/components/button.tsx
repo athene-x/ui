@@ -1,10 +1,17 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { cva, type VariantProps } from "class-variance-authority"
+"use client"
 
-import { mergeStateClassName } from "@workspace/ui/lib/merge-state-class-name"
+import { Button as ButtonPrimitive } from "@base-ui/react/button"
+import { useRender } from "@base-ui/react/use-render"
+import { Loading03Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { isValidElement, useEffect } from "react"
+import type * as React from "react"
+
+import { cn } from "@workspace/ui/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-xs/relaxed font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm/relaxed font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-loading:pointer-events-none data-loading:opacity-100 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -17,18 +24,23 @@ const buttonVariants = cva(
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        brand: "bg-brand text-brand-foreground hover:bg-brand/80",
+        success:
+          "bg-success/10 text-success hover:bg-success/20 focus-visible:border-success/40 focus-visible:ring-success/20 dark:bg-success/20 dark:hover:bg-success/30 dark:focus-visible:ring-success/40",
+        warning:
+          "bg-warning/10 text-warning hover:bg-warning/20 focus-visible:border-warning/40 focus-visible:ring-warning/20 dark:bg-warning/20 dark:hover:bg-warning/30 dark:focus-visible:ring-warning/40",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default:
-          "h-7 gap-1 px-2 text-xs/relaxed has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        xs: "h-5 gap-1 rounded-sm px-2 text-[0.625rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-2.5",
-        sm: "h-6 gap-1 px-2 text-xs/relaxed has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        lg: "h-8 gap-1 px-2.5 text-xs/relaxed has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-4",
-        icon: "size-7 [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-xs": "size-5 rounded-sm [&_svg:not([class*='size-'])]:size-2.5",
-        "icon-sm": "size-6 [&_svg:not([class*='size-'])]:size-3",
-        "icon-lg": "size-8 [&_svg:not([class*='size-'])]:size-4",
+          "h-9 gap-1 px-4 text-sm/relaxed has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3 [&_svg:not([class*='size-'])]:size-4",
+        xs: "h-6 gap-1 rounded-sm px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-8 gap-1 px-3 text-sm/relaxed has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-10 gap-1 px-5 text-sm/relaxed has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 [&_svg:not([class*='size-'])]:size-4.5",
+        icon: "size-9 [&_svg:not([class*='size-'])]:size-4",
+        "icon-xs": "size-6 rounded-sm [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-8 [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-lg": "size-10 [&_svg:not([class*='size-'])]:size-4.5",
       },
     },
     defaultVariants: {
@@ -38,21 +50,169 @@ const buttonVariants = cva(
   }
 )
 
+type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>
+type IconButtonSize = Extract<ButtonSize, `icon${string}`>
+
+// An icon-only button has no visible text, so it must be named for screen readers.
+type ButtonSizeProps =
+  | { size?: Exclude<ButtonSize, IconButtonSize> | null }
+  | ({ size: IconButtonSize } & (
+      | { "aria-label": string }
+      | { "aria-labelledby": string }
+    ))
+
+type ButtonProps = Omit<ButtonPrimitive.Props, "className"> & {
+  className?: string
+} & Omit<VariantProps<typeof buttonVariants>, "size"> &
+  ButtonSizeProps & {
+    /** Icon before the label. While loading, the spinner takes its place. */
+    startIcon?: React.ReactNode
+    /** Icon after the label. */
+    endIcon?: React.ReactNode
+    /**
+     * Blocks clicks and shows a spinner; the button keeps its size and focus.
+     * Pass it (even as `false`) on buttons that can load, so the screen reader
+     * announcement is in place before loading starts. Not supported on links.
+     */
+    loading?: boolean
+    /** Announced to screen readers while loading. */
+    loadingLabel?: string
+  }
+
+const spinner = (
+  <HugeiconsIcon
+    icon={Loading03Icon}
+    strokeWidth={2}
+    className="animate-spin"
+    aria-hidden="true"
+  />
+)
+
 function Button({
   className,
   variant,
   size,
+  startIcon,
+  endIcon,
+  loading,
+  loadingLabel = "Loading",
+  disabled,
+  focusableWhenDisabled,
+  render,
+  nativeButton,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  return (
+}: ButtonProps) {
+  // A link (`<a>`, or an element with `href` such as Next's `<Link>`) navigates,
+  // so it keeps link semantics and skips the button primitive entirely.
+  const isLink =
+    isValidElement<{ href?: unknown }>(render) &&
+    (render.type === "a" || render.props.href !== undefined)
+  // Any other non-<button> element acts as a button but isn't a native one.
+  // Base UI can't tell from a render function, so those still pass `nativeButton`.
+  const rendersNonButton = isValidElement(render) && render.type !== "button"
+
+  // Links can't load, so they never show the spinner.
+  const showSpinner = Boolean(loading) && !isLink
+  // Without a start icon, the label fades out (keeping its width) and the
+  // spinner is centered on top of it.
+  const centerSpinner = showSpinner && !startIcon
+
+  const classNames = cn(buttonVariants({ variant, size }), className)
+
+  const content = (
+    <>
+      {startIcon && (
+        <span
+          data-icon="inline-start"
+          className="grid place-items-center *:col-start-1 *:row-start-1"
+        >
+          <span
+            className={cn("inline-flex", showSpinner && "animate-loading-out")}
+          >
+            {startIcon}
+          </span>
+          {showSpinner && (
+            <span className="inline-flex animate-loading-in">{spinner}</span>
+          )}
+        </span>
+      )}
+      <span
+        data-slot="button-label"
+        className={cn(
+          "inline-flex items-center gap-[inherit]",
+          centerSpinner && "animate-loading-out"
+        )}
+      >
+        {children}
+      </span>
+      {endIcon && (
+        <span data-icon="inline-end" className="inline-flex">
+          {endIcon}
+        </span>
+      )}
+      {centerSpinner && (
+        <span className="absolute inset-0 grid animate-loading-in place-items-center">
+          {spinner}
+        </span>
+      )}
+    </>
+  )
+
+  const ignoresLinkState = isLink && Boolean(loading || disabled)
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" && ignoresLinkState) {
+      console.warn(
+        "Button: `loading` and `disabled` have no effect when rendering a link. Render a <button> instead."
+      )
+    }
+  }, [ignoresLinkState])
+
+  const link = useRender({
+    enabled: isLink,
+    render,
+    state: { disabled: false },
+    props: {
+      "data-slot": "button",
+      className: classNames,
+      children: content,
+      ...props,
+    },
+  })
+
+  if (link) {
+    return link
+  }
+
+  const button = (
     <ButtonPrimitive
       data-slot="button"
-      className={mergeStateClassName(
-        buttonVariants({ variant, size }),
-        className
-      )}
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
+      focusableWhenDisabled={focusableWhenDisabled ?? loading}
+      render={render}
+      nativeButton={nativeButton ?? !rendersNonButton}
+      className={classNames}
       {...props}
-    />
+    >
+      {content}
+    </ButtonPrimitive>
+  )
+
+  // A live region only announces changes made after it mounts, so it exists
+  // whenever the button takes part in loading, not only while loading.
+  if (loading === undefined) {
+    return button
+  }
+
+  return (
+    <>
+      {button}
+      <span className="sr-only" aria-live="polite">
+        {loading ? loadingLabel : ""}
+      </span>
+    </>
   )
 }
 
