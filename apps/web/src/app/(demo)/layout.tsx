@@ -4,6 +4,7 @@ import { AspectRatio } from "@athene-x/ui/components/aspect-ratio"
 import { Separator } from "@athene-x/ui/components/separator"
 import { Toaster } from "@athene-x/ui/components/toast"
 
+import { CommandPalette } from "@/components/shell/command-palette"
 import { ModeToggle } from "@/components/shell/mode-toggle"
 import { MobileSidebarNav, SidebarNav } from "@/components/shell/sidebar-nav"
 import { ThemeSelect } from "@/components/shell/theme-select"
@@ -36,6 +37,7 @@ export default async function DemoLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center justify-end gap-2 px-4 md:px-6">
           <MobileSidebarNav />
+          <CommandPalette />
           <ThemeSelect initial={theme} />
           <ModeToggle />
         </header>

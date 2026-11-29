@@ -184,6 +184,18 @@
       ]
     },
     {
+      "name": "command",
+      "type": "registry:ui",
+      "dependencies": ["cmdk", "@tabler/icons-react"],
+      "registryDependencies": ["dialog", "input-group", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/command.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "context-menu",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],
