@@ -85,6 +85,17 @@
       ]
     },
     {
+      "name": "bubble",
+      "type": "registry:ui",
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/bubble.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "button",
       "type": "registry:ui",
       "dependencies": [
