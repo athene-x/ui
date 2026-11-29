@@ -1,4 +1,6 @@
+import { IconBuildingCommunity } from "@tabler/icons-react"
 import { cookies } from "next/headers"
+import { AspectRatio } from "@athene-x/ui/components/aspect-ratio"
 import { Separator } from "@athene-x/ui/components/separator"
 
 import { ModeToggle } from "@/components/shell/mode-toggle"
@@ -14,7 +16,13 @@ export default async function DemoLayout({
   return (
     <div className="flex min-h-svh bg-background text-foreground">
       <aside className="flex w-60 shrink-0 flex-col gap-6 p-4">
-        <div className="px-3 font-heading text-lg font-semibold">
+        <div className="flex items-center gap-2 px-3 font-heading text-lg font-semibold">
+          <AspectRatio
+            aria-hidden="true"
+            className="grid w-8 shrink-0 place-items-center rounded-md bg-muted"
+          >
+            <IconBuildingCommunity className="size-5" />
+          </AspectRatio>
           Acme Admin
         </div>
         <SidebarNav />
