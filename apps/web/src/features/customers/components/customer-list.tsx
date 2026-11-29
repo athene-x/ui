@@ -36,6 +36,14 @@ import {
   DialogTitle,
 } from "@athene-x/ui/components/dialog"
 import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@athene-x/ui/components/drawer"
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -251,10 +259,34 @@ export function CustomerList() {
             </div>
           ))}
         </RadioGroup>
+        <Drawer showSwipeHandle>
+          <DrawerTrigger
+            render={<Button variant="outline" />}
+            className="ms-auto sm:hidden"
+          >
+            Table options
+          </DrawerTrigger>
+          <DrawerContent size="sm">
+            <DrawerHeader>
+              <DrawerTitle>Table options</DrawerTitle>
+              <DrawerDescription>
+                Adjust the spacing between customer rows.
+              </DrawerDescription>
+            </DrawerHeader>
+            <Toggle
+              variant="outline"
+              pressed={compact}
+              onPressedChange={setCompact}
+              className="self-start"
+            >
+              Compact view
+            </Toggle>
+          </DrawerContent>
+        </Drawer>
         <Popover>
           <PopoverTrigger
             render={<Button variant="outline" />}
-            className="ms-auto"
+            className="ms-auto hidden sm:inline-flex"
           >
             Table options
           </PopoverTrigger>
