@@ -1,10 +1,14 @@
 import type { Metadata } from "next"
 
+import { Bubble, BubbleContent } from "@athene-x/ui/components/bubble"
 import {
-  Bubble,
-  BubbleContent,
-  BubbleGroup,
-} from "@athene-x/ui/components/bubble"
+  Message,
+  MessageAvatar,
+  MessageContent,
+  MessageFooter,
+  MessageGroup,
+  MessageHeader,
+} from "@athene-x/ui/components/message"
 
 export const metadata: Metadata = { title: "Support conversation" }
 
@@ -20,21 +24,48 @@ export default function ConversationPage() {
       >
         Support conversation
       </h1>
-      <BubbleGroup>
-        <Bubble variant="muted">
-          <BubbleContent>
-            Welcome to Acme support. What can we help you with?
-          </BubbleContent>
-        </Bubble>
-        <Bubble align="end">
-          <BubbleContent>How do I find a customer by email?</BubbleContent>
-        </Bubble>
-        <Bubble variant="muted">
-          <BubbleContent>
-            Open the Customers page and enter their email in the search field.
-          </BubbleContent>
-        </Bubble>
-      </BubbleGroup>
+      <MessageGroup>
+        <Message>
+          <MessageAvatar aria-hidden="true">A</MessageAvatar>
+          <MessageContent>
+            <MessageHeader>Acme Support</MessageHeader>
+            <Bubble variant="muted">
+              <BubbleContent>
+                Welcome to Acme support. What can we help you with?
+              </BubbleContent>
+            </Bubble>
+            <MessageFooter>
+              <time dateTime="09:30">9:30 AM</time>
+            </MessageFooter>
+          </MessageContent>
+        </Message>
+        <Message align="end">
+          <MessageContent>
+            <MessageHeader>You</MessageHeader>
+            <Bubble>
+              <BubbleContent>How do I find a customer by email?</BubbleContent>
+            </Bubble>
+            <MessageFooter>
+              <time dateTime="09:32">9:32 AM</time>
+            </MessageFooter>
+          </MessageContent>
+        </Message>
+        <Message>
+          <MessageAvatar aria-hidden="true">A</MessageAvatar>
+          <MessageContent>
+            <MessageHeader>Acme Support</MessageHeader>
+            <Bubble variant="muted">
+              <BubbleContent>
+                Open the Customers page and enter their email in the search
+                field.
+              </BubbleContent>
+            </Bubble>
+            <MessageFooter>
+              <time dateTime="09:33">9:33 AM</time>
+            </MessageFooter>
+          </MessageContent>
+        </Message>
+      </MessageGroup>
     </section>
   )
 }
