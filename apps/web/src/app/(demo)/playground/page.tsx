@@ -4,6 +4,7 @@ import { ChartExample } from "@/features/playground/chart-example"
 import { DateExample } from "@/features/playground/date-example"
 import { GalleryExample } from "@/features/playground/gallery-example"
 import { LayoutExample } from "@/features/playground/layout-example"
+import { RegionExample } from "@/features/playground/region-example"
 import {
   Accordion,
   AccordionContent,
@@ -44,26 +45,33 @@ export default function PlaygroundPage() {
           <TabsTrigger value="dates">Dates</TabsTrigger>
         </TabsList>
         <TabsContent value="forms" keepMounted>
-          <Card>
-            <CardHeader>
-              <CardTitle>Verification code</CardTitle>
-              <CardDescription>
-                Type or paste six digits to try the code field.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <InputOTP />
-              <Collapsible variant="outline">
-                <CollapsibleTrigger showIndicator>
-                  Keyboard help
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  Press Tab to focus the code field. Use Backspace to remove the
-                  previous digit.
-                </CollapsibleContent>
-              </Collapsible>
-            </CardContent>
-          </Card>
+          <div className="grid gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Verification code</CardTitle>
+                <CardDescription>
+                  Type or paste six digits to try the code field.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <InputOTP />
+                <Collapsible variant="outline">
+                  <CollapsibleTrigger showIndicator>
+                    Keyboard help
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    Press Tab to focus the code field. Use Backspace to remove
+                    the previous digit.
+                  </CollapsibleContent>
+                </Collapsible>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent>
+                <RegionExample />
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
         <TabsContent value="appearance">
           <Card>
