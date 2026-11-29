@@ -1,6 +1,12 @@
 import type { Metadata } from "next"
 
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@athene-x/ui/components/accordion"
+import {
   Card,
   CardContent,
   CardDescription,
@@ -36,6 +42,30 @@ export default function PlaygroundPage() {
               previous digit.
             </CollapsibleContent>
           </Collapsible>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle render={<h2>Appearance</h2>} />
+        </CardHeader>
+        <CardContent>
+          <Accordion>
+            <AccordionItem value="theme">
+              <AccordionTrigger>What does the theme change?</AccordionTrigger>
+              <AccordionContent>
+                Use the Theme dropdown to preview colors, type, and control
+                styles.
+              </AccordionContent>
+            </AccordionItem>
+            <AccordionItem value="dark">
+              <AccordionTrigger>
+                Can I use dark mode with any theme?
+              </AccordionTrigger>
+              <AccordionContent>
+                Use the Dark mode switch in the header with any theme.
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </CardContent>
       </Card>
     </div>
