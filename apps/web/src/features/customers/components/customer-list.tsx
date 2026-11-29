@@ -40,6 +40,7 @@ import { Input } from "@athene-x/ui/components/input"
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
 import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
+import { ScrollArea } from "@athene-x/ui/components/scroll-area"
 import {
   Table,
   TableBody,
@@ -162,8 +163,17 @@ export function CustomerList() {
         </Toggle>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <Table aria-label="Customers" size={compact ? "sm" : "default"}>
+      <ScrollArea
+        label="Customer table scroll area"
+        orientation="horizontal"
+        className="rounded-lg border-(length:--surface-border-width) border-border"
+        viewportProps={{ className: "data-has-overflow-x:pb-3" }}
+      >
+        <Table
+          aria-label="Customers"
+          size={compact ? "sm" : "default"}
+          className="min-w-136"
+        >
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
@@ -265,7 +275,7 @@ export function CustomerList() {
             )}
           </TableBody>
         </Table>
-      </div>
+      </ScrollArea>
 
       <div className="flex items-center justify-end gap-3">
         <span className="text-sm text-muted-foreground">
