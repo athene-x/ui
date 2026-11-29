@@ -2,43 +2,49 @@
 
 import { IconTrash } from "@tabler/icons-react"
 
-import { Button } from "@athene-x/ui/components/button"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@athene-x/ui/components/dialog"
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@athene-x/ui/components/alert-dialog"
+import { Button } from "@athene-x/ui/components/button"
 
 export function DangerZone() {
   return (
-    <Dialog>
-      <DialogTrigger
+    <AlertDialog>
+      <AlertDialogTrigger
         render={<Button variant="destructive" startIcon={<IconTrash />} />}
       >
         Delete workspace
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete this workspace?</DialogTitle>
-          <DialogDescription>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogMedia variant="destructive">
+            <IconTrash />
+          </AlertDialogMedia>
+          <AlertDialogTitle>Delete this workspace?</AlertDialogTitle>
+          <AlertDialogDescription>
             All customers, invoices and settings will be removed. This is a
             demo, so nothing is actually deleted.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>
-            Cancel
-          </DialogClose>
-          <DialogClose render={<Button variant="destructive" />}>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => new Promise((resolve) => setTimeout(resolve, 800))}
+          >
             Delete workspace
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
