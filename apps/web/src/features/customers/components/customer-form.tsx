@@ -1,15 +1,15 @@
 "use client"
 
-import { IconDeviceFloppy } from "@tabler/icons-react"
+import { IconDeviceFloppy, IconInfoCircle } from "@tabler/icons-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
+import { Alert, AlertDescription } from "@athene-x/ui/components/alert"
 import { Button } from "@athene-x/ui/components/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -50,11 +50,13 @@ export function CustomerForm() {
       <Card>
         <CardHeader>
           <CardTitle>New customer</CardTitle>
-          <CardDescription>
-            They&apos;ll get an invitation email once saved.
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          <Alert size="sm" tone="info" icon={<IconInfoCircle />}>
+            <AlertDescription>
+              They&apos;ll get an invitation email once saved.
+            </AlertDescription>
+          </Alert>
           {fields.map((field) => (
             <div key={field.id} className="flex flex-col gap-2">
               <Label htmlFor={field.id}>{field.label}</Label>
