@@ -13,6 +13,7 @@ export default defineConfig({
       "class-variance-authority",
       "cn",
       "input-otp",
+      "react-resizable-panels",
     ],
   },
   test: {

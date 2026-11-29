@@ -20,6 +20,11 @@ import {
 } from "@athene-x/ui/components/collapsible"
 import { InputOTP } from "@athene-x/ui/components/input-otp"
 import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@athene-x/ui/components/resizable"
+import {
   Tabs,
   TabsContent,
   TabsList,
@@ -36,6 +41,7 @@ export default function PlaygroundPage() {
         <TabsList aria-label="Playground examples">
           <TabsTrigger value="forms">Forms</TabsTrigger>
           <TabsTrigger value="appearance">Appearance</TabsTrigger>
+          <TabsTrigger value="layout">Layout</TabsTrigger>
         </TabsList>
         <TabsContent value="forms" keepMounted>
           <Card>
@@ -86,6 +92,21 @@ export default function PlaygroundPage() {
               </Accordion>
             </CardContent>
           </Card>
+        </TabsContent>
+        <TabsContent value="layout">
+          <ResizablePanelGroup
+            variant="outline"
+            className="h-36"
+            defaultLayout={{ contacts: 45, "contact-details": 55 }}
+          >
+            <ResizablePanel id="contacts" minSize="25%">
+              <p className="p-4 font-medium">Contacts</p>
+            </ResizablePanel>
+            <ResizableHandle resizeLabel="Resize contacts panel" withHandle />
+            <ResizablePanel id="contact-details" minSize="25%">
+              <p className="p-4 font-medium">Contact details</p>
+            </ResizablePanel>
+          </ResizablePanelGroup>
         </TabsContent>
       </Tabs>
     </div>
