@@ -1,8 +1,6 @@
 "use client"
 
 import {
-  IconChevronLeft,
-  IconChevronRight,
   IconDots,
   IconMail,
   IconPlus,
@@ -70,6 +68,14 @@ import {
 } from "@athene-x/ui/components/input-group"
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@athene-x/ui/components/pagination"
 import {
   Popover,
   PopoverContent,
@@ -460,31 +466,43 @@ export function CustomerList() {
         </Table>
       </ScrollArea>
 
-      <div className="flex items-center justify-end gap-3">
-        <span className="text-sm text-muted-foreground">
+      <Pagination navigationLabel="Customer pages" className="justify-end">
+        <span className="text-sm text-muted-foreground" aria-live="polite">
           Page {currentPage} of {pageCount}
         </span>
-        <ButtonGroup aria-label="Customer pages">
-          <Button
+        {pageCount > 1 && (
+          <PaginationContent>
+            {Array.from({ length: pageCount }, (_, index) => index + 1).map(
+              (number) => (
+                <PaginationItem key={number}>
+                  <PaginationLink
+                    isActive={currentPage === number}
+                    aria-label={`Page ${number}`}
+                    size="icon-sm"
+                    onClick={() => setPage(number)}
+                  >
+                    {number}
+                  </PaginationLink>
+                </PaginationItem>
+              )
+            )}
+          </PaginationContent>
+        )}
+        <ButtonGroup aria-label="Adjacent pages">
+          <PaginationPrevious
             variant="outline"
             size="sm"
-            startIcon={<IconChevronLeft />}
             disabled={currentPage === 1}
             onClick={() => setPage(currentPage - 1)}
-          >
-            Previous
-          </Button>
-          <Button
+          />
+          <PaginationNext
             variant="outline"
             size="sm"
-            endIcon={<IconChevronRight />}
             disabled={currentPage === pageCount}
             onClick={() => setPage(currentPage + 1)}
-          >
-            Next
-          </Button>
+          />
         </ButtonGroup>
-      </div>
+      </Pagination>
 
       <Dialog
         open={deleting !== null}
