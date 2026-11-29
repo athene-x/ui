@@ -15,8 +15,13 @@ import {
   CardTitle,
 } from "@athene-x/ui/components/card"
 import { Checkbox } from "@athene-x/ui/components/checkbox"
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@athene-x/ui/components/field"
 import { Input } from "@athene-x/ui/components/input"
-import { Label } from "@athene-x/ui/components/label"
 import { Progress } from "@athene-x/ui/components/progress"
 import { Textarea } from "@athene-x/ui/components/textarea"
 
@@ -55,31 +60,38 @@ export function CustomerForm() {
         <CardHeader>
           <CardTitle>New customer</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent render={<FieldGroup />}>
           {fields.map((field) => (
-            <div key={field.id} className="flex flex-col gap-2">
-              <Label htmlFor={field.id}>{field.label}</Label>
+            <Field
+              key={field.id}
+              name={field.id}
+              validationMode={field.type === "email" ? "onBlur" : undefined}
+            >
+              <FieldLabel>{field.label}</FieldLabel>
               <Input
                 id={field.id}
-                name={field.id}
                 type={field.type}
                 placeholder={field.placeholder}
               />
-            </div>
+              {field.type === "email" && (
+                <FieldError match="typeMismatch">
+                  Enter a valid email address.
+                </FieldError>
+              )}
+            </Field>
           ))}
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="notes">Customer notes</Label>
+          <Field>
+            <FieldLabel htmlFor="notes">Customer notes</FieldLabel>
             <Textarea id="notes" name="notes" />
-          </div>
-          <div className="flex min-h-9 items-center gap-2">
+          </Field>
+          <Field name="sendInvite" orientation="horizontal" className="min-h-9">
             <Checkbox
               id="send-invite"
-              name="sendInvite"
               checked={sendInvite}
               onCheckedChange={setSendInvite}
             />
-            <Label htmlFor="send-invite">Send an invitation email</Label>
-          </div>
+            <FieldLabel>Send an invitation email</FieldLabel>
+          </Field>
           {sendInvite && (
             <Alert size="sm" tone="info" icon={<IconInfoCircle />}>
               <AlertDescription>

@@ -1,0 +1,248 @@
+import { Field as FieldPrimitive } from "@base-ui/react/field"
+import { cloneElement } from "react"
+import type * as React from "react"
+
+import { Label } from "@athene-x/ui/components/label"
+import { Separator } from "@athene-x/ui/components/separator"
+import { cn } from "@athene-x/ui/lib/utils"
+
+type ClassName = { className?: string }
+type Render = {
+  /** Custom element that forwards the part's props and children. */
+  render?: React.ReactElement<{
+    className?: string
+    children?: React.ReactNode
+  }>
+}
+
+function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+  return (
+    <fieldset
+      data-slot="field-set"
+      {...props}
+      className={cn(
+        "flex min-w-0 flex-col gap-4 disabled:text-muted-foreground",
+        className
+      )}
+    />
+  )
+}
+
+function FieldLegend({
+  className,
+  variant = "legend",
+  ...props
+}: React.ComponentProps<"legend"> & {
+  /** Use label sizing for a compact fieldset. */
+  variant?: "legend" | "label"
+}) {
+  return (
+    <legend
+      data-slot="field-legend"
+      data-variant={variant}
+      {...props}
+      className={cn(
+        "mb-2 max-w-full font-heading font-semibold wrap-anywhere",
+        variant === "legend" ? "text-base/snug" : "text-sm/snug",
+        className
+      )}
+    />
+  )
+}
+
+function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="field-group"
+      {...props}
+      className={cn(
+        "@container/field-group flex min-w-0 flex-col gap-4",
+        className
+      )}
+    />
+  )
+}
+
+const orientationClasses = {
+  vertical: "flex-col",
+  horizontal:
+    "flex-row items-center has-[>[data-slot=field-content]]:items-start",
+  responsive:
+    "flex-col @md/field-group:flex-row @md/field-group:items-center @md/field-group:has-[>[data-slot=field-content]]:items-start",
+}
+
+/** Use a Base UI form control such as Input, Checkbox or Select for automatic labeling. */
+function Field({
+  className,
+  orientation = "vertical",
+  ...props
+}: Omit<FieldPrimitive.Root.Props, "className"> &
+  ClassName & {
+    /** Responsive fields stack until their FieldGroup is at least 28rem wide. */
+    orientation?: keyof typeof orientationClasses
+  }) {
+  return (
+    <FieldPrimitive.Root
+      data-slot="field"
+      data-orientation={orientation}
+      {...props}
+      className={cn(
+        "group/field flex min-w-0 gap-2 text-sm",
+        orientationClasses[orientation],
+        className
+      )}
+    />
+  )
+}
+
+function FieldContent({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & Render) {
+  const elementProps = {
+    "data-slot": "field-content",
+    ...props,
+    className: cn(
+      "flex min-w-0 flex-1 flex-col gap-1",
+      className,
+      render?.props.className
+    ),
+  }
+  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+}
+
+function FieldLabel({
+  className,
+  nativeLabel = true,
+  render = nativeLabel ? <Label /> : <span />,
+  ...props
+}: Omit<FieldPrimitive.Label.Props, "className"> & ClassName) {
+  return (
+    <FieldPrimitive.Label
+      data-slot="field-label"
+      nativeLabel={nativeLabel}
+      render={render}
+      {...props}
+      className={cn(
+        "w-fit max-w-full text-sm/snug font-(weight:--control-font-weight) wrap-anywhere data-disabled:text-muted-foreground",
+        className
+      )}
+    />
+  )
+}
+
+function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="field-title"
+      {...props}
+      className={cn(
+        "text-sm/snug font-(weight:--control-font-weight) wrap-anywhere",
+        className
+      )}
+    />
+  )
+}
+
+function FieldDescription({
+  className,
+  ...props
+}: Omit<FieldPrimitive.Description.Props, "className"> & ClassName) {
+  return (
+    <FieldPrimitive.Description
+      data-slot="field-description"
+      {...props}
+      className={cn(
+        "text-sm/relaxed wrap-anywhere text-muted-foreground [&_a]:underline [&_a]:underline-offset-4",
+        className
+      )}
+    />
+  )
+}
+
+function FieldSeparator({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="field-separator"
+      {...props}
+      className={cn(
+        "flex min-w-0 items-center gap-3 text-sm text-muted-foreground",
+        className
+      )}
+    >
+      <Separator decorative className="min-w-3 flex-1" />
+      {children != null && (
+        <>
+          <span
+            data-slot="field-separator-content"
+            className="min-w-0 text-center wrap-anywhere"
+          >
+            {children}
+          </span>
+          <Separator decorative className="min-w-3 flex-1" />
+        </>
+      )}
+    </div>
+  )
+}
+
+function FieldError({
+  className,
+  children,
+  errors,
+  match,
+  ...props
+}: Omit<FieldPrimitive.Error.Props, "className"> &
+  ClassName & {
+    /** External validation messages. Set invalid on the Field when these apply. */
+    errors?: ReadonlyArray<{ message?: string } | undefined>
+  }) {
+  const messages = errors
+    ? [...new Set(errors.flatMap((error) => error?.message?.trim() || []))]
+    : []
+  if (errors && !messages.length && children == null) return null
+
+  const content =
+    children ??
+    (messages.length > 1 ? (
+      <ul className="list-disc space-y-1 ps-5">
+        {messages.map((message) => (
+          <li key={message}>{message}</li>
+        ))}
+      </ul>
+    ) : (
+      messages[0]
+    ))
+
+  return (
+    <FieldPrimitive.Error
+      data-slot="field-error"
+      role="alert"
+      match={match ?? (messages.length ? true : undefined)}
+      {...props}
+      {...(content !== undefined ? { children: content } : {})}
+      className={cn(
+        "text-sm/relaxed wrap-anywhere text-destructive [&_ul]:list-disc [&_ul]:ps-5",
+        className
+      )}
+    />
+  )
+}
+
+export {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldTitle,
+}
