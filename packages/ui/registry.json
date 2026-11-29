@@ -31,6 +31,17 @@
       ]
     },
     {
+      "name": "kbd",
+      "type": "registry:ui",
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/kbd.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "label",
       "type": "registry:ui",
       "registryDependencies": ["tokens", "utils"],

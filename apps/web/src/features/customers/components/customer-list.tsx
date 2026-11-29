@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@athene-x/ui/components/dialog"
 import { Input } from "@athene-x/ui/components/input"
+import { Kbd } from "@athene-x/ui/components/kbd"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const PAGE_SIZE = 5
@@ -235,9 +236,15 @@ export function CustomerList() {
           <DialogFooter>
             <DialogClose
               disabled={pending}
+              aria-keyshortcuts={pending ? undefined : "Escape"}
               render={<Button variant="outline" />}
             >
               Cancel
+              {!pending && (
+                <Kbd aria-hidden="true" size="sm">
+                  Esc
+                </Kbd>
+              )}
             </DialogClose>
             <Button
               variant="destructive"
