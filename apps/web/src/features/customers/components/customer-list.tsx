@@ -39,6 +39,12 @@ import {
 import { Input } from "@athene-x/ui/components/input"
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@athene-x/ui/components/popover"
 import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
 import { ScrollArea } from "@athene-x/ui/components/scroll-area"
 import {
@@ -153,14 +159,25 @@ export function CustomerList() {
             </div>
           ))}
         </RadioGroup>
-        <Toggle
-          variant="outline"
-          pressed={compact}
-          onPressedChange={setCompact}
-          className="ms-auto"
-        >
-          Compact view
-        </Toggle>
+        <Popover>
+          <PopoverTrigger
+            render={<Button variant="outline" />}
+            className="ms-auto"
+          >
+            Table options
+          </PopoverTrigger>
+          <PopoverContent align="end" size="sm" showCloseButton>
+            <PopoverTitle>Table options</PopoverTitle>
+            <Toggle
+              variant="outline"
+              pressed={compact}
+              onPressedChange={setCompact}
+              className="self-start"
+            >
+              Compact view
+            </Toggle>
+          </PopoverContent>
+        </Popover>
       </div>
 
       <ScrollArea
