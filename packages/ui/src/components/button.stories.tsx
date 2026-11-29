@@ -256,3 +256,34 @@ export const AsDiv: Story = {
     await expectNoConsoleOutput()
   },
 }
+
+export const IconWithoutName: Story = {
+  args: { size: "icon", children: <IconDeviceFloppy /> },
+  beforeEach: () => {
+    const warn = spyOn(console, "warn").mockImplementation(() => {})
+    return () => warn.mockRestore()
+  },
+  play: async () => {
+    await expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining("needs an aria-label"),
+      expect.anything()
+    )
+  },
+}
+
+export const IconWithHiddenText: Story = {
+  args: {
+    size: "icon",
+    children: (
+      <>
+        <IconDeviceFloppy />
+        <span className="sr-only">Save</span>
+      </>
+    ),
+  },
+  beforeEach: spyOnConsole,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible()
+    await expectNoConsoleOutput()
+  },
+}
