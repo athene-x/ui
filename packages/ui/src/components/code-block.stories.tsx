@@ -153,8 +153,11 @@ export const Themed: Story = {
     const block = region.parentElement!
     const html = document.documentElement
     await expect(html).toHaveClass("dark")
-    await waitFor(() =>
-      expect(region.querySelector('[style*="--shiki-dark"]')).not.toBeNull()
+    // Shiki loads its grammar and themes on demand, which can take a moment under load.
+    await waitFor(
+      () =>
+        expect(region.querySelector('[style*="--shiki-dark"]')).not.toBeNull(),
+      { timeout: 5000 }
     )
     await expect(getComputedStyle(block).borderTopWidth).toBe(
       getComputedStyle(html).getPropertyValue("--surface-border-width").trim()
