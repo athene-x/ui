@@ -63,11 +63,14 @@ function TimePicker({
     <div
       data-slot="time-picker"
       data-size={size}
-      className={cn("relative inline-flex w-full min-w-0", className)}
+      className={cn(
+        "group/time-picker relative inline-flex w-full min-w-0",
+        className
+      )}
     >
       <IconClock
         aria-hidden="true"
-        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground peer-disabled:opacity-50"
+        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-has-disabled/time-picker:opacity-50"
       />
       <InputPrimitive
         type="time"

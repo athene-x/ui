@@ -411,6 +411,7 @@ function DatePicker(props: DatePickerProps) {
           type="hidden"
           name={name}
           value={toInputValue(value, withTime)}
+          disabled={disabled}
         />
       )}
       {name && value && !(value instanceof Date) && (
@@ -420,6 +421,7 @@ function DatePicker(props: DatePickerProps) {
               type="hidden"
               name={`${name}[from]`}
               value={toInputValue(value.from, withTime)}
+              disabled={disabled}
             />
           )}
           {isValidDate(value.to) && (
@@ -427,6 +429,7 @@ function DatePicker(props: DatePickerProps) {
               type="hidden"
               name={`${name}[to]`}
               value={toInputValue(value.to, withTime)}
+              disabled={disabled}
             />
           )}
         </>

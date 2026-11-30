@@ -1,6 +1,10 @@
 import type * as React from "react"
 
-import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
+import {
+  renderPart,
+  type PartProps,
+  type RenderProp,
+} from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type PageHeaderPartProps = React.ComponentProps<"div"> & RenderProp
@@ -23,7 +27,7 @@ function PageHeader(props: PageHeaderPartProps) {
   )
 }
 
-function PageHeaderTitle(props: PageHeaderPartProps) {
+function PageHeaderTitle(props: PartProps<"h1">) {
   return renderPart(
     props,
     "page-header-title",
@@ -34,7 +38,7 @@ function PageHeaderTitle(props: PageHeaderPartProps) {
   )
 }
 
-function PageHeaderDescription(props: PageHeaderPartProps) {
+function PageHeaderDescription(props: PartProps<"p">) {
   return renderPart(
     props,
     "page-header-description",

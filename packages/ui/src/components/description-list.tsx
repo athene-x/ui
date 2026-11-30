@@ -1,6 +1,10 @@
 import type * as React from "react"
 
-import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
+import {
+  renderPart,
+  type PartProps,
+  type RenderProp,
+} from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type ListBaseProps = Omit<React.ComponentProps<"dl">, "className"> &
@@ -79,12 +83,6 @@ function DescriptionList({
     "dl"
   )
 }
-
-type PartProps<E extends keyof React.JSX.IntrinsicElements> = Omit<
-  React.ComponentProps<E>,
-  "className"
-> &
-  RenderProp & { className?: string }
 
 /** One term and its details. A `<div>`, which HTML allows inside `<dl>`. */
 function DescriptionListItem(props: PartProps<"div">) {

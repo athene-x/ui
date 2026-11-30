@@ -96,9 +96,15 @@ function NumberField({
         <NumberFieldPrimitive.Input
           data-slot="number-field-input"
           placeholder={placeholder}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledBy}
-          aria-describedby={ariaDescribedBy}
+          // Only when given: Base UI merges an undefined value over the
+          // label and description ids that Field sets.
+          {...(ariaLabel !== undefined && { "aria-label": ariaLabel })}
+          {...(ariaLabelledBy !== undefined && {
+            "aria-labelledby": ariaLabelledBy,
+          })}
+          {...(ariaDescribedBy !== undefined && {
+            "aria-describedby": ariaDescribedBy,
+          })}
           aria-invalid={invalid || undefined}
           className="min-w-0 flex-1 bg-transparent px-3 tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         />

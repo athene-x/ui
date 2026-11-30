@@ -1,13 +1,7 @@
 import type * as React from "react"
 
-import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
+import { renderPart, type PartProps } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
-
-type PartProps<E extends keyof React.JSX.IntrinsicElements> = Omit<
-  React.ComponentProps<E>,
-  "className"
-> &
-  RenderProp & { className?: string }
 
 type TimelineProps = PartProps<"ol"> & {
   /** Size of the indicators and the space between events. */

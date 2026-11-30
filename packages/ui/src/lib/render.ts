@@ -21,6 +21,13 @@ type RenderProp = {
   }>
 }
 
+/** Props of a part that renders `E` by default and takes a `render` prop. */
+type PartProps<E extends keyof React.JSX.IntrinsicElements> = Omit<
+  React.ComponentProps<E>,
+  "className"
+> &
+  RenderProp & { className?: string }
+
 /**
  * Renders `render` (or `defaultElement` without one) with `props`. Parts that
  * stay server components can't use Base UI's `useRender` hook, so this is a
@@ -60,4 +67,4 @@ function renderPart<P extends RenderProp & { className?: string }>(
   })
 }
 
-export { renderElement, renderPart, type RenderProp }
+export { renderElement, renderPart, type PartProps, type RenderProp }

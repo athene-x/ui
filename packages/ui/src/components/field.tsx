@@ -3,17 +3,10 @@ import type * as React from "react"
 
 import { Label } from "@athene-x/ui/components/label"
 import { Separator } from "@athene-x/ui/components/separator"
-import { renderElement } from "@athene-x/ui/lib/render"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type ClassName = { className?: string }
-type Render = {
-  /** Custom element that forwards the part's props and children. */
-  render?: React.ReactElement<{
-    className?: string
-    children?: React.ReactNode
-  }>
-}
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
@@ -99,7 +92,7 @@ function FieldContent({
   className,
   render,
   ...props
-}: React.ComponentProps<"div"> & Render) {
+}: React.ComponentProps<"div"> & RenderProp) {
   const elementProps = {
     "data-slot": "field-content",
     ...props,

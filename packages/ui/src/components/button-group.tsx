@@ -1,7 +1,7 @@
 import type * as React from "react"
 
 import { Separator } from "@athene-x/ui/components/separator"
-import { renderElement } from "@athene-x/ui/lib/render"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type GroupOrientation = "horizontal" | "vertical"
@@ -30,11 +30,6 @@ function buttonGroupVariants({
   )
 }
 
-type Render = {
-  /** Element that forwards the group part's props and children. */
-  render?: React.ReactElement<{ className?: string }>
-}
-
 /** Joins adjacent controls visually while each control retains its normal tab stop. */
 function ButtonGroup({
   orientation = "horizontal",
@@ -42,7 +37,7 @@ function ButtonGroup({
   render,
   ...props
 }: React.ComponentProps<"div"> &
-  Render & {
+  RenderProp & {
     /** Controls sit beside each other by default or stack vertically. */
     orientation?: GroupOrientation
   }) {
@@ -61,7 +56,7 @@ function ButtonGroupText({
   className,
   render,
   ...props
-}: React.ComponentProps<"div"> & Render) {
+}: React.ComponentProps<"div"> & RenderProp) {
   const elementProps = {
     "data-slot": "button-group-text",
     ...props,

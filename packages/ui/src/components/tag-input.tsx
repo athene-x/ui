@@ -72,7 +72,9 @@ function TagInput({
   className,
   disabled,
   readOnly,
+  required,
   placeholder,
+  "aria-invalid": ariaInvalid,
   onKeyDown,
   onBlur,
   onPaste,
@@ -113,21 +115,28 @@ function TagInput({
     const added: string[] = []
     let refusal = ""
     let left = ""
-    for (const part of raw.split(SEPARATORS)) {
+    const parts = raw.split(SEPARATORS)
+    // The refused tag and everything after it stay in the field, so nothing
+    // pasted is lost.
+    const leftFrom = (index: number, tag: string) =>
+      [tag, ...parts.slice(index + 1).map((part) => part.trim())]
+        .filter(Boolean)
+        .join(", ")
+    for (const [index, part] of parts.entries()) {
       const tag = (normalize ? normalize(part.trim()) : part).trim()
       if (!tag) continue
       if (max !== undefined && next.length >= max) {
-        left = tag
+        left = leftFrom(index, tag)
         break
       }
       if (validate && !validate(tag)) {
         refusal = invalidLabel(tag)
-        left = tag
+        left = leftFrom(index, tag)
         break
       }
       if (!allowDuplicates && next.includes(tag)) {
         refusal = duplicateLabel(tag)
-        left = tag
+        left = leftFrom(index, tag)
         break
       }
       next.push(tag)
@@ -254,7 +263,10 @@ function TagInput({
         disabled={disabled}
         readOnly={readOnly || full}
         placeholder={tags.length === 0 ? placeholder : undefined}
-        aria-invalid={refused || props["aria-invalid"] || undefined}
+        // Only the text box takes part in validation, and it's empty once
+        // its text becomes a tag, so it's required only while there are none.
+        required={required && tags.length === 0}
+        aria-invalid={refused || ariaInvalid || undefined}
         enterKeyHint="enter"
         {...props}
         value={text}
@@ -268,7 +280,8 @@ function TagInput({
         }}
         onKeyDown={(event) => {
           onKeyDown?.(event)
-          if (event.defaultPrevented) return
+          // Enter while composing (IME) confirms a candidate, not a tag.
+          if (event.defaultPrevented || event.nativeEvent.isComposing) return
           const input = event.currentTarget
           const atStart = input.selectionStart === 0 && input.selectionEnd === 0
           if (event.key === "Enter" && text.trim()) {

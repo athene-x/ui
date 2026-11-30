@@ -3,17 +3,8 @@ import type * as React from "react"
 import { Button } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
 import { Textarea } from "@athene-x/ui/components/textarea"
-import { renderElement } from "@athene-x/ui/lib/render"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
-
-type GroupRender = {
-  /** Custom element that forwards the part's props and children. */
-  render?: React.ReactElement<{
-    className?: string
-    children?: React.ReactNode
-    htmlFor?: string
-  }>
-}
 
 const sizes = {
   sm: "[--input-group-height:--spacing(8)]",
@@ -28,7 +19,7 @@ function InputGroup({
   size = "default",
   ...props
 }: React.ComponentProps<"div"> &
-  GroupRender & {
+  RenderProp & {
     /** Minimum height of a single-line input group. */
     size?: keyof typeof sizes
   }) {
@@ -64,7 +55,7 @@ function InputGroupAddon({
   render,
   ...props
 }: React.HTMLAttributes<HTMLElement> &
-  GroupRender & {
+  RenderProp & {
     /** Position relative to the control in the current writing direction. */
     align?: keyof typeof addonPositions
     /** Make a noninteractive add-on a native label for the associated control. */
