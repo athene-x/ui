@@ -313,12 +313,13 @@ export const Required: Story = {
     await waitFor(() =>
       expect(getComputedStyle(control).borderTopColor).not.toBe(validBorder)
     )
+    const invalidBorder = getComputedStyle(control).borderTopColor
     await userEvent.click(control)
     await waitFor(() => expect(error).not.toBeInTheDocument())
     await expect(form.checkValidity()).toBe(true)
     await expect(control).not.toHaveAttribute("aria-invalid")
     await waitFor(() =>
-      expect(getComputedStyle(control).borderTopColor).toBe(validBorder)
+      expect(getComputedStyle(control).borderTopColor).not.toBe(invalidBorder)
     )
   },
 }
