@@ -72,7 +72,14 @@ function ChartContainer({
     const color = series.theme
       ? `light-dark(${series.theme.light}, ${series.theme.dark})`
       : series.color
-    if (color && /^[\w-]+$/.test(key)) colors[`--color-${key}`] = color
+    if (!color) continue
+    // A CSS custom property name takes any ident characters, including
+    // non-ASCII, but not spaces or punctuation such as "." or ":".
+    if (/^[\p{L}\p{N}_-]+$/u.test(key)) colors[`--color-${key}`] = color
+    else if (process.env.NODE_ENV !== "production")
+      console.warn(
+        `ChartContainer: no --color-${key} variable was set because "${key}" is not a valid CSS identifier. Use letters, digits, "_" or "-" in config keys.`
+      )
   }
 
   return (
@@ -119,9 +126,9 @@ function resolveSeries(
   if (Object.hasOwn(config, key)) return config[key]
 }
 
-type ChartTooltipContentProps = Omit<
+type ChartTooltipContentProps = Pick<
   ComponentProps<"div">,
-  "content" | "children"
+  "className" | "style" | "id"
 > &
   Partial<
     Pick<
@@ -146,6 +153,8 @@ type ChartTooltipContentProps = Omit<
     labelKey?: string
     /** Locale used to format numerical values. */
     locale?: Intl.LocalesArgument
+    /** Overrides the indicator color of every series. */
+    color?: string
   }
 
 function ChartTooltipContent({

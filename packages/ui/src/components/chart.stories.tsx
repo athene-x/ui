@@ -128,6 +128,32 @@ function documentTheme(theme: "bold" | "soft" | "editorial") {
   }
 }
 
+const thaiConfig = {
+  ยอดขาย: { label: "ยอดขาย", color: "rgb(4 94 138)" },
+} satisfies ChartConfig
+
+export const ThaiSeriesKey: Story = {
+  render: () => (
+    <ChartContainer config={thaiConfig} className="w-64 max-w-full">
+      <BarChart data={[{ เดือน: "ต.ค.", ยอดขาย: 8 }]} title="ยอดขายรายเดือน">
+        <XAxis dataKey="เดือน" />
+        <Bar
+          dataKey="ยอดขาย"
+          fill="var(--color-ยอดขาย)"
+          isAnimationActive={false}
+        />
+      </BarChart>
+    </ChartContainer>
+  ),
+  play: async ({ canvas }) => {
+    const chart = await canvas.findByRole("application", {
+      name: "ยอดขายรายเดือน",
+    })
+    const bar = chart.querySelector('[fill="var(--color-ยอดขาย)"]')!
+    await expect(getComputedStyle(bar).fill).toBe("rgb(4, 94, 138)")
+  },
+}
+
 export const Themed: Story = {
   globals: { theme: "dark" },
   beforeEach: documentTheme("bold"),
