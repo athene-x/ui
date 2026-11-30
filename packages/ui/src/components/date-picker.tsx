@@ -11,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@athene-x/ui/components/popover"
+import { TimePicker } from "@athene-x/ui/components/time-picker"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const sizes = {
@@ -56,6 +57,14 @@ type CommonProps = {
   onOpenChange?: (open: boolean) => void
   /** Accessible name of the popup. */
   popupLabel?: string
+  /** Adds time fields under the calendar. The value then carries the time, and the popup closes with the done button. */
+  withTime?: boolean
+  /** Time given to a newly picked day, as `HH:mm`. */
+  defaultTime?: string
+  timeLabel?: string
+  startTimeLabel?: string
+  endTimeLabel?: string
+  doneLabel?: string
 }
 
 type SingleProps = CommonProps & {
@@ -88,8 +97,24 @@ function isValidDate(date: Date | undefined | null): date is Date {
 const pad = (n: number) => String(n).padStart(2, "0")
 
 // Local calendar date, so a form never submits the previous day in UTC.
-function toInputValue(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+function toInputValue(date: Date, withTime: boolean) {
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  return withTime ? `${day}T${toTimeValue(date)}` : day
+}
+
+function toTimeValue(date: Date) {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function withTimeOf(date: Date, time: Date | string | undefined) {
+  const next = new Date(date)
+  if (time instanceof Date && isValidDate(time)) {
+    next.setHours(time.getHours(), time.getMinutes(), 0, 0)
+  } else if (typeof time === "string" && /^\d{2}:\d{2}$/.test(time)) {
+    const [hours, minutes] = time.split(":").map(Number) as [number, number]
+    next.setHours(hours, minutes, 0, 0)
+  }
+  return next
 }
 
 function formatValue(
@@ -128,6 +153,12 @@ function DatePicker(props: DatePickerProps) {
     open: openProp,
     defaultOpen,
     onOpenChange,
+    withTime = false,
+    defaultTime = "09:00",
+    timeLabel = "Time",
+    startTimeLabel = "Start time",
+    endTimeLabel = "End time",
+    doneLabel = "Done",
   } = props
 
   const generatedId = useId()
@@ -167,21 +198,51 @@ function DatePicker(props: DatePickerProps) {
 
   const formatter = new Intl.DateTimeFormat(
     locale,
-    formatOptions ?? { dateStyle: "medium" }
+    formatOptions ??
+      (withTime
+        ? { dateStyle: "medium", timeStyle: "short" }
+        : { dateStyle: "medium" })
   )
   const text = formatValue(formatter, value)
   const hasValue = text !== undefined
 
+  // With time fields, picking a day must not close the popup.
+  const autoClose = closeOnSelect && !withTime
   const commit = (next: Date | DateRange | undefined) => {
     if (props.value === undefined) setUncontrolledValue(next)
     if (props.mode === "range") {
       props.onValueChange?.(next as DateRange | undefined)
-      if (closeOnSelect && next && !(next instanceof Date) && next.to) {
+      if (autoClose && next && !(next instanceof Date) && next.to) {
         setOpen(false)
       }
     } else {
       props.onValueChange?.(next as Date | undefined)
-      if (closeOnSelect && next) setOpen(false)
+      if (autoClose && next) setOpen(false)
+    }
+  }
+
+  const range = value instanceof Date ? undefined : value
+  const single = value instanceof Date ? value : undefined
+  // A picked day keeps the time already chosen, so changing the date never resets the time.
+  const pickSingle = (next: Date | undefined) =>
+    commit(next && withTime ? withTimeOf(next, single ?? defaultTime) : next)
+  const pickRange = (next: DateRange | undefined) =>
+    commit(
+      next && withTime
+        ? {
+            from:
+              next.from && withTimeOf(next.from, range?.from ?? defaultTime),
+            to: next.to && withTimeOf(next.to, range?.to ?? defaultTime),
+          }
+        : next
+    )
+  const setSingleTime = (time: string) => {
+    if (single && time) commit(withTimeOf(single, time))
+  }
+  const setRangeTime = (edge: "from" | "to", time: string) => {
+    const date = range?.[edge]
+    if (range && date && time) {
+      commit({ ...range, [edge]: withTimeOf(date, time) })
     }
   }
 
@@ -249,15 +310,15 @@ function DatePicker(props: DatePickerProps) {
         >
           {props.mode === "range" ? (
             <Calendar
-              min={1}
+              min={withTime ? 0 : 1}
               {...props.calendar}
               mode="range"
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- moves focus into the popup's calendar, where keyboard users expect it
               autoFocus
               size={size === "lg" ? "default" : size}
               numberOfMonths={props.numberOfMonths ?? 2}
-              selected={(value as DateRange | undefined) ?? undefined}
-              onSelect={(next) => commit(next)}
+              selected={range}
+              onSelect={pickRange}
               defaultMonth={defaultMonth ?? props.calendar?.defaultMonth}
               className="border-0 bg-transparent shadow-none"
             />
@@ -268,11 +329,61 @@ function DatePicker(props: DatePickerProps) {
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- moves focus into the popup's calendar, where keyboard users expect it
               autoFocus
               size={size === "lg" ? "default" : size}
-              selected={(value as Date | undefined) ?? undefined}
-              onSelect={(next) => commit(next)}
+              selected={single}
+              onSelect={pickSingle}
               defaultMonth={defaultMonth ?? props.calendar?.defaultMonth}
               className="border-0 bg-transparent shadow-none"
             />
+          )}
+          {withTime && (
+            <div
+              data-slot="date-picker-time"
+              className="flex flex-wrap items-end gap-3 border-t border-border p-4"
+            >
+              {props.mode === "range" ? (
+                <>
+                  <label className="grid gap-1 text-xs text-muted-foreground">
+                    {startTimeLabel}
+                    <TimePicker
+                      size="sm"
+                      className="w-32"
+                      disabled={!range?.from}
+                      value={range?.from ? toTimeValue(range.from) : ""}
+                      onValueChange={(time) => setRangeTime("from", time)}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-xs text-muted-foreground">
+                    {endTimeLabel}
+                    <TimePicker
+                      size="sm"
+                      className="w-32"
+                      disabled={!range?.to}
+                      value={range?.to ? toTimeValue(range.to) : ""}
+                      onValueChange={(time) => setRangeTime("to", time)}
+                    />
+                  </label>
+                </>
+              ) : (
+                <label className="grid gap-1 text-xs text-muted-foreground">
+                  {timeLabel}
+                  <TimePicker
+                    size="sm"
+                    className="w-32"
+                    disabled={!single}
+                    value={single ? toTimeValue(single) : ""}
+                    onValueChange={setSingleTime}
+                  />
+                </label>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                className="ms-auto"
+                onClick={() => setOpen(false)}
+              >
+                {doneLabel}
+              </Button>
+            </div>
           )}
         </PopoverContent>
       </Popover>
@@ -294,7 +405,11 @@ function DatePicker(props: DatePickerProps) {
         </Button>
       )}
       {name && value instanceof Date && isValidDate(value) && (
-        <input type="hidden" name={name} value={toInputValue(value)} />
+        <input
+          type="hidden"
+          name={name}
+          value={toInputValue(value, withTime)}
+        />
       )}
       {name && value && !(value instanceof Date) && (
         <>
@@ -302,14 +417,14 @@ function DatePicker(props: DatePickerProps) {
             <input
               type="hidden"
               name={`${name}[from]`}
-              value={toInputValue(value.from)}
+              value={toInputValue(value.from, withTime)}
             />
           )}
           {isValidDate(value.to) && (
             <input
               type="hidden"
               name={`${name}[to]`}
-              value={toInputValue(value.to)}
+              value={toInputValue(value.to, withTime)}
             />
           )}
         </>

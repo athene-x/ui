@@ -3,6 +3,7 @@ import { useState } from "react"
 import { th } from "react-day-picker/locale"
 import {
   expect,
+  fireEvent,
   screen,
   spyOn,
   userEvent,
@@ -441,6 +442,98 @@ export const FormSubmission: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Submit" }))
     await expect(canvas.getByRole("status")).toHaveTextContent(
       /^period\[from\]=2026-11-01 period\[to\]=2026-11-30$/
+    )
+  },
+}
+
+export const WithTime: Story = {
+  render: () => (
+    <div className="w-72">
+      <DatePicker
+        withTime
+        aria-label="Appointment"
+        defaultTime="10:00"
+        calendar={{ defaultMonth: november }}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Appointment/ })
+    const popup = await openPicker(trigger)
+    const time = within(popup).getByLabelText("Time") as HTMLInputElement
+    await expect(time).toBeDisabled()
+    await userEvent.click(
+      within(popup).getByRole("button", { name: /November 12\b/ })
+    )
+    await expect(popup).toBeVisible()
+    await expect(time).toBeEnabled()
+    await expect(time).toHaveValue("10:00")
+    await expect(trigger).toHaveTextContent("Nov 12, 2026, 10:00 AM")
+    await fireEvent.change(time, { target: { value: "14:30" } })
+    await expect(trigger).toHaveTextContent("Nov 12, 2026, 2:30 PM")
+    await userEvent.click(
+      within(popup).getByRole("button", { name: /November 13\b/ })
+    )
+    await expect(trigger).toHaveTextContent("Nov 13, 2026, 2:30 PM")
+    await userEvent.click(within(popup).getByRole("button", { name: "Done" }))
+    await closed()
+    await expect(trigger).toHaveFocus()
+  },
+}
+
+export const RangeWithTime: Story = {
+  render: function Example() {
+    const [submitted, setSubmitted] = useState("")
+    return (
+      <form
+        className="grid w-80 gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          setSubmitted(
+            [...data.entries()]
+              .map(([key, value]) => `${key}=${value}`)
+              .join(" ")
+          )
+        }}
+      >
+        <DatePicker
+          mode="range"
+          withTime
+          name="shift"
+          aria-label="Shift"
+          startTimeLabel="เริ่ม"
+          endTimeLabel="สิ้นสุด"
+          doneLabel="ตกลง"
+          calendar={{ defaultMonth: november }}
+        />
+        <Button type="submit" size="sm" className="justify-self-start">
+          Submit
+        </Button>
+        <output className="text-sm wrap-anywhere text-muted-foreground">
+          {submitted}
+        </output>
+      </form>
+    )
+  },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Shift/ })
+    const popup = await openPicker(trigger)
+    // A same-day range is valid once times are involved.
+    await userEvent.click(
+      within(popup).getByRole("button", { name: /November 10\b/ })
+    )
+    await expect(trigger).toHaveTextContent("Nov 10, 2026, 9:00 AM")
+    const start = within(popup).getByLabelText("เริ่ม")
+    const end = within(popup).getByLabelText("สิ้นสุด")
+    await fireEvent.change(start, { target: { value: "08:00" } })
+    await fireEvent.change(end, { target: { value: "17:00" } })
+    await expect(trigger).toHaveTextContent("Nov 10, 2026, 8:00 AM – 5:00 PM")
+    await userEvent.click(within(popup).getByRole("button", { name: "ตกลง" }))
+    await closed()
+    await userEvent.click(canvas.getByRole("button", { name: "Submit" }))
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "shift[from]=2026-11-10T08:00 shift[to]=2026-11-10T17:00"
     )
   },
 }

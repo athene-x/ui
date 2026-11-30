@@ -153,6 +153,7 @@
         "button",
         "calendar",
         "popover",
+        "time-picker",
         "tokens",
         "utils"
       ],

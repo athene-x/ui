@@ -43,11 +43,12 @@ export function DateExample() {
       </Field>
       <Field>
         <FieldLabel id="issued-on-label" htmlFor="issued-on">
-          Issued on
+          Issued at
         </FieldLabel>
         <DatePicker
           id="issued-on"
           aria-labelledby="issued-on-label"
+          withTime
           value={issued ?? null}
           onValueChange={setIssued}
           calendar={{ disabled: { after: today } }}
