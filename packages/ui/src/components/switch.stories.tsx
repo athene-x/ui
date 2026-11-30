@@ -303,18 +303,22 @@ export const Required: Story = {
     await expect(control).toHaveAttribute("aria-required", "true")
     await expect(form.checkValidity()).toBe(false)
     await expect(canvas.queryByRole("alert")).toBeNull()
+    const validBorder = getComputedStyle(control).borderTopColor
     await userEvent.click(control)
     await userEvent.click(control)
     const error = await canvas.findByRole("alert")
     await expect(error).toHaveTextContent("กรุณายอมรับข้อกำหนดก่อนดำเนินการต่อ")
     await expect(control).toHaveAttribute("aria-invalid", "true")
-    const invalidBorder = getComputedStyle(control).borderTopColor
+    // The border colour transitions, so wait for it to settle before comparing.
+    await waitFor(() =>
+      expect(getComputedStyle(control).borderTopColor).not.toBe(validBorder)
+    )
     await userEvent.click(control)
     await waitFor(() => expect(error).not.toBeInTheDocument())
     await expect(form.checkValidity()).toBe(true)
     await expect(control).not.toHaveAttribute("aria-invalid")
-    await expect(getComputedStyle(control).borderTopColor).not.toBe(
-      invalidBorder
+    await waitFor(() =>
+      expect(getComputedStyle(control).borderTopColor).toBe(validBorder)
     )
   },
 }
