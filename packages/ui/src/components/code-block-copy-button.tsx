@@ -61,9 +61,9 @@ function CodeBlockCopyButton({
   return (
     <>
       <Button
-        aria-label={
-          status === "copied" ? copiedLabel : busy ? copyingLabel : copyLabel
-        }
+        // The live region below announces the outcome, so the name stays put
+        // and screen readers hear "Copied" once rather than twice.
+        aria-label={busy ? copyingLabel : copyLabel}
         data-slot="code-block-copy-button"
         data-copied={status === "copied" || undefined}
         {...props}

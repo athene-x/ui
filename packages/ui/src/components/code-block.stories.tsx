@@ -55,9 +55,9 @@ export const CopyWithLineNumbers: Story = {
     await expect(copy).toHaveFocus()
     await userEvent.keyboard("{Enter}")
     await expect(navigator.clipboard.writeText).toHaveBeenCalledWith(source)
-    await expect(
-      await canvas.findByRole("button", { name: "Copied" })
-    ).toBeVisible()
+    await waitFor(() => expect(copy).toHaveAttribute("data-copied"))
+    await expect(copy).toHaveAccessibleName("Copy code")
+    await expect(canvas.getByRole("status")).toHaveTextContent("Copied")
     await userEvent.tab()
     await expect(region).toHaveFocus()
     await expect(getComputedStyle(region).boxShadow).not.toBe("none")
