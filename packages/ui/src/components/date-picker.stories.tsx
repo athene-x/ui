@@ -37,7 +37,10 @@ const day = (number: number) => new Date(2026, 10, number)
 
 async function openPicker(trigger: HTMLElement, name = "Choose a date") {
   await userEvent.click(trigger)
-  return screen.findByRole("dialog", { name })
+  const popup = await screen.findByRole("dialog", { name })
+  // The popup fades in, so wait until it is visible before acting on it.
+  await waitFor(() => expect(popup).toBeVisible())
+  return popup
 }
 
 async function closed() {
