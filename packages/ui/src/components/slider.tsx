@@ -59,7 +59,7 @@ function Slider<Value extends SliderValue = number>({
       value={value}
       defaultValue={defaultValue}
       thumbAlignment={thumbAlignment}
-      role={!single && (ariaLabel || labelledBy) ? "group" : undefined}
+      role={single ? undefined : "group"}
       aria-label={single ? undefined : ariaLabel}
       aria-labelledby={single ? undefined : labelledBy}
       {...props}

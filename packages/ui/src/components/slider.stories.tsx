@@ -28,6 +28,21 @@ export const Single: Story = {
   },
 }
 
+export const RangeInField: Story = {
+  args: { defaultValue: [20, 60] },
+  render: (args) => (
+    <Field.Root className="grid max-w-xs gap-3">
+      <Field.Label className="text-sm">ช่วงราคา</Field.Label>
+      <Slider {...args} />
+    </Field.Root>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "ช่วงราคา" })
+    await expect(group).toBeVisible()
+    await expect(canvas.getAllByRole("slider")).toHaveLength(2)
+  },
+}
+
 export const Range: Story = {
   args: {
     defaultValue: [20, 60],
