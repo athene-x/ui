@@ -21,6 +21,7 @@ import {
 import { Checkbox } from "@athene-x/ui/components/checkbox"
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -39,6 +40,7 @@ import {
   StepperSeparator,
   StepperTrigger,
 } from "@athene-x/ui/components/stepper"
+import { TagInput } from "@athene-x/ui/components/tag-input"
 import { Textarea } from "@athene-x/ui/components/textarea"
 import { masks } from "@athene-x/ui/lib/mask"
 
@@ -143,6 +145,13 @@ export function CustomerForm() {
               {steps[1]!.fields.map((field) => (
                 <TextField key={field.id} field={field} />
               ))}
+              <Field>
+                <FieldLabel>Tags</FieldLabel>
+                <TagInput name="tags" placeholder="VIP, Wholesale" max={10} />
+                <FieldDescription>
+                  Press Enter or type a comma after each tag.
+                </FieldDescription>
+              </Field>
               <Field>
                 <FieldLabel htmlFor="notes">Customer notes</FieldLabel>
                 <Textarea id="notes" name="notes" />
