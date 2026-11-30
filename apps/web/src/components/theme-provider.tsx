@@ -35,18 +35,8 @@ function isTypingTarget(target: EventTarget | null) {
   )
 }
 
-function resolvedThemeOf(theme: string) {
-  if (theme !== "system") {
-    return theme
-  }
-
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light"
-}
-
 function ThemeHotkey() {
-  const { setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -66,9 +56,7 @@ function ThemeHotkey() {
         return
       }
 
-      setTheme((theme) =>
-        resolvedThemeOf(theme) === "dark" ? "light" : "dark"
-      )
+      setTheme(resolvedTheme === "dark" ? "light" : "dark")
     }
 
     window.addEventListener("keydown", onKeyDown)
@@ -76,7 +64,7 @@ function ThemeHotkey() {
     return () => {
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [setTheme])
+  }, [resolvedTheme, setTheme])
 
   return null
 }

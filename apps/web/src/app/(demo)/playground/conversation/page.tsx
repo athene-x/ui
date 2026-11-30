@@ -40,8 +40,8 @@ import {
   TraceTitle,
 } from "@athene-x/ui/components/trace"
 
-import { CodeExample } from "@/features/playground/code-example"
-import { ConversationFeedback } from "@/features/playground/conversation-feedback"
+import { CodeExample } from "@/features/playground/components/code-example"
+import { ConversationFeedback } from "@/features/playground/components/conversation-feedback"
 
 export const metadata: Metadata = { title: "Support conversation" }
 

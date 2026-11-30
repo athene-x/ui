@@ -1,11 +1,5 @@
 "use client"
 
-import {
-  IconLayoutKanban,
-  IconSettings,
-  IconShape,
-  IconUsers,
-} from "@tabler/icons-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -16,12 +10,7 @@ import {
   useSidebar,
 } from "@athene-x/ui/components/sidebar"
 
-const items = [
-  { title: "Customers", href: "/customers", icon: IconUsers },
-  { title: "Tasks", href: "/tasks", icon: IconLayoutKanban },
-  { title: "Settings", href: "/settings", icon: IconSettings },
-  { title: "Playground", href: "/playground", icon: IconShape },
-]
+import { pages } from "@/components/shell/pages"
 
 export function SidebarNav() {
   const pathname = usePathname()
@@ -30,7 +19,7 @@ export function SidebarNav() {
   return (
     <nav aria-label="Main">
       <SidebarMenu>
-        {items.map(({ title, href, icon: Icon }) => (
+        {pages.map(({ title, href, icon: Icon }) => (
           <SidebarMenuItem key={href}>
             <SidebarMenuButton
               isActive={pathname === href || pathname.startsWith(`${href}/`)}

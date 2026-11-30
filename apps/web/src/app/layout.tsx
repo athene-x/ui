@@ -6,6 +6,7 @@ import {
   Space_Grotesk,
 } from "next/font/google"
 import { cookies } from "next/headers"
+import type * as React from "react"
 
 import {
   DirectionProvider,

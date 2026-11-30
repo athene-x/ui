@@ -8,7 +8,7 @@ export type Task = {
   end: Date
 }
 
-export const columns = [
+export const taskStatuses = [
   { id: "backlog", label: "Backlog" },
   { id: "todo", label: "To do" },
   { id: "doing", label: "In progress" },

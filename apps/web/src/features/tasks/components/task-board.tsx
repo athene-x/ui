@@ -2,6 +2,7 @@
 
 import { IconMessage } from "@tabler/icons-react"
 import { useState } from "react"
+import type * as React from "react"
 
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { Badge } from "@athene-x/ui/components/badge"
@@ -19,28 +20,44 @@ import {
 import { Switch } from "@athene-x/ui/components/switch"
 import { toast } from "@athene-x/ui/components/toast"
 
-import { columns, type Task } from "@/features/tasks/tasks"
+import { taskStatuses, type Task } from "@/features/tasks/data"
+
+type Board = Record<string, Task[]>
+
+/** Moves one card back to where a move started, leaving other moves alone. */
+function undoMove(board: Board, move: KanbanCardMove): Board {
+  const task = Object.values(board)
+    .flat()
+    .find((item) => item.id === move.cardId)
+  if (!task) return board
+  const without = Object.fromEntries(
+    Object.entries(board).map(([column, items]) => [
+      column,
+      items.filter((item) => item.id !== move.cardId),
+    ])
+  )
+  const column = [...(without[move.from.column] ?? [])]
+  column.splice(move.from.index, 0, task)
+  return { ...without, [move.from.column]: column }
+}
 
 export function TaskBoard({
   tasks,
   onTasksChange: setTasks,
 }: {
-  tasks: Record<string, Task[]>
-  onTasksChange: (next: Record<string, Task[]>) => void
+  tasks: Board
+  onTasksChange: React.Dispatch<React.SetStateAction<Board>>
 }) {
   const [failSaves, setFailSaves] = useState(false)
 
-  function save(
-    next: Record<string, Task[]>,
-    { move }: { move: KanbanCardMove }
-  ) {
-    const previous = tasks
+  function save(next: Board, { move }: { move: KanbanCardMove }) {
     setTasks(next)
     // Simulates the API call; the demo has no backend.
     setTimeout(() => {
       if (!failSaves) return
-      setTasks(previous)
-      const task = Object.values(previous)
+      // Undoes only this card, so a move made meanwhile is kept.
+      setTasks((current) => undoMove(current, move))
+      const task = Object.values(next)
         .flat()
         .find((item) => item.id === move.cardId)
       toast.add({
@@ -63,7 +80,7 @@ export function TaskBoard({
       </Field>
 
       <Kanban value={tasks} onValueChange={save}>
-        {columns.map((column) => (
+        {taskStatuses.map((column) => (
           <KanbanColumn key={column.id} value={column.id} label={column.label}>
             <KanbanColumnHeader>
               <KanbanColumnTitle>{column.label}</KanbanColumnTitle>
