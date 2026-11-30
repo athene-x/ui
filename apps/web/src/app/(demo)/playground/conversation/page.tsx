@@ -37,6 +37,7 @@ import {
 } from "@athene-x/ui/components/trace"
 
 import { CodeExample } from "@/features/playground/code-example"
+import { ConversationFeedback } from "@/features/playground/conversation-feedback"
 
 export const metadata: Metadata = { title: "Support conversation" }
 
@@ -157,6 +158,7 @@ export default function ConversationPage() {
           <MessageScrollerButton />
         </MessageScroller>
       </MessageScrollerProvider>
+      <ConversationFeedback />
     </section>
   )
 }

@@ -506,6 +506,18 @@
       ]
     },
     {
+      "name": "questionnaire",
+      "type": "registry:ui",
+      "dependencies": ["@shadcn/react", "@tabler/icons-react"],
+      "registryDependencies": ["button", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/questionnaire.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "radio-group",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],

@@ -10,6 +10,7 @@ export default defineConfig({
     include: [
       "@base-ui/react/**",
       "@shadcn/react/message-scroller",
+      "@shadcn/react/questionnaire",
       "@tabler/icons-react",
       "class-variance-authority",
       "cn",
