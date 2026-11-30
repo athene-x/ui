@@ -429,6 +429,24 @@
       ]
     },
     {
+      "name": "kanban",
+      "type": "registry:ui",
+      "dependencies": [
+        "@base-ui/react",
+        "@dnd-kit/dom@0.5.3",
+        "@dnd-kit/helpers@0.5.3",
+        "@dnd-kit/react@0.5.3",
+        "@tabler/icons-react"
+      ],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/kanban.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "kbd",
       "type": "registry:ui",
       "registryDependencies": ["tokens", "utils"],

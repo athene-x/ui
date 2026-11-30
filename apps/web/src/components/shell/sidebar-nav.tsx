@@ -1,6 +1,11 @@
 "use client"
 
-import { IconSettings, IconShape, IconUsers } from "@tabler/icons-react"
+import {
+  IconLayoutKanban,
+  IconSettings,
+  IconShape,
+  IconUsers,
+} from "@tabler/icons-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -13,6 +18,7 @@ import {
 
 const items = [
   { title: "Customers", href: "/customers", icon: IconUsers },
+  { title: "Tasks", href: "/tasks", icon: IconLayoutKanban },
   { title: "Settings", href: "/settings", icon: IconSettings },
   { title: "Playground", href: "/playground", icon: IconShape },
 ]
