@@ -223,9 +223,9 @@ export const PopupSide: Story = {
     await expect(positioner.getBoundingClientRect().right).toBeLessThanOrEqual(
       trigger.getBoundingClientRect().left
     )
-    await expect(
-      within(panel).getByText("يفتح على الجانب المنطقي.")
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(within(panel).getByText("يفتح على الجانب المنطقي.")).toBeVisible()
+    )
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   },
