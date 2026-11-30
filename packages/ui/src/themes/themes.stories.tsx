@@ -251,3 +251,49 @@ export const ThemesReadable: Story = {
     }
   },
 }
+
+// next-themes and the docs put the dark class and data-theme on the same
+// <html>, so a theme's dark values must apply there too, not only when the
+// theme is set on an element inside .dark.
+export const DarkOnDocument: Story = {
+  globals: { theme: "dark" },
+  beforeEach: () => {
+    const html = document.documentElement
+    const previous = html.dataset.theme
+    html.dataset.theme = "bold"
+    return () => {
+      if (previous === undefined) delete html.dataset.theme
+      else html.dataset.theme = previous
+    }
+  },
+  render: () => <Button>Save</Button>,
+  play: async () => {
+    const html = document.documentElement
+    await expect(html).toHaveClass("dark")
+    console.log(
+      "DEBUG",
+      html.className,
+      "|",
+      html.dataset.theme,
+      "|",
+      getComputedStyle(html).getPropertyValue("--background").trim(),
+      "|",
+      [...document.styleSheets]
+        .flatMap((sh) => {
+          try {
+            return [...sh.cssRules]
+              .map((r) => r.cssText)
+              .filter((t) => t.includes('data-theme="bold"') && t.length < 400)
+              .map((t) => t.slice(0, 80))
+          } catch {
+            return []
+          }
+        })
+        .join(" || ")
+    )
+    // The dark background from bold.css, not its light one.
+    await expect(
+      getComputedStyle(html).getPropertyValue("--background").trim()
+    ).toBe("oklch(0.17 0.01 100)")
+  },
+}

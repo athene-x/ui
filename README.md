@@ -131,14 +131,17 @@ src/lib/athene-x/render.ts
 
 Import them from there, such as `import { Button } from "@/components/athene-x/button"`. Without a `src` folder they go to `components/athene-x` and `lib/athene-x` at the root.
 
-The first component also installs the `tokens` item. Besides the design tokens, it adds what the components rely on to the project's CSS file, so a project with only `@import "tailwindcss"` works too:
+The first component also installs the `tokens` item. It adds the design tokens as **defaults**: the values go inside `@layer base`, and a rule outside any layer always beats one inside, so the project's own `:root` and `.dark` values win wherever they are in the file. Override any token by setting it in your own `:root` or `.dark`. The `@theme` mappings it adds are the color names (`--color-primary: var(--primary)`, the same as shadcn's) and Athene-X's own (`--color-brand`, `--font-heading`, ...); it leaves `--font-sans`, `--font-mono` and the `--radius-*` scale to the project.
+
+It also adds what the components rely on, so a project with only `@import "tailwindcss"` works too:
 
 - `@import "tw-animate-css"` for the open and close animations,
 - `@import "shadcn/tailwind.css"` for the `data-open` and `data-closed` variants and the accordion animation,
-- `@custom-variant dark (&:is(.dark *))`, so dark mode follows a `.dark` class on `<html>`,
 - the `tw-animate-css` and `shadcn` packages.
 
-A project that already has these lines keeps one copy of each. Fonts are up to the app: set `--font-app-sans` and `--font-app-mono` (and the theme fonts in [Themes](#themes)), or the system fonts are used.
+Dark mode stays the project's choice. A project that already has a `@custom-variant dark` keeps it; one without gets shadcn's `@custom-variant dark (&:is(.dark *))`, so dark mode follows a `.dark` class on `<html>`. The tokens' dark values are under `.dark`: with another strategy (such as a `data-mode` attribute), set the dark values you need under your own selector.
+
+Fonts are up to the app: set `--font-app-sans` and `--font-app-mono` (and the theme fonts in [Themes](#themes)), or the system fonts are used. For a theme to change the font, map your `--font-sans` through `--theme-font-sans`, such as `--font-sans: var(--theme-font-sans, var(--font-app-sans))`.
 
 ### Maintaining the registry
 

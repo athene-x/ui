@@ -30,6 +30,31 @@ async function run(command: string, args: string[], cwd: string) {
   )
 }
 
+/**
+ * A project that already has its own theme: values, fonts, a radius scale
+ * and a dark mode driven by an attribute instead of the .dark class.
+ * Installing must keep every line of it.
+ */
+const ownTheme = [
+  "@custom-variant dark (&:where([data-mode=dark], [data-mode=dark] *));",
+  "--font-sans: var(--client-font);",
+  "--radius-sm: calc(var(--radius) - 4px);",
+  "--primary: red;",
+]
+const ownThemeCss = `@import "tailwindcss";
+
+${ownTheme[0]}
+
+@theme inline {
+  ${ownTheme[1]}
+  ${ownTheme[2]}
+}
+
+:root {
+  ${ownTheme[3]}
+}
+`
+
 /** A project's own shadcn-style helper, which installing must leave alone. */
 const ownUtils =
   'export function cn(...names: string[]) {\n  return names.join(" ")\n}\n'
@@ -115,9 +140,10 @@ async function createClient(dir: string, alias: string, registry?: string) {
       }),
     })
   )
+  // The project installing by name already has a theme; the other starts bare.
   await writeFile(
     path.join(dir, "src/app/globals.css"),
-    '@import "tailwindcss";\n'
+    registry ? ownThemeCss : '@import "tailwindcss";\n'
   )
 }
 
@@ -196,14 +222,35 @@ async function checkClient(
     css.includes('[data-theme="bold"]'),
     `${label} globals.css has the bold theme rules`
   )
-  // What the components need beyond the tokens: animations, the data-open
-  // variants and a class-based dark mode.
+  // What the components need beyond the tokens: animations and the
+  // data-open variants.
   for (const rule of [
     '@import "tw-animate-css"',
     '@import "shadcn/tailwind.css"',
-    "@custom-variant dark (&:is(.dark *))",
   ]) {
     check(css.includes(rule), `${label} globals.css has ${rule}`)
+  }
+  check(
+    /@layer base\s*\{\s*:root\s*\{[^}]*--brand:/.test(css),
+    `${label} token values are defaults inside @layer base`
+  )
+  const darkVariants = css.match(/@custom-variant dark\b[^;]*;/g) ?? []
+  if (registry) {
+    check(
+      ownTheme.every((line) => css.includes(line)),
+      `${label} the project's own theme, fonts, radius and dark mode are kept`
+    )
+    check(
+      darkVariants.length === 1 && darkVariants[0] === ownTheme[0],
+      `${label} the project's dark-mode strategy is the only one`
+    )
+  } else {
+    // A project without one gets shadcn's class-based dark mode.
+    check(
+      darkVariants.length === 1 &&
+        darkVariants[0] === "@custom-variant dark (&:is(.dark *));",
+      `${label} globals.css has @custom-variant dark (&:is(.dark *))`
+    )
   }
   const manifest = JSON.parse(
     await readFile(path.join(dir, "package.json"), "utf8")

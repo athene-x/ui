@@ -72,17 +72,16 @@ function variables(css: CssBlock): Record<string, string> {
 }
 
 /**
- * The stylesheet's own imports and custom variants, which the components
- * also rely on (animations, data-open, a class-based dark mode). Tailwind
- * itself and @source are left out: every client project has its own.
+ * The stylesheet's own imports, which the components also rely on
+ * (animations, the data-open variants). Tailwind itself and @source are left
+ * out: every client project has its own. So is @custom-variant dark: shadcn
+ * adds it when the project has none, and shipping ours would add a second
+ * one that replaces a project's own dark-mode strategy.
  */
 function setupRules(source: string) {
   const imports = [...source.matchAll(/^@import\s+"([^"]+)";/gm)]
     .map((match) => match[1]!)
     .filter((name) => name !== "tailwindcss")
-  const variants = [...source.matchAll(/^@custom-variant\s+([^;]+);/gm)].map(
-    (match) => match[1]!.trim()
-  )
   return {
     // "shadcn/tailwind.css" comes from the shadcn package, "@a/b/c" from "@a/b".
     dependencies: imports.map((name) =>
@@ -91,11 +90,25 @@ function setupRules(source: string) {
         .slice(0, name.startsWith("@") ? 2 : 1)
         .join("/")
     ),
-    css: Object.fromEntries([
-      ...imports.map((name) => [`@import "${name}"`, {}]),
-      ...variants.map((variant) => [`@custom-variant ${variant}`, {}]),
-    ]),
+    css: Object.fromEntries(imports.map((name) => [`@import "${name}"`, {}])),
   }
+}
+
+/**
+ * Theme keys a project usually sets for itself: its fonts and its radius
+ * scale. shadcn overwrites @theme keys it installs, so these stay out and
+ * the project's own values are kept.
+ */
+const projectOwnedThemeKeys = /^(font-sans|font-mono|radius-)/
+
+/** `--name: value` declarations, keeping the leading dashes. */
+function declarations(css: CssBlock): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(css).filter(
+      (entry): entry is [string, string] =>
+        typeof entry[1] === "string" && entry[0].startsWith("--")
+    )
+  )
 }
 
 async function tokensItem(): Promise<RegistryItem> {
@@ -116,12 +129,26 @@ async function tokensItem(): Promise<RegistryItem> {
     description:
       "Design tokens, fonts and animations shared by every component.",
     dependencies: setup.dependencies,
+    // Only the class names (--color-brand: var(--brand), ...). The values go
+    // in @layer base below.
     cssVars: {
-      theme: variables(theme),
-      light: variables(block(css, ":root")),
-      dark: variables(block(css, ".dark")),
+      theme: Object.fromEntries(
+        Object.entries(variables(theme)).filter(
+          ([key]) => !projectOwnedThemeKeys.test(key)
+        )
+      ),
     },
-    css: { ...setup.css, ...keyframes },
+    css: {
+      ...setup.css,
+      // Defaults, not overrides: a rule outside any layer beats one inside a
+      // layer, so a project's own :root and .dark values always win, wherever
+      // they sit in the file.
+      "@layer base": {
+        ":root": declarations(block(css, ":root")),
+        ".dark": declarations(block(css, ".dark")),
+      },
+      ...keyframes,
+    },
   }
 }
 
