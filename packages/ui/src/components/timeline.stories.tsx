@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconCheck, IconMessage, IconPencil, IconX } from "@tabler/icons-react"
-import type { ComponentProps } from "react"
+import type * as React from "react"
 import { expect } from "storybook/test"
 
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
@@ -29,7 +29,7 @@ const box = (element: Element) => element.getBoundingClientRect()
 const slot = (root: Element, name: string) =>
   root.querySelector<HTMLElement>(`[data-slot=${name}]`)!
 
-function Approval(props: ComponentProps<typeof Timeline>) {
+function Approval(props: React.ComponentProps<typeof Timeline>) {
   return (
     <Timeline aria-label="Activity" {...props}>
       <TimelineItem>

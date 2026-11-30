@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import type { ComponentProps } from "react"
+import type * as React from "react"
 import { expect } from "storybook/test"
 
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
@@ -33,7 +33,7 @@ const customer = [
   ["Mobile number", "081-234-5678"],
 ] as const
 
-function Customer(props: ComponentProps<typeof DescriptionList>) {
+function Customer(props: React.ComponentProps<typeof DescriptionList>) {
   return (
     <DescriptionList {...props}>
       {customer.map(([term, details]) => (

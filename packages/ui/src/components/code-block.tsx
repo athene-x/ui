@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react"
+import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
 
@@ -9,7 +9,7 @@ function CodeBlock({
   variant = "default",
   size = "default",
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   variant?: "default" | "destructive"
   /** Spacing around the code and its controls. */
   size?: "default" | "sm"
@@ -28,7 +28,7 @@ function CodeBlock({
   )
 }
 
-function CodeBlockHeader({ className, ...props }: ComponentProps<"div">) {
+function CodeBlockHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="code-block-header"
@@ -42,7 +42,7 @@ function CodeBlockHeader({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function CodeBlockTitle({ className, ...props }: ComponentProps<"div">) {
+function CodeBlockTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="code-block-title"
@@ -55,7 +55,10 @@ function CodeBlockTitle({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function CodeBlockActions({ className, ...props }: ComponentProps<"div">) {
+function CodeBlockActions({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="code-block-actions"
@@ -74,7 +77,7 @@ function CodeBlockContent({
   startLine = 1,
   codeLabel = "Code sample",
   ...props
-}: ComponentProps<"pre"> & {
+}: React.ComponentProps<"pre"> & {
   /** Wraps long lines. */
   wrap?: boolean
   /** Displays a line number gutter. */
@@ -132,7 +135,7 @@ function CodeBlockLine({
   variant = "default",
   children,
   ...props
-}: ComponentProps<"span"> & {
+}: React.ComponentProps<"span"> & {
   /** Marks edited or emphasized lines without changing the copied code. */
   variant?: "default" | "added" | "removed" | "highlighted"
 }) {
@@ -151,7 +154,7 @@ function CodeBlockLine({
   )
 }
 
-function CodeBlockFooter({ className, ...props }: ComponentProps<"div">) {
+function CodeBlockFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="code-block-footer"

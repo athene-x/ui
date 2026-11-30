@@ -9,7 +9,8 @@ import {
   type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table"
-import { useState, type ComponentProps } from "react"
+import { useState } from "react"
+import type * as React from "react"
 import {
   expect,
   screen,
@@ -56,7 +57,7 @@ const meta = {
 export default meta
 // Stories render their own table, so args are optional.
 type Story = StoryObj<
-  Partial<ComponentProps<typeof DataTable<typeof features, Invoice>>>
+  Partial<React.ComponentProps<typeof DataTable<typeof features, Invoice>>>
 >
 
 type Invoice = {
@@ -122,7 +123,7 @@ function InvoiceTable({
   data = invoices,
   pageSize = 5,
   ...props
-}: Partial<ComponentProps<typeof DataTable<typeof features, Invoice>>> & {
+}: Partial<React.ComponentProps<typeof DataTable<typeof features, Invoice>>> & {
   data?: Invoice[]
   pageSize?: number
 }) {

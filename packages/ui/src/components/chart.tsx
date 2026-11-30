@@ -1,13 +1,7 @@
 "use client"
 
-import {
-  createContext,
-  useContext,
-  type ComponentProps,
-  type ComponentType,
-  type CSSProperties,
-  type ReactNode,
-} from "react"
+import { createContext, useContext } from "react"
+import type * as React from "react"
 import {
   Legend as ChartLegend,
   ResponsiveContainer,
@@ -23,8 +17,8 @@ import { cn } from "@athene-x/ui/lib/utils"
 type ChartConfig = Record<
   string,
   {
-    label?: ReactNode
-    icon?: ComponentType
+    label?: React.ReactNode
+    icon?: React.ComponentType
   } & (
     | { color?: string; theme?: never }
     | { color?: never; theme: { light: string; dark: string } }
@@ -42,7 +36,7 @@ function useChart() {
   return config
 }
 
-type ChartContainerProps = ComponentProps<"div"> & {
+type ChartContainerProps = React.ComponentProps<"div"> & {
   /** Labels, icons, and colors keyed by the series' data keys. */
   config: ChartConfig
   /** Chart dimensions used before the responsive wrapper has been measured. */
@@ -127,7 +121,7 @@ function resolveSeries(
 }
 
 type ChartTooltipContentProps = Pick<
-  ComponentProps<"div">,
+  React.ComponentProps<"div">,
   "className" | "style" | "id"
 > &
   Partial<
@@ -253,7 +247,7 @@ function ChartTooltipContent({
                           itemColor
                             ? ({
                                 "--indicator-color": itemColor,
-                              } as CSSProperties)
+                              } as React.CSSProperties)
                             : undefined
                         }
                       />
@@ -280,7 +274,7 @@ function ChartTooltipContent({
 }
 
 type ChartLegendContentProps = Pick<
-  ComponentProps<"ul">,
+  React.ComponentProps<"ul">,
   "className" | "style" | "id" | "aria-label"
 > &
   Pick<DefaultLegendContentProps, "payload" | "verticalAlign" | "formatter"> & {

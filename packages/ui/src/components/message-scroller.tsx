@@ -7,7 +7,8 @@ import {
   useMessageScrollerVisibility,
 } from "@shadcn/react/message-scroller"
 import { IconArrowDown, IconArrowUp } from "@tabler/icons-react"
-import { Children, type ComponentProps } from "react"
+import { Children } from "react"
+import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
@@ -18,7 +19,7 @@ function MessageScroller({
   className,
   variant = "outline",
   ...props
-}: ComponentProps<typeof Primitive.Root> & {
+}: React.ComponentProps<typeof Primitive.Root> & {
   /** Surface around the viewport. Give the scroller or its parent a bounded height. */
   variant?: "outline" | "plain"
 }) {
@@ -41,7 +42,7 @@ function MessageScrollerViewport({
   className,
   viewportLabel = "Messages",
   ...props
-}: ComponentProps<typeof Primitive.Viewport> & {
+}: React.ComponentProps<typeof Primitive.Viewport> & {
   /** Accessible name of the keyboard-scrollable viewport. */
   viewportLabel?: string
 }) {
@@ -65,7 +66,7 @@ function MessageScrollerContent({
   emptyLabel = "No messages yet",
   logLabel = "Conversation updates",
   ...props
-}: ComponentProps<typeof Primitive.Content> & {
+}: React.ComponentProps<typeof Primitive.Content> & {
   /** Displays the empty message. Defaults to true when there are no children, including an empty array. */
   empty?: boolean
   emptyLabel?: string
@@ -96,7 +97,7 @@ function MessageScrollerContent({
 function MessageScrollerItem({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Item>) {
+}: React.ComponentProps<typeof Primitive.Item>) {
   return (
     <Primitive.Item
       data-slot="message-scroller-item"
@@ -117,8 +118,8 @@ function MessageScrollerButton({
   jumpLabel,
   onClick,
   ...props
-}: ComponentProps<typeof Primitive.Button> &
-  Pick<ComponentProps<typeof Button>, "variant" | "size"> & {
+}: React.ComponentProps<typeof Primitive.Button> &
+  Pick<React.ComponentProps<typeof Button>, "variant" | "size"> & {
     /** Accessible name of the jump control. */
     jumpLabel?: string
   }) {

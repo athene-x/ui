@@ -2,12 +2,8 @@
 
 import { IconSearch } from "@tabler/icons-react"
 import { Command as Primitive } from "cmdk"
-import {
-  useRef,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-} from "react"
+import { useRef } from "react"
+import type * as React from "react"
 
 import {
   Dialog,
@@ -31,7 +27,7 @@ function Command({
   size = "default",
   label = "Search commands",
   ...props
-}: ComponentProps<typeof Primitive> & {
+}: React.ComponentProps<typeof Primitive> & {
   /** Padding and item height. */
   size?: CommandSize
 }) {
@@ -65,7 +61,7 @@ function CommandDialog({
   initialFocus,
   finalFocus,
   ...props
-}: Omit<ComponentProps<typeof Dialog>, "children"> & {
+}: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
   /** Accessible title of the dialog. */
   titleLabel?: string
   /** Accessible description of how to use the dialog. */
@@ -75,11 +71,11 @@ function CommandDialog({
   /** Accessible description. Prefer descriptionLabel. */
   description?: string
   /** Element that opens the dialog and receives focus on dismissal. */
-  trigger?: ReactElement
+  trigger?: React.ReactElement
   className?: string
-  children: ReactNode
+  children: React.ReactNode
 } & Pick<
-    ComponentProps<typeof DialogContent>,
+    React.ComponentProps<typeof DialogContent>,
     "size" | "showCloseButton" | "closeLabel" | "initialFocus" | "finalFocus"
   >) {
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -115,7 +111,7 @@ function CommandInput({
   children,
   inputClassName,
   ...props
-}: ComponentProps<typeof Primitive.Input> & {
+}: React.ComponentProps<typeof Primitive.Input> & {
   /** Class name of the text input. The className prop styles the whole group. */
   inputClassName?: string
 }) {
@@ -145,7 +141,7 @@ function CommandList({
   className,
   label = "Matching commands",
   ...props
-}: ComponentProps<typeof Primitive.List>) {
+}: React.ComponentProps<typeof Primitive.List>) {
   return (
     <Primitive.List
       label={label}
@@ -168,7 +164,7 @@ function CommandEmpty({
   asChild,
   emptyLabel = "No commands found",
   ...props
-}: ComponentProps<typeof Primitive.Empty> & {
+}: React.ComponentProps<typeof Primitive.Empty> & {
   /** Message shown when the query has no matches. */
   emptyLabel?: string
 }) {
@@ -202,7 +198,7 @@ function CommandLoading({
   loadingLabel = "Loading commands",
   label = loadingLabel,
   ...props
-}: ComponentProps<typeof Primitive.Loading> & {
+}: React.ComponentProps<typeof Primitive.Loading> & {
   /** Message shown while commands are being loaded. */
   loadingLabel?: string
 }) {
@@ -221,7 +217,7 @@ function CommandLoading({
 function CommandGroup({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Group>) {
+}: React.ComponentProps<typeof Primitive.Group>) {
   return (
     <Primitive.Group
       data-slot="command-group"
@@ -237,7 +233,7 @@ function CommandGroup({
 function CommandItem({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Item>) {
+}: React.ComponentProps<typeof Primitive.Item>) {
   return (
     <Primitive.Item
       data-slot="command-item"
@@ -253,7 +249,7 @@ function CommandItem({
 function CommandSeparator({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Separator>) {
+}: React.ComponentProps<typeof Primitive.Separator>) {
   return (
     <Primitive.Separator
       data-slot="command-separator"
@@ -263,7 +259,7 @@ function CommandSeparator({
   )
 }
 
-function CommandShortcut({ className, ...props }: ComponentProps<"kbd">) {
+function CommandShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
       data-slot="command-shortcut"

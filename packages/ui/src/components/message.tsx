@@ -1,9 +1,9 @@
-import { type ComponentProps, type ReactElement } from "react"
+import type * as React from "react"
 
 import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
-function MessageGroup({ className, ...props }: ComponentProps<"div">) {
+function MessageGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="message-group"
@@ -20,13 +20,16 @@ function Message({
   children,
   render,
   ...props
-}: ComponentProps<"article"> & {
+}: React.ComponentProps<"article"> & {
   /** Places the avatar and content on the logical start or end of the message. */
   align?: "start" | "end"
   /** Uses a smaller avatar and tighter spacing. */
   size?: "sm" | "default"
   /** Element to use for the message, such as a list item. */
-  render?: ReactElement<{ className?: string; children?: React.ReactNode }>
+  render?: React.ReactElement<{
+    className?: string
+    children?: React.ReactNode
+  }>
 }) {
   const elementProps = {
     "data-slot": "message",
@@ -43,7 +46,7 @@ function Message({
   return renderElement(render, "article", elementProps)
 }
 
-function MessageAvatar({ className, ...props }: ComponentProps<"div">) {
+function MessageAvatar({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="message-avatar"
@@ -56,7 +59,7 @@ function MessageAvatar({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function MessageContent({ className, ...props }: ComponentProps<"div">) {
+function MessageContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="message-content"
@@ -69,7 +72,10 @@ function MessageContent({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function MessageHeader({ className, ...props }: ComponentProps<"header">) {
+function MessageHeader({
+  className,
+  ...props
+}: React.ComponentProps<"header">) {
   return (
     <header
       data-slot="message-header"
@@ -88,7 +94,7 @@ function MessageFooter({
   loadingLabel = "Sending message",
   children,
   ...props
-}: ComponentProps<"footer"> & {
+}: React.ComponentProps<"footer"> & {
   /** Shows a live status while the message is being sent. */
   loading?: boolean
   loadingLabel?: string

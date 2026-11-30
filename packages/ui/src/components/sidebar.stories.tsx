@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconSettings, IconUsers } from "@tabler/icons-react"
-import type { ComponentProps } from "react"
 import { useState } from "react"
+import type * as React from "react"
 import {
   expect,
   screen,
@@ -51,8 +51,8 @@ function Workspace({
 }: {
   floating?: boolean
   shortcut?: string
-  inset?: ComponentProps<typeof SidebarInset>
-} & Partial<ComponentProps<typeof Sidebar>>) {
+  inset?: React.ComponentProps<typeof SidebarInset>
+} & Partial<React.ComponentProps<typeof Sidebar>>) {
   return (
     <SidebarProvider
       cookieName={false}

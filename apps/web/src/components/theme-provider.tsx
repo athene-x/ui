@@ -1,7 +1,8 @@
 "use client"
 
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
-import * as React from "react"
+import { useEffect } from "react"
+import type * as React from "react"
 
 function ThemeProvider({
   children,
@@ -47,7 +48,7 @@ function resolvedThemeOf(theme: string) {
 function ThemeHotkey() {
   const { setTheme } = useTheme()
 
-  React.useEffect(() => {
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat) {
         return

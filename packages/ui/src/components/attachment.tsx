@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactElement } from "react"
+import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { renderElement } from "@athene-x/ui/lib/render"
@@ -21,7 +21,7 @@ function Attachment({
   errorLabel = "Upload failed",
   doneLabel,
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   state?: AttachmentState
   size?: AttachmentSize
   orientation?: "horizontal" | "vertical"
@@ -72,7 +72,7 @@ function Attachment({
   )
 }
 
-function AttachmentGroup({ className, ...props }: ComponentProps<"div">) {
+function AttachmentGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="attachment-group"
@@ -86,7 +86,7 @@ function AttachmentMedia({
   className,
   variant = "icon",
   ...props
-}: ComponentProps<"div"> & { variant?: "icon" | "image" }) {
+}: React.ComponentProps<"div"> & { variant?: "icon" | "image" }) {
   return (
     <div
       data-slot="attachment-media"
@@ -102,7 +102,10 @@ function AttachmentMedia({
   )
 }
 
-function AttachmentContent({ className, ...props }: ComponentProps<"div">) {
+function AttachmentContent({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="attachment-content"
@@ -115,7 +118,10 @@ function AttachmentContent({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function AttachmentTitle({ className, ...props }: ComponentProps<"span">) {
+function AttachmentTitle({
+  className,
+  ...props
+}: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="attachment-title"
@@ -131,7 +137,7 @@ function AttachmentTitle({ className, ...props }: ComponentProps<"span">) {
 function AttachmentDescription({
   className,
   ...props
-}: ComponentProps<"span">) {
+}: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="attachment-description"
@@ -144,7 +150,10 @@ function AttachmentDescription({
   )
 }
 
-function AttachmentActions({ className, ...props }: ComponentProps<"div">) {
+function AttachmentActions({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="attachment-actions"
@@ -163,7 +172,7 @@ function AttachmentAction({
   size = "icon",
   variant = "ghost",
   ...props
-}: ComponentProps<typeof Button> & {
+}: React.ComponentProps<typeof Button> & {
   /** Accessible name for an icon-only attachment action. */
   actionLabel?: string
 }) {
@@ -186,9 +195,9 @@ function AttachmentTrigger({
   type = "button",
   openLabel,
   ...props
-}: ComponentProps<"button"> & {
+}: React.ComponentProps<"button"> & {
   /** Link or button that covers the card. Place sibling actions within AttachmentActions. */
-  render?: ReactElement<{
+  render?: React.ReactElement<{
     children?: React.ReactNode
     className?: string
     "aria-label"?: string

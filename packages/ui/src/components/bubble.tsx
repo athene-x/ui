@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactElement } from "react"
+import type * as React from "react"
 
 import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
@@ -17,7 +17,7 @@ const variants = {
     "[--bubble-bg:color-mix(in_oklab,var(--destructive)_12%,var(--background))] [--bubble-fg:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))]",
 }
 
-function BubbleGroup({ className, ...props }: ComponentProps<"div">) {
+function BubbleGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="bubble-group"
@@ -33,7 +33,7 @@ function Bubble({
   size = "default",
   className,
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   variant?: keyof typeof variants
   /** Logical alignment. Can inherit alignment from a surrounding Message. */
   align?: "start" | "end"
@@ -61,9 +61,12 @@ function BubbleContent({
   children,
   render,
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   /** Use a semantic element, link, or button in place of the default div. */
-  render?: ReactElement<{ className?: string; children?: React.ReactNode }>
+  render?: React.ReactElement<{
+    className?: string
+    children?: React.ReactNode
+  }>
 }) {
   const elementProps = {
     "data-slot": "bubble-content",
@@ -84,7 +87,7 @@ function BubbleReactions({
   side = "bottom",
   className,
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   /** Logical alignment of the reaction cluster. */
   align?: "start" | "end"
   /** Places reactions above or below the message. */

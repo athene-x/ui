@@ -1,7 +1,8 @@
 "use client"
 
 import { IconCalendar, IconChevronDown, IconX } from "@tabler/icons-react"
-import { useId, useState, type ComponentProps } from "react"
+import { useId, useState } from "react"
+import type * as React from "react"
 import type { DateRange } from "react-day-picker"
 
 import { Button } from "@athene-x/ui/components/button"
@@ -20,7 +21,7 @@ const sizes = {
   lg: "h-10 px-3.5",
 }
 
-type CalendarProps = ComponentProps<typeof Calendar>
+type CalendarProps = React.ComponentProps<typeof Calendar>
 
 type CalendarPassthrough<Mode extends "single" | "range"> = Omit<
   Extract<CalendarProps, { mode: Mode }>,

@@ -2,7 +2,7 @@
 
 import { Questionnaire as Primitive } from "@shadcn/react/questionnaire"
 import { IconCheck } from "@tabler/icons-react"
-import type { ComponentProps } from "react"
+import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
@@ -11,7 +11,7 @@ function Questionnaire({
   className,
   size = "default",
   ...props
-}: ComponentProps<typeof Primitive.Root> & {
+}: React.ComponentProps<typeof Primitive.Root> & {
   /** Padding around the current question and its controls. */
   size?: "sm" | "default"
 }) {
@@ -36,7 +36,7 @@ function QuestionnaireProgress({
   progressLabel = "Questionnaire progress",
   stepLabel = (current, total) => `Question ${current} of ${total}`,
   ...props
-}: ComponentProps<typeof Primitive.Progress> & {
+}: React.ComponentProps<typeof Primitive.Progress> & {
   progressLabel?: string
   /** Formats the current question and total for both display and screen readers. */
   stepLabel?: (current: number, total: number) => string
@@ -69,7 +69,7 @@ function QuestionnaireProgress({
 function QuestionnaireItem({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Item>) {
+}: React.ComponentProps<typeof Primitive.Item>) {
   return (
     <Primitive.Item
       data-slot="questionnaire-item"
@@ -85,7 +85,7 @@ function QuestionnaireItem({
 function QuestionnaireTitle({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Title>) {
+}: React.ComponentProps<typeof Primitive.Title>) {
   return (
     <Primitive.Title
       data-slot="questionnaire-title"
@@ -101,7 +101,7 @@ function QuestionnaireTitle({
 function QuestionnaireDescription({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Description>) {
+}: React.ComponentProps<typeof Primitive.Description>) {
   return (
     <Primitive.Description
       data-slot="questionnaire-description"
@@ -117,7 +117,7 @@ function QuestionnaireDescription({
 function QuestionnaireChoices({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Choices>) {
+}: React.ComponentProps<typeof Primitive.Choices>) {
   return (
     <Primitive.Choices
       data-slot="questionnaire-choices"
@@ -131,7 +131,7 @@ function QuestionnaireChoice({
   className,
   children,
   ...props
-}: ComponentProps<typeof Primitive.Choice>) {
+}: React.ComponentProps<typeof Primitive.Choice>) {
   return (
     <Primitive.Choice
       data-slot="questionnaire-choice"
@@ -171,7 +171,7 @@ function QuestionnaireChoice({
 function QuestionnaireChoiceDescription({
   className,
   ...props
-}: ComponentProps<"span">) {
+}: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="questionnaire-choice-description"
@@ -184,7 +184,7 @@ function QuestionnaireChoiceDescription({
 function QuestionnaireInput({
   className,
   ...props
-}: ComponentProps<typeof Primitive.Input>) {
+}: React.ComponentProps<typeof Primitive.Input>) {
   return (
     <Primitive.Input
       data-slot="questionnaire-input"
@@ -202,7 +202,7 @@ function QuestionnaireError({
   className,
   errorLabel = "Check your answer to continue.",
   ...props
-}: ComponentProps<typeof Primitive.Error> & {
+}: React.ComponentProps<typeof Primitive.Error> & {
   /** Fallback validation text when no explicit message is supplied. */
   errorLabel?: string
 }) {
@@ -220,7 +220,10 @@ function QuestionnaireError({
   )
 }
 
-function QuestionnaireActions({ className, ...props }: ComponentProps<"div">) {
+function QuestionnaireActions({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="questionnaire-actions"
@@ -233,10 +236,10 @@ function QuestionnaireActions({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-type NavigationProps = ComponentProps<typeof Primitive.Next> &
-  Pick<ComponentProps<typeof Button>, "size" | "variant">
+type NavigationProps = React.ComponentProps<typeof Primitive.Next> &
+  Pick<React.ComponentProps<typeof Button>, "size" | "variant">
 type NavigationButtonProps = NavigationProps &
-  Pick<ComponentProps<typeof Button>, "loading" | "loadingLabel"> & {
+  Pick<React.ComponentProps<typeof Button>, "loading" | "loadingLabel"> & {
     primitive: typeof Primitive.Next
     slot: string
   }
