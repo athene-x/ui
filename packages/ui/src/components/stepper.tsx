@@ -30,6 +30,7 @@ type StepperContextValue = {
   orientation: "horizontal" | "vertical"
   completedLabel: string
   errorLabel: string
+  optionalLabel: string
   rootRef: React.RefObject<HTMLElement | null>
 }
 
@@ -48,6 +49,7 @@ type StepperItemContextValue = {
   status: StepStatus
   error: boolean
   disabled: boolean
+  optional: boolean
 }
 
 const StepperItemContext = createContext<StepperItemContextValue | null>(null)
@@ -96,6 +98,8 @@ type StepperProps = RenderProps<"div"> & {
   completedLabel?: string
   /** Read by screen readers after the title of a step with `error`. */
   errorLabel?: string
+  /** Shown under the title of a step with `optional`. */
+  optionalLabel?: string
   /**
    * The step count shown when a long list is too narrow for every step,
    * such as "Step 2 of 6".
@@ -116,6 +120,7 @@ function Stepper({
   size = "default",
   completedLabel = "Completed",
   errorLabel = "Needs attention",
+  optionalLabel = "Optional",
   stepLabel = (current, total) => `Step ${current} of ${total}`,
   className,
   render,
@@ -178,6 +183,7 @@ function Stepper({
         orientation,
         completedLabel,
         errorLabel,
+        optionalLabel,
         rootRef,
       }}
     >
@@ -246,6 +252,11 @@ type StepperItemProps = Omit<React.ComponentProps<"li">, "className"> & {
    * stepper counts none.
    */
   completed?: boolean
+  /**
+   * Marks a step people can skip, with `optionalLabel` under its title. It
+   * only informs: it doesn't change which steps can be chosen.
+   */
+  optional?: boolean
 }
 
 /**
@@ -258,12 +269,20 @@ function StepperItem({
   error = false,
   disabled = false,
   completed,
+  optional = false,
   className,
   children,
   ...props
 }: StepperItemProps) {
-  const { value, reached, linear, orientation, total, stepLabel } =
-    useStepper("StepperItem")
+  const {
+    value,
+    reached,
+    linear,
+    orientation,
+    total,
+    stepLabel,
+    optionalLabel,
+  } = useStepper("StepperItem")
   const status: StepStatus =
     step === value
       ? "current"
@@ -272,12 +291,15 @@ function StepperItem({
         : "upcoming"
 
   return (
-    <StepperItemContext.Provider value={{ step, status, error, disabled }}>
+    <StepperItemContext.Provider
+      value={{ step, status, error, disabled, optional }}
+    >
       <li
         data-slot="stepper-item"
         data-status={status}
         data-error={error || undefined}
         data-disabled={disabled || undefined}
+        data-optional={optional || undefined}
         {...props}
         className={cn(
           "group/stepper-item relative isolate grid min-w-0 gap-x-2",
@@ -289,11 +311,24 @@ function StepperItem({
             : "grid-cols-[auto_minmax(0,1fr)] gap-x-3 pb-6 last:pb-0",
           // Lets clicks on the indicator and description reach the
           // trigger's stretched click target underneath them.
-          "[&:has(>[data-slot=stepper-trigger])>:is([data-slot=stepper-indicator],[data-slot=stepper-description])]:pointer-events-none",
+          "[&:has(>[data-slot=stepper-trigger])>:is([data-slot=stepper-indicator],[data-slot=stepper-description],[data-slot=stepper-optional])]:pointer-events-none",
           className
         )}
       >
         {children}
+        {optional && (
+          // Hidden from screen readers, which hear it with the title instead.
+          <span
+            data-slot="stepper-optional"
+            aria-hidden
+            className={cn(
+              "col-start-2 min-w-0 text-xs/snug text-muted-foreground",
+              orientation === "horizontal" && "@max-md/stepper-list:hidden"
+            )}
+          >
+            {optionalLabel}
+          </span>
+        )}
         {status === "current" && total >= COMPACT_FROM && (
           <span
             data-slot="stepper-count"
@@ -364,14 +399,16 @@ function titleClassName(orientation: "horizontal" | "vertical") {
 }
 
 function StatusText() {
-  const { completedLabel, errorLabel } = useStepper("StepperTitle")
-  const { status, error } = useStepperItem("StepperTitle")
-  const label = error
-    ? errorLabel
-    : status === "complete"
-      ? completedLabel
-      : null
-  return label ? <span className="sr-only"> {label}</span> : null
+  const { completedLabel, errorLabel, optionalLabel } =
+    useStepper("StepperTitle")
+  const { status, error, optional } = useStepperItem("StepperTitle")
+  const labels = [
+    optional && optionalLabel,
+    error ? errorLabel : status === "complete" && completedLabel,
+  ].filter(Boolean)
+  return labels.length > 0 ? (
+    <span className="sr-only"> {labels.join(", ")}</span>
+  ) : null
 }
 
 /** The name of a step that people can't click, as in a status flow. */
@@ -469,7 +506,7 @@ function StepperDescription({
       data-slot="stepper-description"
       {...props}
       className={cn(
-        "col-start-2 row-start-2 min-w-0 text-xs/snug break-words text-muted-foreground",
+        "col-start-2 min-w-0 text-xs/snug break-words text-muted-foreground",
         orientation === "horizontal" && "@max-md/stepper-list:sr-only",
         className
       )}

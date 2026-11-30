@@ -261,6 +261,79 @@ export const NonLinear: Story = {
   },
 }
 
+export const Optional: Story = {
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <Stepper defaultValue={3} className="w-[40rem]">
+        <StepperList aria-label="Add customer">
+          {["Contact", "Company", "Documents", "Review"].map(
+            (name, step, all) => (
+              <StepperItem key={name} step={step} optional={step === 2}>
+                <StepperIndicator />
+                <StepperTrigger>{name}</StepperTrigger>
+                {step === 2 && (
+                  <StepperDescription>ID card or contract</StepperDescription>
+                )}
+                {step < all.length - 1 && <StepperSeparator />}
+              </StepperItem>
+            )
+          )}
+        </StepperList>
+      </Stepper>
+      <Stepper
+        orientation="vertical"
+        optionalLabel="ไม่บังคับ"
+        completedLabel="เสร็จแล้ว"
+        className="w-72"
+      >
+        <StepperList aria-label="เพิ่มลูกค้า">
+          <StepperItem step={0}>
+            <StepperIndicator />
+            <StepperTitle>ผู้ติดต่อ</StepperTitle>
+            <StepperSeparator />
+          </StepperItem>
+          <StepperItem step={1} optional>
+            <StepperIndicator />
+            <StepperTitle>เอกสารแนบ</StepperTitle>
+          </StepperItem>
+        </StepperList>
+      </Stepper>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const documents = canvas.getByRole("button", {
+      name: "Documents Optional, Completed",
+    })
+    const item = documents.closest("li")!
+    await expect(item).toHaveAttribute("data-optional")
+    await expect(item).toHaveAttribute("data-status", "complete")
+    const label = item.querySelector<HTMLElement>(
+      "[data-slot=stepper-optional]"
+    )!
+    await expect(label).toBeVisible()
+    await expect(label).toHaveAttribute("aria-hidden", "true")
+    await expect(getComputedStyle(label).fontSize).toBe("12px")
+    const description = canvas.getByText("ID card or contract")
+    await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      description.getBoundingClientRect().bottom - 1
+    )
+    await expect(
+      canvas.getByRole("button", { name: "Contact Completed" })
+    ).toBeEnabled()
+    await expect(canvas.getAllByText("Optional")).toHaveLength(1)
+
+    const thai = canvas.getByText("เอกสารแนบ")
+    await expect(thai).toHaveTextContent("เอกสารแนบ ไม่บังคับ")
+    const thaiLabel = thai
+      .closest("li")!
+      .querySelector<HTMLElement>("[data-slot=stepper-optional]")!
+    await expect(thaiLabel).toHaveTextContent("ไม่บังคับ")
+    await expect(thaiLabel.getBoundingClientRect().left).toBe(
+      thai.getBoundingClientRect().left
+    )
+  },
+}
+
 export const ClickTarget: Story = {
   render: () => (
     <Stepper defaultValue={2} className="w-[36rem]">

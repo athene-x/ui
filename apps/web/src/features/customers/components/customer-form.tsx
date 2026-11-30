@@ -65,6 +65,7 @@ const steps = [
   {
     title: "Company",
     description: "Where they work",
+    optional: true,
     fields: [
       {
         id: "company",
@@ -109,7 +110,11 @@ export function CustomerForm() {
           <CardContent className="flex flex-col gap-6">
             <StepperList aria-label="Add customer">
               {steps.map((item, index) => (
-                <StepperItem key={item.title} step={index}>
+                <StepperItem
+                  key={item.title}
+                  step={index}
+                  optional={item.optional}
+                >
                   <StepperIndicator />
                   <StepperTrigger>{item.title}</StepperTrigger>
                   <StepperDescription>{item.description}</StepperDescription>
