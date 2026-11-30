@@ -7,7 +7,7 @@ import {
   useMessageScrollerScrollable,
   useMessageScrollerVisibility,
 } from "@shadcn/react/message-scroller"
-import type { ComponentProps } from "react"
+import { Children, type ComponentProps } from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
@@ -61,12 +61,12 @@ function MessageScrollerViewport({
 function MessageScrollerContent({
   className,
   children,
-  empty = children == null,
+  empty = Children.count(children) === 0,
   emptyLabel = "No messages yet",
   logLabel = "Conversation updates",
   ...props
 }: ComponentProps<typeof Primitive.Content> & {
-  /** Displays the empty message. Set explicitly when children are an empty array. */
+  /** Displays the empty message. Defaults to true when there are no children, including an empty array. */
   empty?: boolean
   emptyLabel?: string
   /** Accessible name of the live message log. */

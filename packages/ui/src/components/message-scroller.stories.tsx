@@ -96,10 +96,11 @@ export const Empty: Story = {
     <MessageScrollerProvider defaultScrollPosition="start">
       <MessageScroller variant="plain" className="h-40 w-56">
         <MessageScrollerViewport viewportLabel="ข้อความ">
-          <MessageScrollerContent
-            logLabel="การสนทนา"
-            emptyLabel="ยังไม่มีข้อความ"
-          />
+          <MessageScrollerContent logLabel="การสนทนา" emptyLabel="ยังไม่มีข้อความ">
+            {([] as string[]).map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </MessageScrollerContent>
         </MessageScrollerViewport>
         <MessageScrollerButton jumpLabel="ไปที่ข้อความล่าสุด" />
       </MessageScroller>
