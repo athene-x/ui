@@ -1,8 +1,14 @@
-// End-to-end check of the shadcn registry: build it, install Button and a theme
-// into a throwaway client project, and typecheck that project.
+// End-to-end check of the shadcn registry: build it, install components and
+// a theme into throwaway client projects, and typecheck them. Each project
+// starts from a bare `@import "tailwindcss"`, as a project that wasn't set up
+// with `shadcn init` would, and already has its own lib/utils.ts. One installs
+// by file path with `@/` imports; the other uses `~/` and installs by name
+// (`@athene-x/button`) from the registry served over HTTP.
 // Needs network (npm install), so it is not part of `pnpm check`.
-import { execFileSync } from "node:child_process"
+import { execFile, execFileSync } from "node:child_process"
 import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises"
+import { createServer } from "node:http"
+import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -14,25 +20,44 @@ function check(condition: boolean, message: string) {
   if (!condition) failures.push(message)
 }
 
-function run(command: string, args: string[], cwd: string) {
-  return execFileSync(command, args, { cwd, encoding: "utf8", stdio: "pipe" })
+// The CLI runs in a child process, so it must not block this one's event
+// loop, where the registry server answers.
+async function run(command: string, args: string[], cwd: string) {
+  return new Promise<string>((resolve, reject) =>
+    execFile(command, args, { cwd, encoding: "utf8" }, (error, stdout) =>
+      error ? reject(Object.assign(error, { stdout })) : resolve(stdout)
+    )
+  )
 }
 
-const work = await mkdtemp(path.join(tmpdir(), "athene-registry-"))
-const out = path.join(work, "r")
-const client = path.join(work, "client")
+/** A project's own shadcn-style helper, which installing must leave alone. */
+const ownUtils =
+  'export function cn(...names: string[]) {\n  return names.join(" ")\n}\n'
 
-try {
-  // Build into the temp dir so registryDependencies point at local files.
-  execFileSync("node", ["scripts/build-registry.ts"], {
-    cwd: packageDir,
-    env: { ...process.env, REGISTRY_URL: out, REGISTRY_OUT: out },
-    stdio: "pipe",
+/** Serves the built registry, as the deployed docs site would. */
+async function serve(dir: string) {
+  const server = createServer(async (request, response) => {
+    try {
+      const file = path.join(dir, path.basename(request.url ?? ""))
+      response.setHeader("Content-Type", "application/json")
+      response.end(await readFile(file))
+    } catch {
+      response.statusCode = 404
+      response.end()
+    }
   })
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+  const { port } = server.address() as AddressInfo
+  return { url: `http://127.0.0.1:${port}`, close: () => server.close() }
+}
 
-  await mkdir(path.join(client, "src/app"), { recursive: true })
+/** Creates a client project whose imports start with `alias` ("@/", "~/"). */
+async function createClient(dir: string, alias: string, registry?: string) {
+  await mkdir(path.join(dir, "src/app"), { recursive: true })
+  await mkdir(path.join(dir, "src/lib"), { recursive: true })
+  await writeFile(path.join(dir, "src/lib/utils.ts"), ownUtils)
   await writeFile(
-    path.join(client, "package.json"),
+    path.join(dir, "package.json"),
     JSON.stringify({
       name: "registry-client",
       private: true,
@@ -47,7 +72,7 @@ try {
     })
   )
   await writeFile(
-    path.join(client, "tsconfig.json"),
+    path.join(dir, "tsconfig.json"),
     JSON.stringify({
       compilerOptions: {
         target: "ES2022",
@@ -59,13 +84,13 @@ try {
         skipLibCheck: true,
         noEmit: true,
         types: ["node"],
-        paths: { "@/*": ["./src/*"] },
+        paths: { [`${alias}*`]: ["./src/*"] },
       },
       include: ["src"],
     })
   )
   await writeFile(
-    path.join(client, "components.json"),
+    path.join(dir, "components.json"),
     JSON.stringify({
       $schema: "https://ui.shadcn.com/schema.json",
       style: "base-mira",
@@ -79,64 +104,135 @@ try {
       },
       iconLibrary: "tabler",
       aliases: {
-        components: "@/components",
-        utils: "@/lib/utils",
-        ui: "@/components/ui",
-        lib: "@/lib",
-        hooks: "@/hooks",
+        components: `${alias}components`,
+        utils: `${alias}lib/utils`,
+        ui: `${alias}components/ui`,
+        lib: `${alias}lib`,
+        hooks: `${alias}hooks`,
       },
+      ...(registry && {
+        registries: { "@athene-x": `${registry}/{name}.json` },
+      }),
     })
   )
   await writeFile(
-    path.join(client, "src/app/globals.css"),
+    path.join(dir, "src/app/globals.css"),
     '@import "tailwindcss";\n'
   )
+}
 
-  run(
+/**
+ * Installs Button, AspectRatio (which pulls in the render and warn lib items
+ * as well as utils) and a theme. `registry` installs them by name from that
+ * URL; without it, by file path.
+ */
+async function checkClient(
+  out: string,
+  dir: string,
+  alias: string,
+  registry?: string
+) {
+  const label = `[${alias}${registry ? ", by name" : ""}]`
+  await createClient(dir, alias, registry)
+  const items = ["button", "aspect-ratio", "theme-bold"].map((name) =>
+    registry ? `@athene-x/${name}` : path.join(out, `${name}.json`)
+  )
+  await run(
     "pnpm",
-    [
-      "exec",
-      "shadcn",
-      "add",
-      path.join(out, "button.json"),
-      path.join(out, "theme-bold.json"),
-      "--yes",
-      "--cwd",
-      client,
-    ],
+    ["exec", "shadcn", "add", ...items, "--yes", "--cwd", dir],
     packageDir
   )
-  run("npm", ["install", "--no-audit", "--no-fund"], client)
+  await run("npm", ["install", "--no-audit", "--no-fund"], dir)
 
   let typecheck = ""
   try {
-    run("npx", ["tsc", "--noEmit"], client)
+    await run("npx", ["tsc", "--noEmit"], dir)
   } catch (error) {
     typecheck = String((error as { stdout?: string }).stdout ?? error)
   }
   check(
     typecheck === "",
-    `client typechecks${typecheck ? `\n${typecheck}` : ""}`
+    `${label} client typechecks${typecheck ? `\n${typecheck}` : ""}`
   )
 
-  const button = await readFile(
-    path.join(client, "src/components/ui/button.tsx"),
-    "utf8"
+  const installed = (file: string) =>
+    readFile(path.join(dir, "src", file), "utf8").catch(() => "")
+  const button = await installed("components/athene-x/button.tsx")
+  const aspectRatio = await installed("components/athene-x/aspect-ratio.tsx")
+  check(
+    button !== "" && aspectRatio !== "",
+    `${label} components are in src/components/athene-x`
   )
-  check(button.includes('from "@/lib/utils"'), "button imports @/lib/utils")
-  check(!button.includes("@athene-x/ui"), "button has no @athene-x/ui imports")
+  check(
+    (await installed("lib/athene-x/utils.ts")) !== "" &&
+      (await installed("lib/athene-x/render.ts")) !== "",
+    `${label} lib files are in src/lib/athene-x`
+  )
+  check(
+    (await installed("lib/utils.ts")) === ownUtils,
+    `${label} the project's own lib/utils.ts is untouched`
+  )
+  check(
+    button.includes(`from "${alias}lib/athene-x/utils"`),
+    `${label} button imports ${alias}lib/athene-x/utils`
+  )
+  check(
+    aspectRatio.includes(`from "${alias}lib/athene-x/render"`) &&
+      aspectRatio.includes(`from "${alias}lib/athene-x/warn"`),
+    `${label} aspect-ratio imports ${alias}lib/athene-x/render and warn`
+  )
+  check(
+    ![button, aspectRatio].some((source) => source.includes("@athene-x/ui")),
+    `${label} components have no @athene-x/ui imports`
+  )
 
-  const css = await readFile(path.join(client, "src/app/globals.css"), "utf8")
-  check(css.includes("--brand:"), "globals.css has the --brand token")
+  const css = await readFile(path.join(dir, "src/app/globals.css"), "utf8")
+  check(css.includes("--brand:"), `${label} globals.css has the --brand token`)
   check(
     css.includes("@keyframes loading-in"),
-    "globals.css has loading keyframes"
+    `${label} globals.css has loading keyframes`
   )
   check(
     css.includes('[data-theme="bold"]'),
-    "globals.css has the bold theme rules"
+    `${label} globals.css has the bold theme rules`
   )
+  // What the components need beyond the tokens: animations, the data-open
+  // variants and a class-based dark mode.
+  for (const rule of [
+    '@import "tw-animate-css"',
+    '@import "shadcn/tailwind.css"',
+    "@custom-variant dark (&:is(.dark *))",
+  ]) {
+    check(css.includes(rule), `${label} globals.css has ${rule}`)
+  }
+  const manifest = JSON.parse(
+    await readFile(path.join(dir, "package.json"), "utf8")
+  ) as { dependencies?: Record<string, string> }
+  check(
+    ["tw-animate-css", "shadcn"].every(
+      (name) => manifest.dependencies?.[name] !== undefined
+    ),
+    `${label} package.json depends on tw-animate-css and shadcn`
+  )
+}
+
+const work = await mkdtemp(path.join(tmpdir(), "athene-registry-"))
+const out = path.join(work, "r")
+
+const server = await serve(out)
+
+try {
+  // registryDependencies point at the server, as they would at the docs site.
+  execFileSync("node", ["scripts/build-registry.ts"], {
+    cwd: packageDir,
+    env: { ...process.env, REGISTRY_URL: server.url, REGISTRY_OUT: out },
+    stdio: "pipe",
+  })
+
+  await checkClient(out, path.join(work, "client"), "@/")
+  await checkClient(out, path.join(work, "client-tilde"), "~/", server.url)
 } finally {
+  server.close()
   await rm(work, { recursive: true, force: true })
 }
 

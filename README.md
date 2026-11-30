@@ -34,16 +34,45 @@ Other projects install components from the registry (see [Registry](#registry)).
 
 Themes: `theme-bold`, `theme-editorial`, `theme-soft` (see [Themes](#themes)).
 
+## Component API
+
+The same prop means the same thing on every component.
+
+- **`variant` is the color or emphasis,** such as `destructive`, `success` or `warning`. Button, Alert, Card, Badge, Progress, Timeline and the rest each take the values that make sense for them. Badge also has `appearance` for how strongly it's filled: `soft`, `solid` or `outline`.
+- **`size` is density:** `"sm" | "default"`, plus `"lg"` where a bigger control makes sense. On overlays (Dialog, AlertDialog, Sheet, Drawer, Popover, HoverCard, Tooltip, Command) it's the spacing inside. Dialog and AlertDialog take their width from a separate `width` prop.
+- **Close buttons:** `DialogClose`, `SheetClose`, `DrawerClose` and `PopoverClose` render an outline `Button` unless you pass `render`. The built-in close (X) button stays aligned with the content at either `size`. AlertDialog has no X button: use `AlertDialogCancel`.
+- **`render`** swaps the element a part renders, such as `render={<Link href="/" />}`. The render element's own props win, and class names and styles merge.
+- **Text for screen readers and translation** comes from `xxxLabel` props, such as `closeLabel` or `listLabel`. A label that names one item is a function, such as ``removeLabel={(name) => `Remove ${name}`}``. Placeholders use `placeholder`, as in HTML.
+- **Invalid state:** inside a `Field`, controls are marked invalid for you. Outside one, pass `aria-invalid`. Only `NumberField`, `DatePicker` and `FileUpload` have an `invalid` prop, because their props don't reach the element that needs it.
+- **Styling hooks:** every part sets `data-slot`, and variants show up as `data-variant`, `data-size` and so on, so you can style them from CSS.
+- **Usage warnings** appear once in the development console when a component is used in a way that won't work (an icon-only button with no name, a `min` above `max`). Production builds don't log them.
+
+### Renamed props
+
+If you installed components from an earlier version of the registry, these props have new names:
+
+| Component                                                                    | Before                                    | Now                                                   |
+| ---------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------- |
+| Alert, Avatar, Card, DropdownMenuItem, GanttBar, Progress, TimelineIndicator | `tone`                                    | `variant`                                             |
+| Badge                                                                        | `variant` (soft, solid, outline) / `tone` | `appearance` / `variant`                              |
+| DialogContent, AlertDialogContent, CommandDialog                             | `size` (width)                            | `width` (`size` is now the spacing inside)            |
+| SidebarMenuSubButton                                                         | `size="md"`                               | `size="default"`                                      |
+| ComboboxList                                                                 | `optionsLabel`                            | `listLabel`                                           |
+| SelectValue, DatePicker                                                      | `placeholderLabel`                        | `placeholder`                                         |
+| Stepper                                                                      | `completedLabel`                          | `completeLabel`                                       |
+| CommandDialog                                                                | `title` / `description`                   | `titleLabel` / `descriptionLabel`                     |
+| TimePicker                                                                   | `invalid`                                 | removed: wrap it in a `Field`, or pass `aria-invalid` |
+
 ## Checks
 
 Lint (oxlint), format (oxfmt) and type check run from the repo root:
 
 ```bash
 pnpm check    # oxlint + tsc + tests in every package, then oxfmt --check
-pnpm format   # let oxfmt fix formatting
+pnpm format   # let oxfmt fix formatting and sort imports
 ```
 
-Each package also has its own `pnpm check`. Lint rules live in `.oxlintrc.json` and formatting in `.oxfmtrc.json` at the root. Shared dependency versions live in the `catalog:` in `pnpm-workspace.yaml`.
+Each package also has its own `pnpm check`. Lint rules live in `.oxlintrc.json` and formatting in `.oxfmtrc.json` at the root. oxfmt also sorts imports: packages first, then `@athene-x/ui`, then the app's `@/` imports, then relative ones. Shared dependency versions live in the `catalog:` in `pnpm-workspace.yaml`.
 
 ## Storybook and tests
 
@@ -65,11 +94,56 @@ Themes live in `packages/ui/src/themes/*.css` (`editorial`, `soft`, `bold`). Eac
 
 ## Registry
 
-`apps/web` serves a shadcn registry at `/r/*.json`, built from `packages/ui` by `pnpm --filter @athene-x/ui registry:build` (run automatically by `pnpm build` and `pnpm dev`). Set `REGISTRY_URL` to the public base URL when building for deployment.
+`apps/web` serves a shadcn registry at `/r/*.json`, built from `packages/ui` by `pnpm --filter @athene-x/ui registry:build` (run automatically by `pnpm build` and `pnpm dev`).
 
-```bash
-npx shadcn add https://<docs-site>/r/button.json      # Button + tokens + utils
-npx shadcn add https://<docs-site>/r/theme-bold.json  # a theme
+Set `REGISTRY_URL` to the public base URL, such as `https://ui.example.com/r`, when building for deployment. Each item links its dependencies by absolute URL, so without it every install would fetch them from `http://localhost:3000/r`. On CI (when `CI` is set) the build stops if `REGISTRY_URL` is missing; locally it warns and uses localhost.
+
+### Installing in another project
+
+The project needs React 19, Tailwind CSS v4, TypeScript, and a `components.json` (from `npx shadcn init`, or written by hand). Any import alias works: components are installed with the project's own aliases, such as `@/` or `~/`. Next.js isn't required.
+
+Add the registry to the project's `components.json` once, then install by name:
+
+```json
+{
+  "registries": {
+    "@athene-x": "https://<docs-site>/r/{name}.json"
+  }
+}
 ```
 
-`pnpm --filter @athene-x/ui registry:test` installs Button and a theme into a throwaway project and typechecks it (needs network).
+```bash
+npx shadcn add @athene-x/button      # Button + tokens + utils
+npx shadcn add @athene-x/theme-bold  # a theme
+```
+
+Without that entry, install by URL: `npx shadcn add https://<docs-site>/r/button.json`.
+
+Files go into folders of their own, so they don't mix with the project's other components or replace its `lib/utils.ts`:
+
+```text
+src/components/athene-x/button.tsx
+src/lib/athene-x/utils.ts
+src/lib/athene-x/render.ts
+```
+
+Import them from there, such as `import { Button } from "@/components/athene-x/button"`. Without a `src` folder they go to `components/athene-x` and `lib/athene-x` at the root.
+
+The first component also installs the `tokens` item. Besides the design tokens, it adds what the components rely on to the project's CSS file, so a project with only `@import "tailwindcss"` works too:
+
+- `@import "tw-animate-css"` for the open and close animations,
+- `@import "shadcn/tailwind.css"` for the `data-open` and `data-closed` variants and the accordion animation,
+- `@custom-variant dark (&:is(.dark *))`, so dark mode follows a `.dark` class on `<html>`,
+- the `tw-animate-css` and `shadcn` packages.
+
+A project that already has these lines keeps one copy of each. Fonts are up to the app: set `--font-app-sans` and `--font-app-mono` (and the theme fonts in [Themes](#themes)), or the system fonts are used.
+
+### Maintaining the registry
+
+A component brings the files it needs with it: `shadcn add` also installs the items in its `registryDependencies`, such as `utils`, `render` (the `render` prop helper) and `warn` (development warnings). When a component starts importing another package file, add that item to its `registryDependencies` in `packages/ui/registry.json`. `pnpm test` fails if one is missing.
+
+`pnpm --filter @athene-x/ui registry:test` installs components and a theme into two throwaway projects and typechecks them (needs network). Both start from a bare `@import "tailwindcss"` and their own `lib/utils.ts`; one installs by URL with `@/` imports, the other by name (`@athene-x/button`) with `~/` imports, from the registry served over HTTP.
+
+## License
+
+[MIT](LICENSE)

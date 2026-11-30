@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
 
-import { toRegistryImports } from "../src/lib/registry.ts"
+import { toRegistryImports, toRegistryTarget } from "../src/lib/registry.ts"
 import { parseCss } from "./parse-css.ts"
 
 test("parseCss reads nested blocks and declarations", () => {
@@ -42,7 +42,7 @@ test("parseCss rejects a repeated property in one block", () => {
   )
 })
 
-test("toRegistryImports maps package imports to client aliases", () => {
+test("toRegistryImports maps package imports to the athene-x folders", () => {
   assert.equal(
     toRegistryImports(
       [
@@ -53,12 +53,25 @@ test("toRegistryImports maps package imports to client aliases", () => {
       ].join("\n")
     ),
     [
-      'import { Button } from "@/components/ui/button"',
-      'import { cn } from "@/lib/utils"',
-      'import { useIsMobile } from "@/hooks/use-mobile"',
+      'import { Button } from "@/components/athene-x/button"',
+      'import { cn } from "@/lib/athene-x/utils"',
+      'import { useIsMobile } from "@/hooks/athene-x/use-mobile"',
       'import { IconX } from "@tabler/icons-react"',
     ].join("\n")
   )
+})
+
+test("toRegistryTarget installs each file in its athene-x folder", () => {
+  assert.equal(
+    toRegistryTarget("src/components/button.tsx"),
+    "components/athene-x/button.tsx"
+  )
+  assert.equal(toRegistryTarget("src/lib/utils.ts"), "lib/athene-x/utils.ts")
+  assert.equal(
+    toRegistryTarget("src/hooks/use-mobile.ts"),
+    "hooks/athene-x/use-mobile.ts"
+  )
+  assert.throws(() => toRegistryTarget("src/styles/globals.css"))
 })
 
 test("registry items list every package file they import", async () => {

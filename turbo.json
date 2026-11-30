@@ -8,7 +8,7 @@
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "registry:build": {
-      "env": ["REGISTRY_URL", "REGISTRY_OUT"],
+      "env": ["REGISTRY_URL", "REGISTRY_OUT", "CI"],
       "inputs": ["package.json", "registry.json", "scripts/**", "src/**"],
       "outputs": ["../../apps/web/public/r/**"]
     },

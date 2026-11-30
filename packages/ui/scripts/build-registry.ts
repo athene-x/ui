@@ -6,7 +6,8 @@
 // them to the client aliases, and generates the `tokens` item from
 // globals.css and one item per theme file, so the CSS has a single source.
 //
-// Env: REGISTRY_URL  base URL for registryDependencies (default http://localhost:3000/r)
+// Env: REGISTRY_URL  base URL for registryDependencies (default http://localhost:3000/r,
+//                    required on CI)
 //      REGISTRY_OUT  output directory (default apps/web/public/r)
 import { execFileSync } from "node:child_process"
 import {
@@ -20,19 +21,32 @@ import {
 import { tmpdir } from "node:os"
 import path from "node:path"
 
-import { toRegistryImports } from "../src/lib/registry.ts"
+import { toRegistryImports, toRegistryTarget } from "../src/lib/registry.ts"
 import { parseCss, type CssBlock } from "./parse-css.ts"
 
 type RegistryItem = {
   name: string
   type: string
   registryDependencies?: string[]
-  files?: { path: string; content?: string; type: string }[]
+  files?: { path: string; content?: string; type: string; target?: string }[]
   [key: string]: unknown
 }
 
 const packageDir = path.resolve(import.meta.dirname, "..")
+// Each item links its dependencies by absolute URL, so a registry deployed
+// with the localhost default would send every install to localhost.
+if (!process.env.REGISTRY_URL && process.env.CI) {
+  console.error(
+    "REGISTRY_URL is not set. Set it to the public base URL, such as https://ui.example.com/r."
+  )
+  process.exit(1)
+}
 const registryUrl = process.env.REGISTRY_URL ?? "http://localhost:3000/r"
+if (!process.env.REGISTRY_URL) {
+  console.warn(
+    `REGISTRY_URL is not set, so registryDependencies point at ${registryUrl}. Fine locally; set it when building for deployment.`
+  )
+}
 const outDir = path.resolve(
   process.env.REGISTRY_OUT ?? path.join(packageDir, "../../apps/web/public/r")
 )
@@ -57,10 +71,40 @@ function variables(css: CssBlock): Record<string, string> {
   )
 }
 
-async function tokensItem(): Promise<RegistryItem> {
-  const css = parseCss(
-    await readFile(path.join(packageDir, "src/styles/globals.css"), "utf8")
+/**
+ * The stylesheet's own imports and custom variants, which the components
+ * also rely on (animations, data-open, a class-based dark mode). Tailwind
+ * itself and @source are left out: every client project has its own.
+ */
+function setupRules(source: string) {
+  const imports = [...source.matchAll(/^@import\s+"([^"]+)";/gm)]
+    .map((match) => match[1]!)
+    .filter((name) => name !== "tailwindcss")
+  const variants = [...source.matchAll(/^@custom-variant\s+([^;]+);/gm)].map(
+    (match) => match[1]!.trim()
   )
+  return {
+    // "shadcn/tailwind.css" comes from the shadcn package, "@a/b/c" from "@a/b".
+    dependencies: imports.map((name) =>
+      name
+        .split("/")
+        .slice(0, name.startsWith("@") ? 2 : 1)
+        .join("/")
+    ),
+    css: Object.fromEntries([
+      ...imports.map((name) => [`@import "${name}"`, {}]),
+      ...variants.map((variant) => [`@custom-variant ${variant}`, {}]),
+    ]),
+  }
+}
+
+async function tokensItem(): Promise<RegistryItem> {
+  const source = await readFile(
+    path.join(packageDir, "src/styles/globals.css"),
+    "utf8"
+  )
+  const css = parseCss(source)
+  const setup = setupRules(source)
   const theme = block(css, "@theme inline")
   const keyframes = Object.fromEntries(
     Object.entries(theme).filter(([key]) => key.startsWith("@keyframes"))
@@ -71,12 +115,13 @@ async function tokensItem(): Promise<RegistryItem> {
     type: "registry:style",
     description:
       "Design tokens, fonts and animations shared by every component.",
+    dependencies: setup.dependencies,
     cssVars: {
       theme: variables(theme),
       light: variables(block(css, ":root")),
       dark: variables(block(css, ".dark")),
     },
-    css: keyframes,
+    css: { ...setup.css, ...keyframes },
   }
 }
 
@@ -108,6 +153,7 @@ function finalize(item: RegistryItem): RegistryItem {
     ),
     files: item.files?.map((file) => ({
       ...file,
+      target: toRegistryTarget(file.path),
       content: toRegistryImports(file.content ?? ""),
     })),
   }
