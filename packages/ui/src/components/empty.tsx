@@ -1,26 +1,9 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
-type EmptyPartProps = React.ComponentProps<"div"> & {
-  /** Element to render in place of the default div. */
-  render?: React.ReactElement<{ className?: string }>
-}
-
-function renderPart(
-  { className, render, ...props }: EmptyPartProps,
-  slot: string,
-  baseClassName: string
-) {
-  const elementProps = {
-    "data-slot": slot,
-    ...props,
-    className: cn(baseClassName, className, render?.props.className),
-  }
-
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
-}
+type EmptyPartProps = React.ComponentProps<"div"> & RenderProp
 
 type EmptyProps = EmptyPartProps & {
   /** Use an outline to define a standalone empty area. */

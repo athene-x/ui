@@ -1,9 +1,9 @@
 import { Field as FieldPrimitive } from "@base-ui/react/field"
-import { cloneElement } from "react"
 import type * as React from "react"
 
 import { Label } from "@athene-x/ui/components/label"
 import { Separator } from "@athene-x/ui/components/separator"
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type ClassName = { className?: string }
@@ -103,13 +103,9 @@ function FieldContent({
   const elementProps = {
     "data-slot": "field-content",
     ...props,
-    className: cn(
-      "flex min-w-0 flex-1 flex-col gap-1",
-      className,
-      render?.props.className
-    ),
+    className: cn("flex min-w-0 flex-1 flex-col gap-1", className),
   }
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 function FieldLabel({

@@ -1,9 +1,9 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
 import { Textarea } from "@athene-x/ui/components/textarea"
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type GroupRender = {
@@ -42,12 +42,11 @@ function InputGroup({
       "has-[>:is(input,textarea):disabled]:bg-muted has-[>:is(input,textarea):focus-visible]:border-ring has-[>:is(input,textarea):focus-visible]:ring-2 has-[>:is(input,textarea):focus-visible]:ring-ring/50",
       "has-[>:is(input,textarea)[aria-invalid=true]]:border-destructive has-[>:is(input,textarea)[aria-invalid=true]:focus-visible]:ring-destructive/40",
       sizes[size],
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 const addonPositions = {
@@ -79,26 +78,15 @@ function InputGroupAddon({
       "flex min-w-0 items-center gap-2 text-sm text-muted-foreground [&>svg]:size-4 [&>svg]:shrink-0",
       addonPositions[align],
       htmlFor && "cursor-text",
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  if (render) {
-    return cloneElement(render, {
-      ...elementProps,
-      htmlFor,
-      children: children ?? render.props.children,
-    })
-  }
-
-  return htmlFor ? (
-    <label htmlFor={htmlFor} {...elementProps}>
-      {children}
-    </label>
-  ) : (
-    <div {...elementProps}>{children}</div>
-  )
+  return renderElement(render, htmlFor ? "label" : "div", {
+    ...elementProps,
+    htmlFor: htmlFor || undefined,
+    children,
+  })
 }
 
 function InputGroupButton({

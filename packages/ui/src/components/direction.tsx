@@ -37,6 +37,8 @@ function Direction({
     className: cn(className, render?.props.className),
   }
 
+  // Not `renderElement`: `dir` has to match the provider, so the render
+  // element can't override it the way it can other props.
   return (
     <DirectionProvider direction={direction}>
       {render ? (

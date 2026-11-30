@@ -1,6 +1,6 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const variants = {
@@ -29,12 +29,11 @@ function Skeleton({
     className: cn(
       "block max-w-full shrink-0 bg-muted motion-safe:animate-pulse",
       variants[variant],
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 export { Skeleton }

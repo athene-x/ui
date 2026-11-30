@@ -1,5 +1,6 @@
-import { cloneElement, type ComponentProps, type ReactElement } from "react"
+import { type ComponentProps, type ReactElement } from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const variants = {
@@ -70,13 +71,12 @@ function BubbleContent({
     className: cn(
       "max-w-full min-w-0 rounded-xl border-(length:--surface-border-width) border-[var(--bubble-border,transparent)] bg-[var(--bubble-bg,var(--background))] p-6 text-start text-sm/relaxed wrap-anywhere text-[color:var(--bubble-fg,var(--foreground))] shadow-(--surface-shadow) group-data-[size=sm]/bubble:p-4 group-data-[variant=ghost]/bubble:border-0 group-data-[variant=ghost]/bubble:p-0 group-data-[variant=ghost]/bubble:shadow-none",
       "[&:is(a,button)]:outline-none [&:is(a,button)]:hover:brightness-95 [&:is(a,button)]:focus-visible:ring-2 [&:is(a,button)]:focus-visible:ring-ring [&:is(a,button)]:focus-visible:ring-offset-2 [&:is(a,button)]:motion-safe:transition-[filter] dark:[&:is(a,button)]:hover:brightness-110",
-      className,
-      render?.props.className
+      className
     ),
-    children: children ?? render?.props.children,
+    children,
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 function BubbleReactions({

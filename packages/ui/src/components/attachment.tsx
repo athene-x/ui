@@ -1,6 +1,7 @@
-import { cloneElement, type ComponentProps, type ReactElement } from "react"
+import { type ComponentProps, type ReactElement } from "react"
 
 import { Button } from "@athene-x/ui/components/button"
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type AttachmentState = "idle" | "uploading" | "processing" | "error" | "done"
@@ -199,22 +200,19 @@ function AttachmentTrigger({
   const elementProps = {
     "data-slot": "attachment-trigger",
     "aria-label":
-      openLabel ??
-      render?.props["aria-label"] ??
-      (content == null ? "Open attachment" : undefined),
+      openLabel ?? (content == null ? "Open attachment" : undefined),
     ...props,
     className: cn(
       "absolute inset-0 z-[1] rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none",
-      className,
-      render?.props.className
+      className
     ),
-    children: content,
+    children,
   }
 
-  return render ? (
-    cloneElement(render, elementProps)
-  ) : (
-    <button type={type} {...elementProps} />
+  return renderElement(
+    render,
+    "button",
+    render ? elementProps : { type, ...elementProps }
   )
 }
 

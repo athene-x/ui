@@ -1,6 +1,6 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type AspectRatioProps = React.ComponentProps<"div"> & {
@@ -27,7 +27,6 @@ function AspectRatio({
 
   const frameStyle: React.CSSProperties & { "--aspect-ratio": number } = {
     ...style,
-    ...render?.props.style,
     "--aspect-ratio": validRatio ? ratio : 1,
   }
 
@@ -35,14 +34,10 @@ function AspectRatio({
     "data-slot": "aspect-ratio",
     ...props,
     style: frameStyle,
-    className: cn(
-      "relative aspect-(--aspect-ratio) w-full",
-      className,
-      render?.props.className
-    ),
+    className: cn("relative aspect-(--aspect-ratio) w-full", className),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 export { AspectRatio }

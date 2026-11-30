@@ -1,6 +1,6 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const tones = {
@@ -11,10 +11,7 @@ const tones = {
   destructive: "[--alert-color:var(--destructive)]",
 }
 
-type AlertPartProps = React.ComponentProps<"div"> & {
-  /** Element to render in place of the default div. */
-  render?: React.ReactElement<{ className?: string }>
-}
+type AlertPartProps = React.ComponentProps<"div"> & RenderProp
 
 type AlertProps = AlertPartProps & {
   /** Visual treatment of the message. Use role to opt into live announcements. */
@@ -23,20 +20,6 @@ type AlertProps = AlertPartProps & {
   size?: "default" | "sm"
   /** Decorative icon. The title or description should convey its meaning. */
   icon?: React.ReactNode
-}
-
-function renderPart(
-  { className, render, ...props }: AlertPartProps,
-  slot: string,
-  baseClassName: string
-) {
-  const elementProps = {
-    "data-slot": slot,
-    ...props,
-    className: cn(baseClassName, className, render?.props.className),
-  }
-
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
 }
 
 function Alert({

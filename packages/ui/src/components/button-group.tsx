@@ -1,7 +1,7 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
 import { Separator } from "@athene-x/ui/components/separator"
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type GroupOrientation = "horizontal" | "vertical"
@@ -51,14 +51,10 @@ function ButtonGroup({
     "data-orientation": orientation,
     role: "group",
     ...props,
-    className: cn(
-      buttonGroupVariants({ orientation }),
-      className,
-      render?.props.className
-    ),
+    className: cn(buttonGroupVariants({ orientation }), className),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 function ButtonGroupText({
@@ -71,12 +67,11 @@ function ButtonGroupText({
     ...props,
     className: cn(
       "flex min-h-9 min-w-0 items-center gap-2 rounded-md border-(length:--control-border-width) border-input bg-muted px-3 text-sm/snug font-(weight:--control-font-weight) wrap-anywhere text-foreground",
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 /** A visual divider. Use horizontal for a vertically stacked group. */

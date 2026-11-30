@@ -15,6 +15,17 @@
       ]
     },
     {
+      "name": "render",
+      "type": "registry:lib",
+      "registryDependencies": ["utils"],
+      "files": [
+        {
+          "path": "src/lib/render.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "accordion",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
@@ -29,7 +40,7 @@
     {
       "name": "alert",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/alert.tsx",
@@ -40,7 +51,7 @@
     {
       "name": "aspect-ratio",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/aspect-ratio.tsx",
@@ -51,7 +62,7 @@
     {
       "name": "attachment",
       "type": "registry:ui",
-      "registryDependencies": ["button", "tokens", "utils"],
+      "registryDependencies": ["button", "render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/attachment.tsx",
@@ -75,7 +86,7 @@
       "name": "badge",
       "type": "registry:ui",
       "dependencies": ["class-variance-authority"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/badge.tsx",
@@ -87,7 +98,7 @@
       "name": "breadcrumb",
       "type": "registry:ui",
       "dependencies": ["@tabler/icons-react"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/breadcrumb.tsx",
@@ -98,7 +109,7 @@
     {
       "name": "bubble",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/bubble.tsx",
@@ -125,7 +136,7 @@
     {
       "name": "button-group",
       "type": "registry:ui",
-      "registryDependencies": ["separator", "tokens", "utils"],
+      "registryDependencies": ["render", "separator", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/button-group.tsx",
@@ -167,7 +178,7 @@
     {
       "name": "timeline",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/timeline.tsx",
@@ -319,7 +330,7 @@
     {
       "name": "description-list",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/description-list.tsx",
@@ -384,7 +395,7 @@
     {
       "name": "empty",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/empty.tsx",
@@ -396,7 +407,13 @@
       "name": "field",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],
-      "registryDependencies": ["label", "separator", "tokens", "utils"],
+      "registryDependencies": [
+        "label",
+        "render",
+        "separator",
+        "tokens",
+        "utils"
+      ],
       "files": [
         {
           "path": "src/components/field.tsx",
@@ -450,6 +467,7 @@
       "registryDependencies": [
         "button",
         "input",
+        "render",
         "textarea",
         "tokens",
         "utils"
@@ -476,7 +494,7 @@
     {
       "name": "item",
       "type": "registry:ui",
-      "registryDependencies": ["separator", "tokens", "utils"],
+      "registryDependencies": ["render", "separator", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/item.tsx",
@@ -505,7 +523,7 @@
     {
       "name": "kbd",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/kbd.tsx",
@@ -516,7 +534,7 @@
     {
       "name": "label",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/label.tsx",
@@ -528,7 +546,7 @@
       "name": "marker",
       "type": "registry:ui",
       "dependencies": ["class-variance-authority"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/marker.tsx",
@@ -551,7 +569,7 @@
     {
       "name": "message",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/message.tsx",
@@ -575,7 +593,7 @@
       "name": "native-select",
       "type": "registry:ui",
       "dependencies": ["@tabler/icons-react"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/native-select.tsx",
@@ -625,7 +643,7 @@
     {
       "name": "page-header",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/page-header.tsx",
@@ -732,7 +750,7 @@
     {
       "name": "separator",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/separator.tsx",
@@ -792,7 +810,7 @@
     {
       "name": "skeleton",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/skeleton.tsx",
@@ -921,7 +939,7 @@
     {
       "name": "textarea",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/textarea.tsx",
@@ -933,7 +951,7 @@
       "name": "spinner",
       "type": "registry:ui",
       "dependencies": ["@tabler/icons-react"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/spinner.tsx",
@@ -944,7 +962,7 @@
     {
       "name": "card",
       "type": "registry:ui",
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/card.tsx",

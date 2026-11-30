@@ -1,5 +1,6 @@
-import { cloneElement, type ComponentProps, type ReactElement } from "react"
+import { type ComponentProps, type ReactElement } from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 function MessageGroup({ className, ...props }: ComponentProps<"div">) {
@@ -34,17 +35,12 @@ function Message({
     ...props,
     className: cn(
       "group/message flex min-w-0 items-start gap-3 text-sm/relaxed data-[align=end]:flex-row-reverse data-[size=sm]:gap-2",
-      className,
-      render?.props.className
+      className
     ),
-    children: children ?? render?.props.children,
+    children,
   }
 
-  return render ? (
-    cloneElement(render, elementProps)
-  ) : (
-    <article {...elementProps} />
-  )
+  return renderElement(render, "article", elementProps)
 }
 
 function MessageAvatar({ className, ...props }: ComponentProps<"div">) {

@@ -1,43 +1,9 @@
-import { cloneElement, createElement, isValidElement } from "react"
 import type * as React from "react"
 
+import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
-type RenderProp = {
-  /**
-   * Element to render instead of the default one, such as `<section />` for
-   * `Card`, a heading for `CardTitle`, or Next's `<Link />` for `CardLink`.
-   * Its props win over the part's props, and the class names are merged.
-   */
-  render?: React.ReactElement<{ className?: string }>
-}
-
 type CardPartProps = React.ComponentProps<"div"> & RenderProp
-
-// Card parts stay server components, so this replaces Base UI's `useRender`
-// (a hook) with a plain clone. Only the element form of `render` is supported.
-function renderPart<P extends RenderProp & { className?: string }>(
-  { render, className, ...props }: P,
-  slot: string,
-  baseClassName: string,
-  defaultElement: "div" | "a" = "div"
-) {
-  const merged = {
-    "data-slot": slot,
-    ...props,
-    className: cn(baseClassName, className),
-  }
-
-  if (!isValidElement(render)) {
-    return createElement(defaultElement, merged)
-  }
-
-  return cloneElement(render, {
-    ...merged,
-    ...render.props,
-    className: cn(merged.className, render.props.className),
-  })
-}
 
 type CardProps = CardPartProps & {
   size?: "default" | "sm"

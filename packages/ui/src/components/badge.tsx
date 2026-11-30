@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority"
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const badgeVariants = cva(
@@ -60,18 +60,10 @@ function Badge({
     "data-tone": tone,
     "data-size": size,
     ...props,
-    className: cn(
-      badgeVariants({ variant, tone, size }),
-      className,
-      render?.props.className
-    ),
+    className: cn(badgeVariants({ variant, tone, size }), className),
   }
 
-  return render ? (
-    cloneElement(render, elementProps)
-  ) : (
-    <span {...elementProps} />
-  )
+  return renderElement(render, "span", elementProps)
 }
 
 export { Badge, badgeVariants }

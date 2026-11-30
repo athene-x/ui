@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority"
-import { cloneElement, type ComponentProps, type ReactElement } from "react"
+import { type ComponentProps, type ReactElement } from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const markerVariants = cva(
@@ -44,15 +45,11 @@ function Marker({
     "data-variant": variant,
     "data-size": size,
     ...props,
-    className: cn(
-      markerVariants({ variant, size }),
-      className,
-      render?.props.className
-    ),
-    children: children ?? render?.props.children,
+    className: cn(markerVariants({ variant, size }), className),
+    children,
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 function MarkerIcon({ className, ...props }: ComponentProps<"span">) {
@@ -83,17 +80,12 @@ function MarkerContent({
     ...props,
     className: cn(
       "min-w-0 wrap-anywhere group-data-[variant=separator]/marker:max-w-[80%]",
-      className,
-      render?.props.className
+      className
     ),
-    children: children ?? render?.props.children,
+    children,
   }
 
-  return render ? (
-    cloneElement(render, elementProps)
-  ) : (
-    <span {...elementProps} />
-  )
+  return renderElement(render, "span", elementProps)
 }
 
 export { Marker, MarkerContent, MarkerIcon, markerVariants }

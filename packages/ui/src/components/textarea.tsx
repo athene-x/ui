@@ -1,6 +1,6 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type TextareaProps = Omit<React.ComponentProps<"textarea">, "children"> & {
@@ -33,16 +33,11 @@ function Textarea({
         : "resize-y",
       size === "sm" ? "px-2.5 py-1.5" : "px-3 py-2",
       autoGrow && (size === "sm" ? "min-h-16" : "min-h-20"),
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  return render ? (
-    cloneElement(render, elementProps)
-  ) : (
-    <textarea {...elementProps} />
-  )
+  return renderElement(render, "textarea", elementProps)
 }
 
 export { Textarea }

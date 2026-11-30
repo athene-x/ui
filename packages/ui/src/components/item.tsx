@@ -1,37 +1,14 @@
-import { cloneElement, createElement } from "react"
 import type * as React from "react"
 
 import { Separator } from "@athene-x/ui/components/separator"
+import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
-type Render = {
-  /** Custom element that forwards the part's props and children. */
-  render?: React.ReactElement<{
-    className?: string
-    children?: React.ReactNode
-  }>
-}
-type ItemPartProps = React.ComponentProps<"div"> & Render
-
-function renderItemPart<P extends Render & { className?: string }>(
-  { className, render, ...props }: P,
-  slot: string,
-  styles: string,
-  tag: "div" | "ul" | "p" = "div"
-) {
-  const elementProps = {
-    "data-slot": slot,
-    ...props,
-    className: cn(styles, className, render?.props.className),
-  }
-  return render
-    ? cloneElement(render, elementProps)
-    : createElement(tag, elementProps)
-}
+type ItemPartProps = React.ComponentProps<"div"> & RenderProp
 
 /** A list of items. Render each Item as an li inside this group. */
-function ItemGroup(props: React.ComponentProps<"ul"> & Render) {
-  return renderItemPart(
+function ItemGroup(props: React.ComponentProps<"ul"> & RenderProp) {
+  return renderPart(
     props,
     "item-group",
     "flex min-w-0 list-none flex-col gap-2",
@@ -77,7 +54,7 @@ function Item({
   /** Spacing inside the surface. */
   size?: keyof typeof sizes
 }) {
-  return renderItemPart(
+  return renderPart(
     { ...props, "data-variant": variant, "data-size": size },
     "item",
     cn(
@@ -103,7 +80,7 @@ function ItemMedia({
   /** Use icon for a framed symbol or image for a cropped thumbnail. */
   variant?: keyof typeof mediaVariants
 }) {
-  return renderItemPart(
+  return renderPart(
     { ...props, "data-variant": variant },
     "item-media",
     cn("shrink-0 self-start", mediaVariants[variant])
@@ -111,7 +88,7 @@ function ItemMedia({
 }
 
 function ItemContent(props: ItemPartProps) {
-  return renderItemPart(
+  return renderPart(
     props,
     "item-content",
     "flex min-w-0 flex-[1_1_10rem] flex-col gap-1"
@@ -119,15 +96,15 @@ function ItemContent(props: ItemPartProps) {
 }
 
 function ItemTitle(props: ItemPartProps) {
-  return renderItemPart(
+  return renderPart(
     props,
     "item-title",
     "font-heading text-base/snug font-semibold wrap-anywhere"
   )
 }
 
-function ItemDescription(props: React.ComponentProps<"p"> & Render) {
-  return renderItemPart(
+function ItemDescription(props: React.ComponentProps<"p"> & RenderProp) {
+  return renderPart(
     props,
     "item-description",
     "max-w-prose text-sm/relaxed wrap-anywhere text-[color:color-mix(in_oklab,var(--muted-foreground)_90%,var(--foreground))] [&_a]:underline [&_a]:underline-offset-4",
@@ -136,7 +113,7 @@ function ItemDescription(props: React.ComponentProps<"p"> & Render) {
 }
 
 function ItemActions(props: ItemPartProps) {
-  return renderItemPart(
+  return renderPart(
     props,
     "item-actions",
     "ms-auto flex max-w-full flex-wrap items-center justify-end gap-2"
@@ -144,7 +121,7 @@ function ItemActions(props: ItemPartProps) {
 }
 
 function ItemHeader(props: ItemPartProps) {
-  return renderItemPart(
+  return renderPart(
     props,
     "item-header",
     "flex min-w-0 basis-full flex-wrap items-center justify-between gap-2"
@@ -152,7 +129,7 @@ function ItemHeader(props: ItemPartProps) {
 }
 
 function ItemFooter(props: ItemPartProps) {
-  return renderItemPart(
+  return renderPart(
     props,
     "item-footer",
     "flex min-w-0 basis-full flex-wrap items-center justify-between gap-2"
