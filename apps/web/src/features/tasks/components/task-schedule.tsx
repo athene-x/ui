@@ -1,5 +1,6 @@
 "use client"
 
+import { IconArrowRight, IconCheck, IconMessage } from "@tabler/icons-react"
 import { useState } from "react"
 
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
@@ -20,6 +21,13 @@ import {
   GanttToolbar,
   type GanttBarProps,
 } from "@athene-x/ui/components/gantt"
+import {
+  Timeline,
+  TimelineIndicator,
+  TimelineItem,
+  TimelineTime,
+  TimelineTitle,
+} from "@athene-x/ui/components/timeline"
 import type { GanttScale } from "@athene-x/ui/lib/gantt"
 import {
   NativeSelect,
@@ -260,6 +268,57 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                     </DescriptionListDetails>
                   </DescriptionListItem>
                 </DescriptionList>
+                <section className="mt-6 flex flex-col gap-3">
+                  <h3 className="font-heading text-base font-semibold">
+                    Activity
+                  </h3>
+                  <Timeline aria-label="Activity" size="sm">
+                    <TimelineItem>
+                      <TimelineIndicator />
+                      <TimelineTitle>
+                        {selected.task.assignee.name} started the task
+                      </TimelineTitle>
+                      <TimelineTime
+                        dateTime={selected.task.start.toISOString()}
+                      >
+                        {dateFormat.format(selected.task.start)}
+                      </TimelineTime>
+                    </TimelineItem>
+                    {selected.task.comments > 0 && (
+                      <TimelineItem>
+                        <TimelineIndicator tone="brand">
+                          <IconMessage />
+                        </TimelineIndicator>
+                        <TimelineTitle>
+                          {selected.task.comments === 1
+                            ? "1 comment"
+                            : `${selected.task.comments} comments`}
+                        </TimelineTitle>
+                      </TimelineItem>
+                    )}
+                    <TimelineItem>
+                      <TimelineIndicator
+                        tone={
+                          selected.column === "done" ? "success" : "neutral"
+                        }
+                      >
+                        {selected.column === "done" ? (
+                          <IconCheck />
+                        ) : (
+                          <IconArrowRight />
+                        )}
+                      </TimelineIndicator>
+                      <TimelineTitle>
+                        Moved to{" "}
+                        {
+                          columns.find(
+                            (column) => column.id === selected.column
+                          )?.label
+                        }
+                      </TimelineTitle>
+                    </TimelineItem>
+                  </Timeline>
+                </section>
               </SheetBody>
             </>
           )}

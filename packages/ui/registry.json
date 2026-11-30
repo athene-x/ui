@@ -165,6 +165,17 @@
       ]
     },
     {
+      "name": "timeline",
+      "type": "registry:ui",
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/timeline.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "time-picker",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
