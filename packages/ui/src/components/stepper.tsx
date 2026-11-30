@@ -22,6 +22,10 @@ type StepperContextValue = {
   id: string
   value: number
   setValue: (value: number) => void
+  reached: number
+  total: number
+  setTotal: (total: number) => void
+  stepLabel: (current: number, total: number) => string
   linear: boolean
   orientation: "horizontal" | "vertical"
   completedLabel: string
@@ -75,9 +79,13 @@ type StepperProps = RenderProps<"div"> & {
   /** Called with the new step index when a step is chosen in the list. */
   onValueChange?: (value: number) => void
   /**
-   * When true, steps after the current one can't be chosen from the list, so
-   * people move forward only through your own Next button (where you can
-   * validate). Earlier steps stay clickable.
+   * When true, people move forward only through your own Next button (where
+   * you can validate). Steps up to the furthest one reached stay clickable,
+   * and the ones before it show as finished. To start the flow over, change
+   * the Stepper's `key`.
+   *
+   * When false, any step can be chosen, and a step shows as finished only
+   * when its `StepperItem` has `completed`.
    */
   linear?: boolean
   /** Lay steps out in a row or a column. */
@@ -88,6 +96,11 @@ type StepperProps = RenderProps<"div"> & {
   completedLabel?: string
   /** Read by screen readers after the title of a step with `error`. */
   errorLabel?: string
+  /**
+   * The step count shown when a long list is too narrow for every step,
+   * such as "Step 2 of 6".
+   */
+  stepLabel?: (current: number, total: number) => string
 }
 
 /**
@@ -103,6 +116,7 @@ function Stepper({
   size = "default",
   completedLabel = "Completed",
   errorLabel = "Needs attention",
+  stepLabel = (current, total) => `Step ${current} of ${total}`,
   className,
   render,
   ...props
@@ -111,6 +125,9 @@ function Stepper({
   const rootRef = useRef<HTMLElement>(null)
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
   const value = valueProp ?? uncontrolled
+  const [reached, setReached] = useState(value)
+  if (value > reached) setReached(value)
+  const [total, setTotal] = useState(0)
 
   useEffect(() => {
     if (
@@ -153,6 +170,10 @@ function Stepper({
         id,
         value,
         setValue,
+        reached,
+        total,
+        setTotal,
+        stepLabel,
         linear,
         orientation,
         completedLabel,
@@ -169,8 +190,20 @@ function Stepper({
  * The ordered list of steps. Give it an `aria-label` that names the flow,
  * such as "Add customer".
  */
+// From this many steps, a narrow list shows only the current one and a step
+// count, since a row of indicators no longer fits on a phone.
+const COMPACT_FROM = 5
+
 function StepperList({ className, render, ...props }: RenderProps<"ol">) {
-  const { orientation } = useStepper("StepperList")
+  const { orientation, total, setTotal } = useStepper("StepperList")
+  const ref = useRef<HTMLOListElement>(null)
+
+  useLayoutEffect(() => {
+    setTotal(
+      ref.current?.querySelectorAll(":scope > [data-slot=stepper-item]")
+        .length ?? 0
+    )
+  })
   const labelled = Boolean(props["aria-label"] || props["aria-labelledby"])
 
   useEffect(() => {
@@ -184,11 +217,14 @@ function StepperList({ className, render, ...props }: RenderProps<"ol">) {
   return useRender({
     render,
     defaultTagName: "ol",
+    ref,
     props: {
       "data-slot": "stepper-list",
+      "data-many":
+        (orientation === "horizontal" && total >= COMPACT_FROM) || undefined,
       ...props,
       className: cn(
-        "@container/stepper-list flex min-w-0",
+        "group/stepper-list @container/stepper-list flex min-w-0",
         orientation === "horizontal" ? "items-start gap-2" : "flex-col",
         className
       ),
@@ -204,6 +240,12 @@ type StepperItemProps = Omit<React.ComponentProps<"li">, "className"> & {
   error?: boolean
   /** Stops the step from being chosen in the list. */
   disabled?: boolean
+  /**
+   * Whether the step is finished. Without it, a linear stepper counts the
+   * steps before the furthest one reached as finished, and a non-linear
+   * stepper counts none.
+   */
+  completed?: boolean
 }
 
 /**
@@ -215,12 +257,19 @@ function StepperItem({
   step,
   error = false,
   disabled = false,
+  completed,
   className,
+  children,
   ...props
 }: StepperItemProps) {
-  const { value, orientation } = useStepper("StepperItem")
+  const { value, reached, linear, orientation, total, stepLabel } =
+    useStepper("StepperItem")
   const status: StepStatus =
-    step < value ? "complete" : step === value ? "current" : "upcoming"
+    step === value
+      ? "current"
+      : (completed ?? (linear && step < reached))
+        ? "complete"
+        : "upcoming"
 
   return (
     <StepperItemContext.Provider value={{ step, status, error, disabled }}>
@@ -233,11 +282,28 @@ function StepperItem({
         className={cn(
           "group/stepper-item relative isolate grid min-w-0 gap-x-2",
           orientation === "horizontal"
-            ? "flex-auto grid-cols-[auto_minmax(0,auto)_minmax(1rem,1fr)] items-start last:flex-none last:grid-cols-[auto_minmax(0,auto)] @max-md/stepper-list:not-data-[status=current]:flex-none"
+            ? cn(
+                "flex-auto grid-cols-[auto_minmax(0,auto)_minmax(1rem,1fr)] items-start last:flex-none last:grid-cols-[auto_minmax(0,auto)] @max-md/stepper-list:not-data-[status=current]:flex-none",
+                "@max-md/stepper-list:group-data-many/stepper-list:flex-auto @max-md/stepper-list:group-data-many/stepper-list:not-data-[status=current]:sr-only"
+              )
             : "grid-cols-[auto_minmax(0,1fr)] gap-x-3 pb-6 last:pb-0",
+          // Lets clicks on the indicator and description reach the
+          // trigger's stretched click target underneath them.
+          "[&:has(>[data-slot=stepper-trigger])>:is([data-slot=stepper-indicator],[data-slot=stepper-description])]:pointer-events-none",
           className
         )}
-      />
+      >
+        {children}
+        {status === "current" && total >= COMPACT_FROM && (
+          <span
+            data-slot="stepper-count"
+            aria-hidden
+            className="col-start-3 row-start-1 hidden min-h-(--stepper-indicator-size) items-center justify-self-end text-xs whitespace-nowrap text-muted-foreground @max-md/stepper-list:group-data-many/stepper-list:flex"
+          >
+            {stepLabel(step + 1, total)}
+          </span>
+        )}
+      </li>
     </StepperItemContext.Provider>
   )
 }
@@ -344,7 +410,8 @@ type StepperTriggerProps = Omit<
 
 /**
  * The name of a step as a button that goes to it. The whole step, indicator
- * included, is the click target. With `linear`, later steps are disabled.
+ * included, is the click target. With `linear`, steps past the furthest one
+ * reached are disabled.
  */
 function StepperTrigger({
   className,
@@ -353,14 +420,14 @@ function StepperTrigger({
   onClick,
   ...props
 }: StepperTriggerProps) {
-  const { id, value, setValue, linear, orientation } =
+  const { id, reached, setValue, linear, orientation } =
     useStepper("StepperTrigger")
   const {
     step,
     status,
     disabled: itemDisabled,
   } = useStepperItem("StepperTrigger")
-  const disabled = disabledProp || itemDisabled || (linear && step > value)
+  const disabled = disabledProp || itemDisabled || (linear && step > reached)
 
   return (
     <button
@@ -427,7 +494,7 @@ function StepperSeparator({
         "rounded-full transition-colors motion-reduce:transition-none",
         status === "complete" ? "bg-primary" : "bg-border",
         orientation === "horizontal"
-          ? "col-start-3 row-start-1 mt-[calc(var(--stepper-indicator-size)/2_-_var(--control-border-width)/2)] h-(--control-border-width) min-w-4"
+          ? "col-start-3 row-start-1 mt-[calc(var(--stepper-indicator-size)/2_-_var(--control-border-width)/2)] h-(--control-border-width) min-w-4 @max-md/stepper-list:group-data-many/stepper-list:hidden"
           : "absolute start-[calc(var(--stepper-indicator-size)/2_-_var(--control-border-width)/2)] top-[calc(var(--stepper-indicator-size)_+_0.25rem)] bottom-1 w-(--control-border-width)",
         className
       )}

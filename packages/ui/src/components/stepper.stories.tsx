@@ -124,7 +124,14 @@ export const Wizard: Story = {
     await expect(
       canvas.getByRole("textbox", { name: "Cart note" })
     ).toHaveValue("Gift")
-    await expect(shipping).toBeDisabled()
+    await expect(shipping).toBeEnabled()
+    await expect(shipping.closest("li")).toHaveAttribute(
+      "data-status",
+      "upcoming"
+    )
+    await expect(canvas.getByRole("button", { name: "Payment" })).toBeDisabled()
+    await userEvent.click(shipping)
+    await expect(canvas.getByRole("group", { name: "Shipping" })).toBeVisible()
     await expect(console.warn).not.toHaveBeenCalled()
     await expect(console.error).not.toHaveBeenCalled()
   },
@@ -216,7 +223,12 @@ export const NonLinear: Story = {
     <Stepper linear={false} className="w-[36rem]">
       <StepperList aria-label="Profile">
         {["Account", "Notifications", "Privacy"].map((name, step, all) => (
-          <StepperItem key={name} step={step} disabled={step === 1}>
+          <StepperItem
+            key={name}
+            step={step}
+            disabled={step === 1}
+            completed={step === 2}
+          >
             <StepperIndicator />
             <StepperTrigger>{name}</StepperTrigger>
             {step < all.length - 1 && <StepperSeparator />}
@@ -232,11 +244,51 @@ export const NonLinear: Story = {
     const notifications = canvas.getByRole("button", { name: "Notifications" })
     await expect(notifications).toBeDisabled()
     await expect(getComputedStyle(notifications).opacity).toBe("0.5")
-    await userEvent.click(canvas.getByRole("button", { name: "Privacy" }))
-    await expect(canvas.getByRole("group", { name: "Privacy" })).toBeVisible()
+    const privacy = canvas.getByRole("button", { name: "Privacy Completed" })
     await expect(
-      canvas.getByRole("button", { name: "Account Completed" })
-    ).toBeEnabled()
+      privacy.closest("li")!.querySelector("[data-slot=stepper-indicator] svg")
+    ).not.toBeNull()
+    await userEvent.click(privacy)
+    await expect(canvas.getByRole("group", { name: "Privacy" })).toBeVisible()
+    await expect(privacy).toHaveAccessibleName("Privacy")
+    const account = canvas.getByRole("button", { name: "Account" })
+    await expect(account.closest("li")).toHaveAttribute(
+      "data-status",
+      "upcoming"
+    )
+    await userEvent.click(account)
+    await expect(privacy).toHaveAccessibleName("Privacy Completed")
+  },
+}
+
+export const ClickTarget: Story = {
+  render: () => (
+    <Stepper defaultValue={2} className="w-[36rem]">
+      <StepperList aria-label="Checkout">
+        {checkout.map((name, step) => (
+          <StepperItem key={name} step={step}>
+            <StepperIndicator />
+            <StepperTrigger>{name}</StepperTrigger>
+            <StepperDescription>Step details</StepperDescription>
+            {step < checkout.length - 1 && <StepperSeparator />}
+          </StepperItem>
+        ))}
+      </StepperList>
+    </Stepper>
+  ),
+  play: async ({ canvas }) => {
+    const item = canvas.getAllByRole("listitem")[0]!
+    const trigger = item.querySelector("[data-slot=stepper-trigger]")
+    const hit = (selector: string) => {
+      const box = item.querySelector(selector)!.getBoundingClientRect()
+      return document.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2
+      )
+    }
+    await expect(hit("[data-slot=stepper-indicator]")).toBe(trigger)
+    await expect(hit("[data-slot=stepper-description]")).toBe(trigger)
+    await expect(hit("[data-slot=stepper-separator]")).not.toBe(trigger)
   },
 }
 
@@ -423,6 +475,76 @@ export const Narrow: Story = {
     )
     const upcoming = canvas.getByRole("button", { name: thaiSteps[3] })
     await expect(upcoming).toBeDisabled()
+  },
+}
+
+const longFlow = ["ข้อมูลผู้ติดต่อ", "บริษัท", "ที่อยู่", "เอกสาร", "สัญญา", "ยืนยัน"]
+
+function LongFlow() {
+  return (
+    <Stepper
+      defaultValue={2}
+      completedLabel="เสร็จแล้ว"
+      stepLabel={(current, total) => `ขั้นตอน ${current} จาก ${total}`}
+    >
+      <StepperList aria-label="เพิ่มลูกค้า">
+        {longFlow.map((name, step) => (
+          <StepperItem key={name} step={step}>
+            <StepperIndicator />
+            <StepperTrigger>{name}</StepperTrigger>
+            {step < longFlow.length - 1 && <StepperSeparator />}
+          </StepperItem>
+        ))}
+      </StepperList>
+    </Stepper>
+  )
+}
+
+export const ManySteps: Story = {
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <div className="w-80 border border-dashed p-2">
+        <LongFlow />
+      </div>
+      <div className="w-[48rem]">
+        <LongFlow />
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const [narrow, wide] = canvas.getAllByRole("list")
+    await expect(narrow).toHaveAttribute("data-many")
+    const box = narrow!.closest(".border-dashed")!
+    await expect(box.scrollWidth).toBe(box.clientWidth)
+    const items = narrow!.querySelectorAll("li")
+    await expect(items).toHaveLength(6)
+    await expect(getComputedStyle(items[0]!).position).toBe("absolute")
+    await expect(getComputedStyle(items[5]!).position).toBe("absolute")
+    const current = items[2]!
+    await expect(getComputedStyle(current).position).not.toBe("absolute")
+    const count = current.querySelector<HTMLElement>(
+      "[data-slot=stepper-count]"
+    )!
+    await expect(count).toBeVisible()
+    await expect(count).toHaveTextContent("ขั้นตอน 3 จาก 6")
+    await expect(count).toHaveAttribute("aria-hidden", "true")
+    await expect(
+      getComputedStyle(current.querySelector("[data-slot=stepper-separator]")!)
+        .display
+    ).toBe("none")
+    await expect(count.getBoundingClientRect().right).toBeLessThanOrEqual(
+      narrow!.getBoundingClientRect().right
+    )
+
+    await expect(
+      wide!.querySelector("[data-slot=stepper-count]")
+    ).not.toBeVisible()
+    for (const item of wide!.querySelectorAll("li")) {
+      await expect(getComputedStyle(item).position).not.toBe("absolute")
+    }
+    await expect(
+      wide!.lastElementChild!.getBoundingClientRect().right
+    ).toBeLessThanOrEqual(wide!.getBoundingClientRect().right)
   },
 }
 
