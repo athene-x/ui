@@ -138,6 +138,9 @@ function NavigationMenuPositioner({
         className={cn(
           "isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) data-anchor-hidden:invisible",
           "before:absolute before:content-[''] data-[side=bottom]:before:inset-x-0 data-[side=bottom]:before:bottom-full data-[side=bottom]:before:h-2 data-[side=left]:before:inset-y-0 data-[side=left]:before:left-full data-[side=left]:before:w-2 data-[side=right]:before:inset-y-0 data-[side=right]:before:right-full data-[side=right]:before:w-2 data-[side=top]:before:inset-x-0 data-[side=top]:before:top-full data-[side=top]:before:h-2",
+          // Base UI reports a logical side when one was requested, which the
+          // vertical orientation does.
+          "data-[side=inline-end]:before:inset-y-0 data-[side=inline-end]:before:end-full data-[side=inline-end]:before:w-2 data-[side=inline-start]:before:inset-y-0 data-[side=inline-start]:before:start-full data-[side=inline-start]:before:w-2",
           className
         )}
       >

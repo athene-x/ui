@@ -168,6 +168,11 @@ export const Themed: Story = {
       getComputedStyle(html).getPropertyValue("--surface-border-width").trim()
     )
     await expect(getComputedStyle(popup).boxShadow).not.toBe("none")
+    const positioner = popup.closest<HTMLElement>(
+      "[data-slot=navigation-menu-positioner]"
+    )!
+    await expect(positioner).toHaveAttribute("data-side", "inline-end")
+    await expect(getComputedStyle(positioner, "::before").width).toBe("8px")
     await expect(content.offsetWidth).toBe(160)
     await expect(content.scrollWidth).toBe(content.clientWidth)
     await userEvent.keyboard("{Escape}")
