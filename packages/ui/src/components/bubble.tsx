@@ -1,5 +1,6 @@
-import { cloneElement, type ComponentProps, type ReactElement } from "react"
+import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const variants = {
@@ -16,7 +17,7 @@ const variants = {
     "[--bubble-bg:color-mix(in_oklab,var(--destructive)_12%,var(--background))] [--bubble-fg:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))]",
 }
 
-function BubbleGroup({ className, ...props }: ComponentProps<"div">) {
+function BubbleGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="bubble-group"
@@ -32,7 +33,7 @@ function Bubble({
   size = "default",
   className,
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   variant?: keyof typeof variants
   /** Logical alignment. Can inherit alignment from a surrounding Message. */
   align?: "start" | "end"
@@ -60,9 +61,12 @@ function BubbleContent({
   children,
   render,
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   /** Use a semantic element, link, or button in place of the default div. */
-  render?: ReactElement<{ className?: string; children?: React.ReactNode }>
+  render?: React.ReactElement<{
+    className?: string
+    children?: React.ReactNode
+  }>
 }) {
   const elementProps = {
     "data-slot": "bubble-content",
@@ -70,13 +74,12 @@ function BubbleContent({
     className: cn(
       "max-w-full min-w-0 rounded-xl border-(length:--surface-border-width) border-[var(--bubble-border,transparent)] bg-[var(--bubble-bg,var(--background))] p-6 text-start text-sm/relaxed wrap-anywhere text-[color:var(--bubble-fg,var(--foreground))] shadow-(--surface-shadow) group-data-[size=sm]/bubble:p-4 group-data-[variant=ghost]/bubble:border-0 group-data-[variant=ghost]/bubble:p-0 group-data-[variant=ghost]/bubble:shadow-none",
       "[&:is(a,button)]:outline-none [&:is(a,button)]:hover:brightness-95 [&:is(a,button)]:focus-visible:ring-2 [&:is(a,button)]:focus-visible:ring-ring [&:is(a,button)]:focus-visible:ring-offset-2 [&:is(a,button)]:motion-safe:transition-[filter] dark:[&:is(a,button)]:hover:brightness-110",
-      className,
-      render?.props.className
+      className
     ),
-    children: children ?? render?.props.children,
+    children,
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 function BubbleReactions({
@@ -84,7 +87,7 @@ function BubbleReactions({
   side = "bottom",
   className,
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   /** Logical alignment of the reaction cluster. */
   align?: "start" | "end"
   /** Places reactions above or below the message. */

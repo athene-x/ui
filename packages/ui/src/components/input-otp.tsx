@@ -19,7 +19,7 @@ type InputOTPProps = Omit<
   ref?: React.Ref<HTMLInputElement>
   /** Number of characters to enter. */
   maxLength?: number
-  /** Accessible name used when no label or aria-labelledby is supplied. */
+  /** Accessible name used when there's no `aria-label`, `aria-labelledby` or `id` for a label to point at. */
   codeLabel?: string
   /** Slot height and width. */
   size?: "sm" | "default"
@@ -66,7 +66,12 @@ function InputOTP({
         pattern={REGEXP_ONLY_DIGITS}
         autoComplete="one-time-code"
         spellCheck={false}
-        aria-label={labelledBy ? undefined : (ariaLabel ?? codeLabel)}
+        // The fallback name would override a <label htmlFor> pointing at `id`.
+        aria-label={
+          labelledBy
+            ? undefined
+            : (ariaLabel ?? (props.id ? undefined : codeLabel))
+        }
         aria-labelledby={labelledBy}
         {...props}
         {...presentation}

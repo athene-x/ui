@@ -16,8 +16,8 @@ import {
   useEffect,
   useId,
   useState,
-  type ComponentProps,
 } from "react"
+import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
@@ -28,7 +28,7 @@ type CarouselPlugins = Parameters<typeof useEmblaCarousel>[1]
 type Orientation = "horizontal" | "vertical"
 type Direction = "ltr" | "rtl"
 
-type CarouselProps = Omit<ComponentProps<"section">, "dir"> & {
+type CarouselProps = Omit<React.ComponentProps<"section">, "dir"> & {
   /** Passed to Embla. An explicit orientation or direction takes precedence. */
   opts?: CarouselOptions
   /** Embla plugins. Autoplay controls should let users pause automatic rotation. */
@@ -197,7 +197,7 @@ function Carousel({
   )
 }
 
-function CarouselContent({ className, ...props }: ComponentProps<"div">) {
+function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   const { carouselRef, orientation, viewportId } = useCarousel()
 
   return (
@@ -227,7 +227,7 @@ function CarouselItem({
   ref,
   inert,
   ...props
-}: ComponentProps<"div">) {
+}: React.ComponentProps<"div">) {
   const { slides, visibleSlides, slideRoleLabel, slidePositionLabel } =
     useCarousel()
   const [node, setNode] = useState<HTMLDivElement | null>(null)
@@ -267,7 +267,7 @@ function CarouselItem({
   )
 }
 
-type CarouselControlProps = ComponentProps<typeof Button>
+type CarouselControlProps = React.ComponentProps<typeof Button>
 type CarouselArrowProps = CarouselControlProps & {
   back?: boolean
   label: string
@@ -382,7 +382,7 @@ function CarouselStatus({
   className,
   positionLabel = slidePosition,
   ...props
-}: Omit<ComponentProps<"output">, "children"> & {
+}: Omit<React.ComponentProps<"output">, "children"> & {
   /** Formats the current position and number of navigation stops. */
   positionLabel?: (position: number, total: number) => string
 }) {

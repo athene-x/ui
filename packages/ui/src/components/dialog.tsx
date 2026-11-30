@@ -1,12 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import type * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import type * as React from "react"
 
-import { cn } from "@athene-x/ui/lib/utils"
 import { Button } from "@athene-x/ui/components/button"
+import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -20,8 +21,18 @@ function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
-function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
+/** Closes the dialog. An outline button unless you pass `render`. */
+function DialogClose({
+  render = <Button variant="outline" />,
+  ...props
+}: DialogPrimitive.Close.Props) {
+  return (
+    <DialogPrimitive.Close
+      data-slot="dialog-close"
+      render={render}
+      {...props}
+    />
+  )
 }
 
 function DialogOverlay({
@@ -42,8 +53,11 @@ function DialogOverlay({
 
 type DialogContentProps = Omit<DialogPrimitive.Popup.Props, "className"> & {
   className?: string
-  /** Width preset; `default` suits a short form or a confirmation. */
-  size?: "sm" | "default" | "lg" | "xl"
+  /** Largest width; `default` suits a short form or a confirmation. */
+  width?: "sm" | "default" | "lg" | "xl"
+  /** Spacing inside the dialog, as on Sheet and Popover. */
+  size?: "sm" | "default"
+  /** Show a close button. Supply another close control when hiding it. */
   showCloseButton?: boolean
   /** Accessible name of the close button, for translated apps. */
   closeLabel?: string
@@ -58,7 +72,7 @@ function warnIfUnnamed(popup: HTMLElement | null) {
       !popup.hasAttribute("aria-labelledby") &&
       !popup.hasAttribute("aria-label")
     ) {
-      console.warn(
+      warnOnce(
         'Dialog: add a <DialogTitle> (use className="sr-only" to hide it) or an aria-label, so screen readers can name the dialog.'
       )
     }
@@ -68,6 +82,7 @@ function warnIfUnnamed(popup: HTMLElement | null) {
 function DialogContent({
   className,
   children,
+  width = "default",
   size = "default",
   showCloseButton = true,
   closeLabel = "Close",
@@ -92,11 +107,14 @@ function DialogContent({
         <DialogPrimitive.Popup
           ref={popupRef}
           data-slot="dialog-content"
+          data-width={width}
           data-size={size}
           data-close-button={showCloseButton || undefined}
           className={cn(
             "group/dialog relative flex max-h-full w-full flex-col rounded-xl border-(length:--surface-border-width) border-border bg-popover text-sm text-popover-foreground shadow-(--popup-shadow) outline-none",
-            "max-w-lg data-[size=lg]:max-w-2xl data-[size=sm]:max-w-sm data-[size=xl]:max-w-4xl",
+            "max-w-lg data-[width=lg]:max-w-2xl data-[width=sm]:max-w-sm data-[width=xl]:max-w-4xl",
+            // Every part pads itself with this, so `size` changes them together.
+            "[--dialog-padding:--spacing(6)] data-[size=sm]:[--dialog-padding:--spacing(4)]",
             "duration-150 motion-reduce:animate-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             "transition-[scale,opacity] data-nested-dialog-open:scale-[0.97] data-nested-dialog-open:opacity-60",
             className
@@ -108,7 +126,7 @@ function DialogContent({
           <div
             data-slot="dialog-layout"
             className={cn(
-              "flex min-h-0 flex-1 flex-col gap-4 rounded-[inherit] py-6",
+              "flex min-h-0 flex-1 flex-col gap-4 rounded-[inherit] py-(--dialog-padding)",
               // A body at either edge reaches the popup edge and pads itself,
               // so scrolled content isn't cut off in mid-air. A hidden title
               // placed first doesn't count as a part.
@@ -122,7 +140,7 @@ function DialogContent({
               render={
                 <Button
                   variant="ghost"
-                  className="absolute top-4 right-4"
+                  className="absolute end-[calc(var(--dialog-padding)-0.5rem)] top-[calc(var(--dialog-padding)-0.5rem)]"
                   size="icon-sm"
                   aria-label={closeLabel}
                 />
@@ -142,7 +160,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex flex-col gap-1.5 px-6 group-data-close-button/dialog:pr-14",
+        "flex flex-col gap-1.5 px-(--dialog-padding) group-data-close-button/dialog:pe-[calc(var(--dialog-padding)+2rem)]",
         className
       )}
       {...props}
@@ -220,10 +238,10 @@ function DialogBody({
       className={cn(
         // The vertical padding (offset by the margin) leaves room for the
         // focus rings of the first and last fields.
-        "-my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1",
+        "-my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--dialog-padding) py-1",
         // At the popup edge (no header or footer): pad like the popup, round
         // the corners, drop the divider, and keep clear of the close button.
-        "first:mt-0 first:rounded-t-[inherit] first:border-t-0 first:pt-6 first:group-data-close-button/dialog:pr-14 last:mb-0 last:rounded-b-[inherit] last:border-b-0 last:pb-6 [.sr-only:first-child+&]:mt-0 [.sr-only:first-child+&]:rounded-t-[inherit] [.sr-only:first-child+&]:border-t-0 [.sr-only:first-child+&]:pt-6 [.sr-only:first-child+&]:group-data-close-button/dialog:pr-14",
+        "first:mt-0 first:rounded-t-[inherit] first:border-t-0 first:pt-(--dialog-padding) first:group-data-close-button/dialog:pe-[calc(var(--dialog-padding)+2rem)] last:mb-0 last:rounded-b-[inherit] last:border-b-0 last:pb-(--dialog-padding) [.sr-only:first-child+&]:mt-0 [.sr-only:first-child+&]:rounded-t-[inherit] [.sr-only:first-child+&]:border-t-0 [.sr-only:first-child+&]:pt-(--dialog-padding) [.sr-only:first-child+&]:group-data-close-button/dialog:pe-[calc(var(--dialog-padding)+2rem)]",
         "border-y border-transparent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset data-overflow-bottom:border-b-border data-overflow-top:border-t-border",
         className
       )}
@@ -246,17 +264,13 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-2 px-(--dialog-padding) sm:flex-row sm:justify-end",
         className
       )}
       {...props}
     >
       {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
-          {closeLabel}
-        </DialogPrimitive.Close>
-      )}
+      {showCloseButton && <DialogClose>{closeLabel}</DialogClose>}
     </div>
   )
 }

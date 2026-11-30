@@ -1,42 +1,8 @@
 import { IconChevronRight, IconDots } from "@tabler/icons-react"
-import { cloneElement, createElement, isValidElement } from "react"
 import type * as React from "react"
 
+import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
-
-type RenderProp = {
-  /**
-   * Element to render instead of the default one, such as Next's `<Link />`
-   * for `BreadcrumbLink`. Its props win over the part's props, and the class
-   * names are merged.
-   */
-  render?: React.ReactElement<{ className?: string }>
-}
-
-// Breadcrumbs stay server components, so this clones `render` instead of
-// using Base UI's `useRender` hook.
-function renderPart<P extends RenderProp & { className?: string }>(
-  { render, className, ...props }: P,
-  slot: string,
-  baseClassName: string,
-  defaultElement: keyof React.JSX.IntrinsicElements
-) {
-  const merged = {
-    "data-slot": slot,
-    ...props,
-    className: cn(baseClassName, className),
-  }
-
-  if (!isValidElement(render)) {
-    return createElement(defaultElement, merged)
-  }
-
-  return cloneElement(render, {
-    ...merged,
-    ...render.props,
-    className: cn(merged.className, render.props.className),
-  })
-}
 
 /**
  * Shows where the current page sits in the app's hierarchy. Names the

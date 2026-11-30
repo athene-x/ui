@@ -106,17 +106,17 @@ export const Default: Story = {
   },
 }
 
-export const Sizes: Story = {
+export const Widths: Story = {
   render: () => (
     <div className="flex gap-2">
-      {(["sm", "default", "lg", "xl"] as const).map((size) => (
-        <Dialog key={size}>
+      {(["sm", "default", "lg", "xl"] as const).map((width) => (
+        <Dialog key={width}>
           <DialogTrigger render={<Button variant="outline" />}>
-            {size}
+            {width}
           </DialogTrigger>
-          <DialogContent size={size}>
+          <DialogContent width={width}>
             <DialogHeader>
-              <DialogTitle>{size} dialog</DialogTitle>
+              <DialogTitle>{width} dialog</DialogTitle>
             </DialogHeader>
           </DialogContent>
         </Dialog>
@@ -125,14 +125,57 @@ export const Sizes: Story = {
   ),
   play: async ({ canvas }) => {
     const widths = { sm: 384, default: 512, lg: 672, xl: 896 }
-    for (const [size, max] of Object.entries(widths)) {
-      const dialog = await openDialog(canvas, size)
+    for (const [preset, max] of Object.entries(widths)) {
+      const dialog = await openDialog(canvas, preset)
       const width = dialog.getBoundingClientRect().width
       // Capped by the preset, or by the screen on a small viewport.
       await expect(width).toBeLessThanOrEqual(max)
       await expect(width).toBeGreaterThanOrEqual(
         Math.min(max, window.innerWidth - 48)
       )
+      await userEvent.keyboard("{Escape}")
+      await expectClosed()
+    }
+  },
+}
+
+export const Compact: Story = {
+  render: () => (
+    <div className="flex gap-2">
+      {(["sm", "default"] as const).map((size) => (
+        <Dialog key={size}>
+          <DialogTrigger render={<Button variant="outline" />}>
+            {size}
+          </DialogTrigger>
+          <DialogContent size={size}>
+            <DialogHeader>
+              <DialogTitle>{size} spacing</DialogTitle>
+            </DialogHeader>
+            <DialogFooter>
+              <Button>Save</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    // Header, footer and the layout box share one padding, set by size.
+    for (const [size, padding] of [
+      ["sm", "16px"],
+      ["default", "24px"],
+    ] as const) {
+      const dialog = await openDialog(canvas, size)
+      const part = (slot: string) =>
+        getComputedStyle(dialog.querySelector(`[data-slot=${slot}]`)!)
+      await expect(part("dialog-header").paddingInlineStart).toBe(padding)
+      await expect(part("dialog-footer").paddingInlineStart).toBe(padding)
+      await expect(part("dialog-layout").paddingTop).toBe(padding)
+      // The close button moves with the padding, 0.5rem out from it.
+      const close = dialog.querySelector("[data-slot=dialog-close]")!
+      await expect(
+        close.getBoundingClientRect().top - dialog.getBoundingClientRect().top
+      ).toBeCloseTo(parseFloat(padding) - 8 + 1, 0)
       await userEvent.keyboard("{Escape}")
       await expectClosed()
     }
@@ -286,7 +329,7 @@ export const Nested: Story = {
             <DialogTrigger render={<Button variant="destructive" />}>
               Delete customer
             </DialogTrigger>
-            <DialogContent size="sm">
+            <DialogContent width="sm">
               <DialogHeader>
                 <DialogTitle>Delete Jane Cooper?</DialogTitle>
               </DialogHeader>

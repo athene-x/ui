@@ -17,6 +17,7 @@ function Collapsible({
   return (
     <CollapsiblePrimitive.Root
       data-slot="collapsible"
+      data-variant={variant}
       {...props}
       className={cn(
         "min-w-0 text-sm",

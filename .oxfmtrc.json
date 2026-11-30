@@ -7,6 +7,23 @@
   "trailingComma": "es5",
   "printWidth": 80,
   "sortPackageJson": false,
+  "sortImports": {
+    "groups": [
+      "builtin",
+      "external",
+      "athene",
+      ["internal", "subpath"],
+      ["parent", "sibling", "index"],
+      "style",
+      "unknown"
+    ],
+    "customGroups": [
+      {
+        "groupName": "athene",
+        "elementNamePattern": ["@athene-x/**"]
+      }
+    ]
+  },
   "sortTailwindcss": {
     "stylesheet": "packages/ui/src/styles/globals.css",
     "functions": ["cn", "cva"]

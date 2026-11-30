@@ -32,6 +32,7 @@ import {
   type GanttScale,
 } from "@athene-x/ui/lib/gantt"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type GanttLabels = {
   emptyLabel: string
@@ -174,8 +175,12 @@ function Gantt({
     todayProp === undefined ? (now === null ? null : new Date(now)) : todayProp
   const range = { start, end }
   const days = dayCount(range)
-  if (process.env.NODE_ENV !== "production" && days === 0) {
-    console.warn(
+  if (!isValid(start) || !isValid(end)) {
+    warnOnce(
+      "Gantt: start or end is an invalid date, so nothing is shown. Check how the dates are parsed."
+    )
+  } else if (days === 0) {
+    warnOnce(
       `Gantt: end (${end.toDateString()}) is before start (${start.toDateString()}), so nothing is shown.`
     )
   }
@@ -610,7 +615,7 @@ function GanttRow({
   )
 }
 
-const tones = {
+const variants = {
   neutral: "[--gantt-bar:var(--foreground)]",
   brand: "[--gantt-bar:var(--brand)]",
   success: "[--gantt-bar:var(--success)]",
@@ -632,7 +637,7 @@ type GanttBarProps = Omit<
   /** The item's name for screen readers; its dates are added to it. */
   label: string
   /** Colour, with the same names as Badge. */
-  tone?: keyof typeof tones
+  variant?: keyof typeof variants
   /** Makes the bar a button, such as to open its details. */
   onClick?: () => void
 }
@@ -642,7 +647,7 @@ function GanttBar({
   start,
   end,
   label,
-  tone = "neutral",
+  variant = "neutral",
   onClick,
   className,
   children,
@@ -654,15 +659,15 @@ function GanttBar({
 
   if (process.env.NODE_ENV !== "production") {
     if (!isValid(start) || (end && !isValid(end))) {
-      console.warn(
+      warnOnce(
         `GanttBar: "${id}" has an invalid date, so it isn't shown. Check the data passed to start and end.`
       )
     } else if (!end) {
-      console.warn(
+      warnOnce(
         `GanttBar: "${id}" has no end, so it's shown as one day. Pass end={start} for a one-day item.`
       )
-    } else if (end < start) {
-      console.warn(
+    } else if (differenceInCalendarDays(end, start) < 0) {
+      warnOnce(
         `GanttBar: "${id}" ends before it starts, so it's shown as one day at its start.`
       )
     }
@@ -671,8 +676,8 @@ function GanttBar({
   const span = spanOf(range, { start, end })
   if (!span) return null
   const lane = lanes.get(id)
-  if (process.env.NODE_ENV !== "production" && lane === undefined) {
-    console.warn(
+  if (lane === undefined) {
+    warnOnce(
       `GanttBar: "${id}" isn't a direct child of its GanttRow (it may be inside another component), so it can't get its own lane and may overlap other bars.`
     )
   }
@@ -696,7 +701,7 @@ function GanttBar({
     onClick &&
       "cursor-pointer transition-colors hover:bg-(--gantt-bar)/22 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
     hasList && "scroll-ms-(--gantt-list)",
-    tones[tone],
+    variants[variant],
     className
   )
   const content = (
@@ -741,7 +746,7 @@ function GanttBar({
         <button
           type="button"
           data-slot="gantt-bar"
-          data-tone={tone}
+          data-variant={variant}
           {...(props as React.ComponentProps<"button">)}
           onClick={onClick}
           className={barClassName}
@@ -751,7 +756,7 @@ function GanttBar({
       ) : (
         <div
           data-slot="gantt-bar"
-          data-tone={tone}
+          data-variant={variant}
           {...props}
           className={barClassName}
         >
@@ -773,19 +778,22 @@ type GanttGroupProps = {
 }
 
 /** The span from the earliest bar start to the latest bar end in the rows. */
+// Built from each bar's span, so bars with invalid dates are left out the same
+// way they are left off the chart.
 function groupSpan(range: GanttRange, rows: React.ReactNode) {
-  let first: Date | undefined
-  let last: Date | undefined
+  let columnStart = Infinity
+  let columnEnd = -Infinity
   for (const row of flatten(rows)) {
-    if (!isValidElement<GanttRowProps>(row)) continue
+    if (!isValidElement<GanttRowProps>(row) || row.type !== GanttRow) continue
     for (const bar of flatten(row.props.children)) {
       if (!isValidElement<GanttBarProps>(bar) || bar.type !== GanttBar) continue
-      const { start, end = start } = bar.props
-      if (!first || differenceInCalendarDays(start, first) < 0) first = start
-      if (!last || differenceInCalendarDays(end, last) > 0) last = end
+      const span = spanOf(range, bar.props)
+      if (!span) continue
+      columnStart = Math.min(columnStart, span.columnStart)
+      columnEnd = Math.max(columnEnd, span.columnEnd)
     }
   }
-  return first && last ? spanOf(range, { start: first, end: last }) : null
+  return columnEnd > columnStart ? { columnStart, columnEnd } : null
 }
 
 /** A heading over related rows, such as a project, that can be collapsed. */

@@ -1,7 +1,8 @@
 "use client"
 
 import { IconCalendar, IconChevronDown, IconX } from "@tabler/icons-react"
-import { useId, useState, type ComponentProps } from "react"
+import { useId, useState } from "react"
+import type * as React from "react"
 import type { DateRange } from "react-day-picker"
 
 import { Button } from "@athene-x/ui/components/button"
@@ -13,6 +14,7 @@ import {
 } from "@athene-x/ui/components/popover"
 import { TimePicker } from "@athene-x/ui/components/time-picker"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 const sizes = {
   sm: "h-8 px-2.5",
@@ -20,7 +22,7 @@ const sizes = {
   lg: "h-10 px-3.5",
 }
 
-type CalendarProps = ComponentProps<typeof Calendar>
+type CalendarProps = React.ComponentProps<typeof Calendar>
 
 type CalendarPassthrough<Mode extends "single" | "range"> = Omit<
   Extract<CalendarProps, { mode: Mode }>,
@@ -32,7 +34,7 @@ type CommonProps = {
   /** Height of the trigger, matching Input and Select. */
   size?: keyof typeof sizes
   /** Shown in the trigger while nothing is selected. */
-  placeholderLabel?: string
+  placeholder?: string
   /** Accessible name of the clear button. */
   clearLabel?: string
   /** Locale for the value shown in the trigger. Thai gets Buddhist-era years. */
@@ -134,9 +136,7 @@ function DatePicker(props: DatePickerProps) {
   const {
     className,
     size = "default",
-    placeholderLabel = props.mode === "range"
-      ? "Pick a date range"
-      : "Pick a date",
+    placeholder = props.mode === "range" ? "Pick a date range" : "Pick a date",
     clearLabel = "Clear date",
     popupLabel = "Choose a date",
     locale,
@@ -190,7 +190,7 @@ function DatePicker(props: DatePickerProps) {
     const dates =
       value instanceof Date ? [value] : value ? [value.from, value.to] : []
     if (dates.some((date) => date !== undefined && !isValidDate(date))) {
-      console.warn(
+      warnOnce(
         "DatePicker: the value contains an invalid Date, so the placeholder is shown instead. Check how the date is parsed."
       )
     }
@@ -293,7 +293,7 @@ function DatePicker(props: DatePickerProps) {
             data-slot="date-picker-value"
             className="min-w-0 flex-1 truncate"
           >
-            {text ?? placeholderLabel}
+            {text ?? placeholder}
           </span>
           {!showClear && (
             <IconChevronDown
@@ -409,6 +409,7 @@ function DatePicker(props: DatePickerProps) {
           type="hidden"
           name={name}
           value={toInputValue(value, withTime)}
+          disabled={disabled}
         />
       )}
       {name && value && !(value instanceof Date) && (
@@ -418,6 +419,7 @@ function DatePicker(props: DatePickerProps) {
               type="hidden"
               name={`${name}[from]`}
               value={toInputValue(value.from, withTime)}
+              disabled={disabled}
             />
           )}
           {isValidDate(value.to) && (
@@ -425,6 +427,7 @@ function DatePicker(props: DatePickerProps) {
               type="hidden"
               name={`${name}[to]`}
               value={toInputValue(value.to, withTime)}
+              disabled={disabled}
             />
           )}
         </>

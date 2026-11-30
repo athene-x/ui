@@ -23,6 +23,7 @@ function ResizablePanelGroup({
   return (
     <Group
       data-slot="resizable-panel-group"
+      data-variant={variant}
       {...props}
       // The primitive sets inline dimensions that otherwise override sizing utilities.
       style={{ height: undefined, width: undefined, ...style }}

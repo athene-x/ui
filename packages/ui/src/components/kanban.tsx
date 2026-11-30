@@ -1,13 +1,12 @@
 "use client"
 
+import { useRender } from "@base-ui/react/use-render"
 import { Accessibility } from "@dnd-kit/dom"
+import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable"
 import { move } from "@dnd-kit/helpers"
 import { DragDropProvider, useDroppable } from "@dnd-kit/react"
-import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable"
 import { isSortable, useSortable } from "@dnd-kit/react/sortable"
 import { IconGripVertical } from "@tabler/icons-react"
-import { useRender } from "@base-ui/react/use-render"
-import { mergeProps } from "@base-ui/react/merge-props"
 import {
   createContext,
   useContext,
@@ -20,6 +19,7 @@ import {
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type KanbanItem = { id: string }
 
@@ -330,8 +330,8 @@ function KanbanColumn({
     disabled,
   })
 
-  if (process.env.NODE_ENV !== "production" && !(value in board.value)) {
-    console.warn(
+  if (!(value in board.value)) {
+    warnOnce(
       `KanbanColumn: "${value}" is not a key of the board's value, so it shows no cards. Add \`${value}: []\` to value.`
     )
   }
@@ -382,17 +382,14 @@ function KanbanColumnTitle({
   return useRender({
     defaultTagName: "h3",
     render,
-    props: mergeProps<"h3">(
-      {
-        className: cn(
-          "min-w-0 truncate font-heading text-sm font-semibold",
-          className
-        ),
-      },
-      props
-    ),
-    state: { slot: "kanban-column-title" },
-    stateAttributesMapping: { slot: (slot) => ({ "data-slot": slot }) },
+    props: {
+      "data-slot": "kanban-column-title",
+      ...props,
+      className: cn(
+        "min-w-0 truncate font-heading text-sm font-semibold",
+        className
+      ),
+    },
   })
 }
 
@@ -487,19 +484,20 @@ function KanbanCard({
     const node = element.current
     if (!node) return
     board.cardLabels.set(id, label ?? node.textContent?.trim() ?? id)
+    // Checked in the DOM: on the first commit the handle's ref has fired but
+    // the `handle` state it set hasn't reached this render yet.
     if (
-      process.env.NODE_ENV !== "production" &&
-      !handle &&
+      !node.querySelector("[data-slot=kanban-card-handle]") &&
       node.querySelector("a[href], button, input, select, textarea, [tabindex]")
     ) {
-      console.warn(
+      warnOnce(
         `KanbanCard: card "${id}" contains a control but no KanbanCardHandle. The whole card is a button, so its controls are nested inside one. Add a KanbanCardHandle.`
       )
     }
   })
 
-  if (process.env.NODE_ENV !== "production" && index === -1) {
-    console.warn(
+  if (index === -1) {
+    warnOnce(
       `KanbanCard: "${id}" is not in value["${column.id}"]. Render cards from the same value you pass to Kanban.`
     )
   }

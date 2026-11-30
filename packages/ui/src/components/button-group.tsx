@@ -1,7 +1,7 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
 import { Separator } from "@athene-x/ui/components/separator"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type GroupOrientation = "horizontal" | "vertical"
@@ -30,11 +30,6 @@ function buttonGroupVariants({
   )
 }
 
-type Render = {
-  /** Element that forwards the group part's props and children. */
-  render?: React.ReactElement<{ className?: string }>
-}
-
 /** Joins adjacent controls visually while each control retains its normal tab stop. */
 function ButtonGroup({
   orientation = "horizontal",
@@ -42,7 +37,7 @@ function ButtonGroup({
   render,
   ...props
 }: React.ComponentProps<"div"> &
-  Render & {
+  RenderProp & {
     /** Controls sit beside each other by default or stack vertically. */
     orientation?: GroupOrientation
   }) {
@@ -51,32 +46,27 @@ function ButtonGroup({
     "data-orientation": orientation,
     role: "group",
     ...props,
-    className: cn(
-      buttonGroupVariants({ orientation }),
-      className,
-      render?.props.className
-    ),
+    className: cn(buttonGroupVariants({ orientation }), className),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 function ButtonGroupText({
   className,
   render,
   ...props
-}: React.ComponentProps<"div"> & Render) {
+}: React.ComponentProps<"div"> & RenderProp) {
   const elementProps = {
     "data-slot": "button-group-text",
     ...props,
     className: cn(
       "flex min-h-9 min-w-0 items-center gap-2 rounded-md border-(length:--control-border-width) border-input bg-muted px-3 text-sm/snug font-(weight:--control-font-weight) wrap-anywhere text-foreground",
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 /** A visual divider. Use horizontal for a vertically stacked group. */

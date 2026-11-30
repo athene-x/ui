@@ -1,46 +1,7 @@
-import { cloneElement, createElement, isValidElement } from "react"
 import type * as React from "react"
 
+import { renderPart, type PartProps } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
-
-type RenderProp = {
-  /**
-   * Element to render instead of the default one. Its props win over the
-   * part's props, and the class names are merged.
-   */
-  render?: React.ReactElement<{ className?: string }>
-}
-
-// The parts stay server components, so this is a plain clone rather than
-// Base UI's `useRender` hook, the same as Card and PageHeader.
-function renderPart<P extends RenderProp & { className?: string }>(
-  { render, className, ...props }: P,
-  slot: string,
-  baseClassName: string,
-  defaultElement: "ol" | "li" | "span" | "div" | "p" | "time"
-) {
-  const merged = {
-    "data-slot": slot,
-    ...props,
-    className: cn(baseClassName, className),
-  }
-
-  if (!isValidElement(render)) {
-    return createElement(defaultElement, merged)
-  }
-
-  return cloneElement(render, {
-    ...merged,
-    ...render.props,
-    className: cn(merged.className, render.props.className),
-  })
-}
-
-type PartProps<E extends keyof React.JSX.IntrinsicElements> = Omit<
-  React.ComponentProps<E>,
-  "className"
-> &
-  RenderProp & { className?: string }
 
 type TimelineProps = PartProps<"ol"> & {
   /** Size of the indicators and the space between events. */
@@ -88,7 +49,7 @@ function TimelineItem(props: PartProps<"li">) {
   )
 }
 
-const tones = {
+const variants = {
   neutral: "[--timeline-color:var(--muted-foreground)]",
   brand: "[--timeline-color:var(--brand)]",
   success: "[--timeline-color:var(--success)]",
@@ -101,14 +62,14 @@ type TimelineIndicatorProps = PartProps<"span"> & {
    * Colour of the dot or icon. Colour alone doesn't reach everyone, so say
    * what happened in the title too.
    */
-  tone?: keyof typeof tones
+  variant?: keyof typeof variants
   /** An icon or an `Avatar` in place of the dot. */
   children?: React.ReactNode
 }
 
 /** The dot on the line, or an icon or `Avatar` when given one. */
 function TimelineIndicator({
-  tone = "neutral",
+  variant = "neutral",
   children,
   ...props
 }: TimelineIndicatorProps) {
@@ -116,7 +77,7 @@ function TimelineIndicator({
 
   return renderPart(
     {
-      "data-tone": tone,
+      "data-variant": variant,
       "aria-hidden": true,
       ...props,
       children: hasContent ? (
@@ -128,7 +89,7 @@ function TimelineIndicator({
     "timeline-indicator",
     cn(
       "relative col-start-1 row-start-1 flex size-(--timeline-rail) shrink-0 items-center justify-center rounded-full",
-      tones[tone],
+      variants[variant],
       hasContent &&
         "border-(length:--control-border-width) border-(--timeline-color)/35 bg-[color-mix(in_oklab,var(--timeline-color)_12%,var(--background))] text-[color:color-mix(in_oklab,var(--timeline-color)_75%,var(--foreground))]",
       "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 group-data-[size=sm]/timeline:[&_svg]:size-3.5",

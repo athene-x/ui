@@ -1,43 +1,13 @@
-import { cloneElement, createElement, isValidElement } from "react"
 import type * as React from "react"
 
+import {
+  renderPart,
+  type PartProps,
+  type RenderProp,
+} from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
-type RenderProp = {
-  /**
-   * Element to render instead of the default one, such as `<header />` for
-   * `PageHeader` or `<h2 />` for a `PageHeaderTitle` below another heading.
-   * Its props win over the part's props, and the class names are merged.
-   */
-  render?: React.ReactElement<{ className?: string }>
-}
-
 type PageHeaderPartProps = React.ComponentProps<"div"> & RenderProp
-
-// The parts stay server components, so this is a plain clone rather than
-// Base UI's `useRender` hook, the same as Card.
-function renderPart<P extends RenderProp & { className?: string }>(
-  { render, className, ...props }: P,
-  slot: string,
-  baseClassName: string,
-  defaultElement: "div" | "h1" | "p" = "div"
-) {
-  const merged = {
-    "data-slot": slot,
-    ...props,
-    className: cn(baseClassName, className),
-  }
-
-  if (!isValidElement(render)) {
-    return createElement(defaultElement, merged)
-  }
-
-  return cloneElement(render, {
-    ...merged,
-    ...render.props,
-    className: cn(merged.className, render.props.className),
-  })
-}
 
 /**
  * The top of a page: an optional `Breadcrumb`, the title, a description and
@@ -57,7 +27,7 @@ function PageHeader(props: PageHeaderPartProps) {
   )
 }
 
-function PageHeaderTitle(props: PageHeaderPartProps) {
+function PageHeaderTitle(props: PartProps<"h1">) {
   return renderPart(
     props,
     "page-header-title",
@@ -68,7 +38,7 @@ function PageHeaderTitle(props: PageHeaderPartProps) {
   )
 }
 
-function PageHeaderDescription(props: PageHeaderPartProps) {
+function PageHeaderDescription(props: PartProps<"p">) {
   return renderPart(
     props,
     "page-header-description",

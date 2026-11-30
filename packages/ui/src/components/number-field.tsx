@@ -3,6 +3,7 @@ import { IconMinus, IconPlus } from "@tabler/icons-react"
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 const sizes = {
   sm: "h-8 [--number-field-button:--spacing(7)]",
@@ -49,16 +50,14 @@ function NumberField({
   "aria-describedby": ariaDescribedBy,
   ...props
 }: NumberFieldProps) {
-  if (process.env.NODE_ENV !== "production") {
-    if (
-      props.min !== undefined &&
-      props.max !== undefined &&
-      props.min > props.max
-    ) {
-      console.warn(
-        `NumberField: min (${props.min}) is greater than max (${props.max}), so no value is valid.`
-      )
-    }
+  if (
+    props.min !== undefined &&
+    props.max !== undefined &&
+    props.min > props.max
+  ) {
+    warnOnce(
+      `NumberField: min (${props.min}) is greater than max (${props.max}), so no value is valid.`
+    )
   }
 
   return (
@@ -97,9 +96,15 @@ function NumberField({
         <NumberFieldPrimitive.Input
           data-slot="number-field-input"
           placeholder={placeholder}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledBy}
-          aria-describedby={ariaDescribedBy}
+          // Only when given: Base UI merges an undefined value over the
+          // label and description ids that Field sets.
+          {...(ariaLabel !== undefined && { "aria-label": ariaLabel })}
+          {...(ariaLabelledBy !== undefined && {
+            "aria-labelledby": ariaLabelledBy,
+          })}
+          {...(ariaDescribedBy !== undefined && {
+            "aria-describedby": ariaDescribedBy,
+          })}
           aria-invalid={invalid || undefined}
           className="min-w-0 flex-1 bg-transparent px-3 tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         />

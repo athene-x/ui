@@ -1,3 +1,6 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,8 +13,6 @@ import {
   PageHeader,
   PageHeaderTitle,
 } from "@athene-x/ui/components/page-header"
-import type { Metadata } from "next"
-import Link from "next/link"
 
 import { CustomerForm } from "@/features/customers/components/customer-form"
 

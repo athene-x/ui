@@ -1,7 +1,5 @@
 import type { Metadata } from "next"
 
-import { DangerZone } from "@/features/settings/danger-zone"
-import { SessionTimeout } from "@/features/settings/session-timeout"
 import { Button } from "@athene-x/ui/components/button"
 import {
   Card,
@@ -25,6 +23,9 @@ import {
   PageHeader,
   PageHeaderTitle,
 } from "@athene-x/ui/components/page-header"
+
+import { DangerZone } from "@/features/settings/components/danger-zone"
+import { SessionTimeout } from "@/features/settings/components/session-timeout"
 
 export const metadata: Metadata = { title: "Settings" }
 
@@ -61,7 +62,7 @@ export default function SettingsPage() {
 
       <Card id="workspace">
         <CardHeader>
-          <CardTitle>Workspace</CardTitle>
+          <CardTitle render={<h2>Workspace</h2>} />
           <CardDescription>Shown to your team and customers.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -84,9 +85,9 @@ export default function SettingsPage() {
         </CardFooter>
       </Card>
 
-      <Card id="danger-zone" tone="destructive">
+      <Card id="danger-zone" variant="destructive">
         <CardHeader>
-          <CardTitle>Danger zone</CardTitle>
+          <CardTitle render={<h2>Danger zone</h2>} />
           <CardDescription>
             Deleting the workspace removes all of its data.
           </CardDescription>

@@ -1,7 +1,7 @@
 import { IconChevronDown } from "@tabler/icons-react"
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const sizes = {
@@ -43,8 +43,7 @@ function NativeSelect({
             "appearance-none overflow-hidden text-ellipsis",
             sizes[typeof size === "number" ? "default" : size]
           ),
-      className,
-      render?.props.className
+      className
     ),
   }
 
@@ -56,11 +55,7 @@ function NativeSelect({
         wrapperClassName
       )}
     >
-      {render ? (
-        cloneElement(render, controlProps)
-      ) : (
-        <select {...controlProps} />
-      )}
+      {renderElement(render, "select", controlProps)}
       {!listbox && (
         <IconChevronDown
           data-slot="native-select-icon"

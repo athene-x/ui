@@ -355,10 +355,10 @@ export const Narrow: Story = {
   },
 }
 
-export const Tones: Story = {
+export const Variants: Story = {
   render: (args) => (
     <div className="flex flex-col gap-4">
-      <Card {...args} tone="destructive">
+      <Card {...args} variant="destructive">
         <CardHeader>
           <CardTitle>Danger zone</CardTitle>
           <CardDescription>
@@ -374,7 +374,7 @@ export const Tones: Story = {
           <CardTitle>Notifications</CardTitle>
         </CardHeader>
         <CardContent>
-          <Card tone="muted" size="sm">
+          <Card variant="muted" size="sm">
             <CardHeader>
               <CardTitle>Email</CardTitle>
               <CardDescription>A muted card nested in a card.</CardDescription>

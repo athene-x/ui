@@ -1,19 +1,21 @@
 "use client"
 
-import * as React from "react"
+import { useEffect, useMemo, useState } from "react"
+import type * as React from "react"
 
 import { loadHighlighter } from "@athene-x/ui/lib/highlighter"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 export function useHighlightedCode(value: string, language: string) {
   // A trailing newline would render as an extra empty line.
   const code = value.endsWith("\n") ? value.slice(0, -1) : value
-  const [loaded, setLoaded] = React.useState<{
+  const [loaded, setLoaded] = useState<{
     language: string
     highlighter: Awaited<ReturnType<typeof loadHighlighter>>
   } | null>(null)
   const highlighter = loaded?.language === language ? loaded.highlighter : null
 
-  React.useEffect(() => {
+  useEffect(() => {
     let cancelled = false
 
     loadHighlighter(language)
@@ -22,7 +24,10 @@ export function useHighlightedCode(value: string, language: string) {
           setLoaded({ language, highlighter: next })
         }
       })
-      .catch(() => {})
+      // The code stays readable, just without colors.
+      .catch((error: unknown) =>
+        warnOnce("useHighlightedCode: the highlighter failed to load.", error)
+      )
 
     return () => {
       cancelled = true
@@ -31,7 +36,7 @@ export function useHighlightedCode(value: string, language: string) {
 
   // The complete lines, highlighted. While the code streams, only the new
   // lines are tokenized, starting from the grammar state of the last one.
-  const [done, setDone] = React.useState<{
+  const [done, setDone] = useState<{
     highlighter: typeof highlighter
     text: string
     lines: React.ReactNode[]
@@ -67,7 +72,7 @@ export function useHighlightedCode(value: string, language: string) {
   // The last line is still being written, so it is tokenized on every render.
   const tail = code.slice(end)
 
-  return React.useMemo(() => {
+  return useMemo(() => {
     if (!highlighter) {
       return code.split("\n")
     }

@@ -1,21 +1,21 @@
 import { cva, type VariantProps } from "class-variance-authority"
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const badgeVariants = cva(
   "inline-flex min-h-6 max-w-full min-w-0 items-center gap-1 rounded-full border-(length:--control-border-width) px-2 py-0.5 align-middle text-sm/none font-(weight:--control-font-weight) wrap-anywhere outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [a]:underline-offset-2 [a]:hover:underline [&>svg]:size-3.5 [&>svg]:shrink-0",
   {
     variants: {
-      variant: {
+      appearance: {
         soft: "border-transparent bg-(--badge-color)/12 text-[color:color-mix(in_oklab,var(--badge-color)_70%,var(--foreground))]",
         solid:
           "border-transparent bg-(--badge-color) text-(--badge-foreground)",
         outline:
           "border-(--badge-color)/45 text-[color:color-mix(in_oklab,var(--badge-color)_70%,var(--foreground))]",
       },
-      tone: {
+      variant: {
         neutral:
           "[--badge-color:var(--foreground)] [--badge-foreground:var(--background)]",
         brand:
@@ -33,8 +33,8 @@ const badgeVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "soft",
-      tone: "neutral",
+      appearance: "soft",
+      variant: "neutral",
       size: "default",
     },
   }
@@ -46,32 +46,28 @@ type BadgeProps = React.ComponentProps<"span"> &
     render?: React.ReactElement<{ className?: string }>
   }
 
+/**
+ * A short label, such as a status. `variant` is the color, as on Alert and
+ * Button; `appearance` is how strongly it's filled.
+ */
 function Badge({
   className,
-  variant = "soft",
-  tone = "neutral",
+  appearance = "soft",
+  variant = "neutral",
   size = "default",
   render,
   ...props
 }: BadgeProps) {
   const elementProps = {
     "data-slot": "badge",
+    "data-appearance": appearance,
     "data-variant": variant,
-    "data-tone": tone,
     "data-size": size,
     ...props,
-    className: cn(
-      badgeVariants({ variant, tone, size }),
-      className,
-      render?.props.className
-    ),
+    className: cn(badgeVariants({ appearance, variant, size }), className),
   }
 
-  return render ? (
-    cloneElement(render, elementProps)
-  ) : (
-    <span {...elementProps} />
-  )
+  return renderElement(render, "span", elementProps)
 }
 
 export { Badge, badgeVariants }

@@ -1,7 +1,8 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type AspectRatioProps = React.ComponentProps<"div"> & {
   /** Width divided by height. For example, use 16 / 9 for widescreen media. */
@@ -21,13 +22,14 @@ function AspectRatio({
   ...props
 }: AspectRatioProps) {
   const validRatio = Number.isFinite(ratio) && ratio > 0
-  if (process.env.NODE_ENV !== "production" && !validRatio) {
-    console.warn("AspectRatio: ratio must be a positive finite number.")
+  if (!validRatio) {
+    warnOnce(
+      `AspectRatio: ratio must be a positive finite number, but got ${ratio}.`
+    )
   }
 
   const frameStyle: React.CSSProperties & { "--aspect-ratio": number } = {
     ...style,
-    ...render?.props.style,
     "--aspect-ratio": validRatio ? ratio : 1,
   }
 
@@ -35,14 +37,10 @@ function AspectRatio({
     "data-slot": "aspect-ratio",
     ...props,
     style: frameStyle,
-    className: cn(
-      "relative aspect-(--aspect-ratio) w-full",
-      className,
-      render?.props.className
-    ),
+    className: cn("relative aspect-(--aspect-ratio) w-full", className),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 export { AspectRatio }

@@ -66,7 +66,7 @@ export const Themed: Story = {
           <Progress
             value={index === 2 ? 100 : 50}
             size={(["sm", "default", "lg"] as const)[index]}
-            tone={(["default", "warning", "success"] as const)[index]}
+            variant={(["default", "warning", "success"] as const)[index]}
             track={
               <ProgressTrack>
                 <ProgressIndicator />
@@ -177,13 +177,13 @@ export const Sizes: Story = {
   },
 }
 
-export const Tones: Story = {
+export const Variants: Story = {
   args: { value: 60 },
   render: (args) => (
     <div className="grid w-48 gap-4">
-      {(["default", "success", "warning"] as const).map((tone) => (
-        <Progress key={tone} {...args} tone={tone}>
-          <ProgressLabel>{tone}</ProgressLabel>
+      {(["default", "success", "warning"] as const).map((variant) => (
+        <Progress key={variant} {...args} variant={variant}>
+          <ProgressLabel>{variant}</ProgressLabel>
           <ProgressValue />
         </Progress>
       ))}

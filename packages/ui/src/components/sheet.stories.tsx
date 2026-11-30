@@ -97,7 +97,8 @@ export const HiddenTitle: Story = {
     )
     const style = getComputedStyle(body)
     await expect(style.paddingTop).toBe("16px")
-    await expect(style.paddingRight).toBe("56px")
+    // The padding plus room for the close button, which moves with it.
+    await expect(style.paddingRight).toBe("48px")
     await expect(body.getBoundingClientRect().right).toBeLessThanOrEqual(
       close.getBoundingClientRect().left + 56
     )

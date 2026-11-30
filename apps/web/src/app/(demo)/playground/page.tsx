@@ -1,11 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { ChartExample } from "@/features/playground/chart-example"
-import { DateExample } from "@/features/playground/date-example"
-import { GalleryExample } from "@/features/playground/gallery-example"
-import { LayoutExample } from "@/features/playground/layout-example"
-import { RegionExample } from "@/features/playground/region-example"
 import {
   Accordion,
   AccordionContent,
@@ -27,16 +22,22 @@ import {
 } from "@athene-x/ui/components/collapsible"
 import { InputOTP } from "@athene-x/ui/components/input-otp"
 import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
+import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@athene-x/ui/components/tabs"
-import {
-  PageHeader,
-  PageHeaderActions,
-  PageHeaderTitle,
-} from "@athene-x/ui/components/page-header"
+
+import { ChartExample } from "@/features/playground/components/chart-example"
+import { DateExample } from "@/features/playground/components/date-example"
+import { GalleryExample } from "@/features/playground/components/gallery-example"
+import { LayoutExample } from "@/features/playground/components/layout-example"
+import { RegionExample } from "@/features/playground/components/region-example"
 
 export const metadata: Metadata = { title: "Playground" }
 
@@ -65,7 +66,7 @@ export default function PlaygroundPage() {
           <div className="grid gap-6">
             <Card>
               <CardHeader>
-                <CardTitle>Verification code</CardTitle>
+                <CardTitle render={<h2>Verification code</h2>} />
                 <CardDescription>
                   Type or paste six digits to try the code field.
                 </CardDescription>

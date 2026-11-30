@@ -6,7 +6,7 @@ import {
   IconChevronRight,
   IconChevronUp,
 } from "@tabler/icons-react"
-import type { ComponentProps } from "react"
+import type * as React from "react"
 import {
   type Chevron,
   DayButton,
@@ -23,7 +23,7 @@ type CalendarProps = DayPickerProps & {
   /** Controls the padding and the maximum size of each day button. */
   size?: "sm" | "default"
   /** Style of the previous and next month buttons. */
-  buttonVariant?: ComponentProps<typeof Button>["variant"]
+  buttonVariant?: React.ComponentProps<typeof Button>["variant"]
   /** Overrides the localized name of the previous month control. */
   previousMonthLabel?: string
   /** Overrides the localized name of the next month control. */
@@ -189,7 +189,7 @@ function Calendar({
 function CalendarChevron({
   className,
   orientation = "down",
-}: ComponentProps<typeof Chevron>) {
+}: React.ComponentProps<typeof Chevron>) {
   const Icon = chevrons[orientation]
   return <Icon aria-hidden="true" className={cn("size-4", className)} />
 }
@@ -198,7 +198,7 @@ function CalendarDayButton({
   className,
   modifiers,
   ...props
-}: ComponentProps<typeof DayButton>) {
+}: React.ComponentProps<typeof DayButton>) {
   return (
     <DayButton
       {...props}

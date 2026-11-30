@@ -324,7 +324,7 @@ export const Invalid: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(console.warn).toHaveBeenCalledWith(
-      "AspectRatio: ratio must be a positive finite number."
+      "AspectRatio: ratio must be a positive finite number, but got 0."
     )
     const frame = canvasElement.querySelector("[data-slot=aspect-ratio]")!
     await expect(frame.getBoundingClientRect().height).toBe(64)
@@ -339,7 +339,7 @@ export const NotFinite: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(console.warn).toHaveBeenCalledWith(
-      "AspectRatio: ratio must be a positive finite number."
+      "AspectRatio: ratio must be a positive finite number, but got Infinity."
     )
     const frame = canvasElement.querySelector("[data-slot=aspect-ratio]")!
     await expect(frame.getBoundingClientRect().height).toBe(64)

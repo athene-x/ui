@@ -20,6 +20,7 @@ function Accordion<Value = string>({
   return (
     <AccordionPrimitive.Root<Value>
       data-slot="accordion"
+      data-variant={variant}
       {...props}
       className={cn(
         "w-full min-w-0 text-sm",

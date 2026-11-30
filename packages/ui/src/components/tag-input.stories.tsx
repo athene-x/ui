@@ -137,7 +137,8 @@ export const Paste: Story = {
     await userEvent.click(input)
     await userEvent.paste("a@x.com, b@y.com;\nc@z.com, broken, d@w.com")
     await expect(tagsOf(field)).toEqual(["a@x.com", "b@y.com", "c@z.com"])
-    await expect(input).toHaveValue("broken")
+    // The refused address and everything after it stay, so nothing is lost.
+    await expect(input).toHaveValue("broken, d@w.com")
     await expect(announcer(field)).toHaveTextContent(/broken isn't valid/)
     await userEvent.clear(input)
     await userEvent.paste("single")

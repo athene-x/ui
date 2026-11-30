@@ -1,4 +1,6 @@
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
+import path from "node:path"
 import { test } from "node:test"
 
 import { toRegistryImports } from "../src/lib/registry.ts"
@@ -57,4 +59,45 @@ test("toRegistryImports maps package imports to client aliases", () => {
       'import { IconX } from "@tabler/icons-react"',
     ].join("\n")
   )
+})
+
+test("registry items list every package file they import", async () => {
+  const packageDir = path.resolve(import.meta.dirname, "..")
+  const registry = JSON.parse(
+    await readFile(path.join(packageDir, "registry.json"), "utf8")
+  ) as {
+    items: {
+      name: string
+      registryDependencies?: string[]
+      files?: { path: string }[]
+    }[]
+  }
+  const ownerOf = new Map(
+    registry.items.flatMap((item) =>
+      (item.files ?? []).map((file) => [
+        file.path.replace(/^src\//, "").replace(/\.tsx?$/, ""),
+        item.name,
+      ])
+    )
+  )
+  const missing: string[] = []
+  for (const item of registry.items) {
+    for (const file of item.files ?? []) {
+      const source = await readFile(path.join(packageDir, file.path), "utf8")
+      for (const [, target] of source.matchAll(
+        /from "@athene-x\/ui\/((?:components|lib|hooks)\/[\w-]+)"/g
+      )) {
+        const owner = ownerOf.get(target!)
+        if (owner === undefined) {
+          missing.push(`${item.name}: ${target} is in no registry item`)
+        } else if (
+          owner !== item.name &&
+          !item.registryDependencies?.includes(owner)
+        ) {
+          missing.push(`${item.name}: add "${owner}" to registryDependencies`)
+        }
+      }
+    }
+  }
+  assert.deepEqual(missing, [])
 })

@@ -1,6 +1,6 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type SeparatorProps = Omit<React.ComponentProps<"div">, "children"> & {
@@ -28,12 +28,11 @@ function Separator({
     "aria-orientation": decorative ? undefined : orientation,
     className: cn(
       "shrink-0 bg-border data-[orientation=horizontal]:h-(--surface-border-width) data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-(--surface-border-width) data-[orientation=vertical]:self-stretch",
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
 export { Separator }

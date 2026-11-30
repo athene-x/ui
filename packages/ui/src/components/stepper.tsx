@@ -15,6 +15,7 @@ import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type StepStatus = "complete" | "current" | "upcoming"
 
@@ -28,7 +29,7 @@ type StepperContextValue = {
   stepLabel: (current: number, total: number) => string
   linear: boolean
   orientation: "horizontal" | "vertical"
-  completedLabel: string
+  completeLabel: string
   errorLabel: string
   optionalLabel: string
   rootRef: React.RefObject<HTMLElement | null>
@@ -65,13 +66,9 @@ function useStepperItem(part: string) {
 const titleId = (id: string, step: number) => `${id}-title-${step}`
 
 type RenderProps<E extends keyof React.JSX.IntrinsicElements> = Omit<
-  React.ComponentProps<E>,
+  useRender.ComponentProps<E>,
   "className"
-> & {
-  className?: string
-  /** Element to render instead of the default one. */
-  render?: React.ReactElement
-}
+> & { className?: string }
 
 type StepperProps = RenderProps<"div"> & {
   /** Index of the current step, starting at 0. Use with `onValueChange`. */
@@ -95,7 +92,7 @@ type StepperProps = RenderProps<"div"> & {
   /** Size of the step indicators and text. */
   size?: "sm" | "default"
   /** Read by screen readers after the title of a finished step. */
-  completedLabel?: string
+  completeLabel?: string
   /** Read by screen readers after the title of a step with `error`. */
   errorLabel?: string
   /** Shown under the title of a step with `optional`. */
@@ -118,7 +115,7 @@ function Stepper({
   linear = true,
   orientation = "horizontal",
   size = "default",
-  completedLabel = "Completed",
+  completeLabel = "Completed",
   errorLabel = "Needs attention",
   optionalLabel = "Optional",
   stepLabel = (current, total) => `Step ${current} of ${total}`,
@@ -135,11 +132,8 @@ function Stepper({
   const [total, setTotal] = useState(0)
 
   useEffect(() => {
-    if (
-      process.env.NODE_ENV !== "production" &&
-      !(Number.isInteger(value) && value >= 0)
-    ) {
-      console.warn(
+    if (!(Number.isInteger(value) && value >= 0)) {
+      warnOnce(
         `Stepper: \`value\` must be a whole number of 0 or more (the index of the current step), but got ${String(value)}.`
       )
     }
@@ -181,7 +175,7 @@ function Stepper({
         stepLabel,
         linear,
         orientation,
-        completedLabel,
+        completeLabel,
         errorLabel,
         optionalLabel,
         rootRef,
@@ -192,14 +186,14 @@ function Stepper({
   )
 }
 
-/**
- * The ordered list of steps. Give it an `aria-label` that names the flow,
- * such as "Add customer".
- */
 // From this many steps, a narrow list shows only the current one and a step
 // count, since a row of indicators no longer fits on a phone.
 const COMPACT_FROM = 5
 
+/**
+ * The ordered list of steps. Give it an `aria-label` that names the flow,
+ * such as "Add customer".
+ */
 function StepperList({ className, render, ...props }: RenderProps<"ol">) {
   const { orientation, total, setTotal } = useStepper("StepperList")
   const ref = useRef<HTMLOListElement>(null)
@@ -213,8 +207,8 @@ function StepperList({ className, render, ...props }: RenderProps<"ol">) {
   const labelled = Boolean(props["aria-label"] || props["aria-labelledby"])
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" && !labelled) {
-      console.warn(
+    if (!labelled) {
+      warnOnce(
         'StepperList: add an `aria-label` that names the flow (such as "Add customer"), so screen readers can tell what the steps are for.'
       )
     }
@@ -399,12 +393,12 @@ function titleClassName(orientation: "horizontal" | "vertical") {
 }
 
 function StatusText() {
-  const { completedLabel, errorLabel, optionalLabel } =
+  const { completeLabel, errorLabel, optionalLabel } =
     useStepper("StepperTitle")
   const { status, error, optional } = useStepperItem("StepperTitle")
   const labels = [
     optional && optionalLabel,
-    error ? errorLabel : status === "complete" && completedLabel,
+    error ? errorLabel : status === "complete" && completeLabel,
   ].filter(Boolean)
   return labels.length > 0 ? (
     <span className="sr-only"> {labels.join(", ")}</span>
@@ -603,18 +597,21 @@ type StepperButtonProps = React.ComponentProps<typeof Button>
 
 /**
  * Goes to the next step. Call `event.preventDefault()` in `onClick` to stay,
- * such as when the step's fields are invalid. Leave it off the last step.
+ * such as when the step's fields are invalid. Disabled on the last step, so
+ * put the form's submit button there instead.
  */
 function StepperNext({
   children,
   nextLabel = "Next",
+  disabled,
   onClick,
   ...props
 }: StepperButtonProps & { nextLabel?: string }) {
-  const { value, setValue } = useStepper("StepperNext")
+  const { value, total, setValue } = useStepper("StepperNext")
   return (
     <Button
       data-slot="stepper-next"
+      disabled={disabled || (total > 0 && value >= total - 1)}
       onClick={(event) => {
         onClick?.(event)
         if (!event.defaultPrevented) setValue(value + 1)

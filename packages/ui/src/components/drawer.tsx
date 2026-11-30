@@ -75,8 +75,8 @@ function DrawerPortal({
   )
 }
 
+/** Closes the drawer. An outline button unless you pass `render`. */
 function DrawerClose({
-  className,
   render = <Button variant="outline" />,
   ...props
 }: Omit<DrawerPrimitive.Close.Props, "className"> & ClassName) {
@@ -85,7 +85,6 @@ function DrawerClose({
       data-slot="drawer-close"
       render={render}
       {...props}
-      className={cn(className)}
     />
   )
 }
@@ -174,6 +173,9 @@ function DrawerContent({
             "translate-x-(--drawer-swipe-movement-x) translate-y-[calc(var(--drawer-swipe-movement-y,0px)+var(--snap-y,0px))] data-ending-style:translate-x-[var(--closed-x,0px)] data-ending-style:translate-y-[var(--closed-y,0px)] data-starting-style:translate-x-[var(--closed-x,0px)] data-starting-style:translate-y-[var(--closed-y,0px)]",
             "data-nested-drawer-open:brightness-90 data-ending-style:data-swipe-dismiss:duration-[calc(var(--drawer-swipe-strength)*250ms)] data-swiping:duration-0 motion-safe:transition-[translate,filter] motion-safe:duration-250",
             "data-snap-points:data-[swipe-direction=down]:h-dvh data-snap-points:data-[swipe-direction=down]:max-h-full data-snap-points:data-[swipe-direction=down]:pb-[calc(env(safe-area-inset-bottom)+max(0px,var(--snap-y)))] data-snap-points:data-[swipe-direction=up]:h-dvh data-snap-points:data-[swipe-direction=up]:max-h-full data-snap-points:data-[swipe-direction=up]:pt-[calc(env(safe-area-inset-top)+max(0px,-1*var(--snap-y)))]",
+            size === "sm"
+              ? "[--drawer-padding:--spacing(4)]"
+              : "[--drawer-padding:--spacing(6)]",
             placement,
             className
           )}
@@ -183,8 +185,8 @@ function DrawerContent({
             data-slot="drawer-content"
             className={cn(
               "relative flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[inherit] wrap-anywhere",
-              size === "sm" ? "p-4" : "p-6",
-              showCloseButton && "pe-14"
+              "p-(--drawer-padding)",
+              showCloseButton && "pe-[calc(var(--drawer-padding)+2rem)]"
             )}
           >
             {children}
@@ -198,7 +200,7 @@ function DrawerContent({
                   aria-label={closeLabel}
                 />
               }
-              className="absolute end-3 top-3 z-10"
+              className="absolute end-[calc(var(--drawer-padding)-0.5rem)] top-[calc(var(--drawer-padding)-0.5rem)] z-10"
             >
               <IconX aria-hidden="true" />
             </DrawerClose>

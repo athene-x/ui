@@ -66,6 +66,7 @@ function TabsTrigger({
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
+      data-size={size}
       {...props}
       className={cn(
         "relative flex min-w-0 items-center justify-center gap-2 rounded-md border-(length:--control-border-width) border-transparent py-1 text-sm/snug font-(weight:--control-font-weight) wrap-anywhere text-[color:color-mix(in_oklab,var(--muted-foreground)_80%,var(--foreground))] outline-none group-data-[orientation=vertical]/tabs:justify-start group-data-[orientation=vertical]/tabs:text-start",

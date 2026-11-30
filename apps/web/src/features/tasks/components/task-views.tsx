@@ -16,7 +16,7 @@ import {
 
 import { TaskBoard } from "@/features/tasks/components/task-board"
 import { TaskSchedule } from "@/features/tasks/components/task-schedule"
-import { initialTasks } from "@/features/tasks/tasks"
+import { initialTasks } from "@/features/tasks/data"
 
 export function TaskViews() {
   // Shared so a card moved on the board shows in its new state on the

@@ -22,14 +22,6 @@ import {
   type GanttBarProps,
 } from "@athene-x/ui/components/gantt"
 import {
-  Timeline,
-  TimelineIndicator,
-  TimelineItem,
-  TimelineTime,
-  TimelineTitle,
-} from "@athene-x/ui/components/timeline"
-import type { GanttScale } from "@athene-x/ui/lib/gantt"
-import {
   NativeSelect,
   NativeSelectOption,
 } from "@athene-x/ui/components/native-select"
@@ -42,11 +34,19 @@ import {
   SheetTitle,
 } from "@athene-x/ui/components/sheet"
 import {
+  Timeline,
+  TimelineIndicator,
+  TimelineItem,
+  TimelineTime,
+  TimelineTitle,
+} from "@athene-x/ui/components/timeline"
+import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@athene-x/ui/components/toggle-group"
+import type { GanttScale } from "@athene-x/ui/lib/gantt"
 
-import { columns, type Task } from "@/features/tasks/tasks"
+import { taskStatuses, type Task } from "@/features/tasks/data"
 
 type View = "task" | "person"
 
@@ -79,7 +79,7 @@ const ranges: Record<GanttScale, { label: string; start: Date; end: Date }> = {
   },
 }
 
-function toneOf(task: Task, column: string): GanttBarProps["tone"] {
+function variantOf(task: Task, column: string): GanttBarProps["variant"] {
   if (column === "done") return "success"
   if (task.priority === "high") return "destructive"
   if (column === "doing") return "brand"
@@ -97,7 +97,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
   const [scale, setScale] = useState<GanttScale>("day")
   const [selected, setSelected] = useState<{ task: Task; column: string }>()
 
-  const entries = columns.flatMap((column) =>
+  const entries = taskStatuses.flatMap((column) =>
     (tasks[column.id] ?? []).map((task) => ({ task, column: column.id }))
   )
   const people = [
@@ -114,7 +114,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
         start={task.start}
         end={task.end}
         label={task.title}
-        tone={toneOf(task, column)}
+        variant={variantOf(task, column)}
         onClick={() => setSelected({ task, column })}
       >
         {view === "person" ? task.title : task.id.toUpperCase()}
@@ -237,9 +237,9 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                   <DescriptionListItem>
                     <DescriptionListTerm>Status</DescriptionListTerm>
                     <DescriptionListDetails>
-                      <Badge size="sm" tone="neutral">
+                      <Badge size="sm" variant="neutral">
                         {
-                          columns.find(
+                          taskStatuses.find(
                             (column) => column.id === selected.column
                           )?.label
                         }
@@ -250,7 +250,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                     <DescriptionListTerm>Priority</DescriptionListTerm>
                     <DescriptionListDetails>
                       {selected.task.priority === "high" ? (
-                        <Badge size="sm" tone="destructive">
+                        <Badge size="sm" variant="destructive">
                           High
                         </Badge>
                       ) : (
@@ -286,7 +286,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                     </TimelineItem>
                     {selected.task.comments > 0 && (
                       <TimelineItem>
-                        <TimelineIndicator tone="brand">
+                        <TimelineIndicator variant="brand">
                           <IconMessage />
                         </TimelineIndicator>
                         <TimelineTitle>
@@ -298,7 +298,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                     )}
                     <TimelineItem>
                       <TimelineIndicator
-                        tone={
+                        variant={
                           selected.column === "done" ? "success" : "neutral"
                         }
                       >
@@ -311,7 +311,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                       <TimelineTitle>
                         Moved to{" "}
                         {
-                          columns.find(
+                          taskStatuses.find(
                             (column) => column.id === selected.column
                           )?.label
                         }

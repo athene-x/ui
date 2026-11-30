@@ -1,7 +1,8 @@
 "use client"
 
 import { IconCheck, IconCopy, IconExclamationCircle } from "@tabler/icons-react"
-import { useEffect, useRef, useState, type ComponentProps } from "react"
+import { useEffect, useRef, useState } from "react"
+import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
@@ -20,7 +21,10 @@ function CodeBlockCopyButton({
   onClick,
   disabled,
   ...props
-}: Omit<ComponentProps<typeof Button>, "value" | "children" | "loading"> & {
+}: Omit<
+  React.ComponentProps<typeof Button>,
+  "value" | "children" | "loading"
+> & {
   /** Exact text to copy to the clipboard, including whitespace. */
   value: string
   copyLabel?: string

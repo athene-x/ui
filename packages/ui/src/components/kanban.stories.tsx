@@ -63,7 +63,7 @@ function Board({
           >
             <KanbanColumnHeader>
               <KanbanColumnTitle>{column.label}</KanbanColumnTitle>
-              <Badge size="sm" tone="neutral">
+              <Badge size="sm" variant="neutral">
                 {tasks[column.id]?.length ?? 0}
               </Badge>
             </KanbanColumnHeader>
@@ -339,7 +339,7 @@ function IssueBoard() {
                   <div className="flex items-center justify-between">
                     <Badge
                       size="sm"
-                      tone={
+                      variant={
                         issue.priority === "high" ? "destructive" : "neutral"
                       }
                     >

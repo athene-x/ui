@@ -51,6 +51,7 @@ import {
   TableRow,
 } from "@athene-x/ui/components/table"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 /** Per-column presentation read from `columnDef.meta`. */
 type DataTableColumnMeta = {
@@ -398,8 +399,8 @@ function DataTablePagination<
 }: DataTablePaginationProps<TFeatures, TData>) {
   const table = tableProp as unknown as AnyTable<TData>
   const state = paginationOf(table)
-  if (process.env.NODE_ENV !== "production" && !state) {
-    console.warn(
+  if (!state) {
+    warnOnce(
       "DataTablePagination: register rowPaginationFeature on the table (dataTableFeatures includes it), otherwise there is no page state to show."
     )
   }
@@ -408,8 +409,10 @@ function DataTablePagination<
   const pageCount = Math.max(1, table.getPageCount())
   const page = Math.min(state.pageIndex + 1, pageCount)
   const total = table.getRowCount()
-  const from = total === 0 ? 0 : state.pageIndex * state.pageSize + 1
-  const to = Math.min(total, (state.pageIndex + 1) * state.pageSize)
+  // From the clamped page, so the text matches the page shown after rows go
+  // away (such as a delete on the last page of server data).
+  const from = total === 0 ? 0 : (page - 1) * state.pageSize + 1
+  const to = Math.min(total, page * state.pageSize)
   // Keep the current size selectable even when it is not one of the choices.
   const insertAt = pageSizes.findIndex((size) => size > state.pageSize)
   const sizes = pageSizes.includes(state.pageSize)

@@ -20,11 +20,15 @@ import Link from "next/link"
 import { useRef, useState } from "react"
 
 import {
-  customers as initialCustomers,
-  statusLabels,
-  type Customer,
-  type CustomerStatus,
-} from "@/features/customers/data"
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@athene-x/ui/components/alert-dialog"
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { Badge } from "@athene-x/ui/components/badge"
 import { Button } from "@athene-x/ui/components/button"
@@ -33,15 +37,6 @@ import {
   DataTablePagination,
   dataTableFeatures,
 } from "@athene-x/ui/components/data-table"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@athene-x/ui/components/dialog"
 import {
   Drawer,
   DrawerContent,
@@ -74,8 +69,13 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@athene-x/ui/components/input-group"
-import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
 import {
   Popover,
   PopoverContent,
@@ -100,12 +100,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@athene-x/ui/components/tooltip"
+
 import {
-  PageHeader,
-  PageHeaderActions,
-  PageHeaderDescription,
-  PageHeaderTitle,
-} from "@athene-x/ui/components/page-header"
+  customers as initialCustomers,
+  statusLabels,
+  type Customer,
+  type CustomerStatus,
+} from "@/features/customers/data"
 
 const PAGE_SIZE = 5
 function initials(name: string) {
@@ -139,7 +140,7 @@ function customerMenu(customer: Customer, meta: CustomerTableMeta) {
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        tone="destructive"
+        variant="destructive"
         onClick={() => meta.startDelete(customer)}
       >
         <IconTrash aria-hidden="true" />
@@ -217,7 +218,10 @@ const columns = helper.columns([
     header: "Status",
     enableSorting: false,
     cell: ({ getValue }) => (
-      <Badge size="sm" tone={getValue() === "active" ? "success" : "neutral"}>
+      <Badge
+        size="sm"
+        variant={getValue() === "active" ? "success" : "neutral"}
+      >
         {statusLabels[getValue()]}
       </Badge>
     ),
@@ -253,7 +257,6 @@ export function CustomerList() {
   const resetPage = () =>
     setPagination((current) => ({ ...current, pageIndex: 0 }))
   const [deleting, setDeleting] = useState<Customer | null>(null)
-  const [pending, setPending] = useState(false)
   const [compact, setCompact] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -282,7 +285,17 @@ export function CustomerList() {
     // The filtered array is rebuilt on every render; the page resets
     // explicitly when a filter changes instead.
     autoResetPageIndex: false,
-    state: { sorting, pagination },
+    // Clamped, so deleting the last rows of a page shows the page before it.
+    state: {
+      sorting,
+      pagination: {
+        ...pagination,
+        pageIndex: Math.min(
+          pagination.pageIndex,
+          Math.max(0, Math.ceil(visible.length / pagination.pageSize) - 1)
+        ),
+      },
+    },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
   })
@@ -303,20 +316,17 @@ export function CustomerList() {
     </ToggleGroup>
   )
 
-  function confirmDelete() {
+  // AlertDialogAction keeps the dialog open with a spinner until this settles.
+  async function confirmDelete() {
     if (!deleting) return
-    setPending(true)
     // Simulates the API call.
-    setTimeout(() => {
-      setCustomers((list) => list.filter((c) => c.id !== deleting.id))
-      setPending(false)
-      setDeleting(null)
-      toast.add({
-        title: "Customer removed",
-        description: `${deleting.name} was removed from the customer list.`,
-        type: "success",
-      })
-    }, 1500)
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    setCustomers((list) => list.filter((c) => c.id !== deleting.id))
+    toast.add({
+      title: "Customer removed",
+      description: `${deleting.name} was removed from the customer list.`,
+      type: "success",
+    })
   }
 
   return (
@@ -490,44 +500,32 @@ export function CustomerList() {
         }
       />
 
-      <Dialog
+      <AlertDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (!open && !pending) setDeleting(null)
+          if (!open) setDeleting(null)
         }}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete customer?</DialogTitle>
-            <DialogDescription>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete customer?</AlertDialogTitle>
+            <AlertDialogDescription>
               {deleting?.name} and their history will be removed. This
               can&apos;t be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose
-              disabled={pending}
-              aria-keyshortcuts={pending ? undefined : "Escape"}
-              render={<Button variant="outline" />}
-            >
-              Cancel
-              {!pending && (
-                <Kbd aria-hidden="true" size="sm">
-                  Esc
-                </Kbd>
-              )}
-            </DialogClose>
-            <Button
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
               variant="destructive"
-              loading={pending}
               loadingLabel="Deleting"
               onClick={confirmDelete}
             >
               Delete customer
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

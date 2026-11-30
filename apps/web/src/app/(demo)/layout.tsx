@@ -1,5 +1,6 @@
 import { IconBuildingCommunity } from "@tabler/icons-react"
 import { cookies } from "next/headers"
+import type * as React from "react"
 
 import { AspectRatio } from "@athene-x/ui/components/aspect-ratio"
 import { Separator } from "@athene-x/ui/components/separator"

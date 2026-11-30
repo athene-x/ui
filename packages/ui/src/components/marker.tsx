@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority"
-import { cloneElement, type ComponentProps, type ReactElement } from "react"
+import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const markerVariants = cva(
@@ -22,7 +23,7 @@ const markerVariants = cva(
   }
 )
 
-type MarkerRender = ReactElement<{
+type MarkerRender = React.ReactElement<{
   className?: string
   children?: React.ReactNode
 }>
@@ -34,7 +35,7 @@ function Marker({
   size = "default",
   render,
   ...props
-}: ComponentProps<"div"> &
+}: React.ComponentProps<"div"> &
   VariantProps<typeof markerVariants> & {
     /** Element that represents this marker, such as a link or timeline entry. */
     render?: MarkerRender
@@ -44,18 +45,14 @@ function Marker({
     "data-variant": variant,
     "data-size": size,
     ...props,
-    className: cn(
-      markerVariants({ variant, size }),
-      className,
-      render?.props.className
-    ),
-    children: children ?? render?.props.children,
+    className: cn(markerVariants({ variant, size }), className),
+    children,
   }
 
-  return render ? cloneElement(render, elementProps) : <div {...elementProps} />
+  return renderElement(render, "div", elementProps)
 }
 
-function MarkerIcon({ className, ...props }: ComponentProps<"span">) {
+function MarkerIcon({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="marker-icon"
@@ -74,7 +71,7 @@ function MarkerContent({
   children,
   render,
   ...props
-}: ComponentProps<"span"> & {
+}: React.ComponentProps<"span"> & {
   /** Use an element such as time when the marker represents a date. */
   render?: MarkerRender
 }) {
@@ -83,17 +80,12 @@ function MarkerContent({
     ...props,
     className: cn(
       "min-w-0 wrap-anywhere group-data-[variant=separator]/marker:max-w-[80%]",
-      className,
-      render?.props.className
+      className
     ),
-    children: children ?? render?.props.children,
+    children,
   }
 
-  return render ? (
-    cloneElement(render, elementProps)
-  ) : (
-    <span {...elementProps} />
-  )
+  return renderElement(render, "span", elementProps)
 }
 
 export { Marker, MarkerContent, MarkerIcon, markerVariants }

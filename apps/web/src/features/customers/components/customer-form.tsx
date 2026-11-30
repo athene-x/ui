@@ -93,10 +93,19 @@ export function CustomerForm() {
   return (
     <form
       className="max-w-xl"
+      // Panels of other steps stay in the page while hidden, so a field
+      // emptied on an earlier step can block submit where the browser can't
+      // show it. Go to that step so its error is visible.
+      onInvalidCapture={(event) => {
+        const panel = (event.target as HTMLElement).closest<HTMLElement>(
+          "[data-slot=stepper-content]"
+        )
+        const invalidStep = Number(panel?.dataset.step)
+        if (panel?.hidden && Number.isInteger(invalidStep)) setStep(invalidStep)
+      }}
       onSubmit={(event) => {
         event.preventDefault()
-        // The browser has already checked the fields of the current step,
-        // and earlier steps were checked when they were left.
+        // The browser has checked every field before submit gets here.
         if (step < lastStep) {
           setStep(step + 1)
           return
@@ -177,7 +186,7 @@ export function CustomerForm() {
                 <FieldLabel>Send an invitation email</FieldLabel>
               </Field>
               {sendInvite && (
-                <Alert size="sm" tone="info" icon={<IconInfoCircle />}>
+                <Alert size="sm" variant="info" icon={<IconInfoCircle />}>
                   <AlertDescription>
                     They&apos;ll get an invitation email once saved.
                   </AlertDescription>

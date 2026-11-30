@@ -3,7 +3,7 @@ import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
 
-const tones = {
+const variants = {
   default: "[--progress-color:var(--primary)]",
   success: "[--progress-color:var(--success)]",
   warning: "[--progress-color:var(--warning)]",
@@ -14,7 +14,7 @@ type ProgressProps = Omit<ProgressPrimitive.Root.Props, "className"> & {
   /** Thickness of the track. */
   size?: "sm" | "default" | "lg"
   /** Color of the fill. Keep the label and value available to convey status. */
-  tone?: keyof typeof tones
+  variant?: keyof typeof variants
   /** Optional custom track, rendered after the label and value. */
   track?: React.ReactElement
 }
@@ -22,7 +22,7 @@ type ProgressProps = Omit<ProgressPrimitive.Root.Props, "className"> & {
 function Progress({
   className,
   size = "default",
-  tone = "default",
+  variant = "default",
   track,
   children,
   ...props
@@ -34,7 +34,7 @@ function Progress({
       {...props}
       className={cn(
         "group/progress grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 text-sm",
-        tones[tone],
+        variants[variant],
         className
       )}
     >

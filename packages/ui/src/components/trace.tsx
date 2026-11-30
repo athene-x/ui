@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react"
+import type * as React from "react"
 
 import {
   Collapsible,
@@ -12,7 +12,7 @@ function Trace({
   size = "default",
   variant = "plain",
   ...props
-}: ComponentProps<"div"> & {
+}: React.ComponentProps<"div"> & {
   /** Adds a surface when the trace stands on its own. */
   variant?: "plain" | "outline"
   size?: "sm" | "default"
@@ -43,7 +43,7 @@ function TraceLine({
   completeLabel = "Complete",
   errorLabel = "Failed",
   ...props
-}: ComponentProps<"span"> & {
+}: React.ComponentProps<"span"> & {
   /** Shows text for the step's current state. Omit for informational rows. */
   status?: "running" | "pending" | "complete" | "error"
   runningLabel?: string
@@ -93,7 +93,7 @@ function TraceLine({
   )
 }
 
-function TraceIcon({ className, ...props }: ComponentProps<"span">) {
+function TraceIcon({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="trace-icon"
@@ -107,7 +107,7 @@ function TraceIcon({ className, ...props }: ComponentProps<"span">) {
   )
 }
 
-function TraceTitle({ className, ...props }: ComponentProps<"span">) {
+function TraceTitle({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="trace-title"
@@ -117,7 +117,10 @@ function TraceTitle({ className, ...props }: ComponentProps<"span">) {
   )
 }
 
-function TraceDescription({ className, ...props }: ComponentProps<"span">) {
+function TraceDescription({
+  className,
+  ...props
+}: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="trace-description"
@@ -130,7 +133,7 @@ function TraceDescription({ className, ...props }: ComponentProps<"span">) {
   )
 }
 
-type CollapsibleProps = ComponentProps<typeof Collapsible>
+type CollapsibleProps = React.ComponentProps<typeof Collapsible>
 
 function TraceCollapsible({
   className,
@@ -156,7 +159,7 @@ function TraceCollapsibleTrigger({
   className,
   showIndicator = true,
   ...props
-}: ComponentProps<typeof CollapsibleTrigger>) {
+}: React.ComponentProps<typeof CollapsibleTrigger>) {
   return (
     <CollapsibleTrigger
       data-slot="trace-collapsible-trigger"
@@ -171,7 +174,7 @@ function TraceCollapsibleContent({
   className,
   children,
   ...props
-}: ComponentProps<typeof CollapsibleContent>) {
+}: React.ComponentProps<typeof CollapsibleContent>) {
   return (
     <CollapsibleContent
       data-slot="trace-collapsible-content"

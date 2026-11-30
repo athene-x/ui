@@ -140,7 +140,7 @@ export const Async: Story = {
           <ComboboxContent>
             <ComboboxStatus loading={loading} loadingLabel="กำลังโหลด" />
             <ComboboxEmpty>{loading ? null : "ไม่พบตัวเลือก"}</ComboboxEmpty>
-            <ComboboxList optionsLabel="รายการตัวเลือก" />
+            <ComboboxList listLabel="รายการตัวเลือก" />
           </ComboboxContent>
         </Combobox>
         {loading && (

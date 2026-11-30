@@ -1,7 +1,8 @@
 "use client"
 
-import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
+import { useEffect } from "react"
+import type * as React from "react"
 
 function ThemeProvider({
   children,
@@ -34,20 +35,10 @@ function isTypingTarget(target: EventTarget | null) {
   )
 }
 
-function resolvedThemeOf(theme: string) {
-  if (theme !== "system") {
-    return theme
-  }
-
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light"
-}
-
 function ThemeHotkey() {
-  const { setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
 
-  React.useEffect(() => {
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat) {
         return
@@ -65,9 +56,7 @@ function ThemeHotkey() {
         return
       }
 
-      setTheme((theme) =>
-        resolvedThemeOf(theme) === "dark" ? "light" : "dark"
-      )
+      setTheme(resolvedTheme === "dark" ? "light" : "dark")
     }
 
     window.addEventListener("keydown", onKeyDown)
@@ -75,7 +64,7 @@ function ThemeHotkey() {
     return () => {
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [setTheme])
+  }, [resolvedTheme, setTheme])
 
   return null
 }

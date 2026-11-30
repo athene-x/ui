@@ -2,12 +2,13 @@
 
 import { useState } from "react"
 
-import { THEME_COOKIE } from "@/lib/theme"
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@athene-x/ui/components/native-select"
 import { isTheme, themeLabels, themes, type Theme } from "@athene-x/ui/themes"
+
+import { THEME_COOKIE } from "@/lib/theme"
 
 const ONE_YEAR = 60 * 60 * 24 * 365
 

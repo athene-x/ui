@@ -54,6 +54,7 @@ function RadioGroupItem<Value = string>({
   return (
     <RadioPrimitive.Root<Value>
       data-slot="radio-group-item"
+      data-size={size}
       {...props}
       className={cn(
         "peer relative inline-grid shrink-0 place-items-center rounded-full border-(length:--control-border-width) border-input bg-background shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none",

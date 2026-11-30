@@ -10,10 +10,8 @@ import {
   useId,
   useRef,
   useState,
-  type ComponentProps,
-  type CSSProperties,
-  type Ref,
 } from "react"
+import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
@@ -59,7 +57,7 @@ function useSidebar() {
   return sidebar
 }
 
-type SidebarProviderProps = ComponentProps<"div"> & {
+type SidebarProviderProps = React.ComponentProps<"div"> & {
   defaultOpen?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -170,7 +168,7 @@ function SidebarProvider({
               "--sidebar-width": width,
               "--sidebar-icon-width": iconWidth,
               ...style,
-            } as CSSProperties
+            } as React.CSSProperties
           }
           className={cn(
             "group/sidebar-wrapper flex min-h-svh w-full min-w-0 bg-background has-[[data-variant=inset]]:bg-sidebar",
@@ -184,7 +182,7 @@ function SidebarProvider({
   )
 }
 
-type SidebarProps = ComponentProps<"aside"> & {
+type SidebarProps = React.ComponentProps<"aside"> & {
   /** Physical edge on which the sidebar is placed. */
   side?: "left" | "right"
   variant?: "sidebar" | "floating" | "inset"
@@ -218,7 +216,7 @@ function Sidebar({
       <SheetContent
         {...props}
         // The popup is a div, which satisfies a ref to the aside's HTMLElement.
-        ref={ref as Ref<HTMLDivElement> | undefined}
+        ref={ref as React.Ref<HTMLDivElement> | undefined}
         aria-label={accessibleName}
         id={sidebarId}
         side={side}
@@ -282,7 +280,7 @@ function Sidebar({
   )
 }
 
-type SidebarTriggerProps = ComponentProps<typeof Button> & {
+type SidebarTriggerProps = React.ComponentProps<typeof Button> & {
   /** Accessible name while the sidebar is collapsed or the sheet is closed. */
   expandLabel?: string
   /** Accessible name while the sidebar is expanded or the sheet is open. */
@@ -324,7 +322,19 @@ function SidebarTrigger({
     </Button>
   )
 
-  if (isMobile) return <SheetTrigger render={button} onClick={onClick} />
+  if (isMobile) {
+    return (
+      <SheetTrigger
+        render={button}
+        onClick={(event) => {
+          onClick?.(event)
+          // Base UI only skips its own handler on preventBaseUIHandler(), so
+          // pass the consumer's preventDefault() on, as the desktop path does.
+          if (event.defaultPrevented) event.preventBaseUIHandler()
+        }}
+      />
+    )
+  }
   return (
     <Button
       {...button.props}
@@ -343,7 +353,7 @@ function SidebarRail({
   onClick,
   railLabel = "Toggle navigation",
   ...props
-}: ComponentProps<"button"> & {
+}: React.ComponentProps<"button"> & {
   /** Accessible name of the pointer shortcut at the panel edge. */
   railLabel?: string
 }) {
@@ -386,7 +396,10 @@ function SidebarInset({
   })
 }
 
-function SidebarInput({ className, ...props }: ComponentProps<typeof Input>) {
+function SidebarInput({
+  className,
+  ...props
+}: React.ComponentProps<typeof Input>) {
   return (
     <Input
       data-slot="sidebar-input"
@@ -399,7 +412,7 @@ function SidebarInput({ className, ...props }: ComponentProps<typeof Input>) {
 const chrome =
   "flex shrink-0 flex-col gap-2 p-4 group-data-[collapsible=icon]/sidebar:px-2"
 
-function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
+function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-header"
@@ -409,7 +422,7 @@ function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
+function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-footer"
@@ -422,7 +435,7 @@ function SidebarFooter({ className, ...props }: ComponentProps<"div">) {
 function SidebarSeparator({
   className,
   ...props
-}: ComponentProps<typeof Separator>) {
+}: React.ComponentProps<typeof Separator>) {
   return (
     <Separator
       data-slot="sidebar-separator"
@@ -432,7 +445,7 @@ function SidebarSeparator({
   )
 }
 
-function SidebarContent({ className, ...props }: ComponentProps<"div">) {
+function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-content"
@@ -445,7 +458,7 @@ function SidebarContent({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function SidebarGroup({ className, ...props }: ComponentProps<"div">) {
+function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-group"
@@ -477,7 +490,7 @@ function SidebarGroupLabel({
 function SidebarGroupAction({
   className,
   ...props
-}: ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button>) {
   return (
     <Button
       data-slot="sidebar-group-action"
@@ -492,7 +505,10 @@ function SidebarGroupAction({
   )
 }
 
-function SidebarGroupContent({ className, ...props }: ComponentProps<"div">) {
+function SidebarGroupContent({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-group-content"
@@ -502,7 +518,7 @@ function SidebarGroupContent({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function SidebarMenu({ className, ...props }: ComponentProps<"ul">) {
+function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
       data-slot="sidebar-menu"
@@ -512,7 +528,7 @@ function SidebarMenu({ className, ...props }: ComponentProps<"ul">) {
   )
 }
 
-function SidebarMenuItem({ className, ...props }: ComponentProps<"li">) {
+function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
   return (
     <li
       data-slot="sidebar-menu-item"
@@ -531,7 +547,7 @@ type SidebarMenuButtonProps = useRender.ComponentProps<"button"> & {
   size?: keyof typeof menuSizes
   variant?: "default" | "outline"
   /** Visual hint for this entry in the collapsed sidebar. */
-  tooltip?: string | ComponentProps<typeof TooltipContent>
+  tooltip?: string | React.ComponentProps<typeof TooltipContent>
 }
 
 function SidebarMenuButton({
@@ -580,7 +596,7 @@ function SidebarMenuAction({
   className,
   showOnHover,
   ...props
-}: ComponentProps<typeof Button> & {
+}: React.ComponentProps<typeof Button> & {
   showOnHover?: boolean
 }) {
   return (
@@ -599,7 +615,10 @@ function SidebarMenuAction({
   )
 }
 
-function SidebarMenuBadge({ className, ...props }: ComponentProps<"div">) {
+function SidebarMenuBadge({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-menu-badge"
@@ -616,7 +635,7 @@ function SidebarMenuSkeleton({
   className,
   showIcon,
   ...props
-}: ComponentProps<"div"> & { showIcon?: boolean }) {
+}: React.ComponentProps<"div"> & { showIcon?: boolean }) {
   return (
     <div
       data-slot="sidebar-menu-skeleton"
@@ -636,7 +655,7 @@ function SidebarMenuSkeleton({
   )
 }
 
-function SidebarMenuSub({ className, ...props }: ComponentProps<"ul">) {
+function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
       data-slot="sidebar-menu-sub"
@@ -649,7 +668,10 @@ function SidebarMenuSub({ className, ...props }: ComponentProps<"ul">) {
   )
 }
 
-function SidebarMenuSubItem({ className, ...props }: ComponentProps<"li">) {
+function SidebarMenuSubItem({
+  className,
+  ...props
+}: React.ComponentProps<"li">) {
   return (
     <li
       data-slot="sidebar-menu-sub-item"
@@ -663,14 +685,18 @@ function SidebarMenuSubButton({
   render,
   className,
   isActive,
-  size = "md",
+  size = "default",
   ...props
-}: useRender.ComponentProps<"a"> & { isActive?: boolean; size?: "sm" | "md" }) {
+}: useRender.ComponentProps<"a"> & {
+  isActive?: boolean
+  size?: "sm" | "default"
+}) {
   return useRender({
     defaultTagName: "a",
     render,
     props: {
       "data-slot": "sidebar-menu-sub-button",
+      "data-size": size,
       "data-active": isActive || undefined,
       "aria-current": isActive ? "page" : undefined,
       ...props,

@@ -4,6 +4,7 @@ import { Input as InputPrimitive } from "@base-ui/react/input"
 import { IconClock } from "@tabler/icons-react"
 
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 const sizes = {
   sm: "h-8 ps-8 pe-2.5",
@@ -26,8 +27,6 @@ type TimePickerProps = Omit<
   max?: string
   /** Minute increment. Browsers offer these steps in their picker and reject other values. */
   step?: number
-  /** Marks the control invalid, as a Field does for its control. */
-  invalid?: boolean
 }
 
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -40,7 +39,6 @@ function TimePicker({
   min,
   max,
   step,
-  invalid,
   ...props
 }: TimePickerProps) {
   if (process.env.NODE_ENV !== "production") {
@@ -51,7 +49,7 @@ function TimePicker({
       max,
     })) {
       if (time && !timePattern.test(time)) {
-        console.warn(
+        warnOnce(
           `TimePicker: ${name}="${time}" is not an HH:mm time in 24-hour notation, so the browser ignores it.`
         )
       }
@@ -62,11 +60,14 @@ function TimePicker({
     <div
       data-slot="time-picker"
       data-size={size}
-      className={cn("relative inline-flex w-full min-w-0", className)}
+      className={cn(
+        "group/time-picker relative inline-flex w-full min-w-0",
+        className
+      )}
     >
       <IconClock
         aria-hidden="true"
-        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground peer-disabled:opacity-50"
+        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-has-disabled/time-picker:opacity-50"
       />
       <InputPrimitive
         type="time"
@@ -76,7 +77,6 @@ function TimePicker({
         min={min}
         max={max}
         step={step === undefined ? undefined : step * 60}
-        aria-invalid={invalid || undefined}
         {...props}
         className={cn(
           "peer w-full min-w-0 rounded-md border-(length:--control-border-width) border-input bg-background text-sm/relaxed text-foreground tabular-nums scheme-light shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none dark:scheme-dark",

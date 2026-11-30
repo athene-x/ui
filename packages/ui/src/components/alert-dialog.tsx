@@ -4,8 +4,8 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import { createContext, use, useRef, useState } from "react"
 import type * as React from "react"
 
-import { cn } from "@athene-x/ui/lib/utils"
 import { Button } from "@athene-x/ui/components/button"
+import { cn } from "@athene-x/ui/lib/utils"
 
 type AlertDialogContextValue = {
   pending: boolean
@@ -80,10 +80,14 @@ function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
 
 function AlertDialogContent({
   className,
-  size = "sm",
+  width = "sm",
+  size = "default",
   ...props
 }: Omit<AlertDialogPrimitive.Popup.Props, "className"> & {
   className?: string
+  /** Largest width. A confirmation is short, so it starts narrow. */
+  width?: "sm" | "default"
+  /** Spacing inside the dialog, as on Dialog and Sheet. */
   size?: "sm" | "default"
 }) {
   const { cancelRef } = useAlertDialog()
@@ -97,11 +101,12 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
         <AlertDialogPrimitive.Popup
           data-slot="alert-dialog-content"
+          data-width={width}
           data-size={size}
           initialFocus={() => cancelRef.current ?? true}
           className={cn(
-            "flex max-h-full w-full flex-col gap-6 overflow-y-auto rounded-xl border-(length:--surface-border-width) border-border bg-popover p-6 text-sm text-popover-foreground shadow-(--popup-shadow) outline-none",
-            "max-w-sm data-[size=default]:max-w-lg",
+            "flex max-h-full w-full flex-col gap-6 overflow-y-auto rounded-xl border-(length:--surface-border-width) border-border bg-popover p-6 text-sm text-popover-foreground shadow-(--popup-shadow) outline-none data-[size=sm]:gap-4 data-[size=sm]:p-4",
+            "max-w-sm data-[width=default]:max-w-lg",
             "duration-150 motion-reduce:animate-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className
           )}

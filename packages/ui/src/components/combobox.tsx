@@ -2,7 +2,8 @@
 
 import { Combobox as Primitive } from "@base-ui/react/combobox"
 import { IconCheck, IconChevronDown, IconX } from "@tabler/icons-react"
-import { useRef, type ComponentProps, type ReactNode } from "react"
+import { useRef } from "react"
+import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import {
@@ -80,9 +81,9 @@ type ComboboxInputProps = Omit<
   className?: string
   /** Class name of the text input. The className prop styles the whole control. */
   inputClassName?: string
-  size?: ComponentProps<typeof InputGroup>["size"]
+  size?: React.ComponentProps<typeof InputGroup>["size"]
   /** Additional InputGroup add-ons. */
-  children?: ReactNode
+  children?: React.ReactNode
   /** Shows the button that opens the list without typing. */
   showTrigger?: boolean
   /** Shows a clear button when there is a selection or query to clear. */
@@ -107,13 +108,13 @@ function ComboboxInput({
   return (
     <Primitive.InputGroup
       render={<InputGroup size={size} />}
-      className={cn(className)}
+      className={className}
     >
       <Primitive.Input
         disabled={disabled}
         render={render ?? <InputGroupInput />}
         {...props}
-        className={cn(inputClassName)}
+        className={inputClassName}
       />
       {(showTrigger || showClear) && (
         <InputGroupAddon align="inline-end">
@@ -186,16 +187,16 @@ function ComboboxContent({
 
 function ComboboxList({
   className,
-  optionsLabel = "Options",
+  listLabel = "Options",
   ...props
 }: Omit<Primitive.List.Props, "className"> & {
   className?: string
   /** Accessible name of the listbox. */
-  optionsLabel?: string
+  listLabel?: string
 }) {
   return (
     <Primitive.List
-      aria-label={optionsLabel}
+      aria-label={listLabel}
       data-slot="combobox-list"
       {...props}
       className={cn(

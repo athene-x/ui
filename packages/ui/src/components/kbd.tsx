@@ -1,6 +1,6 @@
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type KeyElementProps = React.ComponentProps<"kbd"> & {
@@ -21,12 +21,11 @@ function Kbd({ className, size = "default", render, ...props }: KbdProps) {
     className: cn(
       "inline-flex min-h-6 min-w-6 items-center justify-center gap-1 rounded-sm border-(length:--control-border-width) border-border bg-muted px-1.5 align-middle font-mono text-xs leading-tight font-(weight:--control-font-weight) text-foreground",
       "data-[size=sm]:min-h-5 data-[size=sm]:min-w-5 data-[size=sm]:px-1 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3",
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  return render ? cloneElement(render, elementProps) : <kbd {...elementProps} />
+  return renderElement(render, "kbd", elementProps)
 }
 
 function KbdGroup({ className, render, ...props }: KeyElementProps) {
@@ -35,12 +34,11 @@ function KbdGroup({ className, render, ...props }: KeyElementProps) {
     ...props,
     className: cn(
       "inline-flex max-w-full flex-wrap items-center gap-1 align-middle",
-      className,
-      render?.props.className
+      className
     ),
   }
 
-  return render ? cloneElement(render, elementProps) : <kbd {...elementProps} />
+  return renderElement(render, "kbd", elementProps)
 }
 
 export { Kbd, KbdGroup }

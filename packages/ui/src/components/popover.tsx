@@ -84,8 +84,11 @@ function PopoverContent({
           className={cn(
             "relative flex max-h-(--available-height) w-80 max-w-(--available-width) origin-(--transform-origin) flex-col gap-4 overflow-auto rounded-lg border-(length:--surface-border-width) border-border bg-popover text-sm/relaxed text-popover-foreground shadow-(--popup-shadow) outline-none",
             "data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 data-[instant]:transition-none motion-safe:transition-[opacity,scale] motion-safe:duration-150 motion-reduce:transition-none",
-            size === "sm" ? "p-4" : "p-6",
-            showCloseButton && "pe-12",
+            size === "sm"
+              ? "[--popover-padding:--spacing(4)]"
+              : "[--popover-padding:--spacing(6)]",
+            "p-(--popover-padding)",
+            showCloseButton && "pe-[calc(var(--popover-padding)+2rem)]",
             className
           )}
         >
@@ -99,7 +102,7 @@ function PopoverContent({
                   aria-label={closeLabel}
                 />
               }
-              className="absolute end-2 top-2"
+              className="absolute end-[calc(var(--popover-padding)-0.5rem)] top-[calc(var(--popover-padding)-0.5rem)]"
             >
               <IconX aria-hidden="true" />
             </PopoverClose>
@@ -110,9 +113,9 @@ function PopoverContent({
   )
 }
 
+/** Closes the popover. An outline button unless you pass `render`. */
 function PopoverClose({
-  className,
-  render = <Button variant="outline" size="sm" />,
+  render = <Button variant="outline" />,
   ...props
 }: Omit<PopoverPrimitive.Close.Props, "className"> & { className?: string }) {
   return (
@@ -120,7 +123,6 @@ function PopoverClose({
       data-slot="popover-close"
       render={render}
       {...props}
-      className={cn(className)}
     />
   )
 }

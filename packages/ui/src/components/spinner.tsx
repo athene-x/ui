@@ -1,7 +1,7 @@
 import { IconLoader2 } from "@tabler/icons-react"
-import { cloneElement } from "react"
 import type * as React from "react"
 
+import { renderElement } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type SpinnerProps = Omit<React.ComponentProps<"span">, "children"> & {
@@ -37,8 +37,7 @@ function Spinner({
     "aria-hidden": decorative ? true : props["aria-hidden"],
     className: cn(
       "group/spinner inline-flex min-w-0 items-center gap-2 text-sm text-current",
-      className,
-      render?.props.className
+      className
     ),
     children: (
       <>
@@ -55,11 +54,7 @@ function Spinner({
     ),
   }
 
-  return render ? (
-    cloneElement(render, elementProps)
-  ) : (
-    <span {...elementProps} />
-  )
+  return renderElement(render, "span", elementProps)
 }
 
 export { Spinner }

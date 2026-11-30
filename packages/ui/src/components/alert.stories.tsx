@@ -19,14 +19,25 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const tones = ["default", "info", "success", "warning", "destructive"] as const
+const variants = [
+  "default",
+  "info",
+  "success",
+  "warning",
+  "destructive",
+] as const
 
-export const Tones: Story = {
+export const Variants: Story = {
   render: () => (
     <div className="grid gap-2">
-      {tones.map((tone) => (
-        <Alert tone={tone} key={tone} size="sm" icon={<IconInfoCircle />}>
-          <AlertTitle render={<h2>{tone}</h2>} />
+      {variants.map((variant) => (
+        <Alert
+          variant={variant}
+          key={variant}
+          size="sm"
+          icon={<IconInfoCircle />}
+        >
+          <AlertTitle render={<h2>{variant}</h2>} />
           <AlertDescription>
             Contact your workspace administrator.
           </AlertDescription>
@@ -42,7 +53,7 @@ export const Tones: Story = {
     await expect(
       new Set(alerts.map((alert) => getComputedStyle(alert).backgroundColor))
         .size
-    ).toBe(tones.length)
+    ).toBe(variants.length)
     await expect(getComputedStyle(alerts[0]!).paddingLeft).toBe("16px")
     await expect(
       alerts[0]!.querySelector("svg")!.parentElement
@@ -54,7 +65,7 @@ export const Retry: Story = {
   render: function RetryExample() {
     const [message, setMessage] = useState("Your changes could not be saved.")
     return (
-      <Alert tone="destructive" className="w-52">
+      <Alert variant="destructive" className="w-52">
         <AlertTitle>Connection error</AlertTitle>
         <AlertDescription role="alert">{message}</AlertDescription>
         <AlertAction>
@@ -90,7 +101,7 @@ export const Themed: Story = {
     <div className="flex flex-wrap gap-2">
       {(["bold", "soft", "editorial"] as const).map((theme) => (
         <div key={theme} data-theme={theme} className="w-36 bg-background p-2">
-          <Alert tone="warning" size="sm" icon={<IconInfoCircle />}>
+          <Alert variant="warning" size="sm" icon={<IconInfoCircle />}>
             <AlertDescription>โปรดตรวจสอบข้อมูลและลองอีกครั้ง</AlertDescription>
           </Alert>
         </div>
@@ -141,7 +152,7 @@ export const TitleAndDescription: Story = {
 
 export const TitleOnly: Story = {
   render: () => (
-    <Alert tone="success" icon={<IconInfoCircle />} className="w-80">
+    <Alert variant="success" icon={<IconInfoCircle />} className="w-80">
       <AlertTitle>Backup complete</AlertTitle>
     </Alert>
   ),
@@ -189,7 +200,7 @@ export const Sizes: Story = {
 
 export const LongContent: Story = {
   render: () => (
-    <Alert tone="warning" icon={<IconAlertTriangle />} className="w-40">
+    <Alert variant="warning" icon={<IconAlertTriangle />} className="w-40">
       <AlertTitle>ใบรับรองใกล้หมดอายุ</AlertTitle>
       <AlertDescription>
         CertificateRenewalRequiredBeforeTheEndOfTheMonth
@@ -216,7 +227,7 @@ export const LongContent: Story = {
 
 export const LinksAndParagraphs: Story = {
   render: () => (
-    <Alert tone="info" className="w-80">
+    <Alert variant="info" className="w-80">
       <AlertTitle>Plan limit reached</AlertTitle>
       <AlertDescription>
         <p>You have used all 5 seats on the Starter plan.</p>
@@ -246,7 +257,7 @@ export const Dismissible: Story = {
     if (!open) return <p>แจ้งเตือนถูกปิดแล้ว</p>
     return (
       <Alert
-        tone="info"
+        variant="info"
         icon={<IconInfoCircle />}
         className="w-80"
         render={<section aria-label="การแจ้งเตือน" />}
@@ -299,7 +310,7 @@ export const LiveStatus: Story = {
         </Button>
         <Alert
           render={<output />}
-          tone={saved ? "success" : "default"}
+          variant={saved ? "success" : "default"}
           size="sm"
         >
           <AlertDescription>
@@ -323,7 +334,7 @@ export const LiveStatus: Story = {
 export const RenderProp: Story = {
   render: () => (
     <Alert
-      tone="destructive"
+      variant="destructive"
       render={<section aria-labelledby="danger-title" className="mt-2" />}
     >
       <AlertTitle

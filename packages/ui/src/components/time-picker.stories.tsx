@@ -147,7 +147,7 @@ export const InField: Story = {
     return (
       <Field className="w-64" invalid={missing}>
         <FieldLabel>เวลานัดหมาย</FieldLabel>
-        <TimePicker value={time} onValueChange={setTime} invalid={missing} />
+        <TimePicker value={time} onValueChange={setTime} />
         <FieldDescription>เวลาตามเขตเวลาของสาขา</FieldDescription>
         <FieldError errors={missing ? [{ message: "กรุณาเลือกเวลา" }] : []} />
       </Field>
