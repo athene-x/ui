@@ -139,6 +139,8 @@ function SheetBody({
       {...props}
       className={cn(
         "m-0 px-(--sheet-padding) py-2 wrap-anywhere first:pt-(--sheet-padding) group-data-close-button/sheet:first:pe-14 last:pb-(--sheet-padding)",
+        // A hidden title (sr-only) before the body still counts as the top edge.
+        "[.sr-only:first-child+&]:pt-(--sheet-padding) [.sr-only:first-child+&]:group-data-close-button/sheet:pe-14",
         className
       )}
     />

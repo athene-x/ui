@@ -75,6 +75,35 @@ export const Keyboard: Story = {
   },
 }
 
+export const HiddenTitle: Story = {
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetContent size="sm">
+        <SheetTitle className="sr-only">Filters</SheetTitle>
+        <SheetBody>
+          <Input aria-label="Search" />
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const sheet = await screen.findByRole("dialog", { name: "Filters" })
+    const body = within(sheet)
+      .getByRole("textbox")
+      .closest<HTMLElement>('[data-slot="sheet-body"]')!
+    const close = within(sheet).getByRole("button", { name: "Close" })
+    await waitFor(() =>
+      expect(sheet.getBoundingClientRect().right).toBe(window.innerWidth)
+    )
+    const style = getComputedStyle(body)
+    await expect(style.paddingTop).toBe("16px")
+    await expect(style.paddingRight).toBe("56px")
+    await expect(body.getBoundingClientRect().right).toBeLessThanOrEqual(
+      close.getBoundingClientRect().left + 56
+    )
+  },
+}
+
 export const LongContent: Story = {
   render: () => (
     <Sheet>
