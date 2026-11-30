@@ -171,6 +171,11 @@ export const Themed: Story = {
     await expect(getComputedStyle(current).borderTopWidth).toBe(
       getComputedStyle(html).getPropertyValue("--control-border-width").trim()
     )
+    await expect(
+      parseInt(getComputedStyle(current).fontWeight)
+    ).toBeGreaterThanOrEqual(
+      parseInt(getComputedStyle(html).getPropertyValue("--control-font-weight"))
+    )
   },
 }
 

@@ -92,7 +92,7 @@ function PaginationLink({
       disabled={disabled}
       render={render ?? defaultLink}
       {...props}
-      className={cn("tabular-nums data-active:font-semibold", className)}
+      className={cn("tabular-nums data-active:font-bold", className)}
     />
   )
 }
