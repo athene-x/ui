@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 
-import { TaskBoard } from "@/features/tasks/components/task-board"
+import { TaskViews } from "@/features/tasks/components/task-views"
 
 export const metadata: Metadata = { title: "Tasks" }
 
 export default function TasksPage() {
-  return <TaskBoard />
+  return <TaskViews />
 }

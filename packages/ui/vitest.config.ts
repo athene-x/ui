@@ -18,6 +18,7 @@ export default defineConfig({
       "@dnd-kit/react",
       "@dnd-kit/react/sortable",
       "class-variance-authority",
+      "date-fns",
       "cn",
       "cmdk",
       "input-otp",

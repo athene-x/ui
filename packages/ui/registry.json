@@ -365,6 +365,22 @@
       ]
     },
     {
+      "name": "gantt",
+      "type": "registry:ui",
+      "dependencies": ["@base-ui/react", "@tabler/icons-react", "date-fns"],
+      "registryDependencies": ["button", "collapsible", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/gantt.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/lib/gantt.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "hover-card",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],

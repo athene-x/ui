@@ -16,69 +16,18 @@ import {
   KanbanColumnTitle,
   type KanbanCardMove,
 } from "@athene-x/ui/components/kanban"
-import {
-  PageHeader,
-  PageHeaderDescription,
-  PageHeaderTitle,
-} from "@athene-x/ui/components/page-header"
 import { Switch } from "@athene-x/ui/components/switch"
 import { toast } from "@athene-x/ui/components/toast"
 
-type Task = {
-  id: string
-  title: string
-  assignee: string
-  priority: "high" | "normal"
-  comments: number
-}
+import { columns, type Task } from "@/features/tasks/tasks"
 
-const columns = [
-  { id: "backlog", label: "Backlog" },
-  { id: "todo", label: "To do" },
-  { id: "doing", label: "In progress" },
-  { id: "done", label: "Done" },
-]
-
-const initialTasks: Record<string, Task[]> = {
-  backlog: [
-    {
-      id: "t-101",
-      title: "Import customers from the old CRM",
-      assignee: "PN",
-      priority: "normal",
-      comments: 2,
-    },
-  ],
-  todo: [
-    {
-      id: "t-102",
-      title: "Payment page times out on slow connections",
-      assignee: "SK",
-      priority: "high",
-      comments: 5,
-    },
-    {
-      id: "t-103",
-      title: "Update the privacy policy for Thai PDPA",
-      assignee: "WT",
-      priority: "normal",
-      comments: 0,
-    },
-  ],
-  doing: [
-    {
-      id: "t-104",
-      title: "Invoice export to Excel",
-      assignee: "SK",
-      priority: "normal",
-      comments: 1,
-    },
-  ],
-  done: [],
-}
-
-export function TaskBoard() {
-  const [tasks, setTasks] = useState(initialTasks)
+export function TaskBoard({
+  tasks,
+  onTasksChange: setTasks,
+}: {
+  tasks: Record<string, Task[]>
+  onTasksChange: (next: Record<string, Task[]>) => void
+}) {
   const [failSaves, setFailSaves] = useState(false)
 
   function save(
@@ -103,15 +52,11 @@ export function TaskBoard() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader>
-        <PageHeaderTitle>Tasks</PageHeaderTitle>
-        <PageHeaderDescription>
-          Drag a card by its handle, or focus the handle and press Space, the
-          arrow keys and Space again.
-        </PageHeaderDescription>
-      </PageHeader>
-
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">
+        Drag a card by its handle, or focus the handle and press Space, the
+        arrow keys and Space again.
+      </p>
       <Field orientation="horizontal" className="min-h-9">
         <Switch checked={failSaves} onCheckedChange={setFailSaves} />
         <FieldLabel>Make saving fail</FieldLabel>
@@ -159,7 +104,7 @@ export function TaskBoard() {
                       decorative
                       className={task.comments > 0 ? undefined : "ms-auto"}
                     >
-                      <AvatarFallback>{task.assignee}</AvatarFallback>
+                      <AvatarFallback>{task.assignee.initials}</AvatarFallback>
                     </Avatar>
                   </div>
                 </KanbanCard>
