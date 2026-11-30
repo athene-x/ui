@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { DatePicker, type DateRange } from "@athene-x/ui/components/date-picker"
+import { TimePicker } from "@athene-x/ui/components/time-picker"
 import {
   Field,
   FieldDescription,
@@ -52,6 +53,13 @@ export function DateExample() {
           calendar={{ disabled: { after: today } }}
         />
         <FieldDescription>Future dates are not available.</FieldDescription>
+      </Field>
+      <Field>
+        <FieldLabel>Send reminders at</FieldLabel>
+        <TimePicker defaultValue="09:00" min="07:00" max="19:00" step={30} />
+        <FieldDescription>
+          Between 07:00 and 19:00, every half hour.
+        </FieldDescription>
       </Field>
     </FieldGroup>
   )
