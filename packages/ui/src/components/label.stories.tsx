@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, userEvent } from "storybook/test"
 
+import { Checkbox } from "@athene-x/ui/components/checkbox"
 import { Input } from "@athene-x/ui/components/input"
 import { Label } from "@athene-x/ui/components/label"
 
@@ -60,6 +61,31 @@ export const Disabled: Story = {
     await expect(input).toBeDisabled()
     await expect(input).not.toHaveFocus()
     await expect(getComputedStyle(label).cursor).toBe("not-allowed")
+  },
+}
+
+export const DimmedByControl: Story = {
+  args: { children: "Send weekly digest" },
+  render: (args) => (
+    <div className="grid max-w-xs gap-3">
+      <div className="flex items-center gap-2">
+        <Checkbox id="digest-on" />
+        <Label {...args} htmlFor="digest-on" />
+      </div>
+      <div className="flex items-center gap-2">
+        <Checkbox id="digest-off" disabled />
+        <Label {...args} htmlFor="digest-off" />
+      </div>
+      <div className="group flex items-center gap-2" data-disabled="">
+        <Label {...args} htmlFor="digest-group" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const [enabled, byPeer, byGroup] = canvas.getAllByText("Send weekly digest")
+    const dimmed = getComputedStyle(byPeer).color
+    await expect(dimmed).not.toBe(getComputedStyle(enabled).color)
+    await expect(getComputedStyle(byGroup).color).toBe(dimmed)
   },
 }
 

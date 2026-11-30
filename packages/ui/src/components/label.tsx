@@ -17,7 +17,7 @@ function Label({ className, disabled, render, ...props }: LabelProps) {
     ...props,
     className: cn(
       "flex min-w-0 items-center gap-2 text-sm/snug font-(weight:--control-font-weight) wrap-anywhere",
-      "group-data-[disabled=true]:text-muted-foreground peer-disabled:text-muted-foreground has-[:disabled]:text-muted-foreground data-disabled:cursor-not-allowed data-disabled:text-muted-foreground",
+      "group-data-disabled:text-muted-foreground peer-disabled:text-muted-foreground peer-data-disabled:text-muted-foreground has-[:disabled]:text-muted-foreground data-disabled:cursor-not-allowed data-disabled:text-muted-foreground",
       className,
       render?.props.className
     ),
