@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import type { DateRange } from "react-day-picker"
-import { th } from "react-day-picker/locale"
+import { ar, th } from "react-day-picker/locale"
 import { expect, userEvent, within } from "storybook/test"
 
 import { Calendar } from "@athene-x/ui/components/calendar"
@@ -116,6 +116,216 @@ export const Translated: Story = {
     await expect(canvas.getByRole("grid")).toHaveAccessibleName(/เมษายน/)
     await userEvent.click(next)
     await expect(canvas.getByRole("grid")).toHaveAccessibleName(/พฤษภาคม/)
+  },
+}
+
+const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" })
+
+export const ControlledWithFooter: Story = {
+  render: function Example() {
+    const [selected, setSelected] = useState<Date>()
+    return (
+      <Calendar
+        mode="single"
+        selected={selected}
+        onSelect={setSelected}
+        defaultMonth={november}
+        footer={
+          <span className="mt-2 block text-sm text-muted-foreground">
+            {selected ? dateFormat.format(selected) : "Pick a day"}
+          </span>
+        }
+      />
+    )
+  },
+  play: async ({ canvas }) => {
+    const footer = canvas.getByText("Pick a day").parentElement!
+    const fifth = canvas.getByRole("button", { name: /November 5\b/ })
+    await expect(footer).toHaveAttribute("role", "status")
+    await userEvent.click(fifth)
+    await expect(footer).toHaveTextContent("Nov 5, 2026")
+    await expect(fifth.closest("td")).toHaveAttribute("aria-selected", "true")
+    await userEvent.click(fifth)
+    await expect(footer).toHaveTextContent("Pick a day")
+    await expect(fifth.closest("td")).not.toHaveAttribute("aria-selected")
+  },
+}
+
+export const RequiredSelection: Story = {
+  render: () => (
+    <Calendar
+      mode="single"
+      required
+      defaultMonth={november}
+      selected={day(5)}
+      disableNavigation
+    />
+  ),
+  play: async ({ canvas }) => {
+    const fifth = canvas.getByRole("button", { name: /November 5\b/ })
+    await expect(fifth.closest("td")).toHaveAttribute("aria-selected", "true")
+    await userEvent.click(fifth)
+    await expect(fifth.closest("td")).toHaveAttribute("aria-selected", "true")
+    await expect(
+      canvas.getByRole("button", { name: /next month/i })
+    ).toHaveAttribute("aria-disabled", "true")
+  },
+}
+
+export const UnavailableDays: Story = {
+  render: () => (
+    <Calendar
+      mode="single"
+      defaultMonth={november}
+      disabled={[{ dayOfWeek: [0, 6] }, { before: day(3) }]}
+      hidden={day(30)}
+      modifiers={{ booked: [day(18)] }}
+      modifiersClassNames={{ booked: "line-through" }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const grid = canvas.getByRole("grid")
+    const saturday = within(grid).getByRole("button", { name: /November 7\b/ })
+    const early = within(grid).getByRole("button", { name: /November 2\b/ })
+    const open = within(grid).getByRole("button", { name: /November 3\b/ })
+    const booked = within(grid).getByRole("button", { name: /November 18\b/ })
+    await expect(saturday).toBeDisabled()
+    await expect(early).toBeDisabled()
+    await expect(open).toBeEnabled()
+    await expect(getComputedStyle(saturday).opacity).toBe("0.5")
+    await expect(
+      getComputedStyle(booked.closest("td")!).textDecorationLine
+    ).toBe("line-through")
+    await expect(
+      within(grid).queryByRole("button", { name: /November 30\b/ })
+    ).toBeNull()
+    await userEvent.click(open)
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}")
+    await expect(
+      within(grid).getByRole("button", { name: /November 9\b/ })
+    ).toHaveFocus()
+  },
+}
+
+export const WeekStartsMonday: Story = {
+  render: () => (
+    <Calendar
+      mode="single"
+      defaultMonth={new Date(2026, 11, 1)}
+      weekStartsOn={1}
+      fixedWeeks
+    />
+  ),
+  play: async ({ canvas }) => {
+    const grid = canvas.getByRole("grid", { name: /December 2026/ })
+    const headers = [...grid.querySelectorAll("th")]
+    await expect(headers[0]).toHaveTextContent("Mo")
+    await expect(headers[6]).toHaveTextContent("Su")
+    // December 2026 spans five weeks; fixedWeeks pads it to six.
+    await expect(grid.querySelectorAll("tbody tr")).toHaveLength(6)
+    const first = within(grid).getByRole("button", { name: /December 1\b/ })
+    await expect(first.closest("td")).toBe(
+      first.closest("tr")!.querySelectorAll("td")[1]
+    )
+  },
+}
+
+export const PagedNavigationBelowCaption: Story = {
+  render: () => (
+    <Calendar
+      mode="single"
+      defaultMonth={november}
+      numberOfMonths={2}
+      pagedNavigation
+      navLayout="after"
+    />
+  ),
+  play: async ({ canvas }) => {
+    const next = canvas.getByRole("button", { name: /next month/i })
+    const previous = canvas.getByRole("button", { name: /previous month/i })
+    // The nav is placed inside the last month, under its caption.
+    const month = next.closest<HTMLElement>(".rdp-month")!
+    const caption = month.querySelector(".rdp-month_caption")!
+    const monthGrid = within(month).getByRole("grid", { name: /December 2026/ })
+    const nav = next.getBoundingClientRect()
+    await expect(nav.top).toBeGreaterThanOrEqual(
+      caption.getBoundingClientRect().bottom
+    )
+    await expect(nav.bottom).toBeLessThanOrEqual(
+      monthGrid.getBoundingClientRect().top
+    )
+    await expect(getComputedStyle(previous.parentElement!).justifyContent).toBe(
+      "center"
+    )
+    await expect(
+      canvas.getByRole("grid", { name: /November 2026/ })
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("grid", { name: /December 2026/ })
+    ).toBeVisible()
+    await userEvent.click(next)
+    await expect(
+      canvas.getByRole("grid", { name: /January 2027/ })
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("grid", { name: /February 2027/ })
+    ).toBeVisible()
+  },
+}
+
+export const RightToLeft: Story = {
+  render: () => (
+    <Calendar mode="single" dir="rtl" locale={ar} defaultMonth={november} />
+  ),
+  play: async ({ canvas }) => {
+    const grid = canvas.getByRole("grid")
+    const calendar = grid.closest<HTMLElement>('[data-slot="calendar"]')!
+    const [previous, next] = canvas.getAllByRole("button", {
+      name: /الشهر/,
+    }) as [HTMLElement, HTMLElement]
+    await expect(getComputedStyle(calendar).direction).toBe("rtl")
+    await expect(previous.getBoundingClientRect().left).toBeGreaterThan(
+      next.getBoundingClientRect().left
+    )
+    await expect(grid).toHaveAccessibleName(/نوفمبر/)
+  },
+}
+
+export const RangeLimits: Story = {
+  render: function Example() {
+    const [range, setRange] = useState<DateRange>()
+    return (
+      <Calendar
+        mode="range"
+        max={5}
+        excludeDisabled
+        disabled={day(20)}
+        selected={range}
+        onSelect={setRange}
+        defaultMonth={november}
+      />
+    )
+  },
+  play: async ({ canvas }) => {
+    const grid = canvas.getByRole("grid")
+    const on = (number: number) =>
+      within(grid).getByRole("button", {
+        name: new RegExp(`November ${number}\\b`),
+      })
+    const selected = () =>
+      within(grid)
+        .getAllByRole("gridcell")
+        .filter((cell) => cell.getAttribute("aria-selected") === "true").length
+    await userEvent.click(on(10))
+    await userEvent.click(on(13))
+    await expect(selected()).toBe(4)
+    await userEvent.click(on(25))
+    await expect(selected()).toBe(1)
+    await expect(on(25).closest("td")).toHaveAttribute("aria-selected", "true")
+    await userEvent.click(on(18))
+    await userEvent.click(on(22))
+    await expect(on(18).closest("td")).not.toHaveAttribute("aria-selected")
+    await expect(on(22).closest("td")).toHaveAttribute("aria-selected", "true")
   },
 }
 
