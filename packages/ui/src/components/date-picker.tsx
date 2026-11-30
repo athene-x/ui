@@ -1,7 +1,7 @@
 "use client"
 
 import { IconCalendar, IconChevronDown, IconX } from "@tabler/icons-react"
-import { useId, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import type * as React from "react"
 import type { DateRange } from "react-day-picker"
 
@@ -48,7 +48,7 @@ type CommonProps = {
   /** Submits the value as hidden inputs: `name` for a date, `name[from]` and `name[to]` for a range. */
   name?: string
   disabled?: boolean
-  /** Marks the trigger invalid, as a Field does for its control. */
+  /** Marks the trigger invalid. Inside a Field it follows the Field unless set. */
   invalid?: boolean
   id?: string
   "aria-label"?: string
@@ -91,6 +91,64 @@ type RangeProps = CommonProps & {
 }
 
 type DatePickerProps = SingleProps | RangeProps
+
+type FieldWiring = {
+  labelId?: string
+  describedBy?: string
+  invalid: boolean
+}
+
+const noFieldWiring: FieldWiring = { invalid: false }
+
+// The trigger is not a Base UI form control, so Field cannot label it; read the
+// enclosing Field's parts from the DOM instead and follow them as they change.
+function useFieldWiring(trigger: React.RefObject<HTMLElement | null>) {
+  const [wiring, setWiring] = useState(noFieldWiring)
+
+  useEffect(() => {
+    const field = trigger.current?.closest('[data-slot="field"]')
+    if (!field) return
+    const ownPart = (element: Element) =>
+      element.closest('[data-slot="field"]') === field
+    const read = () => {
+      const label = Array.from(
+        field.querySelectorAll('[data-slot="field-label"]')
+      ).find(ownPart)
+      const describedBy = Array.from(
+        field.querySelectorAll(
+          '[data-slot="field-description"], [data-slot="field-error"]'
+        )
+      )
+        .filter(ownPart)
+        .map((element) => element.id)
+        .filter(Boolean)
+        .join(" ")
+      const next: FieldWiring = {
+        labelId: label?.id || undefined,
+        describedBy: describedBy || undefined,
+        invalid: field.hasAttribute("data-invalid"),
+      }
+      setWiring((current) =>
+        current.labelId === next.labelId &&
+        current.describedBy === next.describedBy &&
+        current.invalid === next.invalid
+          ? current
+          : next
+      )
+    }
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(field, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-invalid", "id"],
+    })
+    return () => observer.disconnect()
+  }, [trigger])
+
+  return wiring
+}
 
 function isValidDate(date: Date | undefined | null): date is Date {
   return date instanceof Date && !Number.isNaN(date.getTime())
@@ -162,13 +220,15 @@ function DatePicker(props: DatePickerProps) {
   } = props
 
   const generatedId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const field = useFieldWiring(triggerRef)
   const id = idProp ?? generatedId
   const labelId = `${generatedId}label`
   const valueId = `${generatedId}value`
   // The visible value is part of the name, so assistive tech reads the label
   // and the chosen date together and the name always matches the text shown.
   const labelledBy = [
-    ariaLabelledBy ?? (ariaLabel ? labelId : undefined),
+    ariaLabelledBy ?? (ariaLabel ? labelId : field.labelId),
     valueId,
   ]
     .filter(Boolean)
@@ -263,11 +323,12 @@ function DatePicker(props: DatePickerProps) {
     >
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
+          ref={triggerRef}
           id={id}
           disabled={disabled}
           aria-labelledby={labelledBy}
-          aria-describedby={ariaDescribedBy}
-          aria-invalid={invalid || undefined}
+          aria-describedby={ariaDescribedBy ?? field.describedBy}
+          aria-invalid={(invalid ?? field.invalid) || undefined}
           data-slot="date-picker-trigger"
           data-placeholder={hasValue ? undefined : ""}
           data-empty={hasValue ? undefined : ""}

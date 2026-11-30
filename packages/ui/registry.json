@@ -246,6 +246,18 @@
       ]
     },
     {
+      "name": "checkbox-group",
+      "type": "registry:ui",
+      "dependencies": ["@base-ui/react"],
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/checkbox-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "code-block",
       "type": "registry:ui",
       "dependencies": ["@tabler/icons-react", "shiki"],

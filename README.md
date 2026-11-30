@@ -17,20 +17,20 @@ Other projects install components from the registry (see [Registry](#registry)).
 
 ## Components
 
-76 components, each with stories in `packages/ui/src/components/<name>.stories.tsx`.
+77 components, each with stories in `packages/ui/src/components/<name>.stories.tsx`.
 
-| Group                 | Components                                                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Basics                | `alert`, `aspect-ratio`, `avatar`, `badge`, `direction`, `empty`, `kbd`, `label`, `separator`, `skeleton`, `spinner`                                                                 |
-| Actions               | `button`, `button-group`, `toggle`, `toggle-group`                                                                                                                                   |
-| Form controls         | `checkbox`, `field`, `file-upload`, `input`, `input-group`, `input-otp`, `masked-input`, `native-select`, `number-field`, `radio-group`, `slider`, `switch`, `tag-input`, `textarea` |
-| Dates and time        | `calendar`, `date-picker`, `time-picker`                                                                                                                                             |
-| Pickers and menus     | `combobox`, `command`, `context-menu`, `dropdown-menu`, `menubar`, `navigation-menu`, `select`                                                                                       |
-| Overlays              | `alert-dialog`, `dialog`, `drawer`, `hover-card`, `popover`, `sheet`, `toast`, `tooltip`                                                                                             |
-| Layout and navigation | `accordion`, `breadcrumb`, `card`, `collapsible`, `item`, `page-header`, `pagination`, `resizable`, `scroll-area`, `sidebar`, `stepper`, `tabs`                                      |
-| Data display          | `carousel`, `chart`, `data-table`, `description-list`, `progress`, `table`, `timeline`                                                                                               |
-| Planning              | `gantt`, `kanban`                                                                                                                                                                    |
-| Chat and AI           | `attachment`, `bubble`, `code-block`, `marker`, `message`, `message-scroller`, `questionnaire`, `trace`                                                                              |
+| Group                 | Components                                                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Basics                | `alert`, `aspect-ratio`, `avatar`, `badge`, `direction`, `empty`, `kbd`, `label`, `separator`, `skeleton`, `spinner`                                                                                   |
+| Actions               | `button`, `button-group`, `toggle`, `toggle-group`                                                                                                                                                     |
+| Form controls         | `checkbox`, `checkbox-group`, `field`, `file-upload`, `input`, `input-group`, `input-otp`, `masked-input`, `native-select`, `number-field`, `radio-group`, `slider`, `switch`, `tag-input`, `textarea` |
+| Dates and time        | `calendar`, `date-picker`, `time-picker`                                                                                                                                                               |
+| Pickers and menus     | `combobox`, `command`, `context-menu`, `dropdown-menu`, `menubar`, `navigation-menu`, `select`                                                                                                         |
+| Overlays              | `alert-dialog`, `dialog`, `drawer`, `hover-card`, `popover`, `sheet`, `toast`, `tooltip`                                                                                                               |
+| Layout and navigation | `accordion`, `breadcrumb`, `card`, `collapsible`, `item`, `page-header`, `pagination`, `resizable`, `scroll-area`, `sidebar`, `stepper`, `tabs`                                                        |
+| Data display          | `carousel`, `chart`, `data-table`, `description-list`, `progress`, `table`, `timeline`                                                                                                                 |
+| Planning              | `gantt`, `kanban`                                                                                                                                                                                      |
+| Chat and AI           | `attachment`, `bubble`, `code-block`, `marker`, `message`, `message-scroller`, `questionnaire`, `trace`                                                                                                |
 
 Themes: `theme-bold`, `theme-editorial`, `theme-soft` (see [Themes](#themes)).
 
@@ -43,7 +43,8 @@ The same prop means the same thing on every component.
 - **Close buttons:** `DialogClose`, `SheetClose`, `DrawerClose` and `PopoverClose` render an outline `Button` unless you pass `render`. The built-in close (X) button stays aligned with the content at either `size`. AlertDialog has no X button: use `AlertDialogCancel`.
 - **`render`** swaps the element a part renders, such as `render={<Link href="/" />}`. The render element's own props win, and class names and styles merge.
 - **Text for screen readers and translation** comes from `xxxLabel` props, such as `closeLabel` or `listLabel`. A label that names one item is a function, such as ``removeLabel={(name) => `Remove ${name}`}``. Placeholders use `placeholder`, as in HTML.
-- **Invalid state:** inside a `Field`, controls are marked invalid for you. Outside one, pass `aria-invalid`. Only `NumberField`, `DatePicker` and `FileUpload` have an `invalid` prop, because their props don't reach the element that needs it.
+- **Invalid state:** inside a `Field`, controls are labelled, described and marked invalid for you, `DatePicker` included. Outside one, pass `aria-invalid`. Only `NumberField`, `DatePicker` and `FileUpload` have an `invalid` prop, because their props don't reach the element that needs it.
+- **Groups:** render a `CheckboxGroup` or `RadioGroup` through `FieldSet`'s `render` prop so the `FieldLegend` names the group, and wrap each choice in `FieldItem` inside a `Field`.
 - **Styling hooks:** every part sets `data-slot`, and variants show up as `data-variant`, `data-size` and so on, so you can style them from CSS.
 - **Usage warnings** appear once in the development console when a component is used in a way that won't work (an icon-only button with no name, a `min` above `max`). Production builds don't log them.
 

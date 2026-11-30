@@ -297,6 +297,49 @@ export const InField: Story = {
   },
 }
 
+export const InFieldAutomatic: Story = {
+  render: function Example() {
+    const [range, setRange] = useState<DateRange>()
+    const invalid = !range?.to
+    return (
+      <Field className="w-72" invalid={invalid}>
+        <FieldLabel>Billing period</FieldLabel>
+        <DatePicker
+          mode="range"
+          value={range ?? null}
+          onValueChange={setRange}
+          calendar={{ defaultMonth: november }}
+        />
+        <FieldDescription>Both days are billed.</FieldDescription>
+        <FieldError
+          errors={invalid ? [{ message: "Choose the last day." }] : []}
+        />
+      </Field>
+    )
+  },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Billing period/ })
+    await waitFor(() =>
+      expect(trigger).toHaveAccessibleName("Billing period Pick a date range")
+    )
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-invalid", "true"))
+    await expect(trigger).toHaveAccessibleDescription(
+      "Both days are billed. Choose the last day."
+    )
+    const popup = await openPicker(trigger, "Choose a date")
+    await userEvent.click(
+      within(popup).getByRole("button", { name: /November 2\b/ })
+    )
+    await userEvent.click(
+      within(popup).getByRole("button", { name: /November 6\b/ })
+    )
+    await closed()
+    await waitFor(() => expect(trigger).not.toHaveAttribute("aria-invalid"))
+    await expect(trigger).toHaveAccessibleDescription("Both days are billed.")
+    await expect(trigger).toHaveAccessibleName(/^Billing period Nov 2/)
+  },
+}
+
 export const Sizes: Story = {
   render: () => (
     <div className="grid w-64 gap-3">

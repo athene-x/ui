@@ -10,6 +10,7 @@ import {
   FieldDescription,
   FieldError,
   FieldGroup,
+  FieldItem,
   FieldLabel,
   FieldLegend,
   FieldSeparator,
@@ -17,6 +18,7 @@ import {
   FieldTitle,
 } from "@athene-x/ui/components/field"
 import { Input } from "@athene-x/ui/components/input"
+import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
 
 const meta = {
   title: "Components/Field",
@@ -151,6 +153,34 @@ function documentTheme(theme: "bold" | "soft" | "editorial") {
       else html.dataset.theme = previous
     }
   }
+}
+
+export const RadioGroupItems: Story = {
+  render: () => (
+    <Field invalid className="w-64">
+      <FieldSet render={<RadioGroup defaultValue="" />}>
+        <FieldLegend variant="label">Priority</FieldLegend>
+        <FieldItem className="items-center">
+          <RadioGroupItem value="low" />
+          <FieldLabel>Low</FieldLabel>
+        </FieldItem>
+        <FieldItem className="items-center">
+          <RadioGroupItem value="high" />
+          <FieldLabel>High</FieldLabel>
+        </FieldItem>
+      </FieldSet>
+      <FieldError errors={[{ message: "Pick a priority." }]} />
+    </Field>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("radiogroup", { name: "Priority" })
+    await expect(group).toHaveAttribute("data-slot", "field-set")
+    const low = canvas.getByRole("radio", { name: "Low" })
+    await expect(low).toHaveAttribute("aria-invalid", "true")
+    await expect(low).toHaveAccessibleDescription("Pick a priority.")
+    await userEvent.click(canvas.getByText("High"))
+    await expect(canvas.getByRole("radio", { name: "High" })).toBeChecked()
+  },
 }
 
 export const Themed: Story = {

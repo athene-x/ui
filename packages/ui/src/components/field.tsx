@@ -1,4 +1,5 @@
 import { Field as FieldPrimitive } from "@base-ui/react/field"
+import { Fieldset as FieldsetPrimitive } from "@base-ui/react/fieldset"
 import type * as React from "react"
 
 import { Label } from "@athene-x/ui/components/label"
@@ -8,13 +9,17 @@ import { cn } from "@athene-x/ui/lib/utils"
 
 type ClassName = { className?: string }
 
-function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+/** Groups fields under one legend. Render a CheckboxGroup or RadioGroup through `render` to name the group. */
+function FieldSet({
+  className,
+  ...props
+}: Omit<FieldsetPrimitive.Root.Props, "className"> & ClassName) {
   return (
-    <fieldset
+    <FieldsetPrimitive.Root
       data-slot="field-set"
       {...props}
       className={cn(
-        "flex min-w-0 flex-col gap-4 disabled:text-muted-foreground",
+        "flex min-w-0 flex-col gap-4 data-disabled:text-muted-foreground",
         className
       )}
     />
@@ -25,12 +30,13 @@ function FieldLegend({
   className,
   variant = "legend",
   ...props
-}: React.ComponentProps<"legend"> & {
-  /** Use label sizing for a compact fieldset. */
-  variant?: "legend" | "label"
-}) {
+}: Omit<FieldsetPrimitive.Legend.Props, "className"> &
+  ClassName & {
+    /** Use label sizing for a compact fieldset. */
+    variant?: "legend" | "label"
+  }) {
   return (
-    <legend
+    <FieldsetPrimitive.Legend
       data-slot="field-legend"
       data-variant={variant}
       {...props}
@@ -84,6 +90,20 @@ function Field({
         orientationClasses[orientation],
         className
       )}
+    />
+  )
+}
+
+/** One choice of a CheckboxGroup or RadioGroup inside a Field, so its FieldLabel names that choice. */
+function FieldItem({
+  className,
+  ...props
+}: Omit<FieldPrimitive.Item.Props, "className"> & ClassName) {
+  return (
+    <FieldPrimitive.Item
+      data-slot="field-item"
+      {...props}
+      className={cn("flex min-w-0 items-start gap-2", className)}
     />
   )
 }
@@ -229,6 +249,7 @@ export {
   FieldDescription,
   FieldError,
   FieldGroup,
+  FieldItem,
   FieldLabel,
   FieldLegend,
   FieldSeparator,
