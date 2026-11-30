@@ -83,12 +83,12 @@ function AvatarFallback({
 
 type AvatarBadgeProps = React.ComponentProps<"span"> & {
   /** The containing avatar or adjacent text should describe the status. */
-  tone?: "success" | "warning"
+  variant?: "success" | "warning"
 }
 
 function AvatarBadge({
   className,
-  tone = "success",
+  variant = "success",
   ...props
 }: AvatarBadgeProps) {
   return (
@@ -98,7 +98,7 @@ function AvatarBadge({
       {...props}
       className={cn(
         "absolute end-0 bottom-0 z-1 size-2.5 rounded-full ring-2 ring-background group-data-[size=lg]/avatar:size-3",
-        tone === "warning" ? "bg-warning" : "bg-success",
+        variant === "warning" ? "bg-warning" : "bg-success",
         className
       )}
     />

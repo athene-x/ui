@@ -3,7 +3,7 @@ import type * as React from "react"
 import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
-const tones = {
+const variants = {
   default: "[--alert-color:var(--foreground)]",
   info: "[--alert-color:var(--brand)]",
   success: "[--alert-color:var(--success)]",
@@ -15,7 +15,7 @@ type AlertPartProps = React.ComponentProps<"div"> & RenderProp
 
 type AlertProps = AlertPartProps & {
   /** Visual treatment of the message. Use role to opt into live announcements. */
-  tone?: keyof typeof tones
+  variant?: keyof typeof variants
   /** Padding density. */
   size?: "default" | "sm"
   /** Decorative icon. The title or description should convey its meaning. */
@@ -24,7 +24,7 @@ type AlertProps = AlertPartProps & {
 
 function Alert({
   children,
-  tone = "default",
+  variant = "default",
   size = "default",
   icon,
   ...props
@@ -50,7 +50,7 @@ function Alert({
     cn(
       "flex w-full min-w-0 gap-3 rounded-lg border-(length:--surface-border-width) border-(--alert-color)/30 bg-(--alert-color)/8 text-sm/relaxed wrap-anywhere text-foreground",
       size === "sm" ? "p-4" : "p-6",
-      tones[tone]
+      variants[variant]
     )
   )
 }

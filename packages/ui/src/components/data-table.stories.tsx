@@ -102,7 +102,7 @@ const columns = helper.columns([
       return (
         <Badge
           size="sm"
-          tone={
+          variant={
             status === "paid"
               ? "success"
               : status === "overdue"

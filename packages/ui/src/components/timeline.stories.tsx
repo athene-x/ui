@@ -38,7 +38,7 @@ function Approval(props: React.ComponentProps<typeof Timeline>) {
         <TimelineTime dateTime="2026-11-12T09:14">12 Nov, 09:14</TimelineTime>
       </TimelineItem>
       <TimelineItem>
-        <TimelineIndicator tone="brand">
+        <TimelineIndicator variant="brand">
           <IconMessage />
         </TimelineIndicator>
         <TimelineTitle>Somchai commented</TimelineTitle>
@@ -48,7 +48,7 @@ function Approval(props: React.ComponentProps<typeof Timeline>) {
         </TimelineDescription>
       </TimelineItem>
       <TimelineItem>
-        <TimelineIndicator tone="success">
+        <TimelineIndicator variant="success">
           <IconCheck />
         </TimelineIndicator>
         <TimelineTitle>Wanida approved</TimelineTitle>
@@ -99,9 +99,9 @@ export const Default: Story = {
   },
 }
 
-export const Tones: Story = {
+export const Variants: Story = {
   render: () => (
-    <Timeline aria-label="Tones" className="w-80">
+    <Timeline aria-label="Variants" className="w-80">
       {(
         [
           ["neutral", <IconPencil key="i" />, "Edited"],
@@ -110,9 +110,9 @@ export const Tones: Story = {
           ["warning", <IconPencil key="i" />, "Sent back for changes"],
           ["destructive", <IconX key="i" />, "Rejected"],
         ] as const
-      ).map(([tone, icon, title]) => (
-        <TimelineItem key={tone}>
-          <TimelineIndicator tone={tone}>{icon}</TimelineIndicator>
+      ).map(([variant, icon, title]) => (
+        <TimelineItem key={variant}>
+          <TimelineIndicator variant={variant}>{icon}</TimelineIndicator>
           <TimelineTitle>{title}</TimelineTitle>
         </TimelineItem>
       ))}
@@ -206,7 +206,7 @@ export const LongContent: Story = {
   render: () => (
     <Timeline aria-label="ประวัติ" className="w-96">
       <TimelineItem>
-        <TimelineIndicator tone="warning" />
+        <TimelineIndicator variant="warning" />
         <TimelineTitle>
           วนิดา ทองดี ส่งคำขอกลับให้แก้ไขเอกสารแนบและใบเสนอราคาของผู้ขายรายใหม่
         </TimelineTitle>
@@ -241,12 +241,12 @@ export const ExtraContent: Story = {
   render: () => (
     <Timeline aria-label="Activity" className="w-[32rem]">
       <TimelineItem>
-        <TimelineIndicator tone="brand" />
+        <TimelineIndicator variant="brand" />
         <TimelineTitle>Status changed</TimelineTitle>
         <TimelineTime dateTime="2026-11-30T11:00">11:00</TimelineTime>
         <div className="flex items-center gap-2">
           <Badge size="sm">To do</Badge>→
-          <Badge size="sm" tone="brand">
+          <Badge size="sm" variant="brand">
             In progress
           </Badge>
         </div>
@@ -276,7 +276,7 @@ export const RightToLeft: Story = {
           <TimelineTime dateTime="2026-11-30">اليوم</TimelineTime>
         </TimelineItem>
         <TimelineItem>
-          <TimelineIndicator tone="success" />
+          <TimelineIndicator variant="success" />
           <TimelineTitle>تمت الموافقة</TimelineTitle>
         </TimelineItem>
       </Timeline>

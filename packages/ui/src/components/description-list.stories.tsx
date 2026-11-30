@@ -249,7 +249,7 @@ export const InCard: Story = {
           <DescriptionListItem>
             <DescriptionListTerm>Status</DescriptionListTerm>
             <DescriptionListDetails>
-              <Badge size="sm" tone="warning">
+              <Badge size="sm" variant="warning">
                 Waiting for finance
               </Badge>
             </DescriptionListDetails>

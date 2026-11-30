@@ -34,7 +34,7 @@ type CommonProps = {
   /** Height of the trigger, matching Input and Select. */
   size?: keyof typeof sizes
   /** Shown in the trigger while nothing is selected. */
-  placeholderLabel?: string
+  placeholder?: string
   /** Accessible name of the clear button. */
   clearLabel?: string
   /** Locale for the value shown in the trigger. Thai gets Buddhist-era years. */
@@ -136,9 +136,7 @@ function DatePicker(props: DatePickerProps) {
   const {
     className,
     size = "default",
-    placeholderLabel = props.mode === "range"
-      ? "Pick a date range"
-      : "Pick a date",
+    placeholder = props.mode === "range" ? "Pick a date range" : "Pick a date",
     clearLabel = "Clear date",
     popupLabel = "Choose a date",
     locale,
@@ -295,7 +293,7 @@ function DatePicker(props: DatePickerProps) {
             data-slot="date-picker-value"
             className="min-w-0 flex-1 truncate"
           >
-            {text ?? placeholderLabel}
+            {text ?? placeholder}
           </span>
           {!showClear && (
             <IconChevronDown

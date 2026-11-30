@@ -90,12 +90,12 @@ export const CompactAndUnavailable: Story = {
     <div className="flex w-36 flex-col gap-2">
       <Select disabled>
         <SelectTrigger size="sm" aria-label="Unavailable">
-          <SelectValue placeholderLabel="ไม่พร้อมใช้งาน" />
+          <SelectValue placeholder="ไม่พร้อมใช้งาน" />
         </SelectTrigger>
       </Select>
       <Select>
         <SelectTrigger size="lg" aria-label="Empty">
-          <SelectValue placeholderLabel="เลือก" />
+          <SelectValue placeholder="เลือก" />
         </SelectTrigger>
         <SelectContent emptyLabel="ไม่มีตัวเลือก" />
       </Select>

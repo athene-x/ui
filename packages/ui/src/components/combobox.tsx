@@ -187,16 +187,16 @@ function ComboboxContent({
 
 function ComboboxList({
   className,
-  optionsLabel = "Options",
+  listLabel = "Options",
   ...props
 }: Omit<Primitive.List.Props, "className"> & {
   className?: string
   /** Accessible name of the listbox. */
-  optionsLabel?: string
+  listLabel?: string
 }) {
   return (
     <Primitive.List
-      aria-label={optionsLabel}
+      aria-label={listLabel}
       data-slot="combobox-list"
       {...props}
       className={cn(

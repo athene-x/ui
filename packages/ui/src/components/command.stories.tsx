@@ -118,7 +118,7 @@ export const Themed: Story = {
   beforeEach: documentTheme("bold"),
   render: () => (
     <CommandDialog
-      size="sm"
+      width="sm"
       titleLabel="ไปที่หน้า"
       descriptionLabel="ค้นหาหน้า"
       closeLabel="ปิด"

@@ -85,7 +85,7 @@ export default function SettingsPage() {
         </CardFooter>
       </Card>
 
-      <Card id="danger-zone" tone="destructive">
+      <Card id="danger-zone" variant="destructive">
         <CardHeader>
           <CardTitle render={<h2>Danger zone</h2>} />
           <CardDescription>

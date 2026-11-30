@@ -283,7 +283,7 @@ export const Optional: Story = {
       <Stepper
         orientation="vertical"
         optionalLabel="ไม่บังคับ"
-        completedLabel="เสร็จแล้ว"
+        completeLabel="เสร็จแล้ว"
         className="w-72"
       >
         <StepperList aria-label="เพิ่มลูกค้า">
@@ -518,7 +518,7 @@ const thaiSteps = [
 export const Narrow: Story = {
   render: () => (
     <div className="w-80 border border-dashed p-2">
-      <Stepper defaultValue={1} completedLabel="เสร็จแล้ว">
+      <Stepper defaultValue={1} completeLabel="เสร็จแล้ว">
         <StepperList aria-label="เพิ่มลูกค้า">
           {thaiSteps.map((name, step) => (
             <StepperItem key={name} step={step}>
@@ -557,7 +557,7 @@ function LongFlow() {
   return (
     <Stepper
       defaultValue={2}
-      completedLabel="เสร็จแล้ว"
+      completeLabel="เสร็จแล้ว"
       stepLabel={(current, total) => `ขั้นตอน ${current} จาก ${total}`}
     >
       <StepperList aria-label="เพิ่มลูกค้า">

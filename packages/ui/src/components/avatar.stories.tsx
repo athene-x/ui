@@ -48,7 +48,7 @@ export const BrokenImage: Story = {
         onLoadingStatusChange={onStatus}
       />
       <AvatarFallback>JC</AvatarFallback>
-      <AvatarBadge tone="warning" />
+      <AvatarBadge variant="warning" />
     </Avatar>
   ),
   play: async ({ canvas }) => {

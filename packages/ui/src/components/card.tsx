@@ -11,12 +11,12 @@ type CardProps = CardPartProps & {
    * `destructive` marks irreversible settings (a danger zone). `muted` is a
    * flat panel for grouping inside another card or on a busy page.
    */
-  tone?: "default" | "destructive" | "muted"
+  variant?: "default" | "destructive" | "muted"
 }
 
-function Card({ size = "default", tone = "default", ...props }: CardProps) {
+function Card({ size = "default", variant = "default", ...props }: CardProps) {
   return renderPart(
-    { ...props, "data-size": size, "data-tone": tone },
+    { ...props, "data-size": size, "data-variant": variant },
     "card",
     cn(
       "group/card relative flex flex-col gap-(--card-spacing) rounded-lg border-(length:--surface-border-width) border-border bg-card py-(--card-spacing) text-sm text-card-foreground shadow-(--surface-shadow) [--card-spacing:--spacing(6)] data-[size=sm]:[--card-spacing:--spacing(4)]",
@@ -26,8 +26,8 @@ function Card({ size = "default", tone = "default", ...props }: CardProps) {
       // Clickable card: a CardLink stretches over the card. Other controls
       // are lifted above that overlay so they stay clickable.
       "transition-[box-shadow,border-color,translate] has-data-[slot=card-link]:hover:border-foreground/25 has-data-[slot=card-link]:hover:shadow-(--surface-shadow-hover) has-[[data-slot=card-link]:focus-visible]:border-ring has-[[data-slot=card-link]:focus-visible]:ring-2 has-[[data-slot=card-link]:focus-visible]:ring-ring/30 [&_:is(button,input,select,textarea,[tabindex],a:not([data-slot=card-link]))]:relative [&_:is(button,input,select,textarea,[tabindex],a:not([data-slot=card-link]))]:z-1",
-      "data-[tone=destructive]:border-destructive/40 dark:data-[tone=destructive]:border-destructive/50",
-      "data-[tone=muted]:border-transparent data-[tone=muted]:bg-muted/60 data-[tone=muted]:shadow-none"
+      "data-[variant=destructive]:border-destructive/40 dark:data-[variant=destructive]:border-destructive/50",
+      "data-[variant=muted]:border-transparent data-[variant=muted]:bg-muted/60 data-[variant=muted]:shadow-none"
     )
   )
 }
@@ -46,7 +46,7 @@ function CardTitle(props: CardPartProps) {
     "card-title",
     // col-start-1 keeps title and description stacked when the action
     // moves below them on a narrow card.
-    "col-start-1 font-heading text-base leading-snug font-semibold break-words group-data-[tone=destructive]/card:text-destructive"
+    "col-start-1 font-heading text-base leading-snug font-semibold break-words group-data-[variant=destructive]/card:text-destructive"
   )
 }
 

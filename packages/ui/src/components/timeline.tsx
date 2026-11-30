@@ -49,7 +49,7 @@ function TimelineItem(props: PartProps<"li">) {
   )
 }
 
-const tones = {
+const variants = {
   neutral: "[--timeline-color:var(--muted-foreground)]",
   brand: "[--timeline-color:var(--brand)]",
   success: "[--timeline-color:var(--success)]",
@@ -62,14 +62,14 @@ type TimelineIndicatorProps = PartProps<"span"> & {
    * Colour of the dot or icon. Colour alone doesn't reach everyone, so say
    * what happened in the title too.
    */
-  tone?: keyof typeof tones
+  variant?: keyof typeof variants
   /** An icon or an `Avatar` in place of the dot. */
   children?: React.ReactNode
 }
 
 /** The dot on the line, or an icon or `Avatar` when given one. */
 function TimelineIndicator({
-  tone = "neutral",
+  variant = "neutral",
   children,
   ...props
 }: TimelineIndicatorProps) {
@@ -77,7 +77,7 @@ function TimelineIndicator({
 
   return renderPart(
     {
-      "data-tone": tone,
+      "data-variant": variant,
       "aria-hidden": true,
       ...props,
       children: hasContent ? (
@@ -89,7 +89,7 @@ function TimelineIndicator({
     "timeline-indicator",
     cn(
       "relative col-start-1 row-start-1 flex size-(--timeline-rail) shrink-0 items-center justify-center rounded-full",
-      tones[tone],
+      variants[variant],
       hasContent &&
         "border-(length:--control-border-width) border-(--timeline-color)/35 bg-[color-mix(in_oklab,var(--timeline-color)_12%,var(--background))] text-[color:color-mix(in_oklab,var(--timeline-color)_75%,var(--foreground))]",
       "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 group-data-[size=sm]/timeline:[&_svg]:size-3.5",

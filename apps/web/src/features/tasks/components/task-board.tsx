@@ -84,7 +84,7 @@ export function TaskBoard({
           <KanbanColumn key={column.id} value={column.id} label={column.label}>
             <KanbanColumnHeader>
               <KanbanColumnTitle>{column.label}</KanbanColumnTitle>
-              <Badge size="sm" tone="neutral">
+              <Badge size="sm" variant="neutral">
                 {tasks[column.id]?.length ?? 0}
               </Badge>
             </KanbanColumnHeader>
@@ -105,7 +105,7 @@ export function TaskBoard({
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <span className="text-xs">{task.id.toUpperCase()}</span>
                     {task.priority === "high" && (
-                      <Badge size="sm" tone="destructive">
+                      <Badge size="sm" variant="destructive">
                         High
                       </Badge>
                     )}

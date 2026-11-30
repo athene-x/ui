@@ -440,7 +440,7 @@ export const SelectableRows: Story = {
               </TableHead>
               <TableCell>
                 <Badge
-                  tone={
+                  variant={
                     customer.status === "Active"
                       ? "success"
                       : customer.status === "Trial"
@@ -489,7 +489,7 @@ export const SelectableRows: Story = {
     await expect(getComputedStyle(globex).backgroundColor).toBe(plain)
 
     const badge = within(acme).getByText("Active")
-    await expect(badge).toHaveAttribute("data-tone", "success")
+    await expect(badge).toHaveAttribute("data-variant", "success")
     const cell = badge.closest("td")!
     const cellBox = cell.getBoundingClientRect()
     const badgeBox = badge.getBoundingClientRect()

@@ -265,22 +265,28 @@ export const PeopleView: Story = {
   },
 }
 
-const tones = ["neutral", "brand", "success", "warning", "destructive"] as const
+const variants = [
+  "neutral",
+  "brand",
+  "success",
+  "warning",
+  "destructive",
+] as const
 
-export const Tones: Story = {
+export const Variants: Story = {
   render: () => (
     <Gantt start={dec(1)} end={dec(7)} locale="en" today={null}>
       <GanttTimeline>
-        {tones.map((tone) => (
-          <GanttRow key={tone} id={tone} label={tone}>
+        {variants.map((variant) => (
+          <GanttRow key={variant} id={variant} label={variant}>
             <GanttBar
-              id={tone}
+              id={variant}
               start={dec(1)}
               end={dec(4)}
-              label={tone}
-              tone={tone}
+              label={variant}
+              variant={variant}
             >
-              {tone}
+              {variant}
             </GanttBar>
           </GanttRow>
         ))}
@@ -292,7 +298,9 @@ export const Tones: Story = {
     await expect(
       new Set(bars.map((bar) => getComputedStyle(bar).backgroundColor)).size
     ).toBe(5)
-    const destructive = bars.find((bar) => bar.dataset.tone === "destructive")!
+    const destructive = bars.find(
+      (bar) => bar.dataset.variant === "destructive"
+    )!
     await expect(
       getComputedStyle(destructive).getPropertyValue("--gantt-bar")
     ).toBe(
@@ -678,7 +686,7 @@ export const Themed: Story = {
                   start={dec(2)}
                   end={dec(5)}
                   label={`${theme} task`}
-                  tone="brand"
+                  variant="brand"
                 >
                   {theme} task
                 </GanttBar>

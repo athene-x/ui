@@ -79,7 +79,7 @@ const ranges: Record<GanttScale, { label: string; start: Date; end: Date }> = {
   },
 }
 
-function toneOf(task: Task, column: string): GanttBarProps["tone"] {
+function variantOf(task: Task, column: string): GanttBarProps["variant"] {
   if (column === "done") return "success"
   if (task.priority === "high") return "destructive"
   if (column === "doing") return "brand"
@@ -114,7 +114,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
         start={task.start}
         end={task.end}
         label={task.title}
-        tone={toneOf(task, column)}
+        variant={variantOf(task, column)}
         onClick={() => setSelected({ task, column })}
       >
         {view === "person" ? task.title : task.id.toUpperCase()}
@@ -237,7 +237,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                   <DescriptionListItem>
                     <DescriptionListTerm>Status</DescriptionListTerm>
                     <DescriptionListDetails>
-                      <Badge size="sm" tone="neutral">
+                      <Badge size="sm" variant="neutral">
                         {
                           taskStatuses.find(
                             (column) => column.id === selected.column
@@ -250,7 +250,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                     <DescriptionListTerm>Priority</DescriptionListTerm>
                     <DescriptionListDetails>
                       {selected.task.priority === "high" ? (
-                        <Badge size="sm" tone="destructive">
+                        <Badge size="sm" variant="destructive">
                           High
                         </Badge>
                       ) : (
@@ -286,7 +286,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                     </TimelineItem>
                     {selected.task.comments > 0 && (
                       <TimelineItem>
-                        <TimelineIndicator tone="brand">
+                        <TimelineIndicator variant="brand">
                           <IconMessage />
                         </TimelineIndicator>
                         <TimelineTitle>
@@ -298,7 +298,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                     )}
                     <TimelineItem>
                       <TimelineIndicator
-                        tone={
+                        variant={
                           selected.column === "done" ? "success" : "neutral"
                         }
                       >

@@ -29,7 +29,7 @@ type StepperContextValue = {
   stepLabel: (current: number, total: number) => string
   linear: boolean
   orientation: "horizontal" | "vertical"
-  completedLabel: string
+  completeLabel: string
   errorLabel: string
   optionalLabel: string
   rootRef: React.RefObject<HTMLElement | null>
@@ -92,7 +92,7 @@ type StepperProps = RenderProps<"div"> & {
   /** Size of the step indicators and text. */
   size?: "sm" | "default"
   /** Read by screen readers after the title of a finished step. */
-  completedLabel?: string
+  completeLabel?: string
   /** Read by screen readers after the title of a step with `error`. */
   errorLabel?: string
   /** Shown under the title of a step with `optional`. */
@@ -115,7 +115,7 @@ function Stepper({
   linear = true,
   orientation = "horizontal",
   size = "default",
-  completedLabel = "Completed",
+  completeLabel = "Completed",
   errorLabel = "Needs attention",
   optionalLabel = "Optional",
   stepLabel = (current, total) => `Step ${current} of ${total}`,
@@ -175,7 +175,7 @@ function Stepper({
         stepLabel,
         linear,
         orientation,
-        completedLabel,
+        completeLabel,
         errorLabel,
         optionalLabel,
         rootRef,
@@ -393,12 +393,12 @@ function titleClassName(orientation: "horizontal" | "vertical") {
 }
 
 function StatusText() {
-  const { completedLabel, errorLabel, optionalLabel } =
+  const { completeLabel, errorLabel, optionalLabel } =
     useStepper("StepperTitle")
   const { status, error, optional } = useStepperItem("StepperTitle")
   const labels = [
     optional && optionalLabel,
-    error ? errorLabel : status === "complete" && completedLabel,
+    error ? errorLabel : status === "complete" && completeLabel,
   ].filter(Boolean)
   return labels.length > 0 ? (
     <span className="sr-only"> {labels.join(", ")}</span>

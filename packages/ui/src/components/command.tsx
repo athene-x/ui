@@ -47,15 +47,12 @@ function Command({
 }
 
 function CommandDialog({
-  title,
-  titleLabel = title ?? "Command palette",
-  description,
-  descriptionLabel = description ??
-    "Search for a command and press Enter to run it.",
+  titleLabel = "Command palette",
+  descriptionLabel = "Search for a command and press Enter to run it.",
   trigger,
   className,
   children,
-  size = "default",
+  width,
   showCloseButton = true,
   closeLabel,
   initialFocus,
@@ -66,17 +63,13 @@ function CommandDialog({
   titleLabel?: string
   /** Accessible description of how to use the dialog. */
   descriptionLabel?: string
-  /** Accessible title. Prefer titleLabel. */
-  title?: string
-  /** Accessible description. Prefer descriptionLabel. */
-  description?: string
   /** Element that opens the dialog and receives focus on dismissal. */
   trigger?: React.ReactElement
   className?: string
   children: React.ReactNode
 } & Pick<
     React.ComponentProps<typeof DialogContent>,
-    "size" | "showCloseButton" | "closeLabel" | "initialFocus" | "finalFocus"
+    "width" | "showCloseButton" | "closeLabel" | "initialFocus" | "finalFocus"
   >) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   return (
@@ -85,7 +78,7 @@ function CommandDialog({
       <DialogContent
         data-command-dialog=""
         data-show-close={showCloseButton || undefined}
-        size={size}
+        width={width}
         showCloseButton={showCloseButton}
         closeLabel={closeLabel}
         initialFocus={initialFocus}

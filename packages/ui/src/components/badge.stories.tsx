@@ -13,17 +13,23 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const variants = ["soft", "solid", "outline"] as const
-const tones = ["neutral", "brand", "success", "warning", "destructive"] as const
+const appearances = ["soft", "solid", "outline"] as const
+const variants = [
+  "neutral",
+  "brand",
+  "success",
+  "warning",
+  "destructive",
+] as const
 
 export const Variants: Story = {
   render: () => (
     <div className="grid gap-2">
-      {variants.map((variant) => (
-        <div key={variant} className="flex flex-wrap gap-2">
-          {tones.map((tone) => (
-            <Badge key={tone} variant={variant} tone={tone}>
-              {variant} {tone}
+      {appearances.map((appearance) => (
+        <div key={appearance} className="flex flex-wrap gap-2">
+          {variants.map((variant) => (
+            <Badge key={variant} appearance={appearance} variant={variant}>
+              {appearance} {variant}
             </Badge>
           ))}
         </div>
@@ -82,7 +88,7 @@ export const Link: Story = {
   render: () => (
     <Badge
       size="sm"
-      tone="success"
+      variant="success"
       render={
         <a href="#active">
           <IconCircleCheck aria-hidden="true" />
@@ -104,7 +110,7 @@ export const Narrow: Story = {
   args: { children: "PendingCustomerVerification" },
   render: (args) => (
     <div className="w-24">
-      <Badge {...args} tone="warning" />
+      <Badge {...args} variant="warning" />
     </div>
   ),
   play: async ({ args, canvas }) => {

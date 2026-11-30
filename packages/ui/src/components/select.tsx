@@ -7,13 +7,10 @@ const Select = SelectPrimitive.Root
 
 function SelectValue({
   className,
-  placeholderLabel = "Select an option",
-  placeholder = placeholderLabel,
+  placeholder = "Select an option",
   ...props
 }: Omit<SelectPrimitive.Value.Props, "className"> & {
   className?: string
-  /** Default placeholder text when no custom placeholder is provided. */
-  placeholderLabel?: string
 }) {
   return (
     <SelectPrimitive.Value
@@ -85,7 +82,7 @@ function SelectContent({
   alignOffset,
   alignItemWithTrigger = false,
   collisionPadding = 12,
-  emptyLabel = "No options available",
+  emptyLabel = "No options found",
   listLabel = "Options",
   container,
   ...props

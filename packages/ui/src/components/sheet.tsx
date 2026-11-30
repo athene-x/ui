@@ -25,18 +25,13 @@ function SheetTrigger<Payload = unknown>({
   )
 }
 
+/** Closes the sheet. An outline button unless you pass `render`. */
 function SheetClose({
-  className,
   render = <Button variant="outline" />,
   ...props
 }: Omit<DialogPrimitive.Close.Props, "className"> & ClassName) {
   return (
-    <DialogPrimitive.Close
-      data-slot="sheet-close"
-      render={render}
-      {...props}
-      className={cn(className)}
-    />
+    <DialogPrimitive.Close data-slot="sheet-close" render={render} {...props} />
   )
 }
 
@@ -102,7 +97,7 @@ function SheetContent({
         {children}
         {showCloseButton && (
           <SheetClose
-            className="absolute end-3 top-3 z-10"
+            className="absolute end-[calc(var(--sheet-padding)-0.5rem)] top-[calc(var(--sheet-padding)-0.5rem)] z-10"
             render={
               <Button variant="ghost" size="icon-sm" aria-label={closeLabel} />
             }
@@ -121,7 +116,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sheet-header"
       {...props}
       className={cn(
-        "flex shrink-0 flex-col gap-1.5 px-(--sheet-padding) pt-(--sheet-padding) pb-4 group-data-close-button/sheet:pe-14",
+        "flex shrink-0 flex-col gap-1.5 px-(--sheet-padding) pt-(--sheet-padding) pb-4 group-data-close-button/sheet:pe-[calc(var(--sheet-padding)+2rem)]",
         className
       )}
     />
@@ -138,9 +133,9 @@ function SheetBody({
       data-slot="sheet-body"
       {...props}
       className={cn(
-        "m-0 px-(--sheet-padding) py-2 wrap-anywhere first:pt-(--sheet-padding) group-data-close-button/sheet:first:pe-14 last:pb-(--sheet-padding)",
+        "m-0 px-(--sheet-padding) py-2 wrap-anywhere first:pt-(--sheet-padding) group-data-close-button/sheet:first:pe-[calc(var(--sheet-padding)+2rem)] last:pb-(--sheet-padding)",
         // A hidden title (sr-only) before the body still counts as the top edge.
-        "[.sr-only:first-child+&]:pt-(--sheet-padding) [.sr-only:first-child+&]:group-data-close-button/sheet:pe-14",
+        "[.sr-only:first-child+&]:pt-(--sheet-padding) [.sr-only:first-child+&]:group-data-close-button/sheet:pe-[calc(var(--sheet-padding)+2rem)]",
         className
       )}
     />

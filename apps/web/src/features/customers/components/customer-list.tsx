@@ -140,7 +140,7 @@ function customerMenu(customer: Customer, meta: CustomerTableMeta) {
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem
-        tone="destructive"
+        variant="destructive"
         onClick={() => meta.startDelete(customer)}
       >
         <IconTrash aria-hidden="true" />
@@ -218,7 +218,10 @@ const columns = helper.columns([
     header: "Status",
     enableSorting: false,
     cell: ({ getValue }) => (
-      <Badge size="sm" tone={getValue() === "active" ? "success" : "neutral"}>
+      <Badge
+        size="sm"
+        variant={getValue() === "active" ? "success" : "neutral"}
+      >
         {statusLabels[getValue()]}
       </Badge>
     ),

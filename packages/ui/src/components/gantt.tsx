@@ -615,7 +615,7 @@ function GanttRow({
   )
 }
 
-const tones = {
+const variants = {
   neutral: "[--gantt-bar:var(--foreground)]",
   brand: "[--gantt-bar:var(--brand)]",
   success: "[--gantt-bar:var(--success)]",
@@ -637,7 +637,7 @@ type GanttBarProps = Omit<
   /** The item's name for screen readers; its dates are added to it. */
   label: string
   /** Colour, with the same names as Badge. */
-  tone?: keyof typeof tones
+  variant?: keyof typeof variants
   /** Makes the bar a button, such as to open its details. */
   onClick?: () => void
 }
@@ -647,7 +647,7 @@ function GanttBar({
   start,
   end,
   label,
-  tone = "neutral",
+  variant = "neutral",
   onClick,
   className,
   children,
@@ -701,7 +701,7 @@ function GanttBar({
     onClick &&
       "cursor-pointer transition-colors hover:bg-(--gantt-bar)/22 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
     hasList && "scroll-ms-(--gantt-list)",
-    tones[tone],
+    variants[variant],
     className
   )
   const content = (
@@ -746,7 +746,7 @@ function GanttBar({
         <button
           type="button"
           data-slot="gantt-bar"
-          data-tone={tone}
+          data-variant={variant}
           {...(props as React.ComponentProps<"button">)}
           onClick={onClick}
           className={barClassName}
@@ -756,7 +756,7 @@ function GanttBar({
       ) : (
         <div
           data-slot="gantt-bar"
-          data-tone={tone}
+          data-variant={variant}
           {...props}
           className={barClassName}
         >

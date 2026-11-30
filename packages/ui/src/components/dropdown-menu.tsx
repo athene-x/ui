@@ -127,32 +127,28 @@ function DropdownMenuLabel({
 const itemClassName =
   "relative flex min-h-9 cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm/relaxed wrap-anywhere outline-none select-none group-data-[size=sm]/menu:min-h-8 data-inset:ps-8.5 data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0"
 
-type MenuTone = "default" | "destructive"
+type MenuVariant = "default" | "destructive"
 
 function DropdownMenuItem({
   className,
   inset,
-  variant,
-  tone = variant ?? "default",
+  variant = "default",
   ...props
 }: Omit<MenuPrimitive.Item.Props, "className"> &
   ClassName &
   Inset & {
     /** Emphasize an action that removes data or access. */
-    tone?: MenuTone
-    /** @deprecated Use `tone` instead. */
-    variant?: MenuTone
+    variant?: MenuVariant
   }) {
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
       data-inset={inset || undefined}
-      data-tone={tone}
-      data-variant={tone}
+      data-variant={variant}
       {...props}
       className={cn(
         itemClassName,
-        "data-[tone=destructive]:text-destructive data-[tone=destructive]:data-highlighted:bg-destructive/10 dark:data-[tone=destructive]:data-highlighted:bg-destructive/20",
+        "data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 dark:data-[variant=destructive]:data-highlighted:bg-destructive/20",
         className
       )}
     />

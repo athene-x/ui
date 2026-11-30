@@ -27,8 +27,6 @@ type TimePickerProps = Omit<
   max?: string
   /** Minute increment. Browsers offer these steps in their picker and reject other values. */
   step?: number
-  /** Marks the control invalid, as a Field does for its control. */
-  invalid?: boolean
 }
 
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -41,7 +39,6 @@ function TimePicker({
   min,
   max,
   step,
-  invalid,
   ...props
 }: TimePickerProps) {
   if (process.env.NODE_ENV !== "production") {
@@ -80,7 +77,6 @@ function TimePicker({
         min={min}
         max={max}
         step={step === undefined ? undefined : step * 60}
-        aria-invalid={invalid || undefined}
         {...props}
         className={cn(
           "peer w-full min-w-0 rounded-md border-(length:--control-border-width) border-input bg-background text-sm/relaxed text-foreground tabular-nums scheme-light shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none dark:scheme-dark",

@@ -186,7 +186,7 @@ export function CustomerForm() {
                 <FieldLabel>Send an invitation email</FieldLabel>
               </Field>
               {sendInvite && (
-                <Alert size="sm" tone="info" icon={<IconInfoCircle />}>
+                <Alert size="sm" variant="info" icon={<IconInfoCircle />}>
                   <AlertDescription>
                     They&apos;ll get an invitation email once saved.
                   </AlertDescription>

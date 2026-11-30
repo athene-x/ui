@@ -144,7 +144,7 @@ export const Horizontal: Story = {
         {["Lead", "Qualified", "Proposal", "Negotiation", "Won", "Lost"].map(
           (stage) => (
             <li key={stage}>
-              <Badge variant="outline">{stage}</Badge>
+              <Badge appearance="outline">{stage}</Badge>
             </li>
           )
         )}

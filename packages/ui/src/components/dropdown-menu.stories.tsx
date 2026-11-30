@@ -55,7 +55,7 @@ export const Keyboard: Story = {
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            tone="destructive"
+            variant="destructive"
             onClick={() => setResult("Delete requested")}
           >
             <IconTrash aria-hidden="true" />
@@ -84,7 +84,7 @@ export const Keyboard: Story = {
     await userEvent.keyboard("d")
     const remove = within(menu).getByRole("menuitem", { name: "Delete" })
     await expect(remove).toHaveFocus()
-    await expect(remove).toHaveAttribute("data-tone", "destructive")
+    await expect(remove).toHaveAttribute("data-variant", "destructive")
     await userEvent.keyboard("{Enter}")
     await expect(canvas.getByRole("status")).toHaveTextContent(
       "Delete requested"
