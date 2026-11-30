@@ -225,7 +225,7 @@ function SelectScrollUpButton({
     <SelectPrimitive.ScrollUpArrow
       data-slot="select-scroll-up-button"
       {...props}
-      className={cn(scrollArrowClassName, "top-0", className)}
+      className={cn(scrollArrowClassName, className)}
     >
       <IconChevronUp aria-hidden="true" className="size-4" />
     </SelectPrimitive.ScrollUpArrow>
@@ -242,7 +242,7 @@ function SelectScrollDownButton({
     <SelectPrimitive.ScrollDownArrow
       data-slot="select-scroll-down-button"
       {...props}
-      className={cn(scrollArrowClassName, "bottom-0", className)}
+      className={cn(scrollArrowClassName, className)}
     >
       <IconChevronDown aria-hidden="true" className="size-4" />
     </SelectPrimitive.ScrollDownArrow>
