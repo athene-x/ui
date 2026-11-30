@@ -273,6 +273,27 @@
       ]
     },
     {
+      "name": "data-table",
+      "type": "registry:ui",
+      "dependencies": ["@tanstack/react-table", "@tabler/icons-react"],
+      "registryDependencies": [
+        "context-menu",
+        "empty",
+        "native-select",
+        "pagination",
+        "skeleton",
+        "table",
+        "tokens",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "src/components/data-table.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "context-menu",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],

@@ -7,6 +7,15 @@ import {
   IconSearch,
   IconTrash,
 } from "@tabler/icons-react"
+import {
+  createColumnHelper,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  tableFeatures,
+  useTable,
+  type PaginationState,
+  type SortingState,
+} from "@tanstack/react-table"
 import Link from "next/link"
 import { useRef, useState } from "react"
 
@@ -19,12 +28,11 @@ import {
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { Badge } from "@athene-x/ui/components/badge"
 import { Button } from "@athene-x/ui/components/button"
-import { ButtonGroup } from "@athene-x/ui/components/button-group"
 import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-} from "@athene-x/ui/components/context-menu"
+  DataTable,
+  DataTablePagination,
+  dataTableFeatures,
+} from "@athene-x/ui/components/data-table"
 import {
   Dialog,
   DialogClose,
@@ -69,21 +77,12 @@ import {
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
 import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@athene-x/ui/components/pagination"
-import {
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
 } from "@athene-x/ui/components/popover"
 import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
-import { ScrollArea } from "@athene-x/ui/components/scroll-area"
 import {
   Select,
   SelectContent,
@@ -91,14 +90,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@athene-x/ui/components/select"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@athene-x/ui/components/table"
 import { toast } from "@athene-x/ui/components/toast"
 import {
   ToggleGroup,
@@ -111,6 +102,133 @@ import {
 } from "@athene-x/ui/components/tooltip"
 
 const PAGE_SIZE = 5
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join("")
+}
+
+type CustomerTableMeta = {
+  filterCompany: (company: string) => void
+  startDelete: (customer: Customer) => void
+}
+
+const features = tableFeatures({
+  ...dataTableFeatures,
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  tableMeta: {} as CustomerTableMeta,
+})
+const helper = createColumnHelper<typeof features, Customer>()
+
+function customerMenu(customer: Customer, meta: CustomerTableMeta) {
+  return (
+    <>
+      <DropdownMenuItem onClick={() => meta.filterCompany(customer.company)}>
+        <IconSearch aria-hidden="true" />
+        Filter by company
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        tone="destructive"
+        onClick={() => meta.startDelete(customer)}
+      >
+        <IconTrash aria-hidden="true" />
+        Delete customer
+      </DropdownMenuItem>
+    </>
+  )
+}
+
+function CustomerRowActions({
+  customer,
+  meta,
+}: {
+  customer: Customer
+  meta: CustomerTableMeta
+}) {
+  return (
+    <div className="flex justify-end gap-1">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Email ${customer.name}`}
+              // Named by aria-label above; the <a> gets the icon as children.
+              // oxlint-disable-next-line jsx-a11y/control-has-associated-label, jsx-a11y/anchor-has-content
+              render={<a href={`mailto:${customer.email}`} />}
+            />
+          }
+        >
+          <IconMail aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent size="sm">Email</TooltipContent>
+      </Tooltip>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Actions for ${customer.name}`}
+            />
+          }
+        >
+          <IconDots aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" size="sm">
+          {customerMenu(customer, meta)}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
+const columns = helper.columns([
+  helper.accessor("name", {
+    header: "Name",
+    cell: ({ row }) => (
+      <div className="flex items-center gap-2">
+        <Avatar size="sm" decorative>
+          <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
+        </Avatar>
+        {row.original.name}
+      </div>
+    ),
+    meta: { cellClassName: "font-medium" },
+  }),
+  helper.accessor("email", {
+    header: "Email",
+    meta: { cellClassName: "text-muted-foreground" },
+  }),
+  helper.accessor("company", { header: "Company" }),
+  helper.accessor("status", {
+    header: "Status",
+    enableSorting: false,
+    cell: ({ getValue }) => (
+      <Badge size="sm" tone={getValue() === "active" ? "success" : "neutral"}>
+        {statusLabels[getValue()]}
+      </Badge>
+    ),
+  }),
+  helper.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    cell: ({ row, table }) => (
+      <CustomerRowActions
+        customer={row.original}
+        meta={table.options.meta as CustomerTableMeta}
+      />
+    ),
+    meta: { headerClassName: "w-24", cellClassName: "text-end" },
+  }),
+])
+
 const filters: { value: CustomerStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
   { value: "active", label: statusLabels.active },
@@ -121,7 +239,13 @@ export function CustomerList() {
   const [customers, setCustomers] = useState(initialCustomers)
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<CustomerStatus | "all">("all")
-  const [page, setPage] = useState(1)
+  const [sorting, setSorting] = useState<SortingState>([])
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: PAGE_SIZE,
+  })
+  const resetPage = () =>
+    setPagination((current) => ({ ...current, pageIndex: 0 }))
   const [deleting, setDeleting] = useState<Customer | null>(null)
   const [pending, setPending] = useState(false)
   const [compact, setCompact] = useState(false)
@@ -135,12 +259,24 @@ export function CustomerList() {
         field.toLowerCase().includes(needle)
       )
   )
-  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
-  const currentPage = Math.min(page, pageCount)
-  const rows = visible.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
-  )
+  const tableMeta: CustomerTableMeta = {
+    filterCompany: (company) => {
+      setQuery(company)
+      resetPage()
+    },
+    startDelete: setDeleting,
+  }
+  const table = useTable({
+    features,
+    columns,
+    data: visible,
+    meta: tableMeta,
+    getRowId: (customer) => customer.id,
+    sortDescFirst: false,
+    state: { sorting, pagination },
+    onSortingChange: setSorting,
+    onPaginationChange: setPagination,
+  })
 
   const densityOptions = (
     <ToggleGroup<"comfortable" | "compact">
@@ -172,30 +308,6 @@ export function CustomerList() {
         type: "success",
       })
     }, 1500)
-  }
-
-  function customerActions(customer: Customer) {
-    return (
-      <>
-        <DropdownMenuItem
-          onClick={() => {
-            setQuery(customer.company)
-            setPage(1)
-          }}
-        >
-          <IconSearch aria-hidden="true" />
-          Filter by company
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          tone="destructive"
-          onClick={() => setDeleting(customer)}
-        >
-          <IconTrash aria-hidden="true" />
-          Delete customer
-        </DropdownMenuItem>
-      </>
-    )
   }
 
   return (
@@ -245,7 +357,7 @@ export function CustomerList() {
             value={query}
             onValueChange={(value) => {
               setQuery(value)
-              setPage(1)
+              resetPage()
             }}
           />
         </InputGroup>
@@ -256,7 +368,7 @@ export function CustomerList() {
             onValueChange={(next) => {
               if (next === null) return
               setStatus(next)
-              setPage(1)
+              resetPage()
             }}
           >
             <SelectTrigger aria-label="Filter by status">
@@ -278,7 +390,7 @@ export function CustomerList() {
           value={status}
           onValueChange={(next) => {
             setStatus(next)
-            setPage(1)
+            resetPage()
           }}
         >
           {filters.map((filter) => (
@@ -325,184 +437,49 @@ export function CustomerList() {
         </Popover>
       </div>
 
-      <ScrollArea
-        label="Customer table scroll area"
-        orientation="horizontal"
-        className="rounded-lg border-(length:--surface-border-width) border-border"
-        viewportProps={{ className: "data-has-overflow-x:pb-3" }}
-      >
-        <Table
-          aria-label="Customers"
-          size={compact ? "sm" : "default"}
-          className="min-w-136"
-        >
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Company</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((customer) => (
-              <TableRow key={customer.id}>
-                <ContextMenu>
-                  <ContextMenuTrigger render={<TableHead scope="row" />}>
-                    <div className="flex items-center gap-2">
-                      <Avatar size="sm" decorative>
-                        <AvatarFallback>
-                          {customer.name
-                            .trim()
-                            .split(/\s+/)
-                            .slice(0, 2)
-                            .map((part) => Array.from(part)[0])
-                            .join("")}
-                        </AvatarFallback>
-                      </Avatar>
-                      {customer.name}
-                    </div>
-                  </ContextMenuTrigger>
-                  <ContextMenuContent
-                    aria-label={`Actions for ${customer.name}`}
-                    size="sm"
-                    finalFocus={() =>
-                      document.getElementById(`customer-actions-${customer.id}`)
-                    }
-                  >
-                    {customerActions(customer)}
-                  </ContextMenuContent>
-                </ContextMenu>
-                <TableCell className="text-muted-foreground">
-                  {customer.email}
-                </TableCell>
-                <TableCell>{customer.company}</TableCell>
-                <TableCell>
-                  <Badge
-                    size="sm"
-                    tone={customer.status === "active" ? "success" : "neutral"}
-                  >
-                    {statusLabels[customer.status]}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Email ${customer.name}`}
-                            // Named by aria-label above; the <a> gets the icon as children.
-                            // oxlint-disable-next-line jsx-a11y/control-has-associated-label, jsx-a11y/anchor-has-content
-                            render={<a href={`mailto:${customer.email}`} />}
-                          />
-                        }
-                      >
-                        <IconMail aria-hidden="true" />
-                      </TooltipTrigger>
-                      <TooltipContent size="sm">Email</TooltipContent>
-                    </Tooltip>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        id={`customer-actions-${customer.id}`}
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`Actions for ${customer.name}`}
-                          />
-                        }
-                      >
-                        <IconDots aria-hidden="true" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" size="sm">
-                        {customerActions(customer)}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5}>
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <IconSearch />
-                      </EmptyMedia>
-                      <EmptyTitle>
-                        {customers.length
-                          ? "No customers found"
-                          : "No customers yet"}
-                      </EmptyTitle>
-                    </EmptyHeader>
-                    {customers.length > 0 && (
-                      <EmptyContent>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setQuery("")
-                            setStatus("all")
-                            setPage(1)
-                            searchRef.current?.focus()
-                          }}
-                        >
-                          Clear filters
-                        </Button>
-                      </EmptyContent>
-                    )}
-                  </Empty>
-                </TableCell>
-              </TableRow>
+      <DataTable
+        table={table}
+        label="Customers"
+        size={compact ? "sm" : "default"}
+        rowContextMenu={(row) => customerMenu(row.original, tableMeta)}
+        rowMenuLabel="Customer actions"
+        empty={
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconSearch />
+              </EmptyMedia>
+              <EmptyTitle>
+                {customers.length ? "No customers found" : "No customers yet"}
+              </EmptyTitle>
+            </EmptyHeader>
+            {customers.length > 0 && (
+              <EmptyContent>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setQuery("")
+                    setStatus("all")
+                    resetPage()
+                    searchRef.current?.focus()
+                  }}
+                >
+                  Clear filters
+                </Button>
+              </EmptyContent>
             )}
-          </TableBody>
-        </Table>
-      </ScrollArea>
-
-      <Pagination navigationLabel="Customer pages" className="justify-end">
-        <span className="text-sm text-muted-foreground" aria-live="polite">
-          Page {currentPage} of {pageCount}
-        </span>
-        {pageCount > 1 && (
-          <PaginationContent>
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map(
-              (number) => (
-                <PaginationItem key={number}>
-                  <PaginationLink
-                    isActive={currentPage === number}
-                    aria-label={`Page ${number}`}
-                    size="icon-sm"
-                    onClick={() => setPage(number)}
-                  >
-                    {number}
-                  </PaginationLink>
-                </PaginationItem>
-              )
-            )}
-          </PaginationContent>
-        )}
-        <ButtonGroup aria-label="Adjacent pages">
-          <PaginationPrevious
-            variant="outline"
-            size="sm"
-            disabled={currentPage === 1}
-            onClick={() => setPage(currentPage - 1)}
+          </Empty>
+        }
+        pagination={
+          <DataTablePagination
+            table={table}
+            variant="numbered"
+            showPageSize={false}
+            navigationLabel="Customer pages"
           />
-          <PaginationNext
-            variant="outline"
-            size="sm"
-            disabled={currentPage === pageCount}
-            onClick={() => setPage(currentPage + 1)}
-          />
-        </ButtonGroup>
-      </Pagination>
+        }
+      />
 
       <Dialog
         open={deleting !== null}
