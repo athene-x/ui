@@ -12,6 +12,7 @@ import {
   useState,
   type ComponentProps,
   type CSSProperties,
+  type Ref,
 } from "react"
 
 import { Button } from "@athene-x/ui/components/button"
@@ -123,6 +124,7 @@ function SidebarProvider({
 
   useEffect(() => {
     if (!keyboardShortcut) return
+    const key = keyboardShortcut.toLowerCase()
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target
       if (
@@ -131,7 +133,7 @@ function SidebarProvider({
         !(event.ctrlKey || event.metaKey) ||
         event.altKey ||
         event.shiftKey ||
-        event.key.toLowerCase() !== keyboardShortcut ||
+        event.key.toLowerCase() !== key ||
         (target instanceof HTMLElement &&
           (target.isContentEditable || target.matches("input,textarea,select")))
       )
@@ -203,6 +205,7 @@ function Sidebar({
   className,
   children,
   style,
+  ref,
   "aria-label": accessibleName = sidebarLabel,
   ...props
 }: SidebarProps) {
@@ -213,6 +216,9 @@ function Sidebar({
   if (isMobile && collapsible !== "none") {
     return (
       <SheetContent
+        {...props}
+        // The popup is a div, which satisfies a ref to the aside's HTMLElement.
+        ref={ref as Ref<HTMLDivElement> | undefined}
         aria-label={accessibleName}
         id={sidebarId}
         side={side}
@@ -225,7 +231,6 @@ function Sidebar({
           className
         )}
         style={{ width: mobileWidth, ...style }}
-        dir={props.dir}
       >
         <SheetHeader className="sr-only">
           <SheetTitle>{accessibleName}</SheetTitle>
@@ -239,6 +244,7 @@ function Sidebar({
     <aside
       aria-label={accessibleName}
       id={sidebarId}
+      ref={ref}
       {...props}
       style={style}
       data-slot="sidebar"

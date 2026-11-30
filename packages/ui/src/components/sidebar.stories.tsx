@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import type { ComponentProps } from "react"
 import { useState } from "react"
 import { IconSettings, IconUsers } from "@tabler/icons-react"
 import {
@@ -41,14 +42,25 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function Workspace({ floating }: { floating?: boolean }) {
+function Workspace({
+  floating,
+  shortcut,
+  ...sidebar
+}: { floating?: boolean; shortcut?: string } & Partial<
+  ComponentProps<typeof Sidebar>
+>) {
   return (
-    <SidebarProvider cookieName={false} className="min-h-0">
+    <SidebarProvider
+      cookieName={false}
+      className="min-h-0"
+      keyboardShortcut={shortcut}
+    >
       <Sidebar
         sidebarLabel="Workspace"
         collapsible="icon"
         variant={floating ? "floating" : "sidebar"}
         className="h-80"
+        {...sidebar}
       >
         <SidebarHeader>
           <SidebarInput aria-label="Find workspace page" />
@@ -128,6 +140,21 @@ export const KeyboardCollapse: Story = {
   },
 }
 
+export const UppercaseShortcut: Story = {
+  render: () => <Workspace shortcut="B" />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Close navigation" })
+    await expect(trigger).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Meta+B Control+B"
+    )
+    await userEvent.keyboard("{Control>}b{/Control}")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await userEvent.keyboard("{Control>}B{/Control}")
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+  },
+}
+
 export const ControlledOffcanvas: Story = {
   render: function Example() {
     const [open, setOpen] = useState(false)
@@ -197,13 +224,14 @@ export const Mobile: Story = {
     })
     return () => mocked.mockRestore()
   },
-  render: () => <Workspace />,
+  render: () => <Workspace data-testid="workspace-sidebar" />,
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole("button", { name: "Open navigation" })
     await expect(canvas.queryByRole("complementary")).toBeNull()
     await expect(trigger).toHaveAttribute("aria-haspopup", "dialog")
     await userEvent.click(trigger)
     const mobile = await screen.findByRole("dialog", { name: "Workspace" })
+    await expect(mobile).toHaveAttribute("data-testid", "workspace-sidebar")
     await Promise.all(
       mobile.getAnimations().map((animation) => animation.finished)
     )
