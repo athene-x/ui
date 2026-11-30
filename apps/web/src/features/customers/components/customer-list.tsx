@@ -100,6 +100,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@athene-x/ui/components/tooltip"
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
 
 const PAGE_SIZE = 5
 function initials(name: string) {
@@ -315,36 +321,36 @@ export function CustomerList() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-2xl font-semibold">Customers</h1>
-          <p className="text-sm text-muted-foreground">
-            {customers.length} customers across all workspaces.
-          </p>
-        </div>
-        <HoverCard>
-          <HoverCardTrigger
-            render={
-              <Button
-                variant="brand"
-                startIcon={<IconPlus />}
-                render={<Link href="/customers/new" />}
-              />
-            }
-          >
-            Add customer
-          </HoverCardTrigger>
-          <HoverCardContent align="end" size="sm">
-            <p className="font-heading text-base/snug font-semibold">
-              New customer
-            </p>
-            <p className="text-muted-foreground">
-              Enter a name, email, and company, then choose whether to send an
-              invitation.
-            </p>
-          </HoverCardContent>
-        </HoverCard>
-      </div>
+      <PageHeader>
+        <PageHeaderTitle>Customers</PageHeaderTitle>
+        <PageHeaderDescription>
+          {customers.length} customers across all workspaces.
+        </PageHeaderDescription>
+        <PageHeaderActions>
+          <HoverCard>
+            <HoverCardTrigger
+              render={
+                <Button
+                  variant="brand"
+                  startIcon={<IconPlus />}
+                  render={<Link href="/customers/new" />}
+                />
+              }
+            >
+              Add customer
+            </HoverCardTrigger>
+            <HoverCardContent align="end" size="sm">
+              <p className="font-heading text-base/snug font-semibold">
+                New customer
+              </p>
+              <p className="text-muted-foreground">
+                Enter a name, email, and company, then choose whether to send an
+                invitation.
+              </p>
+            </HoverCardContent>
+          </HoverCard>
+        </PageHeaderActions>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
         <InputGroup className="max-w-xs">

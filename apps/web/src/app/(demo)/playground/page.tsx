@@ -32,22 +32,28 @@ import {
   TabsList,
   TabsTrigger,
 } from "@athene-x/ui/components/tabs"
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
 
 export const metadata: Metadata = { title: "Playground" }
 
 export default function PlaygroundPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-2xl font-semibold">Playground</h1>
-        <Button
-          size="sm"
-          variant="outline"
-          render={<Link href="/playground/conversation" />}
-        >
-          Support conversation
-        </Button>
-      </div>
+      <PageHeader>
+        <PageHeaderTitle>Playground</PageHeaderTitle>
+        <PageHeaderActions>
+          <Button
+            variant="outline"
+            render={<Link href="/playground/conversation" />}
+          >
+            Support conversation
+          </Button>
+        </PageHeaderActions>
+      </PageHeader>
       <Tabs defaultValue="forms">
         <TabsList aria-label="Playground examples">
           <TabsTrigger value="forms">Forms</TabsTrigger>

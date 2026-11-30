@@ -549,6 +549,17 @@
       ]
     },
     {
+      "name": "page-header",
+      "type": "registry:ui",
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/page-header.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "pagination",
       "type": "registry:ui",
       "dependencies": ["@tabler/icons-react"],

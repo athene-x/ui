@@ -35,6 +35,10 @@ import {
   TraceLine,
   TraceTitle,
 } from "@athene-x/ui/components/trace"
+import {
+  PageHeader,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
 
 import { CodeExample } from "@/features/playground/code-example"
 import { ConversationFeedback } from "@/features/playground/conversation-feedback"
@@ -47,12 +51,11 @@ export default function ConversationPage() {
       className="grid max-w-3xl gap-6"
       aria-labelledby="conversation-title"
     >
-      <h1
-        id="conversation-title"
-        className="font-heading text-2xl font-semibold"
-      >
-        Support conversation
-      </h1>
+      <PageHeader>
+        <PageHeaderTitle id="conversation-title">
+          Support conversation
+        </PageHeaderTitle>
+      </PageHeader>
       <MessageScrollerProvider defaultScrollPosition="start">
         <MessageScroller className="h-[min(72dvh,38rem)]">
           <MessageScrollerViewport viewportLabel="Support messages">

@@ -21,13 +21,19 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@athene-x/ui/components/navigation-menu"
+import {
+  PageHeader,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
 
 export const metadata: Metadata = { title: "Settings" }
 
 export default function SettingsPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <h1 className="font-heading text-2xl font-semibold">Settings</h1>
+      <PageHeader>
+        <PageHeaderTitle>Settings</PageHeaderTitle>
+      </PageHeader>
 
       <NavigationMenu
         aria-label="Settings sections"

@@ -6,6 +6,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@athene-x/ui/components/breadcrumb"
+import {
+  PageHeader,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
 import type { Metadata } from "next"
 import Link from "next/link"
 
@@ -16,7 +20,7 @@ export const metadata: Metadata = { title: "New customer" }
 export default function NewCustomerPage() {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
+      <PageHeader>
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -30,8 +34,8 @@ export default function NewCustomerPage() {
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h1 className="font-heading text-2xl font-semibold">Add customer</h1>
-      </div>
+        <PageHeaderTitle>Add customer</PageHeaderTitle>
+      </PageHeader>
       <CustomerForm />
     </div>
   )
