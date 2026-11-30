@@ -22,8 +22,10 @@ import {
   FieldLabel,
 } from "@athene-x/ui/components/field"
 import { Input } from "@athene-x/ui/components/input"
+import { MaskedInput } from "@athene-x/ui/components/masked-input"
 import { Progress } from "@athene-x/ui/components/progress"
 import { Textarea } from "@athene-x/ui/components/textarea"
+import { masks } from "@athene-x/ui/lib/mask"
 
 const fields = [
   { id: "name", label: "Name", type: "text", placeholder: "Jane Cooper" },
@@ -80,6 +82,18 @@ export function CustomerForm() {
               )}
             </Field>
           ))}
+          <Field name="phone" validationMode="onBlur">
+            <FieldLabel>Mobile number</FieldLabel>
+            <MaskedInput
+              mask={masks.thaiMobile}
+              type="tel"
+              autoComplete="tel-national"
+              placeholder="081-234-5678"
+            />
+            <FieldError match="patternMismatch">
+              Enter all 10 digits of the mobile number.
+            </FieldError>
+          </Field>
           <Field>
             <FieldLabel htmlFor="notes">Customer notes</FieldLabel>
             <Textarea id="notes" name="notes" />

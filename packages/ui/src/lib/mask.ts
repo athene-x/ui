@@ -1,0 +1,161 @@
+/**
+ * Mask helpers shared by MaskedInput and by server code that formats or
+ * cleans stored values, so they live outside the client component.
+ *
+ * Mask tokens: `#` a digit, `A` a Latin letter, `*` a letter or digit.
+ * Any other character is a literal that is inserted for the person.
+ */
+
+const tokens: Record<string, RegExp> = {
+  "#": /^\d$/,
+  A: /^[A-Za-z]$/,
+  "*": /^[A-Za-z\d]$/,
+}
+
+/** Common masks for Thai apps. */
+const masks = {
+  /** Mobile number, `081-234-5678`. */
+  thaiMobile: "###-###-####",
+  /** Bangkok landline, `02-123-4567`. */
+  thaiLandline: "##-###-####",
+  /** National ID or company tax ID, `1-2345-67890-12-3`. */
+  thaiId: "#-####-#####-##-#",
+  /** Payment card number, `4242 4242 4242 4242`. */
+  card: "#### #### #### ####",
+} as const
+
+function isSlot(char: string) {
+  return char in tokens
+}
+
+function slotCount(mask: string) {
+  return [...mask].filter(isSlot).length
+}
+
+// Thai keyboards can type Thai numerals (๐–๙); store them as ASCII digits.
+function toAsciiDigits(text: string) {
+  return text.replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50))
+}
+
+/**
+ * Walks `text` against the mask, keeping characters that fit a slot and
+ * skipping literals and anything that doesn't fit. Walking in step with the
+ * mask (rather than filtering) keeps literal digits such as a `+66` prefix
+ * out of the value. `overflow` is true when more fitting characters followed
+ * than the mask has slots.
+ */
+function extract(mask: string, text: string) {
+  const chars = [...mask]
+  let position = 0
+  let raw = ""
+  let overflow = false
+  for (const char of toAsciiDigits(text)) {
+    if (position >= chars.length) {
+      const last = chars.filter(isSlot).at(-1)
+      if (last && tokens[last]?.test(char)) overflow = true
+      continue
+    }
+    if (!isSlot(chars[position]!) && char === chars[position]) {
+      position++
+      continue
+    }
+    while (position < chars.length && !isSlot(chars[position]!)) position++
+    if (position < chars.length && tokens[chars[position]!]?.test(char)) {
+      raw += char
+      position++
+    }
+  }
+  return { raw, overflow }
+}
+
+/**
+ * Formats a raw value with the mask: `applyMask("###-###-####", "0812345678")`
+ * gives `081-234-5678`. Literals after the last character are left off, so a
+ * half-typed value has no trailing separator.
+ */
+function applyMask(mask: string, value: string) {
+  const raw = unmask(mask, value)
+  let formatted = ""
+  let index = 0
+  for (const char of mask) {
+    if (index >= raw.length) break
+    formatted += isSlot(char) ? raw[index++] : char
+  }
+  return formatted
+}
+
+/**
+ * Strips the mask's literals and anything that doesn't fit:
+ * `unmask("###-###-####", "081-234-5678")` gives `0812345678`.
+ * Use it on the server, since a form submits the formatted text.
+ */
+function unmask(mask: string, text: string) {
+  return extract(mask, text).raw.slice(0, slotCount(mask))
+}
+
+/**
+ * Where the caret goes in the formatted text after `count` characters of the
+ * value: straight after the last one, before any literal that follows it.
+ */
+function caretIndex(mask: string, formattedLength: number, count: number) {
+  const chars = [...mask]
+  if (count === 0) {
+    return Math.min(Math.max(chars.findIndex(isSlot), 0), formattedLength)
+  }
+  let seen = 0
+  for (let index = 0; index < chars.length; index++) {
+    if (isSlot(chars[index]!) && ++seen === count) return index + 1
+  }
+  return formattedLength
+}
+
+/** Whether `value` fills every slot of the mask. */
+function isMaskComplete(mask: string, value: string) {
+  return unmask(mask, value).length === slotCount(mask)
+}
+
+const patternTokens: Record<string, string> = {
+  "#": "[0-9]",
+  A: "[A-Za-z]",
+  "*": "[A-Za-z0-9]",
+}
+
+/**
+ * A native `pattern` that only matches a complete value, so an unfinished
+ * one fails validation with `patternMismatch`.
+ */
+function maskPattern(mask: string) {
+  return [...mask]
+    .map(
+      (char) =>
+        patternTokens[char] ??
+        char.replace(/[\\^$.*+?()[\]{}|/]/g, (c) => `\\${c}`)
+    )
+    .join("")
+}
+
+/**
+ * Checks the last digit of a Thai national ID or company tax ID. Accepts the
+ * formatted or raw value.
+ */
+function isValidThaiId(value: string) {
+  const digits = toAsciiDigits(value).replace(/\D/g, "")
+  if (digits.length !== 13) return false
+  let sum = 0
+  for (let index = 0; index < 12; index++) {
+    sum += Number(digits[index]) * (13 - index)
+  }
+  return (11 - (sum % 11)) % 10 === Number(digits[12])
+}
+
+export {
+  applyMask,
+  caretIndex,
+  extract,
+  isMaskComplete,
+  isValidThaiId,
+  maskPattern,
+  masks,
+  slotCount,
+  unmask,
+}
