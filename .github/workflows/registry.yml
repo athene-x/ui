@@ -1,0 +1,69 @@
+# Publishes the shadcn registry (packages/ui → /r/*.json) to GitHub Pages.
+# The registry is plain JSON that `shadcn add` downloads, so it needs no
+# server. The demo app (apps/web) isn't deployed here.
+name: Registry
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits rather than cancelling one
+# that is halfway through.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Every item links its dependencies by this absolute URL. Set the
+  # REGISTRY_URL repository variable when the registry moves to its own
+  # domain, such as https://ui.example.com/r.
+  REGISTRY_URL: ${{ vars.REGISTRY_URL || format('https://{0}.github.io/{1}/r', github.repository_owner, github.event.repository.name) }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reads the pnpm version from packageManager in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter "@athene-x/ui..."
+
+      # The registry's own unit tests, including that every item lists the
+      # files it imports. Story tests need a browser and run with pnpm check.
+      - name: Test registry
+        working-directory: packages/ui
+        run: node --test scripts/*.test.ts
+
+      - name: Build registry
+        run: pnpm --filter @athene-x/ui registry:build
+        env:
+          REGISTRY_OUT: ${{ github.workspace }}/_site/r
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}r/registry.json
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

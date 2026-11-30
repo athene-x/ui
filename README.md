@@ -96,7 +96,9 @@ Themes live in `packages/ui/src/themes/*.css` (`editorial`, `soft`, `bold`). Eac
 
 `apps/web` serves a shadcn registry at `/r/*.json`, built from `packages/ui` by `pnpm --filter @athene-x/ui registry:build` (run automatically by `pnpm build` and `pnpm dev`).
 
-Set `REGISTRY_URL` to the public base URL, such as `https://ui.example.com/r`, when building for deployment. Each item links its dependencies by absolute URL, so without it every install would fetch them from `http://localhost:3000/r`. On CI (when `CI` is set) the build stops if `REGISTRY_URL` is missing; locally it warns and uses localhost.
+The registry is published to GitHub Pages at `https://athene-x.github.io/ui/r` by `.github/workflows/registry.yml` on every push to `main`. It's plain JSON, so it needs no server; the demo app isn't deployed. To set it up once, in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. To move it to a domain of its own, set the `REGISTRY_URL` repository variable (**Settings → Secrets and variables → Actions → Variables**).
+
+Set `REGISTRY_URL` to the public base URL, such as `https://ui.example.com/r`, when building for deployment elsewhere. Each item links its dependencies by absolute URL, so without it every install would fetch them from `http://localhost:3000/r`. On CI (when `CI` is set) the build stops if `REGISTRY_URL` is missing; locally it warns and uses localhost.
 
 ### Installing in another project
 
@@ -107,7 +109,7 @@ Add the registry to the project's `components.json` once, then install by name:
 ```json
 {
   "registries": {
-    "@athene-x": "https://<docs-site>/r/{name}.json"
+    "@athene-x": "https://athene-x.github.io/ui/r/{name}.json"
   }
 }
 ```
@@ -117,7 +119,7 @@ npx shadcn add @athene-x/button      # Button + tokens + utils
 npx shadcn add @athene-x/theme-bold  # a theme
 ```
 
-Without that entry, install by URL: `npx shadcn add https://<docs-site>/r/button.json`.
+Without that entry, install by URL: `npx shadcn add https://athene-x.github.io/ui/r/button.json`.
 
 Files go into folders of their own, so they don't mix with the project's other components or replace its `lib/utils.ts`:
 
