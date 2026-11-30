@@ -273,6 +273,9 @@ export function CustomerList() {
     meta: tableMeta,
     getRowId: (customer) => customer.id,
     sortDescFirst: false,
+    // The filtered array is rebuilt on every render; the page resets
+    // explicitly when a filter changes instead.
+    autoResetPageIndex: false,
     state: { sorting, pagination },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,

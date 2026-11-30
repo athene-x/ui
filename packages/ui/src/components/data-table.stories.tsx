@@ -434,11 +434,24 @@ export const SelectableRows: Story = {
   },
 }
 
+const narrowColumns = helper.columns([
+  ...columns,
+  helper.display({
+    id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
+    cell: () => (
+      <Button variant="ghost" size="sm">
+        Open
+      </Button>
+    ),
+  }),
+])
+
 export const NarrowSpace: Story = {
   render: function Example() {
     const table = useTable({
       features,
-      columns,
+      columns: narrowColumns,
       data: invoices.slice(0, 3),
     })
     return (
@@ -452,9 +465,13 @@ export const NarrowSpace: Story = {
     const scroll = table.parentElement!
     await expect(scroll.getBoundingClientRect().width).toBe(288)
     await expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth)
+    // The hidden "Actions" header must not widen the page outside the frame.
+    await expect(document.documentElement.scrollWidth).toBe(
+      document.documentElement.clientWidth
+    )
     const row = within(table).getByRole("row", { name: /INV-001/ })
     // One line of text per row: the table scrolls rather than wrapping.
-    await expect(row.getBoundingClientRect().height).toBeLessThan(56)
+    await expect(row.getBoundingClientRect().height).toBeLessThan(64)
     const pinned = within(table).getByRole("columnheader", { name: /Invoice/ })
     await expect(getComputedStyle(pinned).position).toBe("sticky")
     const before = pinned.getBoundingClientRect().left

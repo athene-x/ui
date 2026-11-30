@@ -202,7 +202,9 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
       )}
       <div
         data-slot="data-table-scroll"
-        className="min-w-0 overflow-x-auto rounded-lg border-(length:--surface-border-width) border-border bg-background"
+        // Positioned so absolutely placed content, such as visually hidden
+        // header text, stays inside the clipped frame instead of widening the page.
+        className="relative min-w-0 overflow-x-auto rounded-lg border-(length:--surface-border-width) border-border bg-background"
       >
         <Table
           aria-label={label}
