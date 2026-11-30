@@ -44,6 +44,8 @@ import { TagInput } from "@athene-x/ui/components/tag-input"
 import { Textarea } from "@athene-x/ui/components/textarea"
 import { masks } from "@athene-x/ui/lib/mask"
 
+import { CustomerDocuments } from "@/features/customers/components/customer-documents"
+
 const steps = [
   {
     title: "Contact",
@@ -145,6 +147,10 @@ export function CustomerForm() {
               {steps[1]!.fields.map((field) => (
                 <TextField key={field.id} field={field} />
               ))}
+              <Field>
+                <FieldLabel htmlFor="documents">Documents</FieldLabel>
+                <CustomerDocuments id="documents" />
+              </Field>
               <Field>
                 <FieldLabel>Tags</FieldLabel>
                 <TagInput name="tags" placeholder="VIP, Wholesale" max={10} />
