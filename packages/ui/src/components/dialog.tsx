@@ -74,6 +74,15 @@ function DialogContent({
   ref,
   ...props
 }: DialogContentProps & { ref?: React.Ref<HTMLDivElement> }) {
+  // A stable callback, so React attaches the ref once instead of on every render.
+  const popupRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      warnIfUnnamed(node)
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref]
+  )
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -81,11 +90,7 @@ function DialogContent({
           so text stays crisp and the popup can grow to the screen height. */}
       <DialogPrimitive.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
         <DialogPrimitive.Popup
-          ref={(node) => {
-            warnIfUnnamed(node)
-            if (typeof ref === "function") ref(node)
-            else if (ref) ref.current = node
-          }}
+          ref={popupRef}
           data-slot="dialog-content"
           data-size={size}
           data-close-button={showCloseButton || undefined}

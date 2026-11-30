@@ -463,16 +463,25 @@ export const MissingTitle: Story = {
     const warn = spyOn(console, "warn").mockImplementation(() => {})
     return () => warn.mockRestore()
   },
-  render: () => (
-    <Dialog>
-      <DialogTrigger render={<Button variant="outline" />}>
-        Untitled
-      </DialogTrigger>
-      <DialogContent>
-        <DialogBody>This dialog has no title.</DialogBody>
-      </DialogContent>
-    </Dialog>
-  ),
+  render: function Untitled() {
+    const [note, setNote] = useState("")
+    return (
+      <Dialog>
+        <DialogTrigger render={<Button variant="outline" />}>
+          Untitled
+        </DialogTrigger>
+        <DialogContent>
+          <DialogBody>
+            <Input
+              aria-label="Note"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    )
+  },
   play: async ({ canvas }) => {
     await openDialog(canvas, "Untitled")
     await waitFor(() =>
@@ -480,6 +489,9 @@ export const MissingTitle: Story = {
         expect.stringContaining("add a <DialogTitle>")
       )
     )
+    await userEvent.type(screen.getByRole("textbox", { name: "Note" }), "abc")
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await expect(console.warn).toHaveBeenCalledTimes(1)
     await userEvent.keyboard("{Escape}")
     await expectClosed()
   },
