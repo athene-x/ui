@@ -8,6 +8,7 @@ import {
   ItemHeader,
   ItemTitle,
 } from "@athene-x/ui/components/item"
+import { NumberField } from "@athene-x/ui/components/number-field"
 import { Slider } from "@athene-x/ui/components/slider"
 
 export function SessionTimeout() {
@@ -19,9 +20,17 @@ export function SessionTimeout() {
         <ItemTitle id="timeout-label" render={<span />}>
           Session timeout
         </ItemTitle>
-        <span aria-hidden="true" className="text-sm text-muted-foreground">
-          {minutes} min
-        </span>
+        <NumberField
+          aria-labelledby="timeout-label"
+          size="sm"
+          className="w-32"
+          min={5}
+          max={60}
+          step={5}
+          value={minutes}
+          onValueChange={(value) => setMinutes(value ?? 5)}
+          suffix="min"
+        />
       </ItemHeader>
       <ItemContent>
         <Slider
