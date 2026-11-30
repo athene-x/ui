@@ -1,24 +1,38 @@
-# shadcn/ui monorepo template
+# athene-x-ui
 
-This is a Next.js monorepo template with shadcn/ui.
+A React component library built on [Base UI](https://base-ui.com) and Tailwind CSS v4, served as a [shadcn](https://ui.shadcn.com) registry.
 
-## Adding components
-
-To add components to your app, run the following command at the root of your `web` app:
-
-```bash
-pnpm dlx shadcn@latest add button -c apps/web
-```
-
-This will place the ui components in the `packages/ui/src/components` directory.
+- `packages/ui`: the components, hooks, tokens and themes (`@athene-x/ui`), with Storybook.
+- `apps/web`: a Next.js demo app that uses the components and serves the registry.
 
 ## Using components
 
-To use the components in your app, import them from the `ui` package.
+Inside this monorepo, import from the `ui` package:
 
 ```tsx
 import { Button } from "@athene-x/ui/components/button"
 ```
+
+Other projects install components from the registry (see [Registry](#registry)).
+
+## Components
+
+76 components, each with stories in `packages/ui/src/components/<name>.stories.tsx`.
+
+| Group                 | Components                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Basics                | `alert`, `aspect-ratio`, `avatar`, `badge`, `direction`, `empty`, `kbd`, `label`, `separator`, `skeleton`, `spinner`                                                                 |
+| Actions               | `button`, `button-group`, `toggle`, `toggle-group`                                                                                                                                   |
+| Form controls         | `checkbox`, `field`, `file-upload`, `input`, `input-group`, `input-otp`, `masked-input`, `native-select`, `number-field`, `radio-group`, `slider`, `switch`, `tag-input`, `textarea` |
+| Dates and time        | `calendar`, `date-picker`, `time-picker`                                                                                                                                             |
+| Pickers and menus     | `combobox`, `command`, `context-menu`, `dropdown-menu`, `menubar`, `navigation-menu`, `select`                                                                                       |
+| Overlays              | `alert-dialog`, `dialog`, `drawer`, `hover-card`, `popover`, `sheet`, `toast`, `tooltip`                                                                                             |
+| Layout and navigation | `accordion`, `breadcrumb`, `card`, `collapsible`, `item`, `page-header`, `pagination`, `resizable`, `scroll-area`, `sidebar`, `stepper`, `tabs`                                      |
+| Data display          | `carousel`, `chart`, `data-table`, `description-list`, `progress`, `table`, `timeline`                                                                                               |
+| Planning              | `gantt`, `kanban`                                                                                                                                                                    |
+| Chat and AI           | `attachment`, `bubble`, `code-block`, `marker`, `message`, `message-scroller`, `questionnaire`, `trace`                                                                              |
+
+Themes: `theme-bold`, `theme-editorial`, `theme-soft` (see [Themes](#themes)).
 
 ## Checks
 
