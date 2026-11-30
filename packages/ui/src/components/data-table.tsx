@@ -82,6 +82,8 @@ type DataTableProps<TFeatures extends TableFeatures, TData extends RowData> = {
   /** Accessible name of the table. */
   label: string
   className?: string
+  /** Classes for the table element, for example to let long text wrap. */
+  tableClassName?: string
   /** Row density, as on Table. */
   size?: "default" | "sm"
   /** Shows skeleton rows in place of data. */
@@ -123,6 +125,7 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
   table: tableProp,
   label,
   className,
+  tableClassName,
   size = "default",
   isLoading = false,
   loadingLabel = "Loading",
@@ -205,6 +208,9 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
           aria-label={label}
           aria-busy={isLoading || undefined}
           size={size}
+          // Columns keep their content width and the frame scrolls sideways,
+          // instead of the table squeezing text into one letter per line.
+          className={cn("w-full min-w-max", tableClassName)}
         >
           <TableHeader>
             {table.getHeaderGroups().map((group) => (

@@ -434,31 +434,15 @@ export const SelectableRows: Story = {
   },
 }
 
-const wideColumns = helper.columns([
-  helper.accessor("id", { header: "Invoice", meta: { pinned: "start" } }),
-  helper.accessor("customer", {
-    header: "Customer",
-    meta: { headerClassName: "min-w-56" },
-  }),
-  helper.accessor("amount", {
-    header: "Amount",
-    meta: { headerClassName: "min-w-40" },
-  }),
-  helper.accessor("status", {
-    header: "Status",
-    meta: { headerClassName: "min-w-40" },
-  }),
-])
-
-export const PinnedColumnInNarrowSpace: Story = {
+export const NarrowSpace: Story = {
   render: function Example() {
     const table = useTable({
       features,
-      columns: wideColumns,
+      columns,
       data: invoices.slice(0, 3),
     })
     return (
-      <div className="w-80">
+      <div className="w-72">
         <DataTable table={table} label="Invoices" pagination={null} />
       </div>
     )
@@ -466,19 +450,17 @@ export const PinnedColumnInNarrowSpace: Story = {
   play: async ({ canvas }) => {
     const table = canvas.getByRole("table", { name: "Invoices" })
     const scroll = table.parentElement!
+    await expect(scroll.getBoundingClientRect().width).toBe(288)
     await expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth)
+    const row = within(table).getByRole("row", { name: /INV-001/ })
+    // One line of text per row: the table scrolls rather than wrapping.
+    await expect(row.getBoundingClientRect().height).toBeLessThan(56)
     const pinned = within(table).getByRole("columnheader", { name: /Invoice/ })
     await expect(getComputedStyle(pinned).position).toBe("sticky")
     const before = pinned.getBoundingClientRect().left
-    scroll.scrollLeft = 200
+    scroll.scrollLeft = 150
     await waitFor(() => expect(scroll.scrollLeft).toBeGreaterThan(0))
     await expect(pinned.getBoundingClientRect().left).toBe(before)
-    const customer = within(table).getByRole("columnheader", {
-      name: /Customer/,
-    })
-    await expect(customer.getBoundingClientRect().left).toBeLessThan(
-      pinned.getBoundingClientRect().right + 200
-    )
   },
 }
 
