@@ -146,6 +146,24 @@
       ]
     },
     {
+      "name": "date-picker",
+      "type": "registry:ui",
+      "dependencies": ["react-day-picker", "@tabler/icons-react"],
+      "registryDependencies": [
+        "button",
+        "calendar",
+        "popover",
+        "tokens",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "src/components/date-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "carousel",
       "type": "registry:ui",
       "dependencies": ["embla-carousel-react", "@tabler/icons-react"],
