@@ -20,6 +20,7 @@ import {
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type KanbanItem = { id: string }
 
@@ -330,8 +331,8 @@ function KanbanColumn({
     disabled,
   })
 
-  if (process.env.NODE_ENV !== "production" && !(value in board.value)) {
-    console.warn(
+  if (!(value in board.value)) {
+    warnOnce(
       `KanbanColumn: "${value}" is not a key of the board's value, so it shows no cards. Add \`${value}: []\` to value.`
     )
   }
@@ -488,18 +489,17 @@ function KanbanCard({
     if (!node) return
     board.cardLabels.set(id, label ?? node.textContent?.trim() ?? id)
     if (
-      process.env.NODE_ENV !== "production" &&
       !handle &&
       node.querySelector("a[href], button, input, select, textarea, [tabindex]")
     ) {
-      console.warn(
+      warnOnce(
         `KanbanCard: card "${id}" contains a control but no KanbanCardHandle. The whole card is a button, so its controls are nested inside one. Add a KanbanCardHandle.`
       )
     }
   })
 
-  if (process.env.NODE_ENV !== "production" && index === -1) {
-    console.warn(
+  if (index === -1) {
+    warnOnce(
       `KanbanCard: "${id}" is not in value["${column.id}"]. Render cards from the same value you pass to Kanban.`
     )
   }

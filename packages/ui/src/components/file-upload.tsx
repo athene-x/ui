@@ -22,6 +22,7 @@ import {
 import { Button } from "@athene-x/ui/components/button"
 import { Progress } from "@athene-x/ui/components/progress"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type RejectReason = "type" | "size" | "count"
 
@@ -140,13 +141,8 @@ function FileUpload({
   const blocked = disabled || full
 
   useEffect(() => {
-    if (
-      process.env.NODE_ENV !== "production" &&
-      maxFiles !== undefined &&
-      maxFiles > 1 &&
-      !multiple
-    ) {
-      console.warn(
+    if (maxFiles !== undefined && maxFiles > 1 && !multiple) {
+      warnOnce(
         "FileUpload: `maxFiles` is more than 1 but `multiple` is false, so only one file can be chosen at a time."
       )
     }

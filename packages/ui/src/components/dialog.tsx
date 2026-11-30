@@ -7,6 +7,7 @@ import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -58,7 +59,7 @@ function warnIfUnnamed(popup: HTMLElement | null) {
       !popup.hasAttribute("aria-labelledby") &&
       !popup.hasAttribute("aria-label")
     ) {
-      console.warn(
+      warnOnce(
         'Dialog: add a <DialogTitle> (use className="sr-only" to hide it) or an aria-label, so screen readers can name the dialog.'
       )
     }

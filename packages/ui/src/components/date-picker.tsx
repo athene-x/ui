@@ -14,6 +14,7 @@ import {
 } from "@athene-x/ui/components/popover"
 import { TimePicker } from "@athene-x/ui/components/time-picker"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 const sizes = {
   sm: "h-8 px-2.5",
@@ -191,7 +192,7 @@ function DatePicker(props: DatePickerProps) {
     const dates =
       value instanceof Date ? [value] : value ? [value.from, value.to] : []
     if (dates.some((date) => date !== undefined && !isValidDate(date))) {
-      console.warn(
+      warnOnce(
         "DatePicker: the value contains an invalid Date, so the placeholder is shown instead. Check how the date is parsed."
       )
     }

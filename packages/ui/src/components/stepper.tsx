@@ -15,6 +15,7 @@ import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type StepStatus = "complete" | "current" | "upcoming"
 
@@ -135,11 +136,8 @@ function Stepper({
   const [total, setTotal] = useState(0)
 
   useEffect(() => {
-    if (
-      process.env.NODE_ENV !== "production" &&
-      !(Number.isInteger(value) && value >= 0)
-    ) {
-      console.warn(
+    if (!(Number.isInteger(value) && value >= 0)) {
+      warnOnce(
         `Stepper: \`value\` must be a whole number of 0 or more (the index of the current step), but got ${String(value)}.`
       )
     }
@@ -213,8 +211,8 @@ function StepperList({ className, render, ...props }: RenderProps<"ol">) {
   const labelled = Boolean(props["aria-label"] || props["aria-labelledby"])
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" && !labelled) {
-      console.warn(
+    if (!labelled) {
+      warnOnce(
         'StepperList: add an `aria-label` that names the flow (such as "Add customer"), so screen readers can tell what the steps are for.'
       )
     }

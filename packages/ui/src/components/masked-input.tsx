@@ -12,6 +12,7 @@ import {
   slotCount,
   unmask,
 } from "@athene-x/ui/lib/mask"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type InputProps = React.ComponentProps<typeof Input>
 type ChangeEvent = Parameters<NonNullable<InputProps["onChange"]>>[0]
@@ -71,8 +72,8 @@ function MaskedInput({
   ...props
 }: MaskedInputProps) {
   const capacity = slotCount(mask)
-  if (process.env.NODE_ENV !== "production" && capacity === 0) {
-    console.warn(
+  if (capacity === 0) {
+    warnOnce(
       `MaskedInput: mask "${mask}" has no slots. Use # for a digit, A for a letter or * for either.`
     )
   }

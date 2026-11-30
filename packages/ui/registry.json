@@ -26,6 +26,16 @@
       ]
     },
     {
+      "name": "warn",
+      "type": "registry:lib",
+      "files": [
+        {
+          "path": "src/lib/warn.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "accordion",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
@@ -51,7 +61,7 @@
     {
       "name": "aspect-ratio",
       "type": "registry:ui",
-      "registryDependencies": ["render", "tokens", "utils"],
+      "registryDependencies": ["render", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/aspect-ratio.tsx",
@@ -125,7 +135,7 @@
         "class-variance-authority",
         "@tabler/icons-react"
       ],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/button.tsx",
@@ -166,7 +176,8 @@
         "popover",
         "time-picker",
         "tokens",
-        "utils"
+        "utils",
+        "warn"
       ],
       "files": [
         {
@@ -190,7 +201,7 @@
       "name": "time-picker",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/time-picker.tsx",
@@ -214,7 +225,7 @@
       "name": "chart",
       "type": "registry:ui",
       "dependencies": ["recharts@3.8.0"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/chart.tsx",
@@ -306,7 +317,8 @@
         "skeleton",
         "table",
         "tokens",
-        "utils"
+        "utils",
+        "warn"
       ],
       "files": [
         {
@@ -347,7 +359,8 @@
         "button",
         "progress",
         "tokens",
-        "utils"
+        "utils",
+        "warn"
       ],
       "files": [
         {
@@ -425,7 +438,13 @@
       "name": "gantt",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react", "date-fns"],
-      "registryDependencies": ["button", "collapsible", "tokens", "utils"],
+      "registryDependencies": [
+        "button",
+        "collapsible",
+        "tokens",
+        "utils",
+        "warn"
+      ],
       "files": [
         {
           "path": "src/components/gantt.tsx",
@@ -512,7 +531,7 @@
         "@dnd-kit/react@0.5.3",
         "@tabler/icons-react"
       ],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/kanban.tsx",
@@ -604,7 +623,7 @@
     {
       "name": "masked-input",
       "type": "registry:ui",
-      "registryDependencies": ["input", "tokens", "utils"],
+      "registryDependencies": ["input", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/masked-input.tsx",
@@ -620,7 +639,7 @@
       "name": "number-field",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/number-field.tsx",
@@ -822,7 +841,7 @@
       "name": "stepper",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
-      "registryDependencies": ["button", "tokens", "utils"],
+      "registryDependencies": ["button", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/stepper.tsx",
@@ -928,7 +947,7 @@
       "name": "tag-input",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
-      "registryDependencies": ["button", "tokens", "utils"],
+      "registryDependencies": ["button", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/tag-input.tsx",
@@ -974,7 +993,7 @@
       "name": "dialog",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
-      "registryDependencies": ["button", "tokens", "utils"],
+      "registryDependencies": ["button", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/dialog.tsx",

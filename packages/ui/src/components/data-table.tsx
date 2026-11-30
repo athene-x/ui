@@ -51,6 +51,7 @@ import {
   TableRow,
 } from "@athene-x/ui/components/table"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 /** Per-column presentation read from `columnDef.meta`. */
 type DataTableColumnMeta = {
@@ -398,8 +399,8 @@ function DataTablePagination<
 }: DataTablePaginationProps<TFeatures, TData>) {
   const table = tableProp as unknown as AnyTable<TData>
   const state = paginationOf(table)
-  if (process.env.NODE_ENV !== "production" && !state) {
-    console.warn(
+  if (!state) {
+    warnOnce(
       "DataTablePagination: register rowPaginationFeature on the table (dataTableFeatures includes it), otherwise there is no page state to show."
     )
   }

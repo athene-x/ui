@@ -8,6 +8,7 @@ import { isValidElement, useEffect, useRef } from "react"
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 const buttonVariants = cva(
   "group/button relative inline-flex shrink-0 items-center justify-center rounded-md border-(length:--control-border-width) border-transparent bg-clip-padding text-sm/relaxed font-(weight:--control-font-weight) whitespace-nowrap shadow-(--control-shadow) transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-loading:pointer-events-none data-loading:opacity-100 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -89,7 +90,7 @@ function useWarnIfUnnamed(size: string | null | undefined) {
       element.hasAttribute("title") ||
       element.textContent.trim() !== ""
     if (!named) {
-      console.warn(
+      warnOnce(
         `Button: an icon-only button (size="${size}") needs an aria-label, or hidden text such as <span className="sr-only">.`,
         element
       )
@@ -187,8 +188,8 @@ function Button({
 
   const ignoresLinkState = isLink && Boolean(loading || disabled)
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" && ignoresLinkState) {
-      console.warn(
+    if (ignoresLinkState) {
+      warnOnce(
         "Button: `loading` and `disabled` have no effect when rendering a link. Render a <button> instead."
       )
     }

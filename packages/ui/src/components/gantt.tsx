@@ -32,6 +32,7 @@ import {
   type GanttScale,
 } from "@athene-x/ui/lib/gantt"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type GanttLabels = {
   emptyLabel: string
@@ -174,8 +175,8 @@ function Gantt({
     todayProp === undefined ? (now === null ? null : new Date(now)) : todayProp
   const range = { start, end }
   const days = dayCount(range)
-  if (process.env.NODE_ENV !== "production" && days === 0) {
-    console.warn(
+  if (days === 0) {
+    warnOnce(
       `Gantt: end (${end.toDateString()}) is before start (${start.toDateString()}), so nothing is shown.`
     )
   }
@@ -654,15 +655,15 @@ function GanttBar({
 
   if (process.env.NODE_ENV !== "production") {
     if (!isValid(start) || (end && !isValid(end))) {
-      console.warn(
+      warnOnce(
         `GanttBar: "${id}" has an invalid date, so it isn't shown. Check the data passed to start and end.`
       )
     } else if (!end) {
-      console.warn(
+      warnOnce(
         `GanttBar: "${id}" has no end, so it's shown as one day. Pass end={start} for a one-day item.`
       )
     } else if (end < start) {
-      console.warn(
+      warnOnce(
         `GanttBar: "${id}" ends before it starts, so it's shown as one day at its start.`
       )
     }
@@ -671,8 +672,8 @@ function GanttBar({
   const span = spanOf(range, { start, end })
   if (!span) return null
   const lane = lanes.get(id)
-  if (process.env.NODE_ENV !== "production" && lane === undefined) {
-    console.warn(
+  if (lane === undefined) {
+    warnOnce(
       `GanttBar: "${id}" isn't a direct child of its GanttRow (it may be inside another component), so it can't get its own lane and may overlap other bars.`
     )
   }

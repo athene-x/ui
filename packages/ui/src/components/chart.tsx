@@ -13,6 +13,7 @@ import {
 } from "recharts"
 
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type ChartConfig = Record<
   string,
@@ -70,8 +71,8 @@ function ChartContainer({
     // A CSS custom property name takes any ident characters, including
     // non-ASCII, but not spaces or punctuation such as "." or ":".
     if (/^[\p{L}\p{N}_-]+$/u.test(key)) colors[`--color-${key}`] = color
-    else if (process.env.NODE_ENV !== "production")
-      console.warn(
+    else
+      warnOnce(
         `ChartContainer: no --color-${key} variable was set because "${key}" is not a valid CSS identifier. Use letters, digits, "_" or "-" in config keys.`
       )
   }

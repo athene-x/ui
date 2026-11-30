@@ -4,6 +4,7 @@ import { Input as InputPrimitive } from "@base-ui/react/input"
 import { IconClock } from "@tabler/icons-react"
 
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 const sizes = {
   sm: "h-8 ps-8 pe-2.5",
@@ -51,7 +52,7 @@ function TimePicker({
       max,
     })) {
       if (time && !timePattern.test(time)) {
-        console.warn(
+        warnOnce(
           `TimePicker: ${name}="${time}" is not an HH:mm time in 24-hour notation, so the browser ignores it.`
         )
       }

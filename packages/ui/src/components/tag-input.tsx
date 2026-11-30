@@ -7,6 +7,7 @@ import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type TagInputProps = Omit<
   React.ComponentProps<"input">,
@@ -93,12 +94,8 @@ function TagInput({
   const locked = disabled || readOnly
 
   useEffect(() => {
-    if (
-      process.env.NODE_ENV !== "production" &&
-      valueProp !== undefined &&
-      !onValueChange
-    ) {
-      console.warn(
+    if (valueProp !== undefined && !onValueChange) {
+      warnOnce(
         "TagInput: `value` is set without `onValueChange`, so tags can't be added or removed. Pass `onValueChange`, or use `defaultValue`."
       )
     }
