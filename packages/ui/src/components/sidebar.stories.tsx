@@ -45,10 +45,14 @@ type Story = StoryObj<typeof meta>
 function Workspace({
   floating,
   shortcut,
+  inset,
+  sidebarLabel = "Workspace",
   ...sidebar
-}: { floating?: boolean; shortcut?: string } & Partial<
-  ComponentProps<typeof Sidebar>
->) {
+}: {
+  floating?: boolean
+  shortcut?: string
+  inset?: ComponentProps<typeof SidebarInset>
+} & Partial<ComponentProps<typeof Sidebar>>) {
   return (
     <SidebarProvider
       cookieName={false}
@@ -56,7 +60,7 @@ function Workspace({
       keyboardShortcut={shortcut}
     >
       <Sidebar
-        sidebarLabel="Workspace"
+        sidebarLabel={sidebarLabel}
         collapsible="icon"
         variant={floating ? "floating" : "sidebar"}
         className="h-80"
@@ -67,7 +71,7 @@ function Workspace({
         </SidebarHeader>
         <SidebarSeparator decorative />
         <SidebarContent>
-          <nav aria-label="Main">
+          <nav aria-label={`${sidebarLabel} pages`}>
             <SidebarGroup>
               <SidebarGroupLabel>Workspace pages</SidebarGroupLabel>
               <SidebarMenu>
@@ -106,7 +110,7 @@ function Workspace({
           Acme Admin
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset className="p-4">
+      <SidebarInset className="p-4" {...inset}>
         <SidebarTrigger className="self-start" />
       </SidebarInset>
     </SidebarProvider>
@@ -210,6 +214,62 @@ export const ControlledOffcanvas: Story = {
     await expect(
       within(panel).getByRole("link", { name: "الإعدادات" })
     ).toBeVisible()
+  },
+}
+
+export const Variants: Story = {
+  render: () => (
+    <div className="grid gap-4">
+      {(["sidebar", "floating", "inset"] as const).map((variant) => (
+        <div key={variant} data-testid={variant}>
+          <Workspace
+            variant={variant}
+            sidebarLabel={`${variant} workspace`}
+            inset={{ render: <section aria-label={`${variant} content`} /> }}
+          />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const parts = (variant: "sidebar" | "floating" | "inset") => {
+      const root = canvas.getByTestId(variant)
+      const panel = within(root).getByRole("complementary")
+      return {
+        panel,
+        wrapper: panel.parentElement!,
+        inner: panel.querySelector("[data-slot=sidebar-inner]")!,
+        main: within(root).getByRole("region", { name: `${variant} content` }),
+      }
+    }
+    const border = getComputedStyle(document.documentElement)
+      .getPropertyValue("--surface-border-width")
+      .trim()
+
+    const plain = parts("sidebar")
+    await expect(plain.panel).toHaveAttribute("data-variant", "sidebar")
+    await expect(getComputedStyle(plain.inner).borderRightWidth).toBe(border)
+    await expect(getComputedStyle(plain.inner).borderRadius).toBe("0px")
+    await expect(getComputedStyle(plain.panel).paddingTop).toBe("0px")
+    await expect(getComputedStyle(plain.main).marginTop).toBe("0px")
+
+    const floating = parts("floating")
+    await expect(getComputedStyle(floating.panel).paddingTop).toBe("8px")
+    await expect(getComputedStyle(floating.inner).borderTopWidth).toBe(border)
+    const radius = getComputedStyle(floating.inner).borderRadius
+    await expect(radius).not.toBe("0px")
+    await expect(getComputedStyle(floating.main).marginTop).toBe("0px")
+
+    const inset = parts("inset")
+    await expect(getComputedStyle(inset.inner).borderRightWidth).toBe("0px")
+    await expect(getComputedStyle(inset.wrapper).backgroundColor).toBe(
+      getComputedStyle(plain.inner).backgroundColor
+    )
+    await expect(getComputedStyle(inset.main).marginTop).toBe("8px")
+    await expect(getComputedStyle(inset.main).borderRadius).toBe(radius)
+    await expect(getComputedStyle(inset.main).backgroundColor).toBe(
+      getComputedStyle(plain.wrapper).backgroundColor
+    )
   },
 }
 
