@@ -761,6 +761,18 @@
       ]
     },
     {
+      "name": "stepper",
+      "type": "registry:ui",
+      "dependencies": ["@base-ui/react", "@tabler/icons-react"],
+      "registryDependencies": ["button", "tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/stepper.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "switch",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],
