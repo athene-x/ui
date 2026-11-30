@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { IconSettings, IconUsers } from "@tabler/icons-react"
 import type { ComponentProps } from "react"
 import { useState } from "react"
-import { IconSettings, IconUsers } from "@tabler/icons-react"
 import {
   expect,
   screen,

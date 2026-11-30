@@ -1,11 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { ChartExample } from "@/features/playground/chart-example"
-import { DateExample } from "@/features/playground/date-example"
-import { GalleryExample } from "@/features/playground/gallery-example"
-import { LayoutExample } from "@/features/playground/layout-example"
-import { RegionExample } from "@/features/playground/region-example"
 import {
   Accordion,
   AccordionContent,
@@ -27,16 +22,22 @@ import {
 } from "@athene-x/ui/components/collapsible"
 import { InputOTP } from "@athene-x/ui/components/input-otp"
 import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
+import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@athene-x/ui/components/tabs"
-import {
-  PageHeader,
-  PageHeaderActions,
-  PageHeaderTitle,
-} from "@athene-x/ui/components/page-header"
+
+import { ChartExample } from "@/features/playground/chart-example"
+import { DateExample } from "@/features/playground/date-example"
+import { GalleryExample } from "@/features/playground/gallery-example"
+import { LayoutExample } from "@/features/playground/layout-example"
+import { RegionExample } from "@/features/playground/region-example"
 
 export const metadata: Metadata = { title: "Playground" }
 

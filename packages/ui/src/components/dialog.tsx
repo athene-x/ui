@@ -1,12 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import type * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import type * as React from "react"
 
-import { cn } from "@athene-x/ui/lib/utils"
 import { Button } from "@athene-x/ui/components/button"
+import { cn } from "@athene-x/ui/lib/utils"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />

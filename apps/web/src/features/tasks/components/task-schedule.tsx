@@ -22,14 +22,6 @@ import {
   type GanttBarProps,
 } from "@athene-x/ui/components/gantt"
 import {
-  Timeline,
-  TimelineIndicator,
-  TimelineItem,
-  TimelineTime,
-  TimelineTitle,
-} from "@athene-x/ui/components/timeline"
-import type { GanttScale } from "@athene-x/ui/lib/gantt"
-import {
   NativeSelect,
   NativeSelectOption,
 } from "@athene-x/ui/components/native-select"
@@ -42,9 +34,17 @@ import {
   SheetTitle,
 } from "@athene-x/ui/components/sheet"
 import {
+  Timeline,
+  TimelineIndicator,
+  TimelineItem,
+  TimelineTime,
+  TimelineTitle,
+} from "@athene-x/ui/components/timeline"
+import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@athene-x/ui/components/toggle-group"
+import type { GanttScale } from "@athene-x/ui/lib/gantt"
 
 import { columns, type Task } from "@/features/tasks/tasks"
 

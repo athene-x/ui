@@ -1,4 +1,3 @@
-import { cookies } from "next/headers"
 import {
   Fraunces,
   Geist_Mono,
@@ -6,15 +5,18 @@ import {
   Nunito,
   Space_Grotesk,
 } from "next/font/google"
+import { cookies } from "next/headers"
 
-import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
-import { parseTheme, THEME_COOKIE } from "@/lib/theme"
 import {
   DirectionProvider,
   type TextDirection,
 } from "@athene-x/ui/components/direction"
 import { cn } from "@athene-x/ui/lib/utils"
+
+import { ThemeProvider } from "@/components/theme-provider"
+import { parseTheme, THEME_COOKIE } from "@/lib/theme"
+
+import "./globals.css"
 
 const inter = Inter({
   subsets: ["latin"],

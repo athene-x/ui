@@ -4,8 +4,8 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import { createContext, use, useRef, useState } from "react"
 import type * as React from "react"
 
-import { cn } from "@athene-x/ui/lib/utils"
 import { Button } from "@athene-x/ui/components/button"
+import { cn } from "@athene-x/ui/lib/utils"
 
 type AlertDialogContextValue = {
   pending: boolean

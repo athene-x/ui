@@ -19,12 +19,6 @@ import {
 import Link from "next/link"
 import { useRef, useState } from "react"
 
-import {
-  customers as initialCustomers,
-  statusLabels,
-  type Customer,
-  type CustomerStatus,
-} from "@/features/customers/data"
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { Badge } from "@athene-x/ui/components/badge"
 import { Button } from "@athene-x/ui/components/button"
@@ -77,6 +71,12 @@ import {
 import { Kbd } from "@athene-x/ui/components/kbd"
 import { Label } from "@athene-x/ui/components/label"
 import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderDescription,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
+import {
   Popover,
   PopoverContent,
   PopoverTitle,
@@ -100,12 +100,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@athene-x/ui/components/tooltip"
+
 import {
-  PageHeader,
-  PageHeaderActions,
-  PageHeaderDescription,
-  PageHeaderTitle,
-} from "@athene-x/ui/components/page-header"
+  customers as initialCustomers,
+  statusLabels,
+  type Customer,
+  type CustomerStatus,
+} from "@/features/customers/data"
 
 const PAGE_SIZE = 5
 function initials(name: string) {

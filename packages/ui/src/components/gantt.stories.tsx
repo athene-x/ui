@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-
-import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { useEffect, useState } from "react"
 import { expect, fn, spyOn, userEvent, waitFor } from "storybook/test"
 
+import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import {
   Gantt,
   GanttBar,

@@ -1,7 +1,5 @@
 import type { Metadata } from "next"
 
-import { DangerZone } from "@/features/settings/danger-zone"
-import { SessionTimeout } from "@/features/settings/session-timeout"
 import { Button } from "@athene-x/ui/components/button"
 import {
   Card,
@@ -25,6 +23,9 @@ import {
   PageHeader,
   PageHeaderTitle,
 } from "@athene-x/ui/components/page-header"
+
+import { DangerZone } from "@/features/settings/danger-zone"
+import { SessionTimeout } from "@/features/settings/session-timeout"
 
 export const metadata: Metadata = { title: "Settings" }
 

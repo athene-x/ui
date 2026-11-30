@@ -1,12 +1,12 @@
 "use client"
 
-import { IconArrowDown, IconArrowUp } from "@tabler/icons-react"
 import {
   MessageScroller as Primitive,
   useMessageScroller,
   useMessageScrollerScrollable,
   useMessageScrollerVisibility,
 } from "@shadcn/react/message-scroller"
+import { IconArrowDown, IconArrowUp } from "@tabler/icons-react"
 import { Children, type ComponentProps } from "react"
 
 import { Button } from "@athene-x/ui/components/button"

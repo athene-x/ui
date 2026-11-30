@@ -1,13 +1,13 @@
 "use client"
 
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
 import { Accessibility } from "@dnd-kit/dom"
+import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable"
 import { move } from "@dnd-kit/helpers"
 import { DragDropProvider, useDroppable } from "@dnd-kit/react"
-import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable"
 import { isSortable, useSortable } from "@dnd-kit/react/sortable"
 import { IconGripVertical } from "@tabler/icons-react"
-import { useRender } from "@base-ui/react/use-render"
-import { mergeProps } from "@base-ui/react/merge-props"
 import {
   createContext,
   useContext,

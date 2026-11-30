@@ -27,6 +27,10 @@ import {
   MessageScrollerViewport,
 } from "@athene-x/ui/components/message-scroller"
 import {
+  PageHeader,
+  PageHeaderTitle,
+} from "@athene-x/ui/components/page-header"
+import {
   Trace,
   TraceCollapsible,
   TraceCollapsibleContent,
@@ -35,10 +39,6 @@ import {
   TraceLine,
   TraceTitle,
 } from "@athene-x/ui/components/trace"
-import {
-  PageHeader,
-  PageHeaderTitle,
-} from "@athene-x/ui/components/page-header"
 
 import { CodeExample } from "@/features/playground/code-example"
 import { ConversationFeedback } from "@/features/playground/conversation-feedback"
