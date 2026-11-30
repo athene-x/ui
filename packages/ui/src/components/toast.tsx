@@ -165,7 +165,7 @@ function ToastClose({
 
 const icons = {
   success: <IconCircleCheck className="text-success" />,
-  info: <IconInfoCircle className="text-info" />,
+  info: <IconInfoCircle className="text-brand" />,
   warning: <IconAlertTriangle className="text-warning" />,
   error: <IconAlertCircle className="text-destructive" />,
   loading: <IconLoader2 className="motion-safe:animate-spin" />,

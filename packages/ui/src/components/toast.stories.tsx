@@ -124,6 +124,10 @@ export const UpdateWithAction: Story = {
     })
     await expect(completed).toBe(pending)
     await expect(completed).toHaveAttribute("data-type", "info")
+    const icon = completed.querySelector("[data-slot=toast-icon] svg")!
+    await expect(getComputedStyle(icon).color).not.toBe(
+      getComputedStyle(completed).color
+    )
     await expect(
       within(completed).queryByRole("button", { name: "Cancel export" })
     ).toBeNull()
