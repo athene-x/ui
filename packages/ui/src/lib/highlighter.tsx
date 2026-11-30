@@ -38,6 +38,8 @@ const aliases: Record<string, keyof typeof languages> = {
 let highlighter: Promise<HighlighterCore> | undefined
 
 function getHighlighter() {
+  // A failed load (such as a chunk missing after a deploy) isn't cached, so
+  // the next code block tries again.
   highlighter ??= createHighlighterCore({
     themes: [
       import("shiki/themes/github-light.mjs"),
@@ -45,6 +47,9 @@ function getHighlighter() {
     ],
     langs: [],
     engine: createJavaScriptRegexEngine({ forgiving: true }),
+  }).catch((error: unknown) => {
+    highlighter = undefined
+    throw error
   })
 
   return highlighter
@@ -99,16 +104,20 @@ export async function loadHighlighter(language: string) {
           : tokenize(code)
 
       return {
+        // A blank line has no tokens; "" lets CodeBlockLine keep its newline,
+        // as it does before the highlighter loads.
         lines: tokens.map((line) =>
-          line.map((token, index) => (
-            <span
-              key={index}
-              style={token.htmlStyle as React.CSSProperties}
-              className="text-(--shiki-light) dark:text-(--shiki-dark)"
-            >
-              {token.content}
-            </span>
-          ))
+          line.length === 0
+            ? ""
+            : line.map((token, index) => (
+                <span
+                  key={index}
+                  style={token.htmlStyle as React.CSSProperties}
+                  className="text-(--shiki-light) dark:text-(--shiki-dark)"
+                >
+                  {token.content}
+                </span>
+              ))
         ),
         state: shiki.getLastGrammarState(tokens),
       }

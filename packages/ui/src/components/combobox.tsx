@@ -108,13 +108,13 @@ function ComboboxInput({
   return (
     <Primitive.InputGroup
       render={<InputGroup size={size} />}
-      className={cn(className)}
+      className={className}
     >
       <Primitive.Input
         disabled={disabled}
         render={render ?? <InputGroupInput />}
         {...props}
-        className={cn(inputClassName)}
+        className={inputClassName}
       />
       {(showTrigger || showClear) && (
         <InputGroupAddon align="inline-end">

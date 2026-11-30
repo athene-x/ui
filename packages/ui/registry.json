@@ -249,7 +249,7 @@
       "name": "code-block",
       "type": "registry:ui",
       "dependencies": ["@tabler/icons-react", "shiki"],
-      "registryDependencies": ["button", "tokens", "utils"],
+      "registryDependencies": ["button", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/code-block.tsx",

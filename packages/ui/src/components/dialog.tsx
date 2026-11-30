@@ -123,7 +123,7 @@ function DialogContent({
               render={
                 <Button
                   variant="ghost"
-                  className="absolute top-4 right-4"
+                  className="absolute end-4 top-4"
                   size="icon-sm"
                   aria-label={closeLabel}
                 />
@@ -143,7 +143,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex flex-col gap-1.5 px-6 group-data-close-button/dialog:pr-14",
+        "flex flex-col gap-1.5 px-6 group-data-close-button/dialog:pe-14",
         className
       )}
       {...props}
@@ -224,7 +224,7 @@ function DialogBody({
         "-my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-1",
         // At the popup edge (no header or footer): pad like the popup, round
         // the corners, drop the divider, and keep clear of the close button.
-        "first:mt-0 first:rounded-t-[inherit] first:border-t-0 first:pt-6 first:group-data-close-button/dialog:pr-14 last:mb-0 last:rounded-b-[inherit] last:border-b-0 last:pb-6 [.sr-only:first-child+&]:mt-0 [.sr-only:first-child+&]:rounded-t-[inherit] [.sr-only:first-child+&]:border-t-0 [.sr-only:first-child+&]:pt-6 [.sr-only:first-child+&]:group-data-close-button/dialog:pr-14",
+        "first:mt-0 first:rounded-t-[inherit] first:border-t-0 first:pt-6 first:group-data-close-button/dialog:pe-14 last:mb-0 last:rounded-b-[inherit] last:border-b-0 last:pb-6 [.sr-only:first-child+&]:mt-0 [.sr-only:first-child+&]:rounded-t-[inherit] [.sr-only:first-child+&]:border-t-0 [.sr-only:first-child+&]:pt-6 [.sr-only:first-child+&]:group-data-close-button/dialog:pe-14",
         "border-y border-transparent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset data-overflow-bottom:border-b-border data-overflow-top:border-t-border",
         className
       )}

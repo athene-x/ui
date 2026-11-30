@@ -16,15 +16,18 @@ function ItemGroup(props: React.ComponentProps<"ul"> & RenderProp) {
   )
 }
 
+/** A line between items. Renders an `<li>`, since it sits in an `ItemGroup`. */
 function ItemSeparator({
   className,
   decorative = true,
+  render = <li />,
   ...props
 }: React.ComponentProps<typeof Separator>) {
   return (
     <Separator
       data-slot="item-separator"
       decorative={decorative}
+      render={render}
       {...props}
       className={cn("my-1", className)}
     />

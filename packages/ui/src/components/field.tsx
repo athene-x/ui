@@ -199,7 +199,7 @@ function FieldError({
   const content =
     children ??
     (messages.length > 1 ? (
-      <ul className="list-disc space-y-1 ps-5">
+      <ul className="space-y-1">
         {messages.map((message) => (
           <li key={message}>{message}</li>
         ))}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import type * as React from "react"
 
 import { loadHighlighter } from "@athene-x/ui/lib/highlighter"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 export function useHighlightedCode(value: string, language: string) {
   // A trailing newline would render as an extra empty line.
@@ -23,7 +24,10 @@ export function useHighlightedCode(value: string, language: string) {
           setLoaded({ language, highlighter: next })
         }
       })
-      .catch(() => {})
+      // The code stays readable, just without colors.
+      .catch((error: unknown) =>
+        warnOnce("useHighlightedCode: the highlighter failed to load.", error)
+      )
 
     return () => {
       cancelled = true

@@ -77,7 +77,7 @@ function CodeBlockContent({
   startLine = 1,
   codeLabel = "Code sample",
   ...props
-}: React.ComponentProps<"pre"> & {
+}: React.ComponentProps<"section"> & {
   /** Wraps long lines. */
   wrap?: boolean
   /** Displays a line number gutter. */
