@@ -175,7 +175,11 @@ function Gantt({
     todayProp === undefined ? (now === null ? null : new Date(now)) : todayProp
   const range = { start, end }
   const days = dayCount(range)
-  if (days === 0) {
+  if (!isValid(start) || !isValid(end)) {
+    warnOnce(
+      "Gantt: start or end is an invalid date, so nothing is shown. Check how the dates are parsed."
+    )
+  } else if (days === 0) {
     warnOnce(
       `Gantt: end (${end.toDateString()}) is before start (${start.toDateString()}), so nothing is shown.`
     )
@@ -662,7 +666,7 @@ function GanttBar({
       warnOnce(
         `GanttBar: "${id}" has no end, so it's shown as one day. Pass end={start} for a one-day item.`
       )
-    } else if (end < start) {
+    } else if (differenceInCalendarDays(end, start) < 0) {
       warnOnce(
         `GanttBar: "${id}" ends before it starts, so it's shown as one day at its start.`
       )
@@ -774,19 +778,22 @@ type GanttGroupProps = {
 }
 
 /** The span from the earliest bar start to the latest bar end in the rows. */
+// Built from each bar's span, so bars with invalid dates are left out the same
+// way they are left off the chart.
 function groupSpan(range: GanttRange, rows: React.ReactNode) {
-  let first: Date | undefined
-  let last: Date | undefined
+  let columnStart = Infinity
+  let columnEnd = -Infinity
   for (const row of flatten(rows)) {
-    if (!isValidElement<GanttRowProps>(row)) continue
+    if (!isValidElement<GanttRowProps>(row) || row.type !== GanttRow) continue
     for (const bar of flatten(row.props.children)) {
       if (!isValidElement<GanttBarProps>(bar) || bar.type !== GanttBar) continue
-      const { start, end = start } = bar.props
-      if (!first || differenceInCalendarDays(start, first) < 0) first = start
-      if (!last || differenceInCalendarDays(end, last) > 0) last = end
+      const span = spanOf(range, bar.props)
+      if (!span) continue
+      columnStart = Math.min(columnStart, span.columnStart)
+      columnEnd = Math.max(columnEnd, span.columnEnd)
     }
   }
-  return first && last ? spanOf(range, { start: first, end: last }) : null
+  return columnEnd > columnStart ? { columnStart, columnEnd } : null
 }
 
 /** A heading over related rows, such as a project, that can be collapsed. */

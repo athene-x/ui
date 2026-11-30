@@ -66,13 +66,9 @@ function useStepperItem(part: string) {
 const titleId = (id: string, step: number) => `${id}-title-${step}`
 
 type RenderProps<E extends keyof React.JSX.IntrinsicElements> = Omit<
-  React.ComponentProps<E>,
+  useRender.ComponentProps<E>,
   "className"
-> & {
-  className?: string
-  /** Element to render instead of the default one. */
-  render?: React.ReactElement
-}
+> & { className?: string }
 
 type StepperProps = RenderProps<"div"> & {
   /** Index of the current step, starting at 0. Use with `onValueChange`. */
@@ -190,14 +186,14 @@ function Stepper({
   )
 }
 
-/**
- * The ordered list of steps. Give it an `aria-label` that names the flow,
- * such as "Add customer".
- */
 // From this many steps, a narrow list shows only the current one and a step
 // count, since a row of indicators no longer fits on a phone.
 const COMPACT_FROM = 5
 
+/**
+ * The ordered list of steps. Give it an `aria-label` that names the flow,
+ * such as "Add customer".
+ */
 function StepperList({ className, render, ...props }: RenderProps<"ol">) {
   const { orientation, total, setTotal } = useStepper("StepperList")
   const ref = useRef<HTMLOListElement>(null)
@@ -601,18 +597,21 @@ type StepperButtonProps = React.ComponentProps<typeof Button>
 
 /**
  * Goes to the next step. Call `event.preventDefault()` in `onClick` to stay,
- * such as when the step's fields are invalid. Leave it off the last step.
+ * such as when the step's fields are invalid. Disabled on the last step, so
+ * put the form's submit button there instead.
  */
 function StepperNext({
   children,
   nextLabel = "Next",
+  disabled,
   onClick,
   ...props
 }: StepperButtonProps & { nextLabel?: string }) {
-  const { value, setValue } = useStepper("StepperNext")
+  const { value, total, setValue } = useStepper("StepperNext")
   return (
     <Button
       data-slot="stepper-next"
+      disabled={disabled || (total > 0 && value >= total - 1)}
       onClick={(event) => {
         onClick?.(event)
         if (!event.defaultPrevented) setValue(value + 1)

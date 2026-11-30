@@ -322,7 +322,19 @@ function SidebarTrigger({
     </Button>
   )
 
-  if (isMobile) return <SheetTrigger render={button} onClick={onClick} />
+  if (isMobile) {
+    return (
+      <SheetTrigger
+        render={button}
+        onClick={(event) => {
+          onClick?.(event)
+          // Base UI only skips its own handler on preventBaseUIHandler(), so
+          // pass the consumer's preventDefault() on, as the desktop path does.
+          if (event.defaultPrevented) event.preventBaseUIHandler()
+        }}
+      />
+    )
+  }
   return (
     <Button
       {...button.props}
@@ -673,14 +685,18 @@ function SidebarMenuSubButton({
   render,
   className,
   isActive,
-  size = "md",
+  size = "default",
   ...props
-}: useRender.ComponentProps<"a"> & { isActive?: boolean; size?: "sm" | "md" }) {
+}: useRender.ComponentProps<"a"> & {
+  isActive?: boolean
+  size?: "sm" | "default"
+}) {
   return useRender({
     defaultTagName: "a",
     render,
     props: {
       "data-slot": "sidebar-menu-sub-button",
+      "data-size": size,
       "data-active": isActive || undefined,
       "aria-current": isActive ? "page" : undefined,
       ...props,

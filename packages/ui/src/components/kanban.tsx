@@ -1,6 +1,5 @@
 "use client"
 
-import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { Accessibility } from "@dnd-kit/dom"
 import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable"
@@ -383,17 +382,14 @@ function KanbanColumnTitle({
   return useRender({
     defaultTagName: "h3",
     render,
-    props: mergeProps<"h3">(
-      {
-        className: cn(
-          "min-w-0 truncate font-heading text-sm font-semibold",
-          className
-        ),
-      },
-      props
-    ),
-    state: { slot: "kanban-column-title" },
-    stateAttributesMapping: { slot: (slot) => ({ "data-slot": slot }) },
+    props: {
+      "data-slot": "kanban-column-title",
+      ...props,
+      className: cn(
+        "min-w-0 truncate font-heading text-sm font-semibold",
+        className
+      ),
+    },
   })
 }
 
@@ -488,8 +484,10 @@ function KanbanCard({
     const node = element.current
     if (!node) return
     board.cardLabels.set(id, label ?? node.textContent?.trim() ?? id)
+    // Checked in the DOM: on the first commit the handle's ref has fired but
+    // the `handle` state it set hasn't reached this render yet.
     if (
-      !handle &&
+      !node.querySelector("[data-slot=kanban-card-handle]") &&
       node.querySelector("a[href], button, input, select, textarea, [tabindex]")
     ) {
       warnOnce(
