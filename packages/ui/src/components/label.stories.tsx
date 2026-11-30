@@ -82,7 +82,9 @@ export const DimmedByControl: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    const [enabled, byPeer, byGroup] = canvas.getAllByText("Send weekly digest")
+    const [enabled, byPeer, byGroup] = canvas.getAllByText(
+      "Send weekly digest"
+    ) as [HTMLElement, HTMLElement, HTMLElement]
     const dimmed = getComputedStyle(byPeer).color
     await expect(dimmed).not.toBe(getComputedStyle(enabled).color)
     await expect(getComputedStyle(byGroup).color).toBe(dimmed)
