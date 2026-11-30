@@ -5,6 +5,12 @@ import { useState } from "react"
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import { Badge } from "@athene-x/ui/components/badge"
 import {
+  DescriptionList,
+  DescriptionListDetails,
+  DescriptionListItem,
+  DescriptionListTerm,
+} from "@athene-x/ui/components/description-list"
+import {
   Gantt,
   GanttBar,
   GanttList,
@@ -207,28 +213,53 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                   )}
                 </SheetDescription>
               </SheetHeader>
-              <SheetBody className="grid gap-3">
-                <div className="flex items-center gap-2">
-                  <Avatar size="sm" decorative>
-                    <AvatarFallback>
-                      {selected.task.assignee.initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  {selected.task.assignee.name}
-                </div>
-                <div className="flex gap-2">
-                  <Badge size="sm" tone="neutral">
-                    {
-                      columns.find((column) => column.id === selected.column)
-                        ?.label
-                    }
-                  </Badge>
-                  {selected.task.priority === "high" && (
-                    <Badge size="sm" tone="destructive">
-                      High priority
-                    </Badge>
-                  )}
-                </div>
+              <SheetBody>
+                <DescriptionList variant="divided">
+                  <DescriptionListItem>
+                    <DescriptionListTerm>Assignee</DescriptionListTerm>
+                    <DescriptionListDetails className="flex items-center gap-2">
+                      <Avatar size="sm" decorative>
+                        <AvatarFallback>
+                          {selected.task.assignee.initials}
+                        </AvatarFallback>
+                      </Avatar>
+                      {selected.task.assignee.name}
+                    </DescriptionListDetails>
+                  </DescriptionListItem>
+                  <DescriptionListItem>
+                    <DescriptionListTerm>Status</DescriptionListTerm>
+                    <DescriptionListDetails>
+                      <Badge size="sm" tone="neutral">
+                        {
+                          columns.find(
+                            (column) => column.id === selected.column
+                          )?.label
+                        }
+                      </Badge>
+                    </DescriptionListDetails>
+                  </DescriptionListItem>
+                  <DescriptionListItem>
+                    <DescriptionListTerm>Priority</DescriptionListTerm>
+                    <DescriptionListDetails>
+                      {selected.task.priority === "high" ? (
+                        <Badge size="sm" tone="destructive">
+                          High
+                        </Badge>
+                      ) : (
+                        "Normal"
+                      )}
+                    </DescriptionListDetails>
+                  </DescriptionListItem>
+                  <DescriptionListItem>
+                    <DescriptionListTerm>Comments</DescriptionListTerm>
+                    <DescriptionListDetails
+                      className="tabular-nums"
+                      emptyLabel="No comments"
+                    >
+                      {selected.task.comments || null}
+                    </DescriptionListDetails>
+                  </DescriptionListItem>
+                </DescriptionList>
               </SheetBody>
             </>
           )}

@@ -306,6 +306,17 @@
       ]
     },
     {
+      "name": "description-list",
+      "type": "registry:ui",
+      "registryDependencies": ["tokens", "utils"],
+      "files": [
+        {
+          "path": "src/components/description-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "direction",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],
