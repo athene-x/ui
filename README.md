@@ -140,6 +140,8 @@ It also adds what the components rely on, so a project with only `@import "tailw
 - `@import "shadcn/tailwind.css"` for the `data-open` and `data-closed` variants and the accordion animation,
 - the `tw-animate-css` and `shadcn` packages.
 
+The CLI only skips an `@import` it already finds written the same way, so keep these two lines in double quotes. A project whose formatter rewrites CSS strings to single quotes (`singleQuote: true` in Prettier or oxfmt) should override it for CSS files, otherwise each `shadcn add` adds the two imports again.
+
 Dark mode stays the project's choice. A project that already has a `@custom-variant dark` keeps it; one without gets shadcn's `@custom-variant dark (&:is(.dark *))`, so dark mode follows a `.dark` class on `<html>`. The tokens' dark values are under `.dark`: with another strategy (such as a `data-mode` attribute), set the dark values you need under your own selector.
 
 Fonts are up to the app: set `--font-app-sans` and `--font-app-mono` (and the theme fonts in [Themes](#themes)), or the system fonts are used. For a theme to change the font, map your `--font-sans` through `--theme-font-sans`, such as `--font-sans: var(--theme-font-sans, var(--font-app-sans))`.

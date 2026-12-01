@@ -4,7 +4,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { useRender } from "@base-ui/react/use-render"
 import { IconLoader2 } from "@tabler/icons-react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { isValidElement, useEffect, useRef } from "react"
+import { isValidElement, use, useEffect, useRef } from "react"
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
@@ -108,6 +108,34 @@ function mergeRefs<T>(...refs: (React.Ref<T> | undefined)[]) {
   }
 }
 
+const lazyType = Symbol.for("react.lazy")
+
+// React keeps a lazy element's value under this key.
+const lazyPayload = "_payload"
+
+// An element made in a server component can reach this client component as a
+// lazy reference, so read it before checking whether it is a link; otherwise
+// the server and the client disagree and hydration fails.
+function useResolvedRender(
+  render: ButtonProps["render"]
+): ButtonProps["render"] {
+  if (
+    render !== null &&
+    typeof render === "object" &&
+    (render as unknown as { $$typeof?: symbol }).$$typeof === lazyType
+  ) {
+    const payload = (render as unknown as Record<string, unknown>)[lazyPayload]
+    if (
+      payload !== null &&
+      typeof payload === "object" &&
+      typeof (payload as PromiseLike<unknown>).then === "function"
+    ) {
+      return use(payload as PromiseLike<ButtonProps["render"]>)
+    }
+  }
+  return render
+}
+
 function Button({
   className,
   variant,
@@ -118,12 +146,13 @@ function Button({
   loadingLabel = "Loading",
   disabled,
   focusableWhenDisabled,
-  render,
+  render: renderProp,
   nativeButton,
   children,
   ref,
   ...props
 }: ButtonProps) {
+  const render = useResolvedRender(renderProp)
   const nameRef = useWarnIfUnnamed(size)
   const mergedRef = mergeRefs<HTMLElement>(
     nameRef,

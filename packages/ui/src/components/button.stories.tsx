@@ -229,6 +229,34 @@ export const AsRouterLink: Story = {
   },
 }
 
+// Stands in for an element made in a server component: React hands it to a
+// client component as a lazy reference whose payload is already resolved.
+function fromServerComponent(element: React.ReactElement) {
+  const payload = Object.assign(Promise.resolve(element), {
+    status: "fulfilled",
+    value: element,
+  })
+  return {
+    $$typeof: Symbol.for("react.lazy"),
+    _payload: payload,
+    _init: (resolved: typeof payload) => resolved.value,
+  } as unknown as React.ReactElement
+}
+
+export const AsLinkFromServerComponent: Story = {
+  args: {
+    children: "Open reports",
+    render: fromServerComponent(<RouterLink href="#reports" />),
+  },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: "Open reports" })
+    await expect(link).toHaveAttribute("href", "#reports")
+    await expect(link).not.toHaveAttribute("role")
+    await expect(link).not.toHaveAttribute("tabindex")
+    await expect(canvas.queryByRole("button")).toBeNull()
+  },
+}
+
 export const LinkIgnoresLoading: Story = {
   args: {
     children: "Go to dashboard",
