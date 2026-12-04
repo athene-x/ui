@@ -6,8 +6,10 @@ import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
 import {
   Gantt,
   GanttBar,
+  GanttBaseline,
   GanttGroup,
   GanttList,
+  GanttMarker,
   GanttRow,
   GanttTimeline,
   GanttTodayButton,
@@ -75,7 +77,9 @@ export const Header: Story = {
   ),
   play: async ({ canvasElement }) => {
     const [header] = slot(canvasElement, "gantt-header")
-    await expect(header).toHaveAttribute("aria-hidden", "true")
+    for (const cell of header!.children) {
+      await expect(cell).toHaveAttribute("aria-hidden", "true")
+    }
     await expect(getComputedStyle(header!).position).toBe("sticky")
     await expect(slot(canvasElement, "gantt-period")[0]).toHaveTextContent(
       "December 2026"
@@ -1150,5 +1154,372 @@ export const StickyPeriodLabels: Story = {
     await expect(box(december!).right).toBeLessThanOrEqual(
       box(corner).right + 1
     )
+  },
+}
+
+function center(rect: DOMRect) {
+  return rect.left + rect.width / 2
+}
+
+function token(name: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name)
+}
+
+function dateText(date: Date, locale = "en") {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date)
+}
+
+export const Progress: Story = {
+  render: () => (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttTimeline>
+        <GanttRow id="half" label="Half">
+          <GanttBar
+            id="half"
+            start={dec(3)}
+            end={dec(6)}
+            label="Half"
+            progress={50}
+          >
+            Half
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="clipped" label="Clipped">
+          <GanttBar
+            id="clipped"
+            start={new Date(2026, 10, 29)}
+            end={dec(2)}
+            label="Clipped"
+            progress={75}
+          />
+        </GanttRow>
+        <GanttRow id="none" label="None">
+          <GanttBar id="none" start={dec(3)} end={dec(4)} label="None" />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    const half = item(canvasElement, /^Half, .*, 50% done$/)
+    const bar = half.querySelector("[data-slot=gantt-bar]")!
+    const fill = half.querySelector("[data-slot=gantt-bar-progress]")!
+    await expect(fill).toHaveAttribute("aria-hidden", "true")
+    await expect(box(fill).width).toBeCloseTo(box(bar).width / 2, 0)
+    await expect(box(fill).left).toBeCloseTo(box(bar).left, 0)
+    await expect(getComputedStyle(fill).backgroundColor).not.toBe(
+      getComputedStyle(bar).backgroundColor
+    )
+    // 3 of its 4 days are done and 2 of them fall before the range, so
+    // 1 of the 2 days shown is filled.
+    const clipped = item(canvasElement, /^Clipped, .*75% done/)
+    await expect(
+      box(clipped.querySelector("[data-slot=gantt-bar-progress]")!).width
+    ).toBeCloseTo(
+      box(clipped.querySelector("[data-slot=gantt-bar]")!).width / 2,
+      0
+    )
+    const none = item(canvasElement, /^None, /)
+    await expect(
+      none.querySelector("[data-slot=gantt-bar-progress]")
+    ).toBeNull()
+    await expect(none).not.toHaveTextContent("done")
+  },
+}
+
+export const ProgressLabel: Story = {
+  render: () => (
+    <Gantt
+      start={dec(1)}
+      end={dec(14)}
+      locale="th"
+      today={null}
+      progressLabel={(percent) => `เสร็จ ${percent}%`}
+    >
+      <GanttTimeline>
+        <GanttRow id="r" label="งาน">
+          <GanttBar
+            id="b"
+            start={dec(3)}
+            end={dec(6)}
+            label="งาน"
+            progress={40}
+          />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(item(canvasElement, /^งาน, .*, เสร็จ 40%$/)).toBeTruthy()
+  },
+}
+
+export const ProgressOutOfRangeWarns: Story = {
+  beforeEach: () => {
+    const warn = spyOn(console, "warn").mockImplementation(() => {})
+    return () => warn.mockRestore()
+  },
+  render: () => (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttTimeline>
+        <GanttRow id="r" label="Over">
+          <GanttBar
+            id="over"
+            start={dec(3)}
+            end={dec(6)}
+            label="Over"
+            progress={140}
+          />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('"over" has progress 140')
+    )
+    const over = item(canvasElement, /^Over, .*, 100% done$/)
+    await expect(
+      box(over.querySelector("[data-slot=gantt-bar-progress]")!).width
+    ).toBeCloseTo(box(over.querySelector("[data-slot=gantt-bar]")!).width, 0)
+  },
+}
+
+export const Baseline: Story = {
+  render: () => (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttList title="Tasks" />
+      <GanttTimeline>
+        <GanttRow id="late" label="Late task">
+          <GanttBar id="late" start={dec(4)} end={dec(9)} label="Late task" />
+          <GanttBaseline start={dec(3)} end={dec(6)} />
+        </GanttRow>
+        <GanttRow id="planned" label="Not started">
+          <GanttBaseline start={dec(8)} end={dec(10)} variant="brand" />
+        </GanttRow>
+        <GanttRow id="plain" label="Plain">
+          <GanttBar id="plain" start={dec(2)} end={dec(3)} label="Plain" />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    const late = item(canvasElement, "Late task")
+    const [baseline] = slot(late, "gantt-baseline")
+    const bar = late.querySelector("[data-slot=gantt-bar]")!
+    await expect(
+      Math.abs(box(baseline!).left - dayLeft(canvasElement, 3))
+    ).toBeLessThanOrEqual(1)
+    await expect(box(baseline!).width).toBe(4 * 40)
+    await expect(box(baseline!).top).toBeGreaterThanOrEqual(box(bar).bottom)
+    await expect(box(late).height).toBeGreaterThan(
+      box(item(canvasElement, "Plain")).height
+    )
+    await expect(slot(late, "gantt-baseline-name")[0]).toHaveTextContent(
+      `Planned, ${rangeText(dec(3), dec(6))}`
+    )
+    const planned = item(canvasElement, "Not started")
+    const [brand] = slot(planned, "gantt-baseline")
+    await expect(
+      getComputedStyle(brand!).getPropertyValue("--gantt-baseline")
+    ).toBe(token("--brand"))
+    await expect(slot(planned, "gantt-row-jump")).toHaveLength(0)
+  },
+}
+
+export const Markers: Story = {
+  render: () => (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttList title="Tasks" />
+      <GanttTimeline>
+        <GanttMarker id="beta" date={dec(5)} label="Beta" variant="warning">
+          <strong>Beta</strong> and store review
+        </GanttMarker>
+        <GanttMarker id="plain" date={dec(9)} label="Freeze" />
+        <GanttMarker id="later" date={dec(30)} label="Outside the range" />
+        <GanttRow id="r" label="Design">
+          <GanttBar id="b" start={dec(2)} end={dec(8)} label="Design" />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const list = canvas.getByRole("list", { name: "Markers" })
+    await expect(list).toBeVisible()
+    const beta = canvas.getByRole("button", {
+      name: `Beta, ${dateText(dec(5))}`,
+    })
+    const day5 = slot(canvasElement, "gantt-unit")[4]!
+    await expect(
+      Math.abs(center(box(beta)) - center(box(day5)))
+    ).toBeLessThanOrEqual(1)
+    await expect(
+      canvas.queryByRole("button", { name: /Outside the range/ })
+    ).toBeNull()
+    const lines = slot(canvasElement, "gantt-marker-line")
+    await expect(lines).toHaveLength(2)
+    await expect(
+      Math.abs(center(box(lines[0]!)) - center(box(day5)))
+    ).toBeLessThanOrEqual(1.5)
+    await expect(box(lines[0]!).height).toBeGreaterThan(30)
+    await expect(
+      getComputedStyle(beta).getPropertyValue("--gantt-marker")
+    ).toBe(token("--warning"))
+    await expect(srItems(canvasElement, "Design")).toHaveLength(1)
+
+    await userEvent.hover(beta)
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-slot=tooltip-content]")
+      ).toHaveTextContent("Beta and store review")
+    )
+    await userEvent.unhover(beta)
+    await userEvent.tab()
+    await waitFor(() =>
+      expect(document.querySelector("[data-slot=tooltip-content]")).toBeNull()
+    )
+    const freeze = canvas.getByRole("button", { name: /^Freeze, / })
+    freeze.focus()
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-slot=tooltip-content]")
+      ).toHaveTextContent("Freeze")
+    )
+  },
+}
+
+export const MarkersOnlyEmpty: Story = {
+  render: () => (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttTimeline>
+        <GanttMarker id="beta" date={dec(5)} label="Beta" />
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No items")).toBeVisible()
+    await expect(canvas.getByRole("button", { name: /^Beta, / })).toBeVisible()
+  },
+}
+
+const owners = [
+  { id: "design", title: "Design login", owner: "SK" },
+  { id: "api", title: "Connect API", owner: undefined },
+]
+
+export const ListColumns: Story = {
+  render: () => (
+    <div className="w-[48rem]">
+      <Gantt start={dec(1)} end={dec(31)} locale="en" today={null}>
+        <GanttList
+          title="Tasks"
+          columns={[
+            { id: "owner", title: "Owner", width: "6rem" },
+            { id: "status", title: "Status" },
+          ]}
+        />
+        <GanttTimeline>
+          {owners.map((task, index) => (
+            <GanttRow
+              key={task.id}
+              id={task.id}
+              label={task.title}
+              cells={{
+                owner: task.owner ? (
+                  <Avatar size="sm">
+                    <AvatarFallback>{task.owner}</AvatarFallback>
+                  </Avatar>
+                ) : (
+                  "Unassigned"
+                ),
+                status: "Open",
+              }}
+            >
+              <GanttBar
+                id={task.id}
+                start={dec(3 + index)}
+                end={dec(6 + index)}
+                label={task.title}
+              />
+            </GanttRow>
+          ))}
+          <GanttRow id="idle" label="Idle" cells={{ owner: "Nobody" }} />
+        </GanttTimeline>
+      </Gantt>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvas.getByRole("region", { name: "Timeline" })
+    const titles = slot(canvasElement, "gantt-column-title")
+    await expect(titles.map((title) => title.textContent)).toEqual([
+      "Owner",
+      "Status",
+    ])
+    await expect(box(titles[0]!).width).toBe(96)
+    await expect(box(titles[1]!).width).toBe(128)
+    const corner = slot(canvasElement, "gantt-corner")[0]!
+    await expect(box(corner).width).toBe(256 + 96 + 128)
+    const row = item(canvasElement, "Design login")
+    const cells = slot(row, "gantt-row-cell")
+    await expect(cells.map((cell) => cell.dataset.column)).toEqual([
+      "owner",
+      "status",
+    ])
+    await expect(
+      Math.abs(box(cells[0]!).left - box(titles[0]!).left)
+    ).toBeLessThanOrEqual(1)
+    await expect(cells[1]).toHaveTextContent("Open")
+    await expect(item(canvasElement, "Connect API")).toHaveTextContent(
+      "Unassigned"
+    )
+    const idle = canvasElement.querySelector("[data-row-id=idle]")!
+    const idleCell = slot(idle as HTMLElement, "gantt-row-cell")[0]!
+    await expect(idleCell).toHaveTextContent("Nobody")
+    await expect(idleCell.closest("[aria-hidden=true]")).toBeNull()
+    await expect(
+      slot(idle as HTMLElement, "gantt-row-cell")[1]
+    ).toBeEmptyDOMElement()
+    const bar = slot(canvasElement, "gantt-bar")[0]!
+    await expect(box(bar).left).toBeGreaterThanOrEqual(box(corner).right - 1)
+    const left = box(cells[0]!).left
+    root.scrollLeft = 300
+    await waitFor(() => expect(box(cells[0]!).left).toBe(left))
+  },
+}
+
+export const GroupDates: Story = {
+  render: () => (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttList title="Phases" />
+      <GanttTimeline>
+        <GanttGroup label="Phase 1" start={dec(2)} end={dec(10)}>
+          <GanttRow id="design" label="Design">
+            <GanttBar id="design" start={dec(4)} end={dec(5)} label="Design" />
+          </GanttRow>
+        </GanttGroup>
+        <GanttGroup label="Phase 2">
+          <GanttRow id="build" label="Build">
+            <GanttBar id="build" start={dec(8)} end={dec(9)} label="Build" />
+          </GanttRow>
+        </GanttGroup>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const [own, computed] = slot(canvasElement, "gantt-group-band")
+    await expect(
+      Math.abs(box(own!).left - dayLeft(canvasElement, 2))
+    ).toBeLessThanOrEqual(1)
+    await expect(box(own!).width).toBe(9 * 40)
+    await expect(box(computed!).width).toBe(2 * 40)
+    await expect(
+      canvas.getByRole("button", { name: "Phase 1" })
+    ).toHaveAccessibleDescription(rangeText(dec(2), dec(10)))
+    await expect(
+      canvas.getByRole("button", { name: "Phase 2" })
+    ).not.toHaveAttribute("aria-describedby")
   },
 }

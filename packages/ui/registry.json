@@ -454,6 +454,7 @@
         "button",
         "collapsible",
         "tokens",
+        "tooltip",
         "utils",
         "warn"
       ],

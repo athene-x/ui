@@ -78,6 +78,28 @@ function spanOf(
 }
 
 /**
+ * How much of the shown part of an item is done, from 0 to 1. Progress
+ * counts across the whole item, so a bar clipped at the range's start shows
+ * only the part of its progress that falls inside the range.
+ */
+function progressFill(
+  range: GanttRange,
+  item: { start: Date; end?: Date },
+  progress: number
+) {
+  const span = spanOf(range, item)
+  if (!span || !Number.isFinite(progress)) return 0
+  const total = differenceInCalendarDays(endOf(item), item.start) + 1
+  const done = (total * Math.min(Math.max(progress, 0), 100)) / 100
+  const hiddenBefore = Math.max(
+    differenceInCalendarDays(range.start, item.start),
+    0
+  )
+  const shown = span.columnEnd - span.columnStart
+  return Math.min(Math.max(done - hiddenBefore, 0), shown) / shown
+}
+
+/**
  * Puts each item in the lowest lane where it doesn't share a day with
  * another, taking earlier and then longer items first.
  */
@@ -226,7 +248,15 @@ function formatDateRange(
     : formatter.formatRange(start, last)
 }
 
-export { assignLanes, dayCount, dayWidths, formatDateRange, headerRows, spanOf }
+export {
+  assignLanes,
+  dayCount,
+  dayWidths,
+  formatDateRange,
+  headerRows,
+  progressFill,
+  spanOf,
+}
 export type {
   GanttHeaderCell,
   GanttRange,
