@@ -88,6 +88,25 @@ function spanOf(
   }
 }
 
+/** A progress value as a whole percent from 0 to 100; 0 when it isn't a number. */
+function clampPercent(progress: number) {
+  return Number.isFinite(progress)
+    ? Math.round(Math.min(Math.max(progress, 0), 100))
+    : 0
+}
+
+/**
+ * Whether a row is in the scroller's view or within `margin` of it, one
+ * view height by default. Both are top and bottom edges on the same axis.
+ */
+function nearView(
+  row: { top: number; bottom: number },
+  view: { top: number; bottom: number },
+  margin = view.bottom - view.top
+) {
+  return row.bottom >= view.top - margin && row.top <= view.bottom + margin
+}
+
 /**
  * How much of the shown part of an item is done, from 0 to 1. Progress
  * counts across the whole item, so a bar clipped at the range's start shows
@@ -364,10 +383,12 @@ function formatDateRange(
 
 export {
   assignLanes,
+  clampPercent,
   dayCount,
   dayWidths,
   formatDateRange,
   headerRows,
+  nearView,
   progressFill,
   spanOf,
 }

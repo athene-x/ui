@@ -3,10 +3,13 @@ import { test } from "node:test"
 
 import {
   assignLanes,
+  clampPercent,
   dayCount,
   dayWidths,
   formatDateRange,
   headerRows,
+  nearView,
+  progressFill,
   spanOf,
 } from "../src/lib/gantt.ts"
 
@@ -212,4 +215,100 @@ test("dayWidths covers every scale", () => {
     quarter: 1.5,
     year: 0.5,
   })
+})
+
+test("clampPercent rounds into 0–100 and turns non-numbers into 0", () => {
+  assert.equal(clampPercent(40.4), 40)
+  assert.equal(clampPercent(40.5), 41)
+  assert.equal(clampPercent(-5), 0)
+  assert.equal(clampPercent(140), 100)
+  assert.equal(clampPercent(Number.NaN), 0)
+  assert.equal(clampPercent(Number.POSITIVE_INFINITY), 0)
+})
+
+test("progressFill is the done share of the whole item", () => {
+  const item = { start: dec(1), end: dec(10) }
+  assert.equal(progressFill(range, item, 0), 0)
+  assert.equal(progressFill(range, item, 50), 0.5)
+  assert.equal(progressFill(range, item, 100), 1)
+  assert.equal(progressFill(range, item, 250), 1)
+  assert.equal(progressFill(range, item, -10), 0)
+  assert.equal(progressFill(range, item, Number.NaN), 0)
+  assert.equal(progressFill(range, { start: dec(4) }, 50), 0.5)
+})
+
+test("progressFill counts only the progress inside the range", () => {
+  const item = { start: dec(1), end: dec(10) }
+  const late = { start: dec(6), end: dec(31) }
+  // Five of ten days are hidden: 40% done is all before the range.
+  assert.equal(progressFill(late, item, 40), 0)
+  assert.equal(progressFill(late, item, 80), 3 / 5)
+  assert.equal(progressFill(late, item, 100), 1)
+  const early = { start: dec(1), end: dec(5) }
+  // Clipped at the end: the five shown days are done at 50%.
+  assert.equal(progressFill(early, item, 20), 2 / 5)
+  assert.equal(progressFill(early, item, 50), 1)
+  assert.equal(progressFill(early, item, 90), 1)
+  assert.equal(progressFill(range, { start: new Date(2027, 0, 5) }, 50), 0)
+  assert.equal(progressFill(range, { start: new Date(Number.NaN) }, 50), 0)
+})
+
+test("nearView keeps rows within a view height of the view", () => {
+  const view = { top: 100, bottom: 300 }
+  assert.equal(nearView({ top: 150, bottom: 190 }, view), true)
+  assert.equal(nearView({ top: -100, bottom: -100 }, view), true)
+  assert.equal(nearView({ top: -140, bottom: -101 }, view), false)
+  assert.equal(nearView({ top: 500, bottom: 540 }, view), true)
+  assert.equal(nearView({ top: 501, bottom: 540 }, view), false)
+  assert.equal(nearView({ top: 80, bottom: 120 }, view), true)
+})
+
+test("nearView takes its own margin", () => {
+  const view = { top: 100, bottom: 300 }
+  assert.equal(nearView({ top: 301, bottom: 340 }, view, 0), false)
+  assert.equal(nearView({ top: 300, bottom: 340 }, view, 0), true)
+  assert.equal(nearView({ top: 340, bottom: 380 }, view, 40), true)
+  assert.equal(nearView({ top: 20, bottom: 59 }, view, 40), false)
+})
+
+test("assignLanes puts the earlier, then the longer item first", () => {
+  const lanes = assignLanes([
+    { id: "short", start: dec(2), end: dec(3) },
+    { id: "long", start: dec(2), end: dec(9) },
+    { id: "early", start: dec(1), end: dec(2) },
+    { id: "after", start: dec(4), end: dec(5) },
+  ])
+  assert.equal(lanes.get("early"), 0)
+  assert.equal(lanes.get("long"), 1)
+  assert.equal(lanes.get("short"), 2)
+  assert.equal(lanes.get("after"), 0)
+  assert.equal(assignLanes([]).size, 0)
+})
+
+test("formatDateRange writes one day, a range, and nothing for a bad date", () => {
+  const one = formatDateRange(dec(3), undefined, "en")
+  assert.equal(one, "Dec 3, 2026")
+  assert.equal(formatDateRange(dec(3), dec(3, 15), "en"), one)
+  assert.equal(formatDateRange(dec(3), dec(1), "en"), one)
+  assert.match(formatDateRange(dec(3), dec(5), "en"), /^Dec 3\s–\s5, 2026$/)
+  assert.equal(formatDateRange(new Date(Number.NaN), dec(5), "en"), "")
+})
+
+test("days off skip invalid dates and keep the last label for a day", () => {
+  const [, days] = headerRows({ start: dec(1), end: dec(3) }, "day", "en", {
+    weekendDays: [],
+    nonWorkingDays: [
+      new Date(Number.NaN),
+      { date: dec(2), label: "First" },
+      { date: dec(2, 18), label: "Second" },
+    ],
+  })
+  assert.deepEqual(
+    days.map((day) => [day.nonWorking, day.nonWorkingLabel, day.weekend]),
+    [
+      [undefined, undefined, undefined],
+      [true, "Second", undefined],
+      [undefined, undefined, undefined],
+    ]
+  )
 })

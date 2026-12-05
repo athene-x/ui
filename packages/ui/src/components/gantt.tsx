@@ -9,6 +9,7 @@ import {
   createContext,
   isValidElement,
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -29,10 +30,12 @@ import {
 } from "@athene-x/ui/components/tooltip"
 import {
   assignLanes,
+  clampPercent,
   dayCount,
   dayWidths,
   formatDateRange,
   headerRows,
+  nearView,
   progressFill,
   spanOf,
   type GanttDayOff,
@@ -43,6 +46,7 @@ import {
   type HeaderOptions,
   type WeekDay,
 } from "@athene-x/ui/lib/gantt"
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { cn } from "@athene-x/ui/lib/utils"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
@@ -83,6 +87,7 @@ type GanttContextValue = {
   showWeekdays: boolean
   /** Days the narrowest bar covers once widened to `--gantt-bar-min`. */
   minBarDays: number
+  virtualized: boolean
 }
 
 const GanttContext = createContext<GanttContextValue | null>(null)
@@ -127,6 +132,84 @@ function scrollIntoTimeline(element: Element, inline: ScrollLogicalPosition) {
     inline,
     behavior: reduce ? "auto" : "smooth",
   })
+}
+
+/** A bar's or a plan's name for screen readers, without the parts left out. */
+function joinName(parts: (string | false | undefined)[]) {
+  return parts.filter(Boolean).join(", ")
+}
+
+type RowWatcher = {
+  observer: IntersectionObserver
+  rows: Map<Element, (near: boolean) => void>
+}
+
+const rowWatchers = new WeakMap<Element, RowWatcher>()
+
+// One observer per Gantt, not one per row: a long timeline has thousands.
+function watchRow(
+  root: Element,
+  row: Element,
+  onChange: (near: boolean) => void
+) {
+  let watcher = rowWatchers.get(root)
+  if (!watcher) {
+    const rows: RowWatcher["rows"] = new Map()
+    watcher = {
+      rows,
+      observer: new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            rows.get(entry.target)?.(entry.isIntersecting)
+          }
+        },
+        { root, rootMargin: "100% 0px" }
+      ),
+    }
+    rowWatchers.set(root, watcher)
+  }
+  const { observer, rows } = watcher
+  rows.set(row, onChange)
+  observer.observe(row)
+  return () => {
+    rows.delete(row)
+    observer.unobserve(row)
+    if (rows.size === 0) {
+      observer.disconnect()
+      rowWatchers.delete(root)
+    }
+  }
+}
+
+/**
+ * Whether a row is close enough to the visible part of the timeline to be
+ * worth rendering. Always true unless the Gantt is `virtualized`.
+ */
+function useRowNearView(enabled: boolean) {
+  const rowRef = useRef<HTMLLIElement>(null)
+  const [near, setNear] = useState(false)
+
+  // Measured before paint, so the rows in view never flash empty while the
+  // observer's first report is on its way.
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    const root = row?.closest("[data-slot=gantt]")
+    if (!enabled || !row || !root) return
+    setNear(nearView(row.getBoundingClientRect(), root.getBoundingClientRect()))
+  }, [enabled])
+
+  useEffect(() => {
+    const row = rowRef.current
+    const root = row?.closest("[data-slot=gantt]")
+    if (!enabled || !row || !root) return
+    return watchRow(root, row, (next) => {
+      // Dropping the row under a focused bar would send focus to the page.
+      if (!next && row.contains(document.activeElement)) return
+      setNear(next)
+    })
+  }, [enabled])
+
+  return [rowRef, !enabled || near] as const
 }
 
 function subscribeNothing() {
@@ -205,6 +288,13 @@ type GanttProps = Omit<React.ComponentProps<"section">, "className"> & {
    * Intl has no quarter format, so translated apps pass their own.
    */
   quarterLabel?: (quarter: number) => string
+  /**
+   * Renders only the rows in or near the visible part of the timeline, for
+   * hundreds of rows or more. Rows out of view keep their height and their
+   * name for screen readers but not their label, cells or bars, so the
+   * browser's find-in-page doesn't reach them, and the server renders none.
+   */
+  virtualized?: boolean
 }
 
 /**
@@ -233,6 +323,7 @@ function Gantt({
   markersLabel = "Markers",
   progressLabel = defaultProgressLabel,
   quarterLabel,
+  virtualized = false,
   className,
   style,
   children,
@@ -317,6 +408,7 @@ function Gantt({
         },
         showWeekdays,
         minBarDays,
+        virtualized,
         rootRef,
         labels: {
           emptyLabel,
@@ -334,6 +426,7 @@ function Gantt({
         ref={rootRef}
         data-slot="gantt"
         data-scale={scale}
+        data-virtualized={virtualized || undefined}
         aria-label={label}
         // A scrollable region has to be focusable so keyboard users can
         // scroll it when no bar is a button.
@@ -808,10 +901,13 @@ function GanttRow({
   className,
   style,
   children,
+  ref,
   ...props
 }: GanttRowProps) {
-  const { range, hasList, columns, listTemplate, minBarDays } =
+  const { range, hasList, columns, listTemplate, minBarDays, virtualized } =
     useGantt("GanttRow")
+  const [rowRef, shown] = useRowNearView(virtualized)
+  const mergedRef = useMergedRefs(rowRef, ref)
   const name = textLabel ?? (typeof label === "string" ? label : undefined)
   const parts = flatten(children)
   const bars = parts.filter(
@@ -844,7 +940,9 @@ function GanttRow({
       <li
         data-slot="gantt-row"
         data-row-id={id}
+        data-offscreen={!shown || undefined}
         {...props}
+        ref={mergedRef}
         className={cn(
           "grid w-max min-w-full border-b border-border last:border-b-0",
           className
@@ -858,12 +956,12 @@ function GanttRow({
         {/* Real text rather than aria-label, which screen readers in browse
             mode often skip on list items. A jump button names the row
             itself. */}
-        {name && !jumpable && (
+        {name && !(jumpable && shown) && (
           <span data-slot="gantt-row-name" className="sr-only">
             {name}
           </span>
         )}
-        {hasList && (
+        {hasList && shown && (
           <div
             data-slot="gantt-row-label"
             className="sticky left-0 z-10 grid min-w-0 items-center border-e border-border bg-card"
@@ -924,7 +1022,7 @@ function GanttRow({
             ))}
           </div>
         )}
-        <ul className="contents">{children}</ul>
+        {shown && <ul className="contents">{children}</ul>}
       </li>
     </RowContext.Provider>
   )
@@ -971,12 +1069,11 @@ type GanttBarProps = Omit<
   progress?: number
   /** Makes the bar a button, such as to open its details. */
   onClick?: () => void
-}
-
-function clampPercent(progress: number) {
-  return Number.isFinite(progress)
-    ? Math.round(Math.min(Math.max(progress, 0), 100))
-    : 0
+  /**
+   * Shown in a tooltip on hover, and on focus when the bar is a button, such
+   * as the full name and dates of a bar too short for its text.
+   */
+  tooltip?: React.ReactNode
 }
 
 function GanttBar({
@@ -987,6 +1084,7 @@ function GanttBar({
   variant = "neutral",
   progress,
   onClick,
+  tooltip,
   className,
   children,
   ...props
@@ -1030,15 +1128,13 @@ function GanttBar({
   }
   const offset = firstDayColumn(hasList) - 1
   const percent = progress === undefined ? undefined : clampPercent(progress)
-  const name = [
+  const name = joinName([
     label,
     formatDateRange(start, end, locale),
     percent !== undefined && labels.progressLabel(percent),
     span.clippedStart && labels.continuesBeforeLabel,
     span.clippedEnd && labels.continuesAfterLabel,
-  ]
-    .filter(Boolean)
-    .join(", ")
+  ])
 
   // Padding shrinks with the bar (a percentage of its slot), so short bars
   // in the quarter and year scales keep their true length instead of all
@@ -1092,6 +1188,29 @@ function GanttBar({
     </>
   )
 
+  const bar = onClick ? (
+    <button
+      type="button"
+      data-slot="gantt-bar"
+      data-variant={variant}
+      {...(props as React.ComponentProps<"button">)}
+      onClick={onClick}
+      className={barClassName}
+    >
+      {content}
+    </button>
+  ) : (
+    <div
+      data-slot="gantt-bar"
+      data-variant={variant}
+      {...props}
+      className={barClassName}
+    >
+      {content}
+    </div>
+  )
+  const hasTooltip = tooltip != null && tooltip !== false && tooltip !== ""
+
   return (
     <li
       data-slot="gantt-bar-item"
@@ -1101,26 +1220,13 @@ function GanttBar({
         gridRow: (lane ?? 0) + 1,
       }}
     >
-      {onClick ? (
-        <button
-          type="button"
-          data-slot="gantt-bar"
-          data-variant={variant}
-          {...(props as React.ComponentProps<"button">)}
-          onClick={onClick}
-          className={barClassName}
-        >
-          {content}
-        </button>
+      {hasTooltip ? (
+        <Tooltip>
+          <TooltipTrigger render={bar} />
+          <TooltipContent>{tooltip}</TooltipContent>
+        </Tooltip>
       ) : (
-        <div
-          data-slot="gantt-bar"
-          data-variant={variant}
-          {...props}
-          className={barClassName}
-        >
-          {content}
-        </div>
+        bar
       )}
     </li>
   )
@@ -1177,14 +1283,12 @@ function GanttBaseline({
   const span = spanOf(range, { start, end })
   if (!span) return null
   const offset = firstDayColumn(hasList) - 1
-  const name = [
+  const name = joinName([
     label ?? labels.baselineLabel,
     formatDateRange(start, end, locale),
     span.clippedStart && labels.continuesBeforeLabel,
     span.clippedEnd && labels.continuesAfterLabel,
-  ]
-    .filter(Boolean)
-    .join(", ")
+  ])
 
   const frame = appearance === "frame"
   const barLane = barId === undefined ? undefined : row.lanes.get(barId)

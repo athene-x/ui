@@ -1690,3 +1690,195 @@ export const GroupDates: Story = {
     ).not.toHaveAttribute("aria-describedby")
   },
 }
+
+function tooltip() {
+  return document.querySelector("[data-slot=tooltip-content]")
+}
+
+export const BarTooltip: Story = {
+  args: { onClick: fn() },
+  render: (args) => (
+    <Gantt start={dec(1)} end={dec(7)} locale="en" today={null}>
+      <GanttTimeline>
+        <GanttRow id="r1" label="Design">
+          <GanttBar
+            id="plain"
+            start={dec(2)}
+            label="Design"
+            end={dec(2)}
+            tooltip={
+              <>
+                <strong>Design</strong> with Mali
+              </>
+            }
+          >
+            Design
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="r2" label="Build">
+          <GanttBar
+            id="open"
+            start={dec(3)}
+            end={dec(4)}
+            label="Build"
+            tooltip="Build the API"
+            onClick={args.onClick as () => void}
+          >
+            Build
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="r3" label="Ship">
+          <GanttBar id="none" start={dec(5)} end={dec(6)} label="Ship">
+            Ship
+          </GanttBar>
+          <GanttBar
+            id="blank"
+            start={dec(7)}
+            end={dec(7)}
+            label="Blank"
+            tooltip=""
+          />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ args, canvas, canvasElement }) => {
+    const [plain, open, none, blank] = slot(canvasElement, "gantt-bar")
+    await expect(plain!.tagName).toBe("DIV")
+    await expect(plain).toHaveAttribute("data-variant", "neutral")
+    await expect(srItems(canvasElement, /^Design, /)).toHaveLength(1)
+
+    await userEvent.hover(plain!)
+    await waitFor(() => expect(tooltip()).toHaveTextContent("Design with Mali"))
+    await userEvent.unhover(plain!)
+    await waitFor(() => expect(tooltip()).toBeNull())
+
+    const button = canvas.getByRole("button", {
+      name: `Build, ${rangeText(dec(3), dec(4))}`,
+    })
+    await expect(button).toBe(open)
+    button.focus()
+    await waitFor(() => expect(tooltip()).toHaveTextContent("Build the API"))
+    await userEvent.keyboard("{Enter}")
+    await expect(args.onClick).toHaveBeenCalledOnce()
+    button.blur()
+    await waitFor(() => expect(tooltip()).toBeNull())
+
+    for (const bar of [none!, blank!]) {
+      await userEvent.hover(bar)
+      await new Promise((resolve) => setTimeout(resolve, 800))
+      await expect(tooltip()).toBeNull()
+      await userEvent.unhover(bar)
+    }
+  },
+}
+
+const manyRows = Array.from({ length: 300 }, (_, index) => ({
+  id: `task-${index + 1}`,
+  name: `Task ${index + 1}`,
+  start: dec(1 + (index % 10)),
+}))
+
+export const VirtualizedRows: Story = {
+  args: { onClick: fn() },
+  render: (args) => (
+    <Gantt
+      start={dec(1)}
+      end={dec(14)}
+      locale="en"
+      today={null}
+      virtualized
+      className="h-80"
+    >
+      <GanttList title="Tasks" columns={[{ id: "owner", title: "Owner" }]} />
+      <GanttTimeline>
+        <GanttGroup label="Sprint">
+          {manyRows.map((task) => (
+            <GanttRow
+              key={task.id}
+              id={task.id}
+              label={task.name}
+              cells={{ owner: "Mali" }}
+            >
+              <GanttBar
+                id={task.id}
+                start={task.start}
+                end={task.start}
+                label={task.name}
+                onClick={args.onClick as () => void}
+              >
+                {task.name}
+              </GanttBar>
+            </GanttRow>
+          ))}
+        </GanttGroup>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvas.getByRole("region", { name: "Timeline" })
+    await expect(root).toHaveAttribute("data-virtualized")
+    const rows = slot(canvasElement, "gantt-row")
+    await expect(rows).toHaveLength(300)
+    const first = rows[0]!
+    const last = rows.at(-1)!
+    const names = () =>
+      slot(canvasElement, "gantt-bar-text").map((bar) => bar.textContent)
+
+    await waitFor(() => expect(names()).toContain("Task 1"))
+    await expect(first).not.toHaveAttribute("data-offscreen")
+    await expect(last).toHaveAttribute("data-offscreen")
+    await expect(slot(last, "gantt-row-label")).toHaveLength(0)
+    await expect(slot(last, "gantt-row-name")[0]).toHaveTextContent("Task 300")
+    const shown = slot(canvasElement, "gantt-bar").length
+    await expect(shown).toBeGreaterThan(5)
+    await expect(shown).toBeLessThan(60)
+    await expect(rows[150]).toHaveAttribute("data-offscreen")
+    await expect(box(rows[150]!).height).toBe(box(first).height)
+    const height = root.scrollHeight
+
+    root.scrollTop = root.scrollHeight
+    await waitFor(() => expect(names()).toContain("Task 300"))
+    await waitFor(() => expect(names()).not.toContain("Task 1"))
+    await expect(first).toHaveAttribute("data-offscreen")
+    await expect(slot(canvasElement, "gantt-bar").length).toBeLessThan(60)
+    await expect(root.scrollHeight).toBe(height)
+    await expect(slot(last, "gantt-row-cell")[0]).toHaveTextContent("Mali")
+
+    // A focused bar keeps its row while it's scrolled away.
+    const focused = canvas.getByRole("button", { name: /^Task 300, / })
+    focused.focus()
+    root.scrollTop = 0
+    await waitFor(() => expect(names()).toContain("Task 1"))
+    await expect(focused).toHaveFocus()
+    await expect(names()).toContain("Task 300")
+  },
+}
+
+export const VirtualizedOff: Story = {
+  render: () => (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttTimeline>
+        {manyRows.slice(0, 80).map((task) => (
+          <GanttRow key={task.id} id={task.id} label={task.name}>
+            <GanttBar
+              id={task.id}
+              start={task.start}
+              end={task.start}
+              label={task.name}
+            />
+          </GanttRow>
+        ))}
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      canvas.getByRole("region", { name: "Timeline" })
+    ).not.toHaveAttribute("data-virtualized")
+    await expect(slot(canvasElement, "gantt-bar")).toHaveLength(80)
+    await expect(
+      canvasElement.querySelectorAll("[data-offscreen]")
+    ).toHaveLength(0)
+  },
+}
