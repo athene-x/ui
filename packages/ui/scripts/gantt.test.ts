@@ -13,6 +13,46 @@ import {
 const dec = (day: number, hour = 0) => new Date(2026, 11, day, hour)
 const range = { start: dec(1), end: dec(31) }
 
+test("assignLanes keeps bars widened past their days in their own lane", () => {
+  const items = [
+    { id: "a", start: dec(3) },
+    { id: "b", start: dec(4) },
+    { id: "c", start: dec(9) },
+  ]
+  assert.deepEqual([...assignLanes(items).values()], [0, 0, 0])
+  const widened = assignLanes(items, 3)
+  assert.equal(widened.get("a"), 0)
+  assert.equal(widened.get("b"), 1)
+  assert.equal(widened.get("c"), 0)
+})
+
+test("weekStartsOn moves where weeks begin", () => {
+  const [, monday] = headerRows(range, "week", "en")
+  const [, sunday] = headerRows(range, "week", "en", { weekStartsOn: 0 })
+  assert.equal(monday[0]!.span, 6)
+  assert.equal(sunday[0]!.span, 5)
+  assert.equal(total(sunday), 31)
+})
+
+test("weekendDays, named days off, weekday format and periodLabel", () => {
+  const [months, days] = headerRows(range, "day", "en", {
+    weekendDays: [5, 6],
+    nonWorkingDays: [{ date: dec(25), label: "Christmas" }, dec(31)],
+    weekdayFormat: "narrow",
+    periodLabel: (unit, start) => `${unit} ${start.getMonth() + 1}`,
+  })
+  assert.equal(days[3]!.weekend, true)
+  assert.equal(days[5]!.weekend, undefined)
+  assert.equal(days[24]!.nonWorkingLabel, "Christmas")
+  assert.equal(days[30]!.nonWorking, true)
+  assert.equal(days[30]!.nonWorkingLabel, undefined)
+  assert.equal(
+    days[0]!.weekday,
+    new Intl.DateTimeFormat("en", { weekday: "narrow" }).format(dec(1))
+  )
+  assert.equal(months[0]!.label, "month 12")
+})
+
 test("dayCount is inclusive and never negative", () => {
   assert.equal(dayCount({ start: dec(3), end: dec(5) }), 3)
   assert.equal(dayCount({ start: dec(5), end: dec(3) }), 0)
@@ -55,6 +95,25 @@ test("assignLanes shares a lane back to back and splits on a shared day", () => 
 function total(cells: { span: number }[]) {
   return cells.reduce((sum, cell) => sum + cell.span, 0)
 }
+
+test("day scale: weekday names and non-working days", () => {
+  const [, days] = headerRows(range, "day", "en", {
+    nonWorkingDays: [dec(10), new Date(Number.NaN)],
+  })
+  const thursday = new Intl.DateTimeFormat("en", { weekday: "short" }).format(
+    dec(10)
+  )
+  assert.equal(days[9]!.weekday, thursday)
+  assert.equal(days[9]!.nonWorking, true)
+  assert.equal(days.filter((cell) => cell.nonWorking).length, 1)
+  const [, weeks] = headerRows(range, "week", "en", {
+    nonWorkingDays: [dec(10)],
+  })
+  assert.equal(
+    weeks.some((cell) => cell.nonWorking || cell.weekday),
+    false
+  )
+})
 
 test("headerRows spans add up to the range in every scale", () => {
   for (const scale of ["day", "week", "month"] as const) {
@@ -105,6 +164,30 @@ test("quarter scale: years over quarters, with a translatable quarter name", () 
   assert.deepEqual(
     thai.map((cell) => cell.label),
     ["ไตรมาส 4", "ไตรมาส 1"]
+  )
+})
+
+test("period picks the top row's unit in any scale", () => {
+  const span = { start: new Date(2026, 10, 30), end: new Date(2027, 0, 10) }
+  const [weeks, days] = headerRows(span, "day", "en", { period: "week" })
+  assert.equal(weeks[0]!.span, 7)
+  assert.equal(
+    weeks[0]!.label,
+    new Intl.DateTimeFormat("en", {
+      day: "numeric",
+      month: "short",
+    }).formatRange(new Date(2026, 10, 30), new Date(2026, 11, 6))
+  )
+  assert.equal(total(weeks), total(days))
+  const [quarters] = headerRows(span, "month", "en", { period: "quarter" })
+  assert.deepEqual(
+    quarters.map((cell) => cell.label),
+    ["Q4 2026", "Q1 2027"]
+  )
+  const [years] = headerRows(span, "year", "en", { period: "year" })
+  assert.deepEqual(
+    years.map((cell) => cell.label),
+    ["2026", "2027"]
   )
 })
 

@@ -12,6 +12,7 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react"
 import type * as React from "react"
@@ -34,9 +35,13 @@ import {
   headerRows,
   progressFill,
   spanOf,
+  type GanttDayOff,
   type GanttHeaderCell,
+  type GanttPeriod,
   type GanttRange,
   type GanttScale,
+  type HeaderOptions,
+  type WeekDay,
 } from "@athene-x/ui/lib/gantt"
 import { cn } from "@athene-x/ui/lib/utils"
 import { warnOnce } from "@athene-x/ui/lib/warn"
@@ -73,7 +78,11 @@ type GanttContextValue = {
   listTemplate: string
   rootRef: React.RefObject<HTMLElement | null>
   labels: GanttLabels
-  quarterLabel?: (quarter: number) => string
+  /** What the header rows are built from, also used to shade days off. */
+  header: HeaderOptions
+  showWeekdays: boolean
+  /** Days the narrowest bar covers once widened to `--gantt-bar-min`. */
+  minBarDays: number
 }
 
 const GanttContext = createContext<GanttContextValue | null>(null)
@@ -143,6 +152,27 @@ type GanttProps = Omit<React.ComponentProps<"section">, "className"> & {
   end: Date
   /** How wide a day is and how the header groups days. */
   scale?: GanttScale
+  /** The header's top row, the next unit up from `scale` by default. */
+  period?: GanttPeriod
+  /**
+   * Names a top-row cell from its unit and the unit's first day, replacing
+   * the built-in `Dec 1 – 7`, `December 2026`, `Q4 2026` or `2026`.
+   */
+  periodLabel?: (unit: GanttPeriod, start: Date) => string
+  /** First day of the week, 0 for Sunday. Monday by default. */
+  weekStartsOn?: WeekDay
+  /** Days of the week that are off, 0 for Sunday. Saturday and Sunday by default. */
+  weekendDays?: WeekDay[]
+  /** Shows each day's weekday name above its number, in the day scale. */
+  showWeekdays?: boolean
+  /** `narrow` (`M`) for tight days, `short` (`Mon`) by default. */
+  weekdayFormat?: "short" | "narrow"
+  /**
+   * Days off besides weekends, such as public holidays, as dates or
+   * `{ date, label }`. Shaded like weekends in the day scale, and a label
+   * shows when the header day is hovered.
+   */
+  nonWorkingDays?: GanttDayOff[]
   /**
    * Formats the header and dates. Thai gets Buddhist-era years. Pass it when
    * the page is server-rendered: the server's default locale may differ
@@ -185,6 +215,13 @@ function Gantt({
   start,
   end,
   scale = "day",
+  period,
+  periodLabel,
+  weekStartsOn,
+  weekendDays,
+  showWeekdays = false,
+  weekdayFormat,
+  nonWorkingDays,
   locale,
   today: todayProp,
   label = "Timeline",
@@ -217,6 +254,31 @@ function Gantt({
   }
 
   const rootRef = useRef<HTMLElement>(null)
+  const measureRef = useRef<HTMLSpanElement>(null)
+  const [minBarDays, setMinBarDays] = useState(1)
+
+  // Bars are drawn at least --gantt-bar-min wide, which in the coarser
+  // scales covers more than one day. Rows need that to keep widened bars
+  // out of each other's lane, and only the browser knows both lengths.
+  useLayoutEffect(() => {
+    const day = measureRef.current
+    const bar = day?.firstElementChild
+    if (!day || !bar) return
+    const measure = () => {
+      const dayWidth = day.getBoundingClientRect().width
+      const next =
+        dayWidth > 0
+          ? Math.max(Math.ceil(bar.getBoundingClientRect().width / dayWidth), 1)
+          : 1
+      setMinBarDays((current) => (current === next ? current : next))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(day)
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [])
+
   const parts = flatten(children)
   const toolbar = parts.find(
     (child): child is React.ReactElement =>
@@ -244,7 +306,17 @@ function Gantt({
         listTitle: list?.props.title,
         columns: listColumns,
         listTemplate,
-        quarterLabel,
+        header: {
+          quarterLabel,
+          period,
+          periodLabel,
+          weekStartsOn,
+          weekendDays,
+          nonWorkingDays,
+          weekdayFormat,
+        },
+        showWeekdays,
+        minBarDays,
         rootRef,
         labels: {
           emptyLabel,
@@ -279,10 +351,18 @@ function Gantt({
           } as React.CSSProperties
         }
         className={cn(
-          "[container-type:inline-size] relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain rounded-lg border-(length:--surface-border-width) border-border bg-card text-sm text-card-foreground shadow-(--surface-shadow) [--gantt-baseline-track:--spacing(2.5)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)]",
+          "[container-type:inline-size] relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain rounded-lg border-(length:--surface-border-width) border-border bg-card text-sm text-card-foreground shadow-(--surface-shadow) [--gantt-bar-min:--spacing(2)] [--gantt-baseline-track:--spacing(2.5)] [--gantt-group:var(--foreground)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)]",
           className
         )}
       >
+        <span
+          ref={measureRef}
+          data-slot="gantt-measure"
+          aria-hidden="true"
+          className="pointer-events-none invisible absolute start-0 top-0 h-0 w-(--gantt-day)"
+        >
+          <span className="block h-0 w-(--gantt-bar-min)" />
+        </span>
         {toolbar ? parts.filter((child) => child !== toolbar) : children}
       </section>
     </GanttContext.Provider>
@@ -335,9 +415,10 @@ function GanttHeader({
     columns,
     listTemplate,
     labels,
-    quarterLabel,
+    header,
+    showWeekdays,
   } = useGantt("GanttTimeline")
-  const [periods, units] = headerRows(range, scale, locale, { quarterLabel })
+  const [periods, units] = headerRows(range, scale, locale, header)
   const first = firstDayColumn(hasList)
   const placed = days > 0 ? placeMarkers(markers, range, first) : []
 
@@ -408,7 +489,9 @@ function GanttHeader({
             data-slot="gantt-unit"
             aria-hidden="true"
             data-weekend={cell.weekend || undefined}
-            className="content-center truncate border-s border-border py-1 text-center data-weekend:bg-muted/60"
+            data-non-working={cell.nonWorking || undefined}
+            title={cell.nonWorkingLabel}
+            className="content-center truncate border-s border-border py-1 text-center data-non-working:bg-muted/60 data-weekend:bg-muted/60"
             style={{
               gridColumn: `${cell.column} / span ${cell.span}`,
               // The year scale has no top row, so its cells fill both and
@@ -416,6 +499,14 @@ function GanttHeader({
               gridRow: periods.length > 0 ? 2 : "1 / span 2",
             }}
           >
+            {showWeekdays && cell.weekday && (
+              <span
+                data-slot="gantt-unit-weekday"
+                className="block text-[0.625rem] leading-tight"
+              >
+                {cell.weekday}
+              </span>
+            )}
             {cell.label}
           </div>
         ))}
@@ -492,10 +583,10 @@ function GanttBackdrop({
 }: {
   markers: React.ReactElement<GanttMarkerProps>[]
 }) {
-  const { range, days, scale, today, hasList, labels } =
+  const { range, days, scale, today, hasList, labels, header } =
     useGantt("GanttTimeline")
   const first = firstDayColumn(hasList)
-  const [, units] = headerRows(range, scale)
+  const [, units] = headerRows(range, scale, undefined, header)
   const todaySpan = today ? spanOf(range, { start: today }) : null
   const todayColumn = todaySpan ? todaySpan.columnStart + first - 1 : undefined
   const lineRef = useRef<HTMLHRElement>(null)
@@ -527,10 +618,11 @@ function GanttBackdrop({
     >
       {scale === "day" &&
         placeCells(units, first)
-          .filter((cell) => cell.weekend)
+          .filter((cell) => cell.weekend || cell.nonWorking)
           .map((cell) => (
             <div
               key={cell.key}
+              data-slot="gantt-day-off"
               className="bg-muted/50"
               style={{
                 gridColumn: `${cell.column} / span ${cell.span}`,
@@ -718,7 +810,8 @@ function GanttRow({
   children,
   ...props
 }: GanttRowProps) {
-  const { range, hasList, columns, listTemplate } = useGantt("GanttRow")
+  const { range, hasList, columns, listTemplate, minBarDays } =
+    useGantt("GanttRow")
   const name = textLabel ?? (typeof label === "string" ? label : undefined)
   const parts = flatten(children)
   const bars = parts.filter(
@@ -726,7 +819,10 @@ function GanttRow({
       isValidElement(child) && child.type === GanttBar
   )
   const hasBaseline = parts.some(
-    (child) => isValidElement(child) && child.type === GanttBaseline
+    (child) =>
+      isValidElement<GanttBaselineProps>(child) &&
+      child.type === GanttBaseline &&
+      child.props.appearance !== "frame"
   )
   const lanes = assignLanes(
     bars
@@ -735,7 +831,8 @@ function GanttRow({
         id: bar.props.id,
         start: bar.props.start,
         end: bar.props.end,
-      }))
+      })),
+    minBarDays
   )
   const laneCount = Math.max(...lanes.values(), 0) + 1
   // With a list, the label scrolls the timeline to the row's first bar.
@@ -947,7 +1044,7 @@ function GanttBar({
   // in the quarter and year scales keep their true length instead of all
   // growing to the padding's width.
   const barClassName = cn(
-    "relative isolate flex h-8 w-full min-w-2 scroll-mt-16 items-center gap-1 overflow-hidden rounded-md bg-(--gantt-bar)/14 px-[clamp(0px,25%,--spacing(2))] text-start font-(weight:--control-font-weight) text-[color:color-mix(in_oklab,var(--gantt-bar)_70%,var(--foreground))] outline-none",
+    "relative isolate flex h-8 w-full min-w-(--gantt-bar-min) scroll-mt-16 items-center gap-1 overflow-hidden rounded-md bg-(--gantt-bar)/14 px-[clamp(0px,25%,--spacing(2))] text-start font-(weight:--control-font-weight) text-[color:color-mix(in_oklab,var(--gantt-bar)_70%,var(--foreground))] outline-none",
     span.clippedStart && "rounded-s-none ps-1",
     span.clippedEnd && "rounded-e-none pe-1",
     onClick &&
@@ -1043,6 +1140,16 @@ type GanttBaselineProps = {
    * `--gantt-baseline` variable through `style`.
    */
   variant?: GanttVariant
+  /**
+   * `line` draws the plan in its own track under the bars. `frame` draws it
+   * as a dashed outline behind a bar, in that bar's lane.
+   */
+  appearance?: "line" | "frame"
+  /**
+   * The `id` of the `GanttBar` this is the plan of. A frame goes in that
+   * bar's lane, the first lane without it.
+   */
+  barId?: string
 }
 
 /**
@@ -1054,6 +1161,8 @@ function GanttBaseline({
   end,
   label,
   variant = "neutral",
+  appearance = "line",
+  barId,
   className,
   style,
 }: GanttBaselineProps) {
@@ -1077,22 +1186,34 @@ function GanttBaseline({
     .filter(Boolean)
     .join(", ")
 
+  const frame = appearance === "frame"
+  const barLane = barId === undefined ? undefined : row.lanes.get(barId)
+  if (barId !== undefined && barLane === undefined) {
+    warnOnce(
+      `GanttBaseline: no GanttBar in this row has the id "${barId}", so the plan goes in the first lane.`
+    )
+  }
+  const lane = barLane ?? 0
+
   return (
     <li
       data-slot="gantt-baseline-item"
-      className="min-w-0"
+      className={cn("min-w-0", frame && "self-center py-0.5")}
       style={{
         gridColumn: `${span.columnStart + offset} / ${span.columnEnd + offset}`,
-        gridRow: row.laneCount + 1,
+        gridRow: frame ? lane + 1 : row.laneCount + 1,
       }}
     >
       <div
         data-slot="gantt-baseline"
         data-variant={variant}
+        data-appearance={appearance}
         className={cn(
-          "h-1.5 w-full min-w-1 rounded-full bg-(--gantt-baseline)/45",
-          span.clippedStart && "rounded-s-none",
-          span.clippedEnd && "rounded-e-none",
+          frame
+            ? "h-8 w-full min-w-(--gantt-bar-min) rounded-md border-2 border-dashed border-(--gantt-baseline)/45"
+            : "relative h-2 w-full min-w-1 border-x-2 border-(--gantt-baseline)/60 before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:border-t-2 before:border-dashed before:border-(--gantt-baseline)/60",
+          span.clippedStart && "rounded-s-none border-s-0",
+          span.clippedEnd && "rounded-e-none border-e-0",
           className
         )}
         style={
@@ -1241,7 +1362,7 @@ function GanttGroup({
           <div
             data-slot="gantt-group-band"
             aria-hidden="true"
-            className="h-2 self-center rounded-full bg-foreground/20"
+            className="h-2.5 min-w-(--gantt-bar-min) self-center rounded-t-sm border-x-[3px] border-t-[3px] border-(--gantt-group)/30"
             style={{
               gridColumn: `${band.columnStart + offset} / ${band.columnEnd + offset}`,
               gridRow: 1,

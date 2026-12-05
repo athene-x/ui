@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useEffect, useState } from "react"
+import { type CSSProperties, useEffect, useState } from "react"
 import { expect, fn, spyOn, userEvent, waitFor } from "storybook/test"
 
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
@@ -1327,6 +1327,173 @@ export const Baseline: Story = {
       getComputedStyle(brand!).getPropertyValue("--gantt-baseline")
     ).toBe(token("--brand"))
     await expect(slot(planned, "gantt-row-jump")).toHaveLength(0)
+  },
+}
+
+export const WeekdaysAndDaysOff: Story = {
+  render: () => (
+    <Gantt
+      start={dec(1)}
+      end={dec(14)}
+      locale="en"
+      today={null}
+      showWeekdays
+      nonWorkingDays={[{ date: dec(10), label: "Founders' day" }]}
+    >
+      <GanttTimeline>
+        <GanttRow id="a" label="Build">
+          <GanttBar id="a" start={dec(2)} end={dec(4)} label="Build" />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    const units = slot(canvasElement, "gantt-unit")
+    const weekday = new Intl.DateTimeFormat("en", { weekday: "short" })
+    await expect(
+      units[9]!.querySelector("[data-slot=gantt-unit-weekday]")
+    ).toHaveTextContent(weekday.format(dec(10)))
+    await expect(units[9]).toHaveAttribute("data-non-working")
+    await expect(units[9]).toHaveAttribute("title", "Founders' day")
+    await expect(units[8]).not.toHaveAttribute("data-non-working")
+    const weekends = units.filter((unit) => unit.hasAttribute("data-weekend"))
+    await expect(slot(canvasElement, "gantt-day-off")).toHaveLength(
+      weekends.length + 1
+    )
+  },
+}
+
+export const BaselineFrame: Story = {
+  render: () => (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttList title="Tasks" />
+      <GanttTimeline>
+        <GanttRow id="late" label="Late task">
+          <GanttBar id="late" start={dec(4)} end={dec(9)} label="Late task" />
+          <GanttBaseline start={dec(3)} end={dec(6)} appearance="frame" />
+        </GanttRow>
+        <GanttRow id="plain" label="Plain">
+          <GanttBar id="plain" start={dec(2)} end={dec(3)} label="Plain" />
+        </GanttRow>
+        <GanttRow id="team" label="Team">
+          <GanttBar id="a" start={dec(2)} end={dec(5)} label="Alpha" />
+          <GanttBar id="b" start={dec(4)} end={dec(8)} label="Beta" />
+          <GanttBaseline
+            start={dec(4)}
+            end={dec(6)}
+            appearance="frame"
+            barId="b"
+          />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    const team = item(canvasElement, "Team")
+    const beta = item(canvasElement, /^Beta,/).querySelector(
+      "[data-slot=gantt-bar]"
+    )!
+    const [betaPlan] = slot(team, "gantt-baseline")
+    await expect(box(betaPlan!).top).toBe(box(beta).top)
+    const late = item(canvasElement, "Late task")
+    const [frame] = slot(late, "gantt-baseline")
+    const bar = late.querySelector("[data-slot=gantt-bar]")!
+    await expect(frame).toHaveAttribute("data-appearance", "frame")
+    await expect(
+      Math.abs(box(frame!).left - dayLeft(canvasElement, 3))
+    ).toBeLessThanOrEqual(1)
+    await expect(box(frame!).width).toBe(4 * 40)
+    await expect(box(frame!).top).toBe(box(bar).top)
+    await expect(
+      getComputedStyle(late).gridTemplateRows.split(" ")
+    ).toHaveLength(1)
+  },
+}
+
+export const WidenedBarsTakeTheirOwnLane: Story = {
+  render: () => (
+    <Gantt
+      start={new Date(2026, 9, 1)}
+      end={new Date(2027, 2, 31)}
+      scale="quarter"
+      locale="en"
+      today={null}
+      style={{ "--gantt-bar-min": "2.5rem" } as CSSProperties}
+    >
+      <GanttTimeline>
+        <GanttRow id="r" label="Reviews">
+          <GanttBar id="x" start={dec(3)} label="First review" />
+          <GanttBar id="y" start={dec(10)} label="Second review" />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    const first = item(canvasElement, /^First review,/)
+    const second = item(canvasElement, /^Second review,/)
+    await waitFor(() =>
+      expect(box(second).top).toBeGreaterThanOrEqual(box(first).bottom)
+    )
+    const bar = first.querySelector("[data-slot=gantt-bar]")!
+    await expect(box(bar).width).toBe(40)
+  },
+}
+
+export const CustomColours: Story = {
+  render: () => (
+    <Gantt
+      start={dec(1)}
+      end={dec(14)}
+      locale="en"
+      today={null}
+      style={{ "--gantt-group": "var(--brand)" } as CSSProperties}
+    >
+      <GanttList title="Tasks" />
+      <GanttTimeline>
+        <GanttGroup label="Phase">
+          <GanttRow id="a" label="Build">
+            <GanttBar id="a" start={dec(2)} end={dec(4)} label="Build" />
+          </GanttRow>
+        </GanttGroup>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    const band = slot(canvasElement, "gantt-group-band")[0]!
+    await expect(getComputedStyle(band).getPropertyValue("--gantt-group")).toBe(
+      token("--brand")
+    )
+  },
+}
+
+export const HeaderPeriod: Story = {
+  render: () => (
+    <Gantt
+      start={new Date(2026, 10, 30)}
+      end={new Date(2026, 11, 20)}
+      period="week"
+      locale="en"
+      today={null}
+      label="Weekly timeline"
+    >
+      <GanttTimeline>
+        <GanttRow id="a" label="Short">
+          <GanttBar id="a" start={dec(2)} label="Short" />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  ),
+  play: async ({ canvasElement }) => {
+    const periods = slot(canvasElement, "gantt-period")
+    const week = new Intl.DateTimeFormat("en", {
+      day: "numeric",
+      month: "short",
+    })
+    await expect(periods.map((cell) => cell.textContent)).toEqual([
+      week.formatRange(new Date(2026, 10, 30), dec(6)),
+      week.formatRange(dec(7), dec(13)),
+      week.formatRange(dec(14), dec(20)),
+    ])
   },
 }
 
