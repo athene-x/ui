@@ -216,6 +216,14 @@ function subscribeNothing() {
   return () => {}
 }
 
+// The list column slides shut when `listCollapsed` is set: the grids
+// animate their columns, and the list cells clip, then hide once shut so
+// nothing in them can be tabbed to.
+const slideColumns =
+  "transition-[grid-template-columns] duration-(--gantt-slide) ease-in-out"
+const listCell =
+  "overflow-hidden transition-[visibility] duration-0 group-data-[list-collapsed]/gantt:invisible group-data-[list-collapsed]/gantt:border-e-0 group-data-[list-collapsed]/gantt:delay-(--gantt-slide)"
+
 // The server renders no today line and the client adds it after hydrating.
 // A date read during render would differ between the two whenever the
 // server's timezone puts it on another day, and the line would stay wrong.
@@ -224,6 +232,28 @@ function useToday() {
     subscribeNothing,
     () => startOfDay(new Date()).getTime(),
     () => null
+  )
+}
+
+function subscribePrint(onChange: () => void) {
+  const media = window.matchMedia("print")
+  media.addEventListener("change", onChange)
+  window.addEventListener("beforeprint", onChange)
+  window.addEventListener("afterprint", onChange)
+  return () => {
+    media.removeEventListener("change", onChange)
+    window.removeEventListener("beforeprint", onChange)
+    window.removeEventListener("afterprint", onChange)
+  }
+}
+
+// Printing lays the whole page out at once, so rows the scroller had
+// skipped would come out blank.
+function usePrinting() {
+  return useSyncExternalStore(
+    subscribePrint,
+    () => window.matchMedia("print").matches,
+    () => false
   )
 }
 
@@ -293,8 +323,15 @@ type GanttProps = Omit<React.ComponentProps<"section">, "className"> & {
    * hundreds of rows or more. Rows out of view keep their height and their
    * name for screen readers but not their label, cells or bars, so the
    * browser's find-in-page doesn't reach them, and the server renders none.
+   * Every row is rendered while the page prints.
    */
   virtualized?: boolean
+  /**
+   * Folds the `GanttList` away so the timeline takes its width, with a
+   * short slide. The list stays in the tree, so the rows keep their names
+   * and nothing re-renders; set it back to show the list again.
+   */
+  listCollapsed?: boolean
 }
 
 /**
@@ -323,13 +360,16 @@ function Gantt({
   markersLabel = "Markers",
   progressLabel = defaultProgressLabel,
   quarterLabel,
-  virtualized = false,
+  virtualized: virtualizedProp = false,
+  listCollapsed = false,
   className,
   style,
   children,
   ...props
 }: GanttProps) {
   const now = useToday()
+  const printing = usePrinting()
+  const virtualized = virtualizedProp && !printing
   const today =
     todayProp === undefined ? (now === null ? null : new Date(now)) : todayProp
   const range = { start, end }
@@ -427,6 +467,7 @@ function Gantt({
         data-slot="gantt"
         data-scale={scale}
         data-virtualized={virtualized || undefined}
+        data-list-collapsed={(hasList && listCollapsed) || undefined}
         aria-label={label}
         // A scrollable region has to be focusable so keyboard users can
         // scroll it when no bar is a button.
@@ -440,11 +481,12 @@ function Gantt({
             ...(widths.length > 0 && {
               "--gantt-list": `calc(min(16rem, 40cqi) + ${widths.join(" + ")})`,
             }),
+            ...(hasList && listCollapsed && { "--gantt-list": "0px" }),
             ...style,
           } as React.CSSProperties
         }
         className={cn(
-          "[container-type:inline-size] relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain rounded-lg border-(length:--surface-border-width) border-border bg-card text-sm text-card-foreground shadow-(--surface-shadow) [--gantt-bar-min:--spacing(2)] [--gantt-baseline-track:--spacing(2.5)] [--gantt-group:var(--foreground)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)]",
+          "group/gantt [container-type:inline-size] relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain rounded-lg border-(length:--surface-border-width) border-border bg-card text-sm text-card-foreground shadow-(--surface-shadow) [--gantt-bar-min:--spacing(2)] [--gantt-baseline-track:--spacing(2.5)] [--gantt-group:var(--foreground)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)] [--gantt-slide:200ms] motion-reduce:[--gantt-slide:0s] print:max-h-none print:overflow-visible print:shadow-none print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]",
           className
         )}
       >
@@ -518,7 +560,10 @@ function GanttHeader({
   return (
     <div
       data-slot="gantt-header"
-      className="sticky top-0 z-20 grid w-max min-w-full border-b border-border bg-card text-xs text-muted-foreground"
+      className={cn(
+        "sticky top-0 z-20 grid w-max min-w-full border-b border-border bg-card text-xs text-muted-foreground",
+        slideColumns
+      )}
       style={{
         gridTemplateColumns: "var(--gantt-columns)",
         gridTemplateRows: `repeat(2, minmax(1.5rem, auto))${placed.length > 0 ? " 1.25rem" : ""}`,
@@ -528,7 +573,10 @@ function GanttHeader({
         <div
           data-slot="gantt-corner"
           aria-hidden="true"
-          className="sticky left-0 z-10 grid items-end border-e border-border bg-card py-2 text-sm font-semibold text-foreground"
+          className={cn(
+            "sticky left-0 z-10 grid items-end border-e border-border bg-card py-2 text-sm font-semibold text-foreground",
+            listCell
+          )}
           style={{
             gridColumn: 1,
             gridRow: "1 / -1",
@@ -568,7 +616,7 @@ function GanttHeader({
                 or year is scrolled through. */}
             <span
               data-slot="gantt-period-label"
-              className="sticky inline-block px-2"
+              className="sticky inline-block px-2 transition-[left] duration-(--gantt-slide) ease-in-out"
               style={{ left: hasList ? "var(--gantt-list)" : 0 }}
             >
               {cell.label}
@@ -945,6 +993,7 @@ function GanttRow({
         ref={mergedRef}
         className={cn(
           "grid w-max min-w-full border-b border-border last:border-b-0",
+          slideColumns,
           className
         )}
         style={{
@@ -964,7 +1013,10 @@ function GanttRow({
         {hasList && shown && (
           <div
             data-slot="gantt-row-label"
-            className="sticky left-0 z-10 grid min-w-0 items-center border-e border-border bg-card"
+            className={cn(
+              "sticky left-0 z-10 grid min-w-0 items-center border-e border-border bg-card",
+              listCell
+            )}
             style={{
               gridColumn: 1,
               gridRow: "1 / -1",
@@ -1430,16 +1482,18 @@ function GanttGroup({
     >
       <div
         data-slot="gantt-group-header"
-        className="grid border-b border-border bg-muted/40"
+        className={cn("grid border-b border-border bg-muted/40", slideColumns)}
         style={{ gridTemplateColumns: "var(--gantt-columns)" }}
       >
         <div
+          data-slot="gantt-group-label"
           className={cn(
             "z-10 flex min-w-0 items-center px-1 py-0.5",
             // A cell spanning every column is as wide as the scroller and
             // can't stick, so without a list only the trigger sticks.
             hasList &&
-              "sticky left-0 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]"
+              "sticky left-0 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]",
+            hasList && listCell
           )}
           style={{ gridColumn: hasList ? 1 : "1 / -1", gridRow: 1 }}
         >

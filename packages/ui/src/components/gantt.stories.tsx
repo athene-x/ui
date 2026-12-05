@@ -508,6 +508,70 @@ export const WithList: Story = {
   },
 }
 
+function CollapsibleList() {
+  const [collapsed, setCollapsed] = useState(false)
+  return (
+    <div className="flex w-[32rem] flex-col gap-2">
+      <button
+        type="button"
+        className="self-start rounded-md border px-2 py-1 text-sm"
+        onClick={() => setCollapsed((value) => !value)}
+      >
+        {collapsed ? "Show list" : "Hide list"}
+      </button>
+      <Gantt
+        start={dec(1)}
+        end={dec(31)}
+        locale="en"
+        today={null}
+        listCollapsed={collapsed}
+      >
+        <GanttList title="Tasks" />
+        <GanttTimeline>
+          <GanttGroup label="Sprint 1">
+            <GanttRow id="design" label="Design login">
+              <GanttBar
+                id="design"
+                start={dec(3)}
+                end={dec(5)}
+                label="Design"
+              />
+            </GanttRow>
+          </GanttGroup>
+        </GanttTimeline>
+      </Gantt>
+    </div>
+  )
+}
+
+export const CollapsedList: Story = {
+  render: () => <CollapsibleList />,
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvas.getByRole("region", { name: "Timeline" })
+    const label = slot(canvasElement, "gantt-row-label")[0]!
+    const bar = slot(canvasElement, "gantt-bar")[0]!
+    const openLeft = box(bar).left
+    await expect(getComputedStyle(label).visibility).toBe("visible")
+
+    await userEvent.click(canvas.getByRole("button", { name: "Hide list" }))
+    await expect(root).toHaveAttribute("data-list-collapsed")
+    await waitFor(() => expect(box(label).width).toBe(0))
+    await waitFor(() =>
+      expect(getComputedStyle(label).visibility).toBe("hidden")
+    )
+    await expect(box(bar).left).toBeLessThan(openLeft)
+    await expect(slot(canvasElement, "gantt-row-label")).toHaveLength(1)
+    await expect(
+      slot(canvasElement, "gantt-group-label")[0]!
+    ).toHaveTextContent("Sprint 1")
+
+    await userEvent.click(canvas.getByRole("button", { name: "Show list" }))
+    await expect(root).not.toHaveAttribute("data-list-collapsed")
+    await expect(getComputedStyle(label).visibility).toBe("visible")
+    await waitFor(() => expect(box(bar).left).toBe(openLeft))
+  },
+}
+
 export const WithoutList: Story = {
   render: () => (
     <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
