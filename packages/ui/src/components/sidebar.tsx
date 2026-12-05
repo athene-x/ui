@@ -1,5 +1,6 @@
 "use client"
 
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { useRender } from "@base-ui/react/use-render"
 import { IconLayoutSidebar } from "@tabler/icons-react"
 import {
@@ -48,6 +49,7 @@ type SidebarState = {
   sidebarId: string
   mobileWidth: string
   keyboardShortcut: string | false
+  mobileHandle: DialogPrimitive.Handle<unknown>
 }
 
 const SidebarContext = createContext<SidebarState | null>(null)
@@ -93,6 +95,7 @@ function SidebarProvider({
   const isMobile = useIsMobile()
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
   const [openMobile, setOpenMobile] = useState(false)
+  const [mobileHandle] = useState(() => DialogPrimitive.createHandle())
   const [previousIsMobile, setPreviousIsMobile] = useState(isMobile)
   if (isMobile !== previousIsMobile) {
     setPreviousIsMobile(isMobile)
@@ -159,27 +162,26 @@ function SidebarProvider({
         sidebarId,
         mobileWidth,
         keyboardShortcut,
+        mobileHandle,
       }}
     >
-      <Sheet open={isMobile && openMobile} onOpenChange={setOpenMobile}>
-        <div
-          data-slot="sidebar-wrapper"
-          {...props}
-          style={
-            {
-              "--sidebar-width": width,
-              "--sidebar-icon-width": iconWidth,
-              ...style,
-            } as React.CSSProperties
-          }
-          className={cn(
-            "group/sidebar-wrapper flex min-h-svh w-full min-w-0 bg-background has-[[data-variant=inset]]:bg-sidebar",
-            className
-          )}
-        >
-          {children}
-        </div>
-      </Sheet>
+      <div
+        data-slot="sidebar-wrapper"
+        {...props}
+        style={
+          {
+            "--sidebar-width": width,
+            "--sidebar-icon-width": iconWidth,
+            ...style,
+          } as React.CSSProperties
+        }
+        className={cn(
+          "group/sidebar-wrapper flex min-h-svh w-full min-w-0 bg-background has-[[data-variant=inset]]:bg-sidebar",
+          className
+        )}
+      >
+        {children}
+      </div>
     </SidebarContext.Provider>
   )
 }
@@ -209,34 +211,50 @@ function Sidebar({
   "aria-label": accessibleName = sidebarLabel,
   ...props
 }: SidebarProps) {
-  const { state, isMobile, sidebarId, mobileWidth } = useSidebar()
+  const {
+    state,
+    isMobile,
+    openMobile,
+    setOpenMobile,
+    sidebarId,
+    mobileWidth,
+    mobileHandle,
+  } = useSidebar()
   const collapsed =
     collapsible === "none" || state === "expanded" ? undefined : collapsible
 
   if (isMobile && collapsible !== "none") {
+    // The root lives here, not in the provider: a Dialog rendered inside
+    // another Dialog root counts as nested and Base UI drops its backdrop.
     return (
-      <SheetContent
-        {...props}
-        // The popup is a div, which satisfies a ref to the aside's HTMLElement.
-        ref={ref as React.Ref<HTMLDivElement> | undefined}
-        aria-label={accessibleName}
-        id={sidebarId}
-        side={side}
-        size="sm"
-        closeLabel={closeLabel}
-        data-slot="sidebar"
-        data-mobile=""
-        className={cn(
-          "group/sidebar overflow-hidden bg-sidebar text-sidebar-foreground",
-          className
-        )}
-        style={{ width: mobileWidth, ...style }}
+      <Sheet
+        handle={mobileHandle}
+        open={openMobile}
+        onOpenChange={setOpenMobile}
       >
-        <SheetHeader className="sr-only">
-          <SheetTitle>{accessibleName}</SheetTitle>
-        </SheetHeader>
-        {children}
-      </SheetContent>
+        <SheetContent
+          {...props}
+          // The popup is a div, which satisfies a ref to the aside's HTMLElement.
+          ref={ref as React.Ref<HTMLDivElement> | undefined}
+          aria-label={accessibleName}
+          id={sidebarId}
+          side={side}
+          size="sm"
+          closeLabel={closeLabel}
+          data-slot="sidebar"
+          data-mobile=""
+          className={cn(
+            "group/sidebar overflow-hidden bg-sidebar text-sidebar-foreground",
+            className
+          )}
+          style={{ width: mobileWidth, ...style }}
+        >
+          <SheetHeader className="sr-only">
+            <SheetTitle>{accessibleName}</SheetTitle>
+          </SheetHeader>
+          {children}
+        </SheetContent>
+      </Sheet>
     )
   }
 
@@ -315,6 +333,7 @@ function SidebarTrigger({
     isMobile,
     sidebarId,
     keyboardShortcut,
+    mobileHandle,
   } = useSidebar()
   const label = (isMobile ? openMobile : open) ? collapseLabel : expandLabel
   const button = (
@@ -337,6 +356,7 @@ function SidebarTrigger({
   if (isMobile) {
     return (
       <SheetTrigger
+        handle={mobileHandle}
         render={button}
         onClick={(event) => {
           onClick?.(event)

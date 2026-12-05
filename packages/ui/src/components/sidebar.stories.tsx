@@ -19,6 +19,11 @@ import {
 } from "storybook/test"
 
 import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@athene-x/ui/components/dialog"
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -316,6 +321,13 @@ export const Mobile: Story = {
       within(mobile).getByRole("link", { name: "Customers" })
     ).toBeVisible()
     await expect(getComputedStyle(mobile).width).toBe("288px")
+    const overlay = document.querySelector<HTMLElement>(
+      '[data-slot="sheet-overlay"]'
+    )!
+    await Promise.all(
+      overlay.getAnimations().map((animation) => animation.finished)
+    )
+    await expect(overlay).toBeVisible()
     await userEvent.click(
       within(mobile).getByRole("button", { name: "Close navigation" })
     )
@@ -323,6 +335,31 @@ export const Mobile: Story = {
     await expect(
       canvas.getByRole("button", { name: "Open navigation" })
     ).toHaveFocus()
+  },
+}
+
+export const DialogInWorkspace: Story = {
+  render: () => (
+    <SidebarProvider>
+      <SidebarInset>
+        <Dialog defaultOpen>
+          <DialogContent>
+            <DialogTitle>Rename customer</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      </SidebarInset>
+    </SidebarProvider>
+  ),
+  play: async () => {
+    await screen.findByRole("dialog", { name: "Rename customer" })
+    const overlay = document.querySelector<HTMLElement>(
+      '[data-slot="dialog-overlay"]'
+    )
+    await expect(overlay).toBeInTheDocument()
+    await Promise.all(
+      overlay!.getAnimations().map((animation) => animation.finished)
+    )
+    await expect(overlay).toBeVisible()
   },
 }
 
