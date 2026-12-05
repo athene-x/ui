@@ -4,9 +4,11 @@ import {
   IconAlignLeft,
   IconAlignRight,
 } from "@tabler/icons-react"
-import { expect, userEvent } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, userEvent } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
+import { Direction } from "@athene-x/ui/components/direction"
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -172,4 +174,94 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+const change = fn()
+
+export const Controlled: Story = {
+  beforeEach: () => change.mockClear(),
+  render: function ControlledExample() {
+    const [value, setValue] = useState(["week"])
+    return (
+      <div className="grid gap-2">
+        <ToggleGroup
+          aria-label="Range"
+          value={value}
+          onValueChange={(next, details) => {
+            change(next, details)
+            setValue(next)
+          }}
+        >
+          <ToggleGroupItem value="day">Day</ToggleGroupItem>
+          <ToggleGroupItem value="week">Week</ToggleGroupItem>
+        </ToggleGroup>
+        <p>Selected: {value.join(", ") || "none"}</p>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const day = canvas.getByRole("button", { name: "Day" })
+    const week = canvas.getByRole("button", { name: "Week" })
+    await expect(week).toHaveAttribute("aria-pressed", "true")
+    await userEvent.click(day)
+    await expect(change).toHaveBeenLastCalledWith(["day"], expect.anything())
+    await expect(canvas.getByText("Selected: day")).toBeVisible()
+    await expect(week).toHaveAttribute("aria-pressed", "false")
+    // Without `multiple`, pressing the selected option again clears it.
+    await userEvent.click(day)
+    await expect(change).toHaveBeenLastCalledWith([], expect.anything())
+    await expect(canvas.getByText("Selected: none")).toBeVisible()
+  },
+}
+
+export const ItemOverrides: Story = {
+  render: () => (
+    <ToggleGroup aria-label="Filters" variant="outline" size="sm" disabled>
+      <ToggleGroupItem value="open">Open</ToggleGroupItem>
+      <ToggleGroupItem value="closed" size="lg" variant="default">
+        Closed
+      </ToggleGroupItem>
+    </ToggleGroup>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Filters" })
+    const open = canvas.getByRole("button", { name: "Open" })
+    const closed = canvas.getByRole("button", { name: "Closed" })
+    await expect(group).toHaveAttribute("data-slot", "toggle-group")
+    await expect(open).toHaveAttribute("data-slot", "toggle-group-item")
+    await expect(open).toHaveAttribute("data-size", "sm")
+    await expect(open).toHaveAttribute("data-variant", "outline")
+    await expect(closed).toHaveAttribute("data-size", "lg")
+    await expect(closed).toHaveAttribute("data-variant", "default")
+    await expect(getComputedStyle(closed).minHeight).toBe("40px")
+    // A disabled group disables every option.
+    await expect(open).toBeDisabled()
+    await expect(closed).toBeDisabled()
+    await userEvent.click(open)
+    await expect(open).toHaveAttribute("aria-pressed", "false")
+  },
+}
+
+export const RightToLeft: Story = {
+  render: () => (
+    <Direction direction="rtl">
+      <ToggleGroup aria-label="محاذاة" defaultValue={["start"]}>
+        <ToggleGroupItem value="start">بداية</ToggleGroupItem>
+        <ToggleGroupItem value="end">نهاية</ToggleGroupItem>
+      </ToggleGroup>
+    </Direction>
+  ),
+  play: async ({ canvas }) => {
+    const start = canvas.getByRole("button", { name: "بداية" })
+    const end = canvas.getByRole("button", { name: "نهاية" })
+    await expect(start.getBoundingClientRect().left).toBeGreaterThan(
+      end.getBoundingClientRect().left
+    )
+    await userEvent.tab()
+    await expect(start).toHaveFocus()
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(end).toHaveFocus()
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(start).toHaveFocus()
+  },
 }

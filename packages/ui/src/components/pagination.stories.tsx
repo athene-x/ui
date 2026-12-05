@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, fn, userEvent, within } from "storybook/test"
 
 import {
   Pagination,
@@ -120,6 +120,69 @@ export const LinksAndOmittedPages: Story = {
     await expect(next).toHaveFocus()
     await expect(next).toHaveAttribute("href", "#third")
     await expect(nav.scrollWidth).toBe(nav.clientWidth)
+  },
+}
+
+const older = fn()
+
+export const LabelsAndLinkProps: Story = {
+  beforeEach: () => older.mockClear(),
+  render: () => (
+    <Pagination>
+      <PaginationContent>
+        <PaginationItem>
+          <PaginationPrevious href="#newer" text="Newer" showLabel={false} />
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationLink href="#page-2" target="_blank" rel="noreferrer">
+            2
+          </PaginationLink>
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationEllipsis />
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationNext
+            text="Older"
+            nextLabel="Older posts"
+            onClick={older}
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  ),
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole("navigation", { name: "Pagination" })
+    await expect(nav).toHaveAttribute("data-slot", "pagination")
+
+    // The deprecated text prop still names the control.
+    const previous = within(nav).getByRole("link", { name: "Newer" })
+    await expect(previous).toHaveAttribute("data-slot", "pagination-previous")
+    await expect(previous).toHaveTextContent("")
+    await expect(previous.getBoundingClientRect().width).toBe(36)
+
+    const page = within(nav).getByRole("link", { name: "2" })
+    await expect(page).toHaveAttribute("data-slot", "pagination-link")
+    await expect(page).toHaveAttribute("target", "_blank")
+    await expect(page).toHaveAttribute("rel", "noreferrer")
+    await expect(page).not.toHaveAttribute("aria-current")
+    await expect(page).not.toHaveAttribute("data-active")
+
+    const more = within(nav).getByText("More pages")
+    await expect(more).toHaveClass("sr-only")
+    await expect(more.parentElement).toHaveAttribute(
+      "data-slot",
+      "pagination-ellipsis"
+    )
+
+    // nextLabel wins over text.
+    const next = within(nav).getByRole("button", { name: "Older posts" })
+    await expect(next).toHaveTextContent("Older posts")
+    await expect(next).toHaveAttribute("data-slot", "pagination-next")
+    await expect(within(nav).queryByText("Older")).toBeNull()
+    next.focus()
+    await userEvent.keyboard(" ")
+    await expect(older).toHaveBeenCalledOnce()
   },
 }
 

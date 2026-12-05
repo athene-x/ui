@@ -91,3 +91,30 @@ export const Themed: Story = {
     }
   },
 }
+
+export const VisibleLabel: Story = {
+  args: { showLabel: true, loadingLabel: "Saving draft" },
+  render: (args) => (
+    <div className="grid gap-2">
+      <Spinner {...args} />
+      <output aria-label="Uploading files">
+        <Spinner {...args} decorative loadingLabel="Uploading" />
+      </output>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const label = canvas.getByText("Saving draft")
+    await expect(label).toBeVisible()
+    await expect(label).not.toHaveClass("sr-only")
+    await expect(label.closest("[role=status]")).toHaveAttribute(
+      "data-slot",
+      "spinner"
+    )
+    // A decorative spinner keeps its visible text but leaves the announcement
+    // to the parent.
+    const decorative = canvas.getByText("Uploading").parentElement!
+    await expect(decorative).toHaveAttribute("aria-hidden", "true")
+    await expect(decorative).not.toHaveAttribute("role")
+    await expect(canvas.getAllByRole("status")).toHaveLength(2)
+  },
+}

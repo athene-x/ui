@@ -356,3 +356,39 @@ export const Themed: Story = {
     await expect(weight).toBe("700")
   },
 }
+
+export const CustomElements: Story = {
+  render: () => (
+    <Timeline size="sm" render={<ul aria-label="Releases" className="w-80" />}>
+      <TimelineItem id="release-2">
+        <TimelineIndicator variant="success" className="text-success">
+          <IconCheck />
+        </TimelineIndicator>
+        <TimelineTitle render={<h3 className="text-base">Version 2.0</h3>} />
+        <TimelineDescription render={<p />}>
+          Adds the new approval flow.
+        </TimelineDescription>
+      </TimelineItem>
+    </Timeline>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole("list", { name: "Releases" })
+    await expect(list.tagName).toBe("UL")
+    await expect(list).toHaveAttribute("data-slot", "timeline")
+    await expect(list).toHaveAttribute("data-size", "sm")
+    await expect(box(list).width).toBe(320)
+    await expect(canvas.getByRole("listitem")).toHaveAttribute(
+      "id",
+      "release-2"
+    )
+    const title = canvas.getByRole("heading", { level: 3, name: "Version 2.0" })
+    await expect(title).toHaveAttribute("data-slot", "timeline-title")
+    await expect(getComputedStyle(title).fontSize).toBe("16px")
+    const indicator = slot(list, "timeline-indicator")
+    await expect(indicator).toHaveAttribute("aria-hidden", "true")
+    await expect(indicator).toHaveAttribute("data-variant", "success")
+    await expect(indicator).toHaveClass("text-success")
+    await expect(box(indicator).width).toBe(24)
+    await expect(slot(list, "timeline-description").tagName).toBe("P")
+  },
+}

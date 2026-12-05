@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, userEvent, waitFor } from "storybook/test"
 
+import { Button } from "@athene-x/ui/components/button"
+import { Direction } from "@athene-x/ui/components/direction"
 import { Label } from "@athene-x/ui/components/label"
 import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
 
@@ -96,6 +99,126 @@ export const Wraps: Story = {
       radios[0]!.getBoundingClientRect().top
     )
     await expect(group.scrollWidth).toBe(group.clientWidth)
+  },
+}
+
+const valueChange = fn()
+
+export const Controlled: Story = {
+  beforeEach: () => valueChange.mockClear(),
+  render: function Example() {
+    const [value, setValue] = useState("email")
+    return (
+      <div className="grid gap-3">
+        <RadioGroup
+          aria-label="Contact method"
+          value={value}
+          onValueChange={(next) => {
+            valueChange(next)
+            setValue(next)
+          }}
+        >
+          <ContactChoices />
+        </RadioGroup>
+        <Button variant="outline" onClick={() => setValue("email")}>
+          Reset
+        </Button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const email = canvas.getByRole("radio", { name: "Email" })
+    const phone = canvas.getByRole("radio", { name: "Phone" })
+    const chat = canvas.getByRole("radio", { name: "Chat" })
+    await expect(email).toBeChecked()
+    await userEvent.click(phone)
+    await expect(valueChange).not.toHaveBeenCalled()
+    await userEvent.click(chat)
+    await expect(valueChange).toHaveBeenLastCalledWith("chat")
+    await expect(chat).toBeChecked()
+    await expect(chat).toHaveAttribute("data-slot", "radio-group-item")
+    await expect(
+      chat.querySelector('[data-slot="radio-group-indicator"]')
+    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        email.querySelector('[data-slot="radio-group-indicator"]')
+      ).toBeNull()
+    )
+    // Arrow keys wrap and skip the disabled choice.
+    await userEvent.keyboard("{ArrowDown}")
+    await expect(email).toHaveFocus()
+    await expect(valueChange).toHaveBeenLastCalledWith("email")
+    await userEvent.keyboard("{ArrowUp}")
+    await expect(chat).toBeChecked()
+    await userEvent.click(canvas.getByRole("button", { name: "Reset" }))
+    await expect(email).toBeChecked()
+    await expect(valueChange).toHaveBeenCalledTimes(3)
+  },
+}
+
+export const DisabledAndInvalid: Story = {
+  render: () => (
+    <div className="grid gap-4">
+      <RadioGroup aria-label="Locked" defaultValue="a" disabled>
+        <RadioGroupItem value="a" aria-label="Locked A" />
+        <RadioGroupItem value="b" aria-label="Locked B" />
+      </RadioGroup>
+      <RadioGroup aria-label="Required">
+        <RadioGroupItem value="a" aria-label="Missing" aria-invalid="true" />
+        <RadioGroupItem value="b" aria-label="Fine" />
+      </RadioGroup>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("radiogroup", { name: "Locked" })
+    const lockedA = canvas.getByRole("radio", { name: "Locked A" })
+    const lockedB = canvas.getByRole("radio", { name: "Locked B" })
+    await expect(group).toHaveAttribute("data-orientation", "vertical")
+    await expect(getComputedStyle(group).display).toBe("grid")
+    await expect(lockedB).toHaveAttribute("aria-disabled", "true")
+    await expect(getComputedStyle(lockedB).cursor).toBe("not-allowed")
+    await userEvent.click(lockedB, { pointerEventsCheck: 0 })
+    await expect(lockedA).toBeChecked()
+    await expect(lockedB).not.toBeChecked()
+
+    const missing = canvas.getByRole("radio", { name: "Missing" })
+    const fine = canvas.getByRole("radio", { name: "Fine" })
+    await expect(missing).toBeInvalid()
+    await expect(getComputedStyle(missing).borderTopColor).not.toBe(
+      getComputedStyle(fine).borderTopColor
+    )
+    await userEvent.click(fine)
+    await expect(fine).toBeChecked()
+    await expect(missing).not.toBeChecked()
+  },
+}
+
+export const RightToLeft: Story = {
+  render: () => (
+    <Direction direction="rtl">
+      <RadioGroup
+        aria-label="طريقة التواصل"
+        defaultValue="email"
+        orientation="horizontal"
+      >
+        <ContactChoices />
+      </RadioGroup>
+    </Direction>
+  ),
+  play: async ({ canvas }) => {
+    const email = canvas.getByRole("radio", { name: "Email" })
+    const chat = canvas.getByRole("radio", { name: "Chat" })
+    await expect(email.getBoundingClientRect().left).toBeGreaterThan(
+      chat.getBoundingClientRect().left
+    )
+    await userEvent.tab()
+    await expect(email).toHaveFocus()
+    // Arrow keys follow the reading direction.
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(chat).toBeChecked()
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(email).toBeChecked()
   },
 }
 

@@ -49,6 +49,7 @@ export const WithAction: Story = {
     const action = canvas.getByRole("button", { name: "Add customer" })
     const media = canvasElement.querySelector("[data-slot=empty-media]")!
     await expect(media).toHaveAttribute("aria-hidden", "true")
+    await expect(media).toHaveAttribute("data-variant", "icon")
     await expect(media.getBoundingClientRect().width).toBe(40)
     await expect(
       getComputedStyle(heading.closest("[data-slot=empty]")!).paddingLeft
@@ -73,6 +74,8 @@ export const Compact: Story = {
     await expect(getComputedStyle(title.parentElement!).paddingLeft).toBe(
       "16px"
     )
+    await expect(title.parentElement).toHaveAttribute("data-size", "sm")
+    await expect(title.parentElement).toHaveAttribute("data-variant", "plain")
     await expect(
       canvasElement.querySelectorAll("[data-slot^=empty-]")
     ).toHaveLength(1)

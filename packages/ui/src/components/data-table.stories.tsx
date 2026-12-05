@@ -13,6 +13,7 @@ import { useState } from "react"
 import type * as React from "react"
 import {
   expect,
+  fn,
   screen,
   spyOn,
   userEvent,
@@ -367,6 +368,109 @@ export const ToolbarRowActions: Story = {
   },
 }
 
+export const PageSizeOutsideChoices: Story = {
+  render: function Example() {
+    const [pagination, setPagination] = useState<PaginationState>({
+      pageIndex: 0,
+      pageSize: 15,
+    })
+    const table = useTable({
+      features,
+      columns,
+      data: invoices,
+      state: { pagination },
+      onPaginationChange: setPagination,
+    })
+    return (
+      <DataTable
+        table={table}
+        label="Invoices"
+        size="sm"
+        pagination={
+          <DataTablePagination
+            table={table}
+            pageSizeLabel="แถวต่อหน้า"
+            formatTotal={({ from, to, total }) => `${from}-${to} / ${total}`}
+          />
+        }
+      />
+    )
+  },
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole("navigation", { name: "Pagination" })
+    const select = within(nav).getByRole("combobox", { name: "แถวต่อหน้า" })
+    // The current size stays selectable, in order with the other choices.
+    await expect(select).toHaveValue("15")
+    await expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+    ).toEqual(["10", "15", "20", "50", "100"])
+    const previous = within(nav).getByRole("button", { name: "Previous" })
+    const next = within(nav).getByRole("button", { name: "Next" })
+    await expect(previous).toBeDisabled()
+    await expect(within(nav).getByText("1-15 / 23")).toBeVisible()
+    await userEvent.click(next)
+    await expect(within(nav).getByText("16-23 / 23")).toBeVisible()
+    await expect(next).toBeDisabled()
+    await expect(previous).toBeEnabled()
+    await userEvent.selectOptions(select, "50")
+    await expect(within(nav).getByText("1-23 / 23")).toBeVisible()
+    await expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+    ).toEqual(["10", "20", "50", "100"])
+  },
+}
+
+export const ServerDataShrinks: Story = {
+  render: function Example() {
+    const [total, setTotal] = useState(23)
+    const [pagination, setPagination] = useState<PaginationState>({
+      pageIndex: 4,
+      pageSize: 5,
+    })
+    const table = useTable({
+      features,
+      columns,
+      data: invoices.slice(15, 20),
+      manualPagination: true,
+      rowCount: total,
+      state: { pagination },
+      onPaginationChange: setPagination,
+    })
+    return (
+      <div className="grid gap-3">
+        <Button
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={() => setTotal(20)}
+        >
+          Delete last page
+        </Button>
+        <DataTable table={table} label="Invoices" />
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole("navigation", { name: "Pagination" })
+    await expect(within(nav).getByText("21–23 of 23")).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Delete last page" })
+    )
+    // The page index still points past the end; the text follows the last page.
+    await expect(within(nav).getByText("16–20 of 20")).toBeVisible()
+    await expect(
+      within(nav).getByRole("button", { name: "Next" })
+    ).toBeDisabled()
+    await expect(
+      within(nav).getByRole("button", { name: "Previous" })
+    ).toBeEnabled()
+  },
+}
+
 const selectColumns = helper.columns([
   helper.display({
     id: "select",
@@ -549,4 +653,54 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+const rowOpened = fn()
+
+export const RowClickWithControls: Story = {
+  beforeEach: () => rowOpened.mockClear(),
+  render: function Example() {
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+    const table = useTable({
+      features,
+      columns: selectColumns,
+      data: invoices.slice(0, 3),
+      getRowId: (row) => row.id,
+      state: { rowSelection },
+      onRowSelectionChange: setRowSelection,
+    })
+    return (
+      <DataTable
+        table={table}
+        label="Invoices"
+        pagination={null}
+        onRowClick={(row, event) => rowOpened(row.original.id, event.type)}
+      />
+    )
+  },
+  play: async ({ canvas }) => {
+    const table = canvas.getByRole("table", { name: "Invoices" })
+    const row = within(table).getByRole("row", { name: /INV-002/ })
+    // A control inside the row does its own thing, not the row's.
+    await userEvent.click(
+      within(row).getByRole("checkbox", { name: "Select INV-002" })
+    )
+    await expect(row).toHaveAttribute("data-state", "selected")
+    await expect(rowOpened).not.toHaveBeenCalled()
+
+    // The row can be reached and opened without a pointer.
+    await expect(row).toHaveAttribute("tabindex", "0")
+    row.focus()
+    await expect(row).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await expect(rowOpened.mock.calls).toEqual([["INV-002", "click"]])
+    await userEvent.tab()
+    await expect(
+      within(row).getByRole("checkbox", { name: "Select INV-002" })
+    ).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await expect(rowOpened).toHaveBeenCalledOnce()
+    await userEvent.click(within(row).getByText("INV-002"))
+    await expect(rowOpened).toHaveBeenCalledTimes(2)
+  },
 }

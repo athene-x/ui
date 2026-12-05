@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent, waitFor, within } from "storybook/test"
+import { expect, fn, userEvent, waitFor, within } from "storybook/test"
 
 import {
   Carousel,
@@ -202,4 +202,74 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+const onApi = fn()
+
+export const SlideNamesAndApi: Story = {
+  beforeEach: () => onApi.mockClear(),
+  render: () => (
+    <Carousel
+      setApi={onApi}
+      opts={{ duration: 0 }}
+      slidePositionLabel={(position, total) => `Photo ${position} of ${total}`}
+      className="w-56 max-w-full"
+    >
+      <CarouselContent>
+        <CarouselItem>
+          <p>Streets</p>
+        </CarouselItem>
+        <CarouselItem aria-label="Night markets">
+          <p>Markets</p>
+        </CarouselItem>
+        <CarouselItem>
+          <p>Temples</p>
+        </CarouselItem>
+      </CarouselContent>
+      <div className="flex items-center gap-2">
+        <CarouselPrevious onClick={(event) => event.preventDefault()} />
+        <CarouselNext />
+        <CarouselStatus />
+      </div>
+    </Carousel>
+  ),
+  play: async ({ canvas }) => {
+    const carousel = canvas.getByRole("region", { name: "Slides" })
+    await expect(carousel).toHaveAttribute("aria-roledescription", "carousel")
+    const next = canvas.getByRole("button", { name: "Next slide" })
+    const previous = canvas.getByRole("button", { name: "Previous slide" })
+    const status = canvas.getByRole("status")
+    await waitFor(() =>
+      expect(next).not.toHaveAttribute("aria-disabled", "true")
+    )
+    await expect(next).toHaveAttribute(
+      "aria-controls",
+      carousel.querySelector('[data-slot="carousel-content"]')!.id
+    )
+
+    // Slides are named by position unless they bring their own name.
+    const slides = [...carousel.querySelectorAll('[data-slot="carousel-item"]')]
+    await expect(
+      slides.map((slide) => slide.getAttribute("aria-label"))
+    ).toEqual(["Photo 1 of 3", "Night markets", "Photo 3 of 3"])
+    await expect(
+      canvas.getByRole("group", { name: "Photo 1 of 3" })
+    ).toHaveAttribute("aria-roledescription", "slide")
+
+    await expect(onApi).toHaveBeenCalledOnce()
+    const api = onApi.mock.calls[0]![0]
+    api.scrollTo(2, true)
+    await waitFor(() => expect(status).toHaveTextContent("3 of 3"))
+
+    // A click handler that prevents the default cancels the scroll.
+    await userEvent.click(previous)
+    await expect(status).toHaveTextContent("3 of 3")
+
+    // Arrow keys with a modifier are left to the browser.
+    previous.focus()
+    await userEvent.keyboard("{Control>}{ArrowLeft}{/Control}")
+    await expect(status).toHaveTextContent("3 of 3")
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(status).toHaveTextContent("2 of 3")
+  },
 }

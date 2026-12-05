@@ -305,3 +305,20 @@ export const LightThemes: Story = {
     }
   },
 }
+
+export const CustomElement: Story = {
+  args: {
+    variant: "text",
+    className: "w-24",
+    render: <span id="name-placeholder" className="h-6" />,
+  },
+  play: async ({ canvasElement }) => {
+    const placeholder = canvasElement.querySelector("[data-slot=skeleton]")!
+    await expect(placeholder.tagName).toBe("SPAN")
+    await expect(placeholder).toHaveAttribute("id", "name-placeholder")
+    await expect(placeholder).toHaveAttribute("aria-hidden", "true")
+    // The render element's class wins over the variant's height.
+    const size = placeholder.getBoundingClientRect()
+    await expect([size.width, size.height]).toEqual([96, 24])
+  },
+}

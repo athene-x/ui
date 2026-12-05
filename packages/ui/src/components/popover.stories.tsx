@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, screen, userEvent, waitFor, within } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
@@ -112,6 +113,79 @@ export const Narrow: Story = {
     await expect(getComputedStyle(panel).paddingLeft).toBe("16px")
     await userEvent.click(within(panel).getByRole("button", { name: "ปิด" }))
     await waitFor(() => expect(panel).not.toBeVisible())
+  },
+}
+
+const openChange = fn()
+
+export const ControlledAndKeptMounted: Story = {
+  beforeEach: () => openChange.mockClear(),
+  render: function Example() {
+    const [open, setOpen] = useState(false)
+    return (
+      <div className="flex gap-3">
+        <Popover
+          open={open}
+          onOpenChange={(next) => {
+            openChange(next)
+            setOpen(next)
+          }}
+        >
+          <PopoverTrigger render={<Button variant="outline" />}>
+            Share
+          </PopoverTrigger>
+          <PopoverContent aria-label="Share link" keepMounted>
+            <p>Anyone with the link can view.</p>
+            <PopoverClose className="self-start">Cancel</PopoverClose>
+          </PopoverContent>
+        </Popover>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Open from outside
+        </Button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Share" })
+    await expect(trigger).toHaveAttribute("data-slot", "popover-trigger")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    // keepMounted leaves the closed popup in the document, hidden.
+    const panel = screen.getByRole("dialog", {
+      name: "Share link",
+      hidden: true,
+    })
+    await expect(panel).not.toBeVisible()
+    await expect(panel).toHaveAttribute("data-slot", "popover-content")
+    await expect(panel).toHaveAttribute("data-size", "default")
+
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Open from outside" })
+    )
+    await waitFor(() => expect(panel).toBeVisible())
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await expect(openChange).not.toHaveBeenCalled()
+    await expect(
+      panel.closest('[data-slot="popover-positioner"]')
+    ).toHaveAttribute("data-side", "bottom")
+
+    const cancel = within(panel).getByRole("button", { name: "Cancel" })
+    await expect(cancel).toHaveAttribute("data-slot", "popover-close")
+    // An outline button by default.
+    await expect(getComputedStyle(cancel).borderTopColor).not.toBe(
+      "rgba(0, 0, 0, 0)"
+    )
+    await userEvent.click(cancel)
+    await expect(openChange).toHaveBeenCalledOnce()
+    await expect(openChange).toHaveBeenLastCalledWith(false)
+    await waitFor(() => expect(panel).not.toBeVisible())
+    await expect(panel).toBeInTheDocument()
+
+    await userEvent.click(trigger)
+    await expect(openChange).toHaveBeenLastCalledWith(true)
+    await waitFor(() => expect(panel).toBeVisible())
+    await userEvent.keyboard("{Escape}")
+    await expect(openChange).toHaveBeenLastCalledWith(false)
+    await waitFor(() => expect(trigger).toHaveFocus())
   },
 }
 

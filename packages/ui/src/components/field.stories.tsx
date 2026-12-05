@@ -143,6 +143,95 @@ export const Responsive: Story = {
   },
 }
 
+export const ErrorMessages: Story = {
+  render: () => (
+    <FieldGroup className="w-72">
+      <Field name="code" invalid>
+        <FieldLabel>Code</FieldLabel>
+        <Input />
+        <FieldError errors={[{ message: " Required " }]} />
+      </Field>
+      <Field name="alias" invalid>
+        <FieldLabel>Alias</FieldLabel>
+        <Input />
+        <FieldError errors={[{ message: "From the server" }]}>
+          Shown instead
+        </FieldError>
+      </Field>
+      <Field name="note">
+        <FieldLabel>Note</FieldLabel>
+        <Input />
+        <FieldError errors={[]} />
+      </Field>
+    </FieldGroup>
+  ),
+  play: async ({ canvas }) => {
+    const [single, custom, ...rest] = canvas.getAllByRole("alert")
+    await expect(rest).toHaveLength(0)
+    // One message is plain text, trimmed, not a one-item list.
+    await expect(single!.textContent).toBe("Required")
+    await expect(within(single!).queryByRole("list")).toBeNull()
+    await expect(single).toHaveAttribute("data-slot", "field-error")
+    const code = canvas.getByRole("textbox", { name: "Code" })
+    await expect(code).toHaveAttribute("aria-invalid", "true")
+    await expect(code).toHaveAccessibleDescription("Required")
+    await expect(custom!.textContent).toBe("Shown instead")
+    const note = canvas.getByRole("textbox", { name: "Note" })
+    await expect(note).not.toHaveAttribute("aria-invalid")
+    await expect(note).not.toHaveAttribute("aria-describedby")
+  },
+}
+
+export const DisabledFieldSet: Story = {
+  render: () => (
+    <FieldSet disabled className="w-72">
+      <FieldLegend>Billing</FieldLegend>
+      <Field>
+        <FieldLabel nativeLabel={false}>Plan</FieldLabel>
+        <Input defaultValue="Team" />
+      </Field>
+      <FieldSeparator />
+      <Field orientation="horizontal">
+        <Checkbox />
+        <FieldContent render={<section className="italic" />}>
+          <FieldLabel>Send invoices</FieldLabel>
+        </FieldContent>
+      </Field>
+    </FieldSet>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const group = canvas.getByRole("group", { name: "Billing" })
+    await expect(group).toBeDisabled()
+    await expect(group).toHaveAttribute("data-disabled")
+    await expect(canvas.getByText("Billing")).toHaveAttribute(
+      "data-variant",
+      "legend"
+    )
+    const plan = canvas.getByRole("textbox", { name: "Plan" })
+    await expect(plan).toBeDisabled()
+    await expect(canvas.getByText("Plan").tagName).toBe("SPAN")
+    await expect(canvas.getByText("Plan")).toHaveAttribute(
+      "data-slot",
+      "field-label"
+    )
+    const checkbox = canvas.getByRole("checkbox", { name: "Send invoices" })
+    await expect(checkbox).toHaveAttribute("aria-disabled", "true")
+    await userEvent.click(canvas.getByText("Send invoices"))
+    await expect(checkbox).not.toBeChecked()
+    await userEvent.tab()
+    await expect(document.body).toHaveFocus()
+    const separator = canvasElement.querySelector(
+      "[data-slot=field-separator]"
+    )!
+    // Without text there is one line and no label box.
+    await expect(separator.childElementCount).toBe(1)
+    const content = canvasElement.querySelector("[data-slot=field-content]")!
+    await expect(content.tagName).toBe("SECTION")
+    await expect(getComputedStyle(content).fontStyle).toBe("italic")
+    await expect(getComputedStyle(content).flexDirection).toBe("column")
+  },
+}
+
 function documentTheme(theme: "bold" | "soft" | "editorial") {
   return () => {
     const html = document.documentElement

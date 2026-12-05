@@ -1,6 +1,7 @@
 import { Field } from "@base-ui/react/field"
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, userEvent } from "storybook/test"
 
 import { Direction } from "@athene-x/ui/components/direction"
 import { Slider } from "@athene-x/ui/components/slider"
@@ -136,5 +137,119 @@ export const Themed: Story = {
     await expect(first).toHaveFocus()
     await userEvent.keyboard("{ArrowRight}")
     await expect(first).toHaveAttribute("aria-valuetext", "29%")
+  },
+}
+
+export const Keyboard: Story = {
+  args: {
+    defaultValue: 50,
+    step: 5,
+    largeStep: 20,
+    valueLabel: "Brightness",
+    onValueChange: fn(),
+    onValueCommitted: fn(),
+  },
+  play: async ({ args, canvas, canvasElement }) => {
+    const thumb = canvas.getByRole("slider", { name: "Brightness" })
+    // A single slider is named on its thumb, so the root isn't a group.
+    await expect(canvas.queryByRole("group")).toBeNull()
+    await expect(
+      canvasElement.querySelector("[data-slot=slider]")
+    ).not.toHaveAttribute("aria-label")
+    await userEvent.tab()
+    await userEvent.keyboard("{End}")
+    await expect(thumb).toHaveValue("100")
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(
+      100,
+      expect.anything()
+    )
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(args.onValueChange).toHaveBeenCalledTimes(1)
+    await userEvent.keyboard("{Home}")
+    await expect(thumb).toHaveValue("0")
+    await userEvent.keyboard("{PageUp}")
+    await expect(thumb).toHaveValue("20")
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(thumb).toHaveValue("15")
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(
+      15,
+      expect.anything()
+    )
+    await expect(args.onValueCommitted).toHaveBeenLastCalledWith(
+      15,
+      expect.anything()
+    )
+  },
+}
+
+export const Controlled: Story = {
+  render: function ControlledExample() {
+    const [value, setValue] = useState(40)
+    return (
+      <div className="grid max-w-xs gap-2">
+        <Slider
+          aria-label="Zoom"
+          min={20}
+          max={60}
+          step={10}
+          value={value}
+          // Never lets the value go past 50.
+          onValueChange={(next) => setValue(Math.min(next, 50))}
+        />
+        <p>Zoom: {value}%</p>
+        <button type="button" onClick={() => setValue(20)}>
+          Reset zoom
+        </button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const thumb = canvas.getByRole("slider", { name: "Zoom" })
+    await userEvent.tab()
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}")
+    await expect(thumb).toHaveValue("50")
+    await expect(canvas.getByText("Zoom: 50%")).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Reset zoom" }))
+    await expect(thumb).toHaveValue("20")
+    await expect(thumb).toHaveAttribute("min", "20")
+  },
+}
+
+export const ManyThumbs: Story = {
+  render: () => (
+    <div className="grid max-w-xs gap-6">
+      <Slider aria-label="Breakpoint" defaultValue={[10, 50, 90]} />
+      <Slider
+        aria-label="Alert levels"
+        defaultValue={[30, 70]}
+        getAriaLabel={(index) => ["Warning level", "Critical level"][index]!}
+        disabled
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("group", { name: "Breakpoint" })
+    ).toBeVisible()
+    // Past two thumbs, minimum and maximum no longer describe them.
+    await expect(
+      canvas
+        .getAllByRole("slider", { name: /Breakpoint/ })
+        .map((thumb) => thumb.getAttribute("aria-label"))
+    ).toEqual(["Breakpoint 1", "Breakpoint 2", "Breakpoint 3"])
+    const second = canvas.getByRole("slider", { name: "Breakpoint 2" })
+    await userEvent.tab()
+    await userEvent.tab()
+    await expect(second).toHaveFocus()
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(second).toHaveValue("49")
+
+    const warning = canvas.getByRole("slider", { name: "Warning level" })
+    await expect(warning).toBeDisabled()
+    await expect(
+      canvas.getByRole("slider", { name: "Critical level" })
+    ).toHaveValue("70")
+    await userEvent.tab()
+    await expect(warning).not.toHaveFocus()
   },
 }

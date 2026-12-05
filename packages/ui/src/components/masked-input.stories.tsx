@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
-import { expect, spyOn, userEvent } from "storybook/test"
+import { useRef, useState } from "react"
+import { expect, fn, spyOn, userEvent } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import {
@@ -381,6 +381,74 @@ export const Themed: Story = {
   },
 }
 
+const valueChange = fn()
+const change = fn()
+const keyDown = fn()
+
+export const ForwardedPropsAndRef: Story = {
+  args: { mask: "##-##" },
+  beforeEach: () => {
+    valueChange.mockClear()
+    change.mockClear()
+    keyDown.mockClear()
+  },
+  render: function Example() {
+    const input = useRef<HTMLInputElement>(null)
+    return (
+      <div className="grid w-56 gap-2">
+        <MaskedInput
+          ref={input}
+          mask="##-##"
+          aria-label="Code"
+          pattern="[0-9-]*"
+          inputMode="text"
+          placeholder="Code"
+          onValueChange={valueChange}
+          onChange={change}
+          onKeyDown={keyDown}
+        />
+        <Button variant="outline" onClick={() => input.current?.focus()}>
+          Focus code
+        </Button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const code = canvas.getByRole("textbox", { name: "Code" })
+    await expect(code).toHaveAttribute("data-slot", "masked-input")
+    await expect(code).toHaveAttribute("pattern", "[0-9-]*")
+    await expect(code).toHaveAttribute("inputmode", "text")
+    await expect(code).toHaveAttribute("placeholder", "Code")
+    await userEvent.click(canvas.getByRole("button", { name: "Focus code" }))
+    await expect(code).toHaveFocus()
+
+    // A rejected character reaches onChange and onKeyDown, not onValueChange.
+    await userEvent.keyboard("1a")
+    await expect(code).toHaveValue("1")
+    await expect(keyDown).toHaveBeenCalledTimes(2)
+    await expect(change).toHaveBeenCalledTimes(2)
+    await expect(valueChange).toHaveBeenCalledOnce()
+    await expect(valueChange).toHaveBeenLastCalledWith("1", {
+      formatted: "1",
+      complete: false,
+    })
+    await expect(code).not.toHaveAttribute("data-complete")
+
+    await userEvent.keyboard("234")
+    await expect(code).toHaveValue("12-34")
+    await expect(valueChange).toHaveBeenLastCalledWith("1234", {
+      formatted: "12-34",
+      complete: true,
+    })
+    await expect(code).toHaveAttribute("data-complete")
+
+    // The field is full, so another digit changes nothing.
+    await userEvent.keyboard("5")
+    await expect(code).toHaveValue("12-34")
+    await expect(valueChange).toHaveBeenCalledTimes(4)
+  },
+}
+
 export const EmptyMaskWarns: Story = {
   args: { mask: "" },
   beforeEach: () => {
@@ -397,5 +465,81 @@ export const EmptyMaskWarns: Story = {
     await expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining('mask "---" has no slots')
     )
+  },
+}
+
+const literalChange = fn()
+
+export const EndsWithLiteral: Story = {
+  args: { mask: "(##)" },
+  beforeEach: () => literalChange.mockClear(),
+  render: () => (
+    <MaskedInput
+      mask="(##)"
+      aria-label="Area"
+      className="w-56"
+      onValueChange={literalChange}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const area = canvas.getByRole<HTMLInputElement>("textbox", { name: "Area" })
+    await userEvent.type(area, "1")
+    await expect(area).toHaveValue("(1")
+    await expect(area.validity.patternMismatch).toBe(true)
+    await userEvent.keyboard("2")
+    await expect(area).toHaveValue("(12)")
+    await expect(area.validity.patternMismatch).toBe(false)
+    await expect(area).toHaveAttribute("data-complete")
+    await expect(literalChange).toHaveBeenLastCalledWith("12", {
+      formatted: "(12)",
+      complete: true,
+    })
+    await userEvent.keyboard("3")
+    await expect(area).toHaveValue("(12)")
+    await userEvent.keyboard("{End}{Backspace}")
+    await expect(area).toHaveValue("(1")
+    await expect(literalChange).toHaveBeenLastCalledWith("1", {
+      formatted: "(1",
+      complete: false,
+    })
+  },
+}
+
+export const LiteralDigits: Story = {
+  args: { mask: "0#-###" },
+  beforeEach: () => literalChange.mockClear(),
+  render: function Example() {
+    const [value, setValue] = useState("0123")
+    return (
+      <div className="grid w-56 gap-2">
+        <MaskedInput
+          mask="0#-###"
+          aria-label="Branch"
+          value={value}
+          onValueChange={(next) => {
+            literalChange(next)
+            setValue(next)
+          }}
+        />
+        <output>{value}</output>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const branch = canvas.getByRole("textbox", { name: "Branch" })
+    // The stored value starts with the same digit as the mask's literal.
+    await expect(branch).toHaveValue("00-123")
+    await expect(canvas.getByRole("status")).toHaveTextContent("0123")
+    await userEvent.clear(branch)
+    await expect(branch).toHaveValue("")
+    await userEvent.type(branch, "0")
+    await expect(branch).toHaveValue("00")
+    await userEvent.keyboard("456")
+    await expect(branch).toHaveValue("00-456")
+    await expect(literalChange).toHaveBeenLastCalledWith("0456")
+    await expect(canvas.getByRole("status")).toHaveTextContent("0456")
+    await userEvent.keyboard("{Backspace}")
+    await expect(branch).toHaveValue("00-45")
+    await expect(literalChange).toHaveBeenLastCalledWith("045")
   },
 }

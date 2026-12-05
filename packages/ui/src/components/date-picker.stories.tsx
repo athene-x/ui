@@ -4,6 +4,7 @@ import { th } from "react-day-picker/locale"
 import {
   expect,
   fireEvent,
+  fn,
   screen,
   spyOn,
   userEvent,
@@ -600,6 +601,107 @@ export const InvalidValueWarns: Story = {
     await expect(
       canvas.queryByRole("button", { name: "Clear date" })
     ).toBeNull()
+  },
+}
+
+const valueChange = fn()
+const openChange = fn()
+const clearMocks = () => {
+  valueChange.mockClear()
+  openChange.mockClear()
+}
+
+export const ClearWithKeyboard: Story = {
+  beforeEach: clearMocks,
+  render: () => (
+    <div className="w-64">
+      <DatePicker
+        aria-label="Due date"
+        defaultValue={day(12)}
+        onValueChange={valueChange}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Due date/ })
+    const clear = canvas.getByRole("button", { name: "Clear date" })
+    await expect(clear).toHaveAttribute("aria-controls", trigger.id)
+    await userEvent.tab()
+    await userEvent.tab()
+    await expect(clear).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await expect(valueChange).toHaveBeenCalledTimes(1)
+    await expect(valueChange).toHaveBeenLastCalledWith(undefined)
+    await expect(trigger).toHaveTextContent("Pick a date")
+    await expect(trigger).toHaveAttribute("data-empty")
+    // The clear button is gone, so focus must land somewhere useful.
+    await expect(trigger).toHaveFocus()
+    await expect(screen.queryByRole("dialog")).toBeNull()
+  },
+}
+
+export const ControlledOpen: Story = {
+  beforeEach: clearMocks,
+  render: function Example() {
+    const [open, setOpen] = useState(true)
+    return (
+      <div className="w-64">
+        <DatePicker
+          aria-label="Renewal"
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next)
+            openChange(next)
+          }}
+          onValueChange={valueChange}
+          calendar={{ defaultMonth: november }}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Renewal/ })
+    const popup = await screen.findByRole("dialog", { name: "Choose a date" })
+    await waitFor(() => expect(popup).toBeVisible())
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await expect(openChange).not.toHaveBeenCalled()
+    await userEvent.click(
+      within(popup).getByRole("button", { name: /November 20\b/ })
+    )
+    await closed()
+    await expect(valueChange).toHaveBeenCalledTimes(1)
+    await expect(valueChange).toHaveBeenLastCalledWith(day(20))
+    await expect(openChange).toHaveBeenCalledTimes(1)
+    await expect(openChange).toHaveBeenLastCalledWith(false)
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await userEvent.keyboard("{Enter}")
+    await screen.findByRole("dialog")
+    await expect(openChange).toHaveBeenLastCalledWith(true)
+    await userEvent.keyboard("{Escape}")
+    await closed()
+  },
+}
+
+export const DisabledInForm: Story = {
+  render: () => (
+    <form aria-label="Plan" className="w-64">
+      <DatePicker
+        name="start"
+        aria-label="Start"
+        defaultValue={day(5)}
+        disabled
+      />
+      <DatePicker name="end" aria-label="End" defaultValue={day(9)} withTime />
+    </form>
+  ),
+  play: async ({ canvas }) => {
+    const form = canvas.getByRole<HTMLFormElement>("form", { name: "Plan" })
+    const data = new FormData(form)
+    // A disabled picker submits nothing, like a disabled input.
+    await expect(data.has("start")).toBe(false)
+    await expect(data.get("end")).toBe("2026-11-09T00:00")
+    await userEvent.click(canvas.getByRole("button", { name: /^Start/ }))
+    await expect(screen.queryByRole("dialog")).toBeNull()
   },
 }
 

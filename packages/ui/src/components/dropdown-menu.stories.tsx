@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconTrash } from "@tabler/icons-react"
 import { useState } from "react"
-import { expect, screen, userEvent, waitFor, within } from "storybook/test"
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import { DirectionProvider } from "@athene-x/ui/components/direction"
@@ -179,6 +179,75 @@ export const SubmenuRtl: Story = {
     await userEvent.keyboard("{ArrowRight}")
     await waitFor(() => expect(send).not.toBeInTheDocument())
     await expect(subTrigger).toHaveFocus()
+  },
+}
+
+const handlers = {
+  onOpenChange: fn(),
+  onCheckedChange: fn(),
+  onValueChange: fn(),
+  onArchive: fn(),
+}
+
+export const Callbacks: Story = {
+  beforeEach: () => {
+    for (const handler of Object.values(handlers)) handler.mockClear()
+  },
+  render: () => (
+    <DropdownMenu onOpenChange={(open) => handlers.onOpenChange(open)}>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>
+        View
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem disabled onClick={handlers.onArchive}>
+          Archive
+        </DropdownMenuItem>
+        <DropdownMenuCheckboxItem
+          onCheckedChange={(checked) => handlers.onCheckedChange(checked)}
+        >
+          Show archived
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuRadioGroup
+          aria-label="Sort order"
+          defaultValue="name"
+          onValueChange={(value) => handlers.onValueChange(value)}
+        >
+          <DropdownMenuRadioItem value="name">Name</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="company">Company</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "View" })
+    await expect(trigger).toHaveAttribute("aria-haspopup", "menu")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(trigger)
+    const menu = await screen.findByRole("menu", { name: "View" })
+    await expect(handlers.onOpenChange).toHaveBeenLastCalledWith(true)
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await userEvent.click(
+      within(menu).getByRole("menuitem", { name: "Archive" })
+    )
+    await expect(handlers.onArchive).not.toHaveBeenCalled()
+    await expect(menu).toBeInTheDocument()
+    await userEvent.click(
+      within(menu).getByRole("menuitemcheckbox", { name: "Show archived" })
+    )
+    await expect(handlers.onCheckedChange).toHaveBeenCalledTimes(1)
+    await expect(handlers.onCheckedChange).toHaveBeenLastCalledWith(true)
+    await userEvent.keyboard("{End}")
+    const company = within(menu).getByRole("menuitemradio", { name: "Company" })
+    await waitFor(() => expect(company).toHaveFocus())
+    await userEvent.keyboard("{Enter}")
+    await expect(handlers.onValueChange).toHaveBeenCalledTimes(1)
+    await expect(handlers.onValueChange).toHaveBeenLastCalledWith("company")
+    // Choice items keep the menu open, so several can be changed in one visit.
+    await expect(menu).toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(menu).not.toBeInTheDocument())
+    await expect(handlers.onOpenChange).toHaveBeenLastCalledWith(false)
+    await expect(trigger).toHaveFocus()
   },
 }
 

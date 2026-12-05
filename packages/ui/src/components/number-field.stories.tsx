@@ -245,6 +245,43 @@ export const InField: Story = {
   },
 }
 
+export const InvalidOutsideField: Story = {
+  render: () => (
+    <div className="grid w-56 gap-3">
+      <NumberField
+        aria-label="Quantity"
+        aria-describedby="quantity-help"
+        defaultValue={0}
+        invalid
+      />
+      <p id="quantity-help">Order at least one.</p>
+      <span id="weight-label">Weight</span>
+      <NumberField
+        aria-labelledby="weight-label"
+        defaultValue={2}
+        invalid={false}
+        suffix="kg"
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const quantity = canvas.getByRole("textbox", { name: "Quantity" })
+    const weight = canvas.getByRole("textbox", { name: "Weight" })
+    await expect(quantity).toHaveAttribute("aria-invalid", "true")
+    await expect(quantity).toHaveAccessibleDescription("Order at least one.")
+    await expect(weight).not.toHaveAttribute("aria-invalid")
+    await expect(getComputedStyle(groupOf(quantity)).borderTopColor).not.toBe(
+      getComputedStyle(groupOf(weight)).borderTopColor
+    )
+    // Still editable: invalid marks the control, it doesn't lock it.
+    await userEvent.click(
+      within(groupOf(quantity)).getByRole("button", { name: "Increase" })
+    )
+    await expect(quantity).toHaveValue("1")
+    await expect(quantity).toHaveAttribute("aria-invalid", "true")
+  },
+}
+
 export const DisabledAndReadOnly: Story = {
   render: () => (
     <div className="grid w-56 gap-3">

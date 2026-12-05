@@ -138,3 +138,42 @@ export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
 }
+
+export const AlignFromMessage: Story = {
+  render: () => (
+    <div data-align="end" className="group/message flex w-72 flex-col gap-2">
+      <Bubble>
+        <BubbleContent>Inherited</BubbleContent>
+      </Bubble>
+      <Bubble align="start">
+        <BubbleContent>Explicit start</BubbleContent>
+      </Bubble>
+      <Bubble align="end" variant="muted">
+        <BubbleContent render={<button type="button">Open thread</button>} />
+      </Bubble>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const bubble = (text: string) =>
+      canvas.getByText(text).closest<HTMLElement>('[data-slot="bubble"]')!
+    const message = bubble("Inherited").parentElement!.getBoundingClientRect()
+
+    // Without its own alignment, a bubble follows the surrounding message.
+    await expect(bubble("Inherited")).not.toHaveAttribute("data-align")
+    await expect(bubble("Inherited").getBoundingClientRect().right).toBeCloseTo(
+      message.right
+    )
+    await expect(
+      bubble("Explicit start").getBoundingClientRect().left
+    ).toBeCloseTo(message.left)
+
+    const button = canvas.getByRole("button", { name: "Open thread" })
+    await expect(button).toHaveAttribute("data-slot", "bubble-content")
+    await expect(button.getBoundingClientRect().right).toBeCloseTo(
+      message.right
+    )
+    await userEvent.tab()
+    await expect(button).toHaveFocus()
+    await expect(getComputedStyle(button).boxShadow).not.toBe("none")
+  },
+}

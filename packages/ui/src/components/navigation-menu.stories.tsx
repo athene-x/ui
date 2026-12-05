@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, screen, userEvent, waitFor, within } from "storybook/test"
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
 import {
   NavigationMenu,
@@ -7,6 +7,7 @@ import {
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
+  NavigationMenuPositioner,
   NavigationMenuTrigger,
 } from "@athene-x/ui/components/navigation-menu"
 
@@ -115,6 +116,109 @@ export const Pointer: Story = {
       expect(popup.getBoundingClientRect().width).toBeGreaterThan(160)
     )
     await expect(getComputedStyle(second).fontSize).toBe("14px")
+  },
+}
+
+const valueChange = fn()
+// Following a link would navigate the test page.
+const stayOnPage = (event: { preventDefault: () => void }) =>
+  event.preventDefault()
+
+export const LinkClickAndValueChange: Story = {
+  beforeEach: () => valueChange.mockClear(),
+  render: () => (
+    <NavigationMenu
+      aria-label="Product"
+      onValueChange={(value) => valueChange(value)}
+    >
+      <NavigationMenuList>
+        <NavigationMenuItem value="plans">
+          <NavigationMenuTrigger>Plans</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <NavigationMenuLink
+              href="#compare"
+              closeOnClick={false}
+              onClick={stayOnPage}
+            >
+              Compare plans
+            </NavigationMenuLink>
+            <NavigationMenuLink href="#pricing" onClick={stayOnPage}>
+              Pricing
+            </NavigationMenuLink>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+      </NavigationMenuList>
+    </NavigationMenu>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Plans" })
+    await expect(trigger).toHaveAttribute(
+      "data-slot",
+      "navigation-menu-trigger"
+    )
+    await expect(
+      trigger.querySelector('[data-slot="navigation-menu-indicator"]')
+    ).toHaveAttribute("aria-hidden", "true")
+    await userEvent.click(trigger)
+    const popup = await screen.findByRole("navigation", {
+      name: "Navigation links",
+    })
+    await expect(valueChange).toHaveBeenLastCalledWith("plans")
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+
+    const compare = within(popup).getByRole("link", { name: "Compare plans" })
+    await expect(compare).toHaveAttribute("data-slot", "navigation-menu-link")
+    await expect(compare).not.toHaveAttribute("aria-current")
+    await waitFor(() => expect(popup).toBeVisible())
+    await userEvent.click(compare)
+    await expect(popup).toBeVisible()
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+
+    await userEvent.click(within(popup).getByRole("link", { name: "Pricing" }))
+    await waitFor(() => expect(popup).not.toBeInTheDocument())
+    await expect(valueChange).toHaveBeenLastCalledWith(null)
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  },
+}
+
+export const CustomPositioner: Story = {
+  render: () => (
+    <NavigationMenu aria-label="Account" positioner={false}>
+      <NavigationMenuList>
+        <NavigationMenuItem>
+          <NavigationMenuTrigger>Account</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <NavigationMenuLink href="#profile">Profile</NavigationMenuLink>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+      </NavigationMenuList>
+      <NavigationMenuPositioner popupLabel="Account links" sideOffset={16} />
+    </NavigationMenu>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Account" })
+    await userEvent.click(trigger)
+    const popup = await screen.findByRole("navigation", {
+      name: "Account links",
+    })
+    // Only the positioner passed as a child renders.
+    await expect(
+      document.querySelectorAll('[data-slot="navigation-menu-positioner"]')
+    ).toHaveLength(1)
+    await expect(
+      screen.queryByRole("navigation", { name: "Navigation links" })
+    ).toBeNull()
+    const positioner = popup.closest<HTMLElement>(
+      '[data-slot="navigation-menu-positioner"]'
+    )!
+    await waitFor(() =>
+      expect(
+        positioner.getBoundingClientRect().top -
+          trigger.getBoundingClientRect().bottom
+      ).toBeCloseTo(16, 0)
+    )
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(popup).not.toBeInTheDocument())
   },
 }
 

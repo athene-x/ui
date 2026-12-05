@@ -178,6 +178,59 @@ export const Empty: Story = {
   },
 }
 
+const missing: string | null = null
+const invoice: string | null = "INV-001"
+
+export const ConditionalAndRender: Story = {
+  render: () => (
+    <DescriptionList
+      size="sm"
+      variant="divided"
+      render={<dl aria-label="Order" className="w-80" />}
+    >
+      <DescriptionListItem>
+        <DescriptionListTerm render={<dt className="uppercase" />}>
+          Phone
+        </DescriptionListTerm>
+        <DescriptionListDetails>
+          {missing}
+          {missing !== null && <span>ext.</span>}
+        </DescriptionListDetails>
+      </DescriptionListItem>
+      <DescriptionListItem>
+        <DescriptionListTerm>Invoice</DescriptionListTerm>
+        <DescriptionListDetails render={<dd className="font-mono" />}>
+          {missing}
+          {invoice}
+        </DescriptionListDetails>
+      </DescriptionListItem>
+    </DescriptionList>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const list = canvasElement.querySelector("dl")!
+    await expect(list).toHaveAttribute("aria-label", "Order")
+    await expect(list).toHaveAttribute("data-slot", "description-list")
+    await expect(list).toHaveAttribute("data-size", "sm")
+    await expect(list).toHaveAttribute("data-variant", "divided")
+    await expect(list).toHaveAttribute("data-orientation", "horizontal")
+    await expect(box(list).width).toBe(320)
+    const [phone, number] = canvas.getAllByRole("definition")
+    // Children that all render nothing count as empty.
+    await expect(phone).toHaveAttribute("data-empty")
+    await expect(phone).toHaveTextContent("—Not provided")
+    await expect(number).not.toHaveAttribute("data-empty")
+    await expect(number).toHaveTextContent("INV-001")
+    await expect(getComputedStyle(number!).fontFamily).toMatch(/mono/i)
+    await expect(number).toHaveAttribute(
+      "data-slot",
+      "description-list-details"
+    )
+    const term = canvas.getByText("Phone")
+    await expect(getComputedStyle(term).textTransform).toBe("uppercase")
+    await expect(term).toHaveAttribute("data-slot", "description-list-term")
+  },
+}
+
 export const LongContent: Story = {
   render: () => (
     <div className="w-[26rem] border border-dashed p-2">

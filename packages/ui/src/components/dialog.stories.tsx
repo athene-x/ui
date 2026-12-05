@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import {
   expect,
+  fn,
   screen,
   spyOn,
   userEvent,
@@ -102,6 +103,110 @@ export const Default: Story = {
     await userEvent.click(
       within(dialog).getAllByRole("button", { name: "Close" })[0]!
     )
+    await expectClosed()
+  },
+}
+
+const openChange = fn()
+
+export const ControlledKeyboard: Story = {
+  beforeEach: () => {
+    openChange.mockClear()
+  },
+  render: function Example() {
+    const [open, setOpen] = useState(false)
+    return (
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
+          openChange(next)
+        }}
+      >
+        <DialogTrigger render={<Button variant="outline" />}>
+          Invite member
+        </DialogTrigger>
+        <DialogContent showCloseButton={false} size="sm">
+          <DialogHeader>
+            <DialogTitle>Invite member</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <Input aria-label="Email" />
+          </DialogBody>
+          <DialogFooter showCloseButton closeLabel="Cancel">
+            <Button>Send</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )
+  },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Invite member" })
+    await userEvent.tab()
+    await expect(trigger).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    const dialog = await screen.findByRole("dialog", { name: "Invite member" })
+    await expect(openChange).toHaveBeenCalledTimes(1)
+    await expect(openChange).toHaveBeenLastCalledWith(true)
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await expect(dialog).toHaveAttribute("data-size", "sm")
+    await expect(dialog).not.toHaveAttribute("data-close-button")
+    await expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+    ).toEqual(["Send", "Cancel"])
+    // Focus moves into the dialog and Tab never leaves it.
+    const focusInside = () =>
+      waitFor(() =>
+        expect(dialog).toContainElement(document.activeElement as HTMLElement)
+      )
+    await focusInside()
+    for (let press = 0; press < 5; press++) {
+      await userEvent.tab()
+      await focusInside()
+    }
+    await userEvent.keyboard("{Escape}")
+    await expectClosed()
+    await expect(openChange).toHaveBeenLastCalledWith(false)
+    await expect(trigger).toHaveFocus()
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  },
+}
+
+const overlay = () =>
+  document.querySelector<HTMLElement>("[data-slot=dialog-overlay]")!
+
+export const OutsidePress: Story = {
+  render: () => (
+    <div className="flex gap-2">
+      <Dialog>
+        <DialogTrigger render={<Button variant="outline" />}>
+          Dismissible
+        </DialogTrigger>
+        <DialogContent aria-label="Dismissible dialog">
+          <DialogBody>Click outside to close.</DialogBody>
+        </DialogContent>
+      </Dialog>
+      <Dialog disablePointerDismissal>
+        <DialogTrigger render={<Button variant="outline" />}>
+          Sticky
+        </DialogTrigger>
+        <DialogContent aria-label="Sticky dialog">
+          <DialogBody>Only the close button closes this.</DialogBody>
+        </DialogContent>
+      </Dialog>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await openDialog(canvas, "Dismissible")
+    await userEvent.click(overlay())
+    await expectClosed()
+    const sticky = await openDialog(canvas, "Sticky")
+    await expect(sticky).toHaveAccessibleName("Sticky dialog")
+    await userEvent.click(overlay())
+    await expect(sticky).toBeInTheDocument()
+    await userEvent.click(within(sticky).getByRole("button", { name: "Close" }))
     await expectClosed()
   },
 }
@@ -537,5 +642,41 @@ export const MissingTitle: Story = {
     await expect(console.warn).toHaveBeenCalledTimes(1)
     await userEvent.keyboard("{Escape}")
     await expectClosed()
+  },
+}
+
+const bodyRef = fn()
+
+export const BodyRefStaysAttached: Story = {
+  beforeEach: () => bodyRef.mockClear(),
+  render: function Example() {
+    const [count, setCount] = useState(0)
+    return (
+      <Dialog>
+        <DialogTrigger render={<Button variant="outline" />}>
+          Count clicks
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Count clicks</DialogTitle>
+          </DialogHeader>
+          <DialogBody ref={bodyRef}>
+            <Button onClick={() => setCount(count + 1)}>Clicked {count}</Button>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    )
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openDialog(canvas, "Count clicks")
+    const body = dialog.querySelector("[data-slot=dialog-body]")
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Clicked 0" })
+    )
+    await expect(
+      within(dialog).getByRole("button", { name: "Clicked 1" })
+    ).toBeVisible()
+    // A re-render must not detach and re-attach the caller's ref.
+    await expect(bodyRef.mock.calls).toEqual([[body]])
   },
 }

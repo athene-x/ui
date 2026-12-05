@@ -257,6 +257,117 @@ export const DisabledAndReadOnly: Story = {
   },
 }
 
+export const LockedPaste: Story = {
+  args: { onValueChange: fn() },
+  render: (args) => (
+    <div className="flex w-96 flex-col gap-3">
+      <TagInput
+        {...args}
+        aria-label="Read only"
+        readOnly
+        defaultValue={["billing"]}
+      />
+      <TagInput {...args} aria-label="Full" max={1} defaultValue={["design"]} />
+    </div>
+  ),
+  play: async ({ args, canvas, canvasElement }) => {
+    const [readOnly, full] = canvasElement.querySelectorAll<HTMLElement>(
+      "[data-slot=tag-input]"
+    )
+    const locked = canvas.getByRole("textbox", { name: "Read only" })
+    await userEvent.click(locked)
+    await userEvent.paste("urgent, later")
+    await expect(tagsOf(readOnly!)).toEqual(["billing"])
+    await expect(locked).toHaveValue("")
+
+    // At the limit the field can't be edited, so pasted text must not land
+    // in it either.
+    const limited = canvas.getByRole("textbox", { name: "Full" })
+    await userEvent.click(limited)
+    await userEvent.paste("urgent, later")
+    await expect(tagsOf(full!)).toEqual(["design"])
+    await expect(limited).toHaveValue("")
+    await expect(limited).not.toHaveAttribute("aria-invalid")
+    await expect(args.onValueChange).not.toHaveBeenCalled()
+  },
+}
+
+export const Duplicates: Story = {
+  args: { onValueChange: fn() },
+  render: (args) => (
+    <div className="w-96">
+      <TagInput {...args} aria-label="Sizes" allowDuplicates />
+    </div>
+  ),
+  play: async ({ args, canvas, canvasElement }) => {
+    const input = canvas.getByRole("textbox", { name: "Sizes" })
+    const field = canvasElement.querySelector<HTMLElement>(
+      "[data-slot=tag-input]"
+    )!
+    await userEvent.type(input, "M{Enter}L{Enter}M{Enter}")
+    await expect(tagsOf(field)).toEqual(["M", "L", "M"])
+    await expect(input).not.toHaveAttribute("aria-invalid")
+    await userEvent.click(
+      canvas.getAllByRole("button", { name: "Remove M" })[0]!
+    )
+    await expect(tagsOf(field)).toEqual(["L", "M"])
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(["L", "M"])
+  },
+}
+
+export const OwnHandlers: Story = {
+  args: { onValueChange: fn(), onBlur: fn() },
+  render: (args) => (
+    <div className="w-96">
+      <TagInput
+        {...args}
+        aria-label="Labels"
+        required
+        defaultValue={["one"]}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && event.shiftKey) event.preventDefault()
+        }}
+        onPaste={(event) => {
+          if (event.clipboardData.getData("text").startsWith("raw:"))
+            event.preventDefault()
+        }}
+      />
+    </div>
+  ),
+  play: async ({ args, canvas, canvasElement }) => {
+    const input = canvas.getByRole("textbox", { name: "Labels" })
+    const field = canvasElement.querySelector<HTMLElement>(
+      "[data-slot=tag-input]"
+    )!
+    // Only the empty list needs the text box to be filled in.
+    await expect(input).not.toBeRequired()
+
+    await userEvent.type(input, "two{Shift>}{Enter}{/Shift}")
+    await expect(tagsOf(field)).toEqual(["one"])
+    await expect(input).toHaveValue("two")
+    await userEvent.paste("raw:a,b")
+    await expect(tagsOf(field)).toEqual(["one"])
+    await userEvent.keyboard("{Enter}")
+    await expect(tagsOf(field)).toEqual(["one", "two"])
+
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}")
+    await expect(
+      canvas.getByRole("button", { name: "Remove one" })
+    ).toHaveFocus()
+    await userEvent.keyboard("{End}")
+    await expect(input).toHaveFocus()
+    await userEvent.keyboard("{ArrowLeft}{Escape}")
+    await expect(input).toHaveFocus()
+
+    await userEvent.keyboard("{Backspace}{Backspace}")
+    await expect(tagsOf(field)).toEqual([])
+    await expect(args.onValueChange).toHaveBeenLastCalledWith([])
+    await expect(input).toBeRequired()
+    await userEvent.tab()
+    await expect(args.onBlur).toHaveBeenCalled()
+  },
+}
+
 export const InForm: Story = {
   args: { onValueChange: fn() },
   render: function Form() {

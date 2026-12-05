@@ -116,6 +116,76 @@ export const CompactLink: Story = {
   },
 }
 
+export const ButtonItems: Story = {
+  render: function Example() {
+    const [picked, setPicked] = useState("")
+    return (
+      <div className="grid w-72 gap-2">
+        <Item
+          variant="outline"
+          size="sm"
+          render={
+            // The composed parts supply the button's accessible text.
+            // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+            <button type="button" onClick={() => setPicked("Team")} />
+          }
+        >
+          <ItemHeader>Plan</ItemHeader>
+          <ItemContent>
+            <ItemTitle>Team</ItemTitle>
+            <ItemDescription>Up to 10 members.</ItemDescription>
+          </ItemContent>
+          <ItemFooter>990 per month</ItemFooter>
+        </Item>
+        <Item
+          variant="outline"
+          size="sm"
+          render={
+            // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+            <button
+              type="button"
+              disabled
+              onClick={() => setPicked("Enterprise")}
+            />
+          }
+        >
+          <ItemContent>
+            <ItemTitle>Enterprise</ItemTitle>
+          </ItemContent>
+        </Item>
+        <output>{picked}</output>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const team = canvas.getByRole("button", { name: /Team/ })
+    await expect(team).toHaveAttribute("data-slot", "item")
+    await expect(team).toHaveAttribute("data-variant", "outline")
+    await expect(team).toHaveAttribute("data-size", "sm")
+    const header = canvas.getByText("Plan")
+    const footer = canvas.getByText("990 per month")
+    await expect(header).toHaveAttribute("data-slot", "item-header")
+    await expect(footer).toHaveAttribute("data-slot", "item-footer")
+    // Header and footer each take a full row around the content.
+    await expect(header.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      canvas.getByText("Team").getBoundingClientRect().top
+    )
+    await expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      canvas.getByText("Up to 10 members.").getBoundingClientRect().bottom
+    )
+    const enterprise = canvas.getByRole("button", { name: "Enterprise" })
+    await expect(enterprise).toBeDisabled()
+    await expect(getComputedStyle(enterprise).cursor).toBe("not-allowed")
+    await expect(getComputedStyle(enterprise).opacity).toBe("0.5")
+    await userEvent.tab()
+    await expect(team).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await expect(canvas.getByRole("status")).toHaveTextContent("Team")
+    await userEvent.tab()
+    await expect(enterprise).not.toHaveFocus()
+  },
+}
+
 function documentTheme(theme: "bold" | "soft" | "editorial") {
   return () => {
     const html = document.documentElement

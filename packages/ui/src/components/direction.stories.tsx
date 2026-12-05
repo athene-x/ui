@@ -250,3 +250,19 @@ export const RenderChildren: Story = {
     await expect(getComputedStyle(aside).paddingLeft).toBe("8px")
   },
 }
+
+export const RenderElementDirection: Story = {
+  args: {
+    direction: "rtl",
+    render: <section dir="ltr" aria-label="قسم" className="ps-4" />,
+    children: <Probe name="inner" />,
+  },
+  play: async ({ canvas }) => {
+    const section = canvas.getByRole("region", { name: "قسم" })
+    // `dir` follows `direction`, so the DOM and the provider can't disagree.
+    await expect(section).toHaveAttribute("dir", "rtl")
+    await expect(canvas.getByTestId("inner")).toHaveTextContent("rtl")
+    await expect(getComputedStyle(section).paddingRight).toBe("16px")
+    await expect(getComputedStyle(section).paddingLeft).toBe("0px")
+  },
+}

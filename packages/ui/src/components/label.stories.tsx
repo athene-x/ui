@@ -64,6 +64,38 @@ export const Disabled: Story = {
   },
 }
 
+export const WrapsDisabledControl: Story = {
+  args: { children: "Archived workspace" },
+  render: (args) => (
+    <div className="grid max-w-xs gap-3">
+      <Label {...args} className="flex-col items-start">
+        <span>{args.children}</span>
+        <Input disabled />
+      </Label>
+      <Label {...args} disabled={false} htmlFor="active-workspace">
+        Active workspace
+      </Label>
+      <Input id="active-workspace" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const wrapping = canvas.getByText("Archived workspace").closest("label")!
+    const active = canvas.getByText("Active workspace")
+    await expect(wrapping).toHaveAttribute("data-slot", "label")
+    await expect(wrapping).toHaveClass("flex-col")
+    await expect(wrapping).not.toHaveAttribute("data-disabled")
+    await expect(active).not.toHaveAttribute("data-disabled")
+    // A disabled control inside the label dims it without the disabled prop.
+    await expect(getComputedStyle(wrapping).color).not.toBe(
+      getComputedStyle(active).color
+    )
+    await expect(getComputedStyle(wrapping).cursor).not.toBe("not-allowed")
+    await expect(
+      canvas.getByRole("textbox", { name: "Archived workspace" })
+    ).toBeDisabled()
+  },
+}
+
 export const DimmedByControl: Story = {
   args: { children: "Send weekly digest" },
   render: (args) => (

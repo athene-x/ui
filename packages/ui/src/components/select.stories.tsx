@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, screen, userEvent, waitFor, within } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
+import { Button } from "@athene-x/ui/components/button"
 import {
   Select,
   SelectContent,
@@ -166,6 +168,71 @@ export const MultipleAndScrollable: Story = {
     await expect(list.scrollWidth).toBe(list.clientWidth)
     await expect(trigger).toHaveTextContent(lastWorkspace)
     await userEvent.keyboard("{Escape}")
+  },
+}
+
+const valueChange = fn()
+
+export const ControlledAndInvalid: Story = {
+  beforeEach: () => valueChange.mockClear(),
+  render: function Example() {
+    const [status, setStatus] = useState<string | null>("active")
+    return (
+      <div className="grid w-48 gap-2">
+        <Select
+          items={statuses}
+          value={status}
+          onValueChange={(next) => {
+            valueChange(next)
+            setStatus(next)
+          }}
+        >
+          <SelectTrigger
+            aria-label="Status"
+            aria-invalid={status === "closed" || undefined}
+          >
+            <SelectValue placeholder="No status" />
+          </SelectTrigger>
+          <SelectContent listLabel="Statuses">
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="closed">Closed</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button variant="outline" onClick={() => setStatus(null)}>
+          Clear status
+        </Button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("combobox", { name: "Status" })
+    await expect(trigger).toHaveAttribute("data-slot", "select-trigger")
+    await expect(trigger).toHaveAttribute("data-size", "default")
+    await expect(trigger).toHaveTextContent("Active")
+    const validBorder = getComputedStyle(trigger).borderTopColor
+
+    await userEvent.click(trigger)
+    const list = await screen.findByRole("listbox", { name: "Statuses" })
+    const closed = within(list).getByRole("option", { name: "Closed" })
+    await expect(closed).toHaveAttribute("data-slot", "select-item")
+    await userEvent.click(closed)
+    await expect(valueChange).toHaveBeenCalledOnce()
+    await expect(valueChange).toHaveBeenLastCalledWith("closed")
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
+    await expect(trigger).toHaveTextContent("Closed")
+    await expect(trigger).toBeInvalid()
+    await userEvent.click(canvas.getByRole("button", { name: "Clear status" }))
+    await waitFor(() =>
+      expect(getComputedStyle(trigger).borderTopColor).toBe(validBorder)
+    )
+
+    // Clearing from outside shows the placeholder without calling back.
+    await expect(trigger).toHaveTextContent("No status")
+    await expect(trigger).not.toHaveAttribute("aria-invalid")
+    await expect(
+      trigger.querySelector('[data-slot="select-value"]')
+    ).toHaveAttribute("data-placeholder")
+    await expect(valueChange).toHaveBeenCalledOnce()
   },
 }
 

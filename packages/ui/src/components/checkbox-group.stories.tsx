@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, userEvent } from "storybook/test"
+import { expect, fn, userEvent } from "storybook/test"
 
 import { Checkbox } from "@athene-x/ui/components/checkbox"
 import { CheckboxGroup } from "@athene-x/ui/components/checkbox-group"
@@ -134,5 +134,68 @@ export const HorizontalAndDisabled: Story = {
       )
     }
     await expect(canvas.getByRole("checkbox", { name: "SMS" })).toBeChecked()
+  },
+}
+
+const onValueChange = fn()
+const allChannels = channels.map((channel) => channel.value)
+
+export const SelectAll: Story = {
+  beforeEach: () => onValueChange.mockClear(),
+  render: function Example() {
+    const [value, setValue] = useState<string[]>(["email"])
+    return (
+      <Field className="w-64">
+        <CheckboxGroup
+          aria-label="Channels"
+          allValues={allChannels}
+          value={value}
+          onValueChange={(next) => {
+            onValueChange(next)
+            setValue(next)
+          }}
+        >
+          <FieldItem>
+            <Checkbox parent />
+            <FieldLabel>All channels</FieldLabel>
+          </FieldItem>
+          {channels.map((channel) => (
+            <FieldItem key={channel.value}>
+              <Checkbox value={channel.value} />
+              <FieldLabel>{channel.label}</FieldLabel>
+            </FieldItem>
+          ))}
+        </CheckboxGroup>
+      </Field>
+    )
+  },
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Channels" })
+    await expect(group).toHaveAttribute("data-slot", "checkbox-group")
+    await expect(group).toHaveAttribute("data-orientation", "vertical")
+    await expect(getComputedStyle(group).display).toBe("grid")
+
+    const all = canvas.getByRole("checkbox", { name: "All channels" })
+    const line = canvas.getByRole("checkbox", { name: "LINE" })
+    await expect(all).toBePartiallyChecked()
+
+    await userEvent.click(all)
+    await expect(onValueChange.mock.lastCall![0]).toEqual(allChannels)
+    await expect(all).toBeChecked()
+    await expect(line).toBeChecked()
+
+    await userEvent.click(line)
+    await expect(onValueChange.mock.lastCall![0]).toEqual(["email", "sms"])
+    await expect(all).toBePartiallyChecked()
+
+    await userEvent.tab({ shift: true })
+    await userEvent.tab({ shift: true })
+    await userEvent.tab({ shift: true })
+    await expect(all).toHaveFocus()
+    await userEvent.keyboard(" ")
+    await userEvent.keyboard(" ")
+    await expect(onValueChange.mock.lastCall![0]).toEqual([])
+    await expect(all).not.toBeChecked()
+    await expect(all).not.toBePartiallyChecked()
   },
 }

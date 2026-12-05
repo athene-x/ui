@@ -1,8 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, userEvent } from "storybook/test"
+import { expect, fn, userEvent } from "storybook/test"
 
 import { Checkbox } from "@athene-x/ui/components/checkbox"
+import {
+  Field,
+  FieldError,
+  FieldItem,
+  FieldLabel,
+} from "@athene-x/ui/components/field"
 import { Label } from "@athene-x/ui/components/label"
 
 const meta = {
@@ -118,5 +124,86 @@ export const Themed: Story = {
     await expect(
       boxes.map((box) => getComputedStyle(box).borderTopWidth)
     ).toEqual(["2px", "1px", "1px"])
+  },
+}
+
+const onCheckedChange = fn()
+
+export const Callbacks: Story = {
+  beforeEach: () => onCheckedChange.mockClear(),
+  render: () => (
+    <div className="flex gap-4">
+      <Checkbox
+        defaultChecked
+        aria-label="Email updates"
+        onCheckedChange={(checked) => onCheckedChange(checked)}
+      />
+      <Checkbox
+        disabled
+        aria-label="SMS updates"
+        onCheckedChange={(checked) => onCheckedChange(checked)}
+      />
+      <Checkbox
+        readOnly
+        aria-label="Security alerts"
+        onCheckedChange={(checked) => onCheckedChange(checked)}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const email = canvas.getByRole("checkbox", { name: "Email updates" })
+    const sms = canvas.getByRole("checkbox", { name: "SMS updates" })
+    const alerts = canvas.getByRole("checkbox", { name: "Security alerts" })
+    await expect(email).toHaveAttribute("data-slot", "checkbox")
+    await expect(email).toHaveAttribute("data-size", "default")
+
+    await userEvent.click(email)
+    await expect(email).not.toBeChecked()
+    await userEvent.keyboard(" ")
+    await expect(email).toBeChecked()
+    await expect(onCheckedChange.mock.calls).toEqual([[false], [true]])
+
+    // Disabled and read-only checkboxes don't change or report a change.
+    await userEvent.click(sms, { pointerEventsCheck: 0 })
+    await expect(sms).not.toBeChecked()
+    await userEvent.tab()
+    await expect(alerts).toHaveFocus()
+    await userEvent.keyboard(" ")
+    await expect(alerts).not.toBeChecked()
+    await expect(onCheckedChange).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const Invalid: Story = {
+  render: function Example() {
+    const [accepted, setAccepted] = useState(false)
+    return (
+      <Field invalid={!accepted} className="w-64">
+        <FieldItem>
+          <Checkbox required checked={accepted} onCheckedChange={setAccepted} />
+          <FieldLabel>Accept the terms</FieldLabel>
+        </FieldItem>
+        <FieldError
+          errors={accepted ? [] : [{ message: "Accept the terms to go on." }]}
+        />
+      </Field>
+    )
+  },
+  play: async ({ canvas }) => {
+    const checkbox = canvas.getByRole("checkbox", { name: "Accept the terms" })
+    await expect(checkbox).toHaveAttribute("aria-invalid", "true")
+    await expect(checkbox).toHaveAttribute("aria-required", "true")
+    await expect(checkbox).toHaveAccessibleDescription(
+      "Accept the terms to go on."
+    )
+    const invalidBorder = getComputedStyle(checkbox).borderTopColor
+
+    await userEvent.click(canvas.getByText("Accept the terms"))
+    await expect(checkbox).toBeChecked()
+    await expect(checkbox).not.toHaveAttribute("aria-invalid")
+    await expect(canvas.queryByRole("alert")).toBeNull()
+    await expect(getComputedStyle(checkbox).borderTopColor).not.toBe(
+      invalidBorder
+    )
   },
 }

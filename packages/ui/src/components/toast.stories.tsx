@@ -7,6 +7,7 @@ import { Button } from "@athene-x/ui/components/button"
 import {
   Toaster,
   createToastManager,
+  toast,
   useToastManager,
 } from "@athene-x/ui/components/toast"
 
@@ -221,4 +222,64 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+const types = ["success", "info", "warning", "error", "loading", "billing"]
+
+export const Types: Story = {
+  render: () => (
+    <StoryToaster>
+      <div className="flex flex-wrap gap-2">
+        {types.map((type) => (
+          <Publish key={type} options={{ title: `${type} message`, type }}>
+            {type}
+          </Publish>
+        ))}
+      </div>
+    </StoryToaster>
+  ),
+  play: async ({ canvas }) => {
+    for (const type of types) {
+      await userEvent.click(canvas.getByRole("button", { name: type }))
+      const message = await screen.findByRole("dialog", {
+        name: `${type} message`,
+      })
+      await expect(message).toHaveAttribute("data-slot", "toast")
+      await expect(message).toHaveAttribute("data-type", type)
+      const icon = message.querySelector("[data-slot=toast-icon]")
+      if (type === "billing") {
+        // A type of your own has no icon.
+        await expect(icon).toBeNull()
+      } else {
+        await expect(icon).toHaveAttribute("aria-hidden", "true")
+        await expect(icon!.querySelector("svg")).not.toBeNull()
+      }
+      // No description, so the toast isn't described by an empty element.
+      await expect(
+        message.querySelector("[data-slot=toast-description]")
+      ).toBeNull()
+    }
+    // Older toasts wait behind the provider's limit of three.
+    await expect(screen.getAllByRole("dialog")).toHaveLength(3)
+  },
+}
+
+export const DefaultManager: Story = {
+  render: () => (
+    <Toaster timeout={0}>
+      <Button onClick={() => toast.add({ title: "Copied the link" })}>
+        Copy link
+      </Button>
+    </Toaster>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Copy link" }))
+    const region = await screen.findByRole("region", { name: "Notifications" })
+    const message = await within(region).findByRole("dialog", {
+      name: "Copied the link",
+    })
+    // `toast` works outside React, so close it the same way.
+    toast.close()
+    await waitFor(() => expect(message).not.toBeInTheDocument())
+  },
 }

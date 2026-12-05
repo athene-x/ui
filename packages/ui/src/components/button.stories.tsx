@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconArrowRight, IconDeviceFloppy } from "@tabler/icons-react"
+import { useState } from "react"
 import type * as React from "react"
 import { expect, fn, spyOn, userEvent } from "storybook/test"
 
@@ -113,6 +114,24 @@ export const WithIcons: Story = {
     startIcon: <IconDeviceFloppy />,
     endIcon: <IconArrowRight />,
   },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Save changes" })
+    const start = button.querySelector('[data-icon="inline-start"]')!
+    const label = button.querySelector('[data-slot="button-label"]')!
+    const end = button.querySelector('[data-icon="inline-end"]')!
+    await expect(start.getBoundingClientRect().right).toBeLessThanOrEqual(
+      label.getBoundingClientRect().left
+    )
+    await expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(
+      end.getBoundingClientRect().left
+    )
+    // The side with an icon gets less padding than the side with text.
+    await expect(getComputedStyle(button).paddingInlineStart).toBe("12px")
+    await expect(getComputedStyle(button).paddingInlineEnd).toBe("12px")
+    await expect(
+      start.querySelector("svg")!.getBoundingClientRect().width
+    ).toBe(16)
+  },
 }
 
 export const Disabled: Story = {
@@ -147,6 +166,21 @@ export const LoadingWithIcon: Story = {
     loading: true,
     startIcon: <IconDeviceFloppy />,
   },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Save changes" })
+    const start = button.querySelector('[data-icon="inline-start"]')!
+    const label = button.querySelector<HTMLElement>(
+      '[data-slot="button-label"]'
+    )!
+    // The spinner takes the icon's place, and the label stays readable.
+    await expect(start.querySelector(".animate-spin")).not.toBeNull()
+    await expect(button.querySelectorAll(".animate-spin")).toHaveLength(1)
+    await expect(label.getAnimations()).toHaveLength(0)
+    await expect(canvas.getByText("Loading")).toHaveAttribute(
+      "aria-live",
+      "polite"
+    )
+  },
 }
 
 export const LoadingIconOnly: Story = {
@@ -155,6 +189,24 @@ export const LoadingIconOnly: Story = {
     size: "icon",
     "aria-label": "Save",
     children: <IconDeviceFloppy />,
+  },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Save" })
+    const label = button.querySelector<HTMLElement>(
+      '[data-slot="button-label"]'
+    )!
+    const spinner = button.querySelector(".animate-spin")!
+    await expect(button.getBoundingClientRect().width).toBe(36)
+    await expect(button.getBoundingClientRect().height).toBe(36)
+    // The icon fades out under a spinner centered on the button.
+    await Promise.all(label.getAnimations().map((fade) => fade.finished))
+    await expect(getComputedStyle(label).opacity).toBe("0")
+    const box = button.getBoundingClientRect()
+    const mark = spinner.getBoundingClientRect()
+    await expect(mark.left + mark.width / 2).toBeCloseTo(
+      box.left + box.width / 2,
+      0
+    )
   },
 }
 
@@ -321,5 +373,84 @@ export const IconWithHiddenText: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible()
     await expectNoConsoleOutput()
+  },
+}
+
+const onRef = fn()
+
+export const RefStaysAttached: Story = {
+  beforeEach: () => onRef.mockClear(),
+  render: function Example(args) {
+    const [count, setCount] = useState(0)
+    return (
+      <Button {...args} ref={onRef} onClick={() => setCount(count + 1)}>
+        Clicked {count}
+      </Button>
+    )
+  },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Clicked 0" })
+    await userEvent.click(button)
+    await expect(button).toHaveAccessibleName("Clicked 1")
+    // A re-render must not detach and re-attach the caller's ref.
+    await expect(onRef.mock.calls).toEqual([[button]])
+  },
+}
+
+export const Keyboard: Story = {
+  render: (args) => (
+    <div className="flex gap-2">
+      <Button {...args}>Save changes</Button>
+      <Button {...args} disabled>
+        Publish
+      </Button>
+      <Button {...args} disabled focusableWhenDisabled>
+        Archive
+      </Button>
+    </div>
+  ),
+  play: async ({ args, canvas }) => {
+    const save = canvas.getByRole("button", { name: "Save changes" })
+    const archive = canvas.getByRole("button", { name: "Archive" })
+    await userEvent.tab()
+    await expect(save).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await userEvent.keyboard(" ")
+    await expect(args.onClick).toHaveBeenCalledTimes(2)
+
+    // A disabled button is skipped unless it stays focusable.
+    await userEvent.tab()
+    await expect(archive).toHaveFocus()
+    await expect(archive).toHaveAttribute("aria-disabled", "true")
+    await userEvent.keyboard("{Enter}")
+    await expect(args.onClick).toHaveBeenCalledTimes(2)
+  },
+}
+
+export const LoadingStarts: Story = {
+  render: function Example(args) {
+    const [loading, setLoading] = useState(false)
+    return (
+      <Button
+        {...args}
+        loading={loading}
+        loadingLabel="Saving"
+        onClick={() => setLoading(true)}
+      />
+    )
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const button = canvas.getByRole("button", { name: "Save changes" })
+    const announcement = canvasElement.querySelector("[aria-live]")!
+    // The live region is there before loading, so the change is announced.
+    await expect(announcement).toBeEmptyDOMElement()
+    await expect(button).not.toHaveAttribute("aria-busy")
+
+    await userEvent.click(button)
+    await expect(button).toHaveAttribute("aria-busy", "true")
+    await expect(button).toHaveAttribute("data-loading")
+    await expect(announcement).toHaveTextContent("Saving")
+    await expect(button).toHaveFocus()
+    await expect(button.querySelector(".animate-spin")).not.toBeNull()
   },
 }

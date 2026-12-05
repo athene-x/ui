@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconTrash } from "@tabler/icons-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
 import {
@@ -235,5 +235,169 @@ export const ActionFails: Story = {
 
     await userEvent.keyboard("{Escape}")
     await expectClosed()
+  },
+}
+
+const onOpenChange = fn()
+
+function SignOut() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next)
+        setOpen(next)
+      }}
+    >
+      <AlertDialogTrigger render={<Button variant="outline" />}>
+        Sign out everywhere
+      </AlertDialogTrigger>
+      <AlertDialogContent width="default" size="sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Sign out of every device?</AlertDialogTitle>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Stay signed in</AlertDialogCancel>
+          <AlertDialogAction onClick={(event) => event.preventDefault()}>
+            Sign out
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+export const Controlled: Story = {
+  beforeEach: () => onOpenChange.mockClear(),
+  render: () => <SignOut />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Sign out everywhere" })
+    const dialog = await openAlert(canvas, "Sign out everywhere")
+    await expect(onOpenChange.mock.calls).toEqual([[true]])
+    await expect(dialog).toHaveAttribute("data-width", "default")
+    await expect(dialog).toHaveAttribute("data-size", "sm")
+    await expect(getComputedStyle(dialog).maxWidth).toBe("512px")
+    await expect(getComputedStyle(dialog).paddingLeft).toBe("16px")
+
+    const cancel = within(dialog).getByRole("button", {
+      name: "Stay signed in",
+    })
+    const action = within(dialog).getByRole("button", { name: "Sign out" })
+    await waitFor(() => expect(cancel).toHaveFocus())
+    await userEvent.tab()
+    await expect(action).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    await expect(cancel).toHaveFocus()
+
+    // A handler that prevents the default keeps the dialog open.
+    await userEvent.click(action)
+    await expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+    await expect(onOpenChange).toHaveBeenCalledOnce()
+
+    await userEvent.click(cancel)
+    await expectClosed()
+    await expect(onOpenChange.mock.calls).toEqual([[true], [false]])
+    await waitFor(() => expect(trigger).toHaveFocus())
+  },
+}
+
+const failingRequest = fn(async () => {
+  await wait(100)
+  throw new Error("Request failed")
+})
+
+// The rejection reaches the window on purpose; keep it out of the test run.
+function ignoreRejection(event: PromiseRejectionEvent) {
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}
+
+export const ActionRejects: Story = {
+  beforeEach: () => {
+    failingRequest.mockClear()
+    window.addEventListener("unhandledrejection", ignoreRejection, true)
+    return () =>
+      window.removeEventListener("unhandledrejection", ignoreRejection, true)
+  },
+  render: () => (
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="outline" />}>
+        Archive project
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Archive this project?</AlertDialogTitle>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={failingRequest}>
+            Archive
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  ),
+  play: async ({ canvas }) => {
+    const dialog = await openAlert(canvas, "Archive project")
+    const action = within(dialog).getByRole("button", { name: "Archive" })
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" })
+
+    await userEvent.click(action)
+    await expect(action).toHaveAttribute("aria-busy", "true")
+    await waitFor(() => expect(action).not.toHaveAttribute("aria-busy"))
+    await expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+    await expect(cancel).toBeEnabled()
+
+    // The dialog is usable again: Escape closes it.
+    await userEvent.keyboard("{Escape}")
+    await expectClosed()
+  },
+}
+
+export const CancelWithRef: Story = {
+  render: function Example() {
+    const cancel = useRef<HTMLButtonElement>(null)
+    const [text, setText] = useState("")
+    return (
+      <AlertDialog>
+        <AlertDialogTrigger render={<Button variant="outline" />}>
+          Remove member
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this member?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They lose access straight away.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="sm:flex-row-reverse sm:justify-start">
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault()
+                setText(cancel.current?.textContent ?? "no ref")
+              }}
+            >
+              Remove
+            </AlertDialogAction>
+            <AlertDialogCancel ref={cancel}>Keep</AlertDialogCancel>
+          </AlertDialogFooter>
+          <output>{text}</output>
+        </AlertDialogContent>
+      </AlertDialog>
+    )
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openAlert(canvas, "Remove member")
+    // The caller's ref must not take the place of the one that sends
+    // focus to the safe choice.
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: "Keep" })).toHaveFocus()
+    )
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Remove" })
+    )
+    await expect(within(dialog).getByRole("status")).toHaveTextContent("Keep")
   },
 }

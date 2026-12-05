@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent, waitFor, within } from "storybook/test"
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test"
 
 import {
   Bar,
@@ -181,4 +181,94 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+export const InvalidSeriesKey: Story = {
+  beforeEach: () => {
+    const warn = spyOn(console, "warn").mockImplementation(() => {})
+    return () => warn.mockRestore()
+  },
+  render: () => (
+    <ChartContainer
+      config={{
+        "net sales": { color: "rgb(200 30 30)" },
+        total: { color: "rgb(4 94 138)" },
+        untinted: { label: "No color" },
+      }}
+      empty
+    />
+  ),
+  play: async ({ canvas }) => {
+    const chart = canvas
+      .getByText("No data to display")
+      .closest<HTMLElement>('[data-slot="chart"]')!
+    await expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('"net sales" is not a valid CSS identifier')
+    )
+    await expect(chart.style.getPropertyValue("--color-total")).toBe(
+      "rgb(4 94 138)"
+    )
+    await expect(chart.style.getPropertyValue("--color-untinted")).toBe("")
+    await expect(chart.getAttribute("style")).not.toContain("net sales")
+  },
+}
+
+export const CustomFormatting: Story = {
+  render: () => (
+    <ChartContainer config={config} className="w-64 max-w-full">
+      <BarChart data={sales} title="Monthly orders">
+        <XAxis dataKey="month" />
+        <ChartTooltip
+          isAnimationActive={false}
+          defaultIndex={1}
+          content={
+            <ChartTooltipContent
+              hideIndicator
+              labelFormatter={(label) => `Month: ${label}`}
+              formatter={(value, name) => [`${value} orders`, `${name} sales`]}
+            />
+          }
+        />
+        <ChartLegend
+          content={
+            <ChartLegendContent
+              hideIcon
+              formatter={(value) => `Channel: ${value}`}
+            />
+          }
+        />
+        <Bar
+          dataKey="online"
+          fill="var(--color-online)"
+          unit=" pcs"
+          isAnimationActive={false}
+        />
+      </BarChart>
+    </ChartContainer>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByRole("application", { name: "Monthly orders" })
+    const tooltip = await waitFor(() => {
+      const node = canvasElement.querySelector<HTMLElement>(
+        '[data-slot="chart-tooltip"]'
+      )
+      expect(node).not.toBeNull()
+      return node!
+    })
+    await expect(within(tooltip).getByText("Month: Nov")).toBeVisible()
+    await expect(within(tooltip).getByRole("term")).toHaveTextContent(
+      "online sales"
+    )
+    await expect(within(tooltip).getByRole("definition")).toHaveTextContent(
+      "1200 orders pcs"
+    )
+    await expect(
+      tooltip.querySelector('[data-slot="chart-indicator"]')
+    ).toBeNull()
+    await expect(getComputedStyle(tooltip).paddingInlineStart).toBe("24px")
+
+    const legend = canvasElement.querySelector('[data-slot="chart-legend"]')!
+    await expect(legend).toHaveTextContent("Channel: online")
+    await expect(legend.querySelector("[aria-hidden]")).toBeNull()
+  },
 }

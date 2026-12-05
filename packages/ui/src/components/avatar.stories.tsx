@@ -113,3 +113,39 @@ export const Group: Story = {
     await expect(group).toHaveTextContent("สมาชิกอีก 2 คน")
   },
 }
+
+export const DecorativeBesideName: Story = {
+  render: () => (
+    <div className="flex items-center gap-4">
+      <span className="inline-flex items-center gap-2">
+        <Avatar label="Jane Cooper" decorative>
+          <AvatarFallback>JC</AvatarFallback>
+        </Avatar>
+        Jane Cooper
+      </span>
+      <AvatarGroup>
+        <Avatar label="Wade Warren">
+          <AvatarFallback>WW</AvatarFallback>
+        </Avatar>
+        <AvatarGroupCount size="lg">
+          <span aria-hidden="true">+3</span>
+          <span className="sr-only">3 more members</span>
+        </AvatarGroupCount>
+      </AvatarGroup>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    // `decorative` wins over `label`, so the name isn't announced twice.
+    const decorative = canvasElement.querySelector("[data-slot=avatar]")!
+    await expect(decorative).toHaveAttribute("aria-hidden", "true")
+    await expect(decorative).not.toHaveAttribute("role")
+    await expect(decorative).not.toHaveAttribute("aria-label")
+    await expect(canvas.getAllByRole("img")).toHaveLength(1)
+
+    // An unlabelled group is not exposed as a group.
+    await expect(canvas.queryByRole("group")).toBeNull()
+    const count = canvasElement.querySelector("[data-slot=avatar-group-count]")!
+    await expect(count.getBoundingClientRect().width).toBe(44)
+    await expect(count).toHaveTextContent("3 more members")
+  },
+}

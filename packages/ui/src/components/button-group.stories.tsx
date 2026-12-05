@@ -163,3 +163,42 @@ export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
 }
+
+export const HiddenChildren: Story = {
+  render: () => (
+    <form aria-label="Import customers">
+      <ButtonGroup aria-label="Import">
+        <input type="hidden" name="source" value="csv" />
+        <Button variant="outline">Choose file</Button>
+        <ButtonGroupSeparator />
+        <Button variant="outline" type="submit">
+          Import
+        </Button>
+        <span className="sr-only">CSV files only</span>
+      </ButtonGroup>
+    </form>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Import" })
+    const choose = canvas.getByRole("button", { name: "Choose file" })
+    const submit = canvas.getByRole("button", { name: "Import" })
+    await expect(group).toHaveAttribute("data-orientation", "horizontal")
+    // Hidden and screen-reader-only children don't count as neighbours, so
+    // the outer corners of the visible controls stay rounded.
+    await expect(getComputedStyle(choose).borderStartStartRadius).not.toBe(
+      "0px"
+    )
+    await expect(getComputedStyle(choose).marginInlineStart).toBe("0px")
+    await expect(getComputedStyle(choose).borderStartEndRadius).toBe("0px")
+    await expect(getComputedStyle(submit).borderStartEndRadius).not.toBe("0px")
+
+    const separator = group.querySelector(
+      '[data-slot="button-group-separator"]'
+    )!
+    await expect(separator).toHaveAttribute("data-orientation", "vertical")
+    await expect(canvas.queryByRole("separator")).toBeNull()
+    await expect(separator.getBoundingClientRect().height).toBe(
+      choose.getBoundingClientRect().height
+    )
+  },
+}

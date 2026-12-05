@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn, userEvent, waitFor } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, spyOn, userEvent, waitFor } from "storybook/test"
 
+import { Button } from "@athene-x/ui/components/button"
 import { Direction } from "@athene-x/ui/components/direction"
 import {
   InputOTP,
@@ -93,6 +95,69 @@ export const States: Story = {
   },
 }
 
+export const Labelled: Story = {
+  render: () => (
+    <div className="grid gap-3">
+      <label htmlFor="backup-code">Backup code</label>
+      <InputOTP id="backup-code" maxLength={4} />
+      <p id="sms-code-label">SMS code</p>
+      <InputOTP aria-labelledby="sms-code-label" maxLength={4} />
+      <InputOTP aria-label="Email code" maxLength={4} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    // The fallback name is left out when a label or id can name the input.
+    const backup = canvas.getByRole("textbox", { name: "Backup code" })
+    await expect(backup).not.toHaveAttribute("aria-label")
+    await userEvent.click(canvas.getByText("Backup code"))
+    await expect(backup).toHaveFocus()
+    const sms = canvas.getByRole("textbox", { name: "SMS code" })
+    await expect(sms).not.toHaveAttribute("aria-label")
+    await expect(
+      canvas.getByRole("textbox", { name: "Email code" })
+    ).toHaveAttribute("aria-label", "Email code")
+    await expect(
+      canvas.queryByRole("textbox", { name: "Verification code" })
+    ).toBeNull()
+  },
+}
+
+export const Controlled: Story = {
+  render: function Example() {
+    const [code, setCode] = useState("12")
+    return (
+      <div className="grid gap-3">
+        <InputOTP maxLength={4} value={code} onChange={setCode} />
+        <Button
+          variant="outline"
+          className="justify-self-start"
+          onClick={() => setCode("")}
+        >
+          Clear code
+        </Button>
+        <output>{code}</output>
+      </div>
+    )
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvas.getByRole("textbox", { name: "Verification code" })
+    const slots = canvasElement.querySelectorAll("[data-slot=input-otp-slot]")
+    await expect(input).toHaveValue("12")
+    await expect(slots[1]).toHaveTextContent("2")
+    await expect(slots[2]!.textContent).toBe("")
+    await userEvent.clear(input)
+    await expect(canvas.getByRole("status")).toBeEmptyDOMElement()
+    await userEvent.type(input, "5678")
+    await expect(input).toHaveValue("5678")
+    await expect(canvas.getByRole("status")).toHaveTextContent("5678")
+    await expect(slots[3]).toHaveTextContent("8")
+    await userEvent.click(canvas.getByRole("button", { name: "Clear code" }))
+    await expect(input).toHaveValue("")
+    for (const slot of slots) await expect(slot.textContent).toBe("")
+    await expect(slots[0]).toHaveAttribute("aria-hidden", "true")
+  },
+}
+
 export const Themed: Story = {
   globals: { theme: "dark" },
   render: () => (
@@ -130,5 +195,31 @@ export const Themed: Story = {
       b!.getBoundingClientRect().left
     )
     await expect(a!.getBoundingClientRect().height).toBe(32)
+  },
+}
+
+export const IdWithoutLabelWarns: Story = {
+  parameters: {
+    a11y: { config: { rules: [{ id: "label", enabled: false }] } },
+  },
+  beforeEach: () => {
+    const warn = spyOn(console, "warn").mockImplementation(() => {})
+    return () => warn.mockRestore()
+  },
+  render: () => (
+    <div className="grid gap-3">
+      <label htmlFor="named-code">Named code</label>
+      <InputOTP id="named-code" maxLength={4} />
+      <InputOTP id="unnamed-code" maxLength={4} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("textbox", { name: "Named code" })
+    ).toBeVisible()
+    await waitFor(() => expect(console.warn).toHaveBeenCalledOnce())
+    await expect(console.warn).toHaveBeenCalledWith(
+      expect.stringMatching(/^InputOTP: .*"unnamed-code"/)
+    )
   },
 }

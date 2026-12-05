@@ -741,3 +741,77 @@ export const Misuse: Story = {
     )
   },
 }
+
+export const Validation: Story = {
+  args: { onValueChange: fn() },
+  render: function Example(args) {
+    const [name, setName] = useState("")
+    return (
+      <Stepper className="w-[36rem]" onValueChange={args.onValueChange}>
+        <StepperList aria-label="Add customer">
+          <StepperItem step={0}>
+            <StepperIndicator />
+            <StepperTrigger>Details</StepperTrigger>
+            <StepperSeparator />
+          </StepperItem>
+          <StepperItem step={1}>
+            <StepperIndicator />
+            <StepperTrigger onClick={(event) => event.preventDefault()}>
+              Review
+            </StepperTrigger>
+          </StepperItem>
+        </StepperList>
+        <StepperContent step={0} className="flex flex-col gap-3">
+          <Input
+            aria-label="Customer name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <StepperNext
+            nextLabel="Continue"
+            className="self-start"
+            onClick={(event) => {
+              if (!name) event.preventDefault()
+            }}
+          />
+        </StepperContent>
+        <StepperContent step={1} className="flex gap-2">
+          <StepperPrevious previousLabel="Edit details" />
+          <StepperNext />
+        </StepperContent>
+      </Stepper>
+    )
+  },
+  play: async ({ args, canvas }) => {
+    const next = canvas.getByRole("button", { name: "Continue" })
+    await expect(next).toHaveAttribute("data-slot", "stepper-next")
+    // preventDefault() in onClick keeps people on the step.
+    await userEvent.click(next)
+    await expect(canvas.getByRole("group", { name: "Details" })).toBeVisible()
+    await expect(args.onValueChange).not.toHaveBeenCalled()
+
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Customer name" }),
+      "Acme"
+    )
+    await userEvent.click(next)
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(1)
+    await expect(canvas.getByRole("group", { name: "Review" })).toHaveFocus()
+    // Nothing comes after the last step.
+    await expect(canvas.getByRole("button", { name: "Next" })).toBeDisabled()
+
+    await userEvent.click(canvas.getByRole("button", { name: "Edit details" }))
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(0)
+    await expect(
+      canvas.getByRole("textbox", { name: "Customer name" })
+    ).toHaveValue("Acme")
+
+    // The step was reached, so its trigger is enabled, but its own onClick
+    // can still veto the move.
+    const review = canvas.getByRole("button", { name: "Review" })
+    await expect(review).toBeEnabled()
+    await userEvent.click(review)
+    await expect(canvas.getByRole("group", { name: "Details" })).toBeVisible()
+    await expect(args.onValueChange).toHaveBeenCalledTimes(2)
+  },
+}

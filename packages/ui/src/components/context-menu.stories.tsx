@@ -10,7 +10,10 @@ import {
   ContextMenuGroup,
   ContextMenuItem,
   ContextMenuLabel,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
   ContextMenuSeparator,
+  ContextMenuShortcut,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
@@ -119,6 +122,66 @@ export const Disabled: Story = {
     await userEvent.pointer({ keys: "[MouseRight]", target })
     await expect(screen.queryByRole("menu")).toBeNull()
     await expect(getComputedStyle(target).minHeight).toBe("96px")
+  },
+}
+
+export const ChoiceItemsKeyboard: Story = {
+  render: function Example() {
+    const [density, setDensity] = useState("comfortable")
+    return (
+      <ContextMenu>
+        <ContextMenuTrigger className={targetClassName}>
+          Table density: {density}
+        </ContextMenuTrigger>
+        <ContextMenuContent aria-label="Table options">
+          <ContextMenuRadioGroup
+            aria-label="Density"
+            value={density}
+            onValueChange={setDensity}
+          >
+            <ContextMenuRadioItem value="comfortable">
+              Comfortable
+            </ContextMenuRadioItem>
+            <ContextMenuRadioItem value="compact">Compact</ContextMenuRadioItem>
+          </ContextMenuRadioGroup>
+          <ContextMenuSeparator />
+          <ContextMenuItem variant="destructive">
+            Delete table
+            <ContextMenuShortcut aria-hidden="true">Del</ContextMenuShortcut>
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    )
+  },
+  play: async ({ canvas }) => {
+    const target = canvas.getByText(/^Table density/)
+    await expect(target).toHaveAttribute("data-slot", "context-menu-trigger")
+    const { left, top } = target.getBoundingClientRect()
+    await userEvent.pointer({
+      keys: "[MouseRight]",
+      target,
+      coords: { clientX: left + 20, clientY: top + 24 },
+    })
+    const menu = await screen.findByRole("menu", { name: "Table options" })
+    await expect(menu).toHaveAttribute("data-slot", "context-menu-content")
+    const comfortable = within(menu).getByRole("menuitemradio", {
+      name: "Comfortable",
+    })
+    const compact = within(menu).getByRole("menuitemradio", { name: "Compact" })
+    await expect(comfortable).toHaveAttribute("aria-checked", "true")
+    await waitFor(() => expect(menu).toHaveFocus())
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}")
+    await waitFor(() => expect(compact).toHaveFocus())
+    await userEvent.keyboard("{Enter}")
+    await expect(compact).toHaveAttribute("aria-checked", "true")
+    await expect(comfortable).toHaveAttribute("aria-checked", "false")
+    await expect(target).toHaveTextContent("Table density: compact")
+    await userEvent.keyboard("{End}")
+    const remove = within(menu).getByRole("menuitem", { name: "Delete table" })
+    await expect(remove).toHaveFocus()
+    await expect(remove).toHaveAttribute("data-variant", "destructive")
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(menu).not.toBeInTheDocument())
   },
 }
 

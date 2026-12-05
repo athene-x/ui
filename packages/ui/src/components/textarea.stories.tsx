@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, userEvent } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, userEvent } from "storybook/test"
 
 import { Label } from "@athene-x/ui/components/label"
 import { Textarea } from "@athene-x/ui/components/textarea"
@@ -103,5 +104,34 @@ export const Themed: Story = {
       await expect(field.scrollWidth).toBe(field.clientWidth)
       await expect(field.getBoundingClientRect().height).toBeLessThanOrEqual(96)
     }
+  },
+}
+
+export const Controlled: Story = {
+  args: { onChange: fn(), maxLength: 12 },
+  render: function ControlledExample(args) {
+    const [value, setValue] = useState("call back")
+    return (
+      <div className="grid gap-2">
+        <Textarea
+          {...args}
+          value={value}
+          onChange={(event) => {
+            args.onChange?.(event)
+            setValue(event.target.value.toUpperCase())
+          }}
+        />
+        <p>{value.length} of 12</p>
+      </div>
+    )
+  },
+  play: async ({ args, canvas }) => {
+    const notes = canvas.getByRole("textbox", { name: "Customer notes" })
+    await expect(notes).toHaveAttribute("data-slot", "textarea")
+    await expect(notes).toHaveValue("call back")
+    await userEvent.type(notes, " now and later")
+    await expect(notes).toHaveValue("CALL BACK NO")
+    await expect(canvas.getByText("12 of 12")).toBeVisible()
+    await expect(args.onChange).toHaveBeenCalledTimes(3)
   },
 }

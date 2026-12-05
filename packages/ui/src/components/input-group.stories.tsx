@@ -138,6 +138,47 @@ export const InvalidAndDisabled: Story = {
   },
 }
 
+export const RenderProp: Story = {
+  render: () => (
+    <InputGroup render={<fieldset aria-label="Price" className="w-56" />}>
+      <InputGroupAddon render={<span className="font-mono" />}>
+        ฿
+      </InputGroupAddon>
+      <InputGroupInput aria-label="Price in baht" inputMode="decimal" />
+      <InputGroupAddon align="inline-end">
+        <InputGroupText>per month</InputGroupText>
+      </InputGroupAddon>
+    </InputGroup>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Price" })
+    await expect(group.tagName).toBe("FIELDSET")
+    await expect(group).toHaveAttribute("data-slot", "input-group")
+    await expect(group).toHaveAttribute("data-size", "default")
+    await expect(group.getBoundingClientRect().width).toBe(224)
+    await expect(getComputedStyle(group).display).toBe("grid")
+    const currency = canvas.getByText("฿")
+    await expect(currency.tagName).toBe("SPAN")
+    await expect(currency).toHaveAttribute("data-slot", "input-group-addon")
+    await expect(currency).toHaveAttribute("data-align", "inline-start")
+    await expect(getComputedStyle(currency).fontFamily).toMatch(/mono/i)
+    const input = canvas.getByRole("textbox", { name: "Price in baht" })
+    await expect(input).toHaveAttribute("data-slot", "input-group-control")
+    const suffix = canvas.getByText("per month").parentElement!
+    // Without htmlFor an add-on is a plain box, not a label for the control.
+    await expect(suffix.tagName).toBe("DIV")
+    await expect(suffix).not.toHaveAttribute("for")
+    await userEvent.click(suffix)
+    await expect(input).not.toHaveFocus()
+    await expect(currency.getBoundingClientRect().right).toBeLessThanOrEqual(
+      input.getBoundingClientRect().left
+    )
+    await expect(input.getBoundingClientRect().right).toBeLessThanOrEqual(
+      suffix.getBoundingClientRect().left
+    )
+  },
+}
+
 function documentTheme(theme: "bold" | "soft" | "editorial") {
   return () => {
     const html = document.documentElement

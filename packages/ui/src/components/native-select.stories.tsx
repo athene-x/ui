@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { useState } from "react"
 import { expect, fn, userEvent } from "storybook/test"
 
+import { Button } from "@athene-x/ui/components/button"
 import { Direction } from "@athene-x/ui/components/direction"
 import {
   NativeSelect,
@@ -99,6 +101,83 @@ export const Multiple: Story = {
     await expect(select.parentElement?.querySelector("svg")).toBeNull()
     await userEvent.selectOptions(select, "ops")
     await expect(select).toHaveValue(["sales", "ops"])
+  },
+}
+
+export const Controlled: Story = {
+  render: function Example() {
+    const [workspace, setWorkspace] = useState("sales")
+    return (
+      <div className="grid w-48 gap-2">
+        <NativeSelect
+          aria-label="Workspace"
+          value={workspace}
+          onChange={(event) => setWorkspace(event.target.value)}
+        >
+          {options}
+        </NativeSelect>
+        <output>{workspace}</output>
+        <Button variant="outline" onClick={() => setWorkspace("")}>
+          Clear
+        </Button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const select = canvas.getByRole("combobox", { name: "Workspace" })
+    await expect(select).toHaveValue("sales")
+    await userEvent.selectOptions(select, "ops")
+    await expect(select).toHaveValue("ops")
+    await expect(canvas.getByRole("status")).toHaveTextContent("ops")
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }))
+    await expect(select).toHaveValue("")
+    await expect(select).toHaveDisplayValue("Choose a workspace")
+  },
+}
+
+export const InvalidAndNumericSize: Story = {
+  render: () => (
+    <div className="grid gap-3">
+      <NativeSelect
+        aria-label="Plan"
+        aria-invalid="true"
+        size={1}
+        wrapperClassName="w-40"
+        className="font-medium"
+        defaultValue=""
+        // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+        render={<select id="plan" className="italic" />}
+      >
+        {options}
+      </NativeSelect>
+      <NativeSelect aria-label="Region" wrapperClassName="w-40">
+        {options}
+      </NativeSelect>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const plan = canvas.getByLabelText("Plan")
+    const region = canvas.getByRole("combobox", { name: "Region" })
+    const wrapper = plan.parentElement!
+    await expect(wrapper).toHaveAttribute("data-slot", "native-select-wrapper")
+    await expect(wrapper.getBoundingClientRect().width).toBe(160)
+    await expect(plan).toHaveAttribute("data-slot", "native-select")
+    await expect(plan).toHaveAttribute("id", "plan")
+    await expect(plan).toHaveClass("font-medium", "italic")
+    await expect(plan).toBeInvalid()
+    await expect(getComputedStyle(plan).borderTopColor).not.toBe(
+      getComputedStyle(region).borderTopColor
+    )
+    // A size of 1 is still a dropdown: default height, chevron kept.
+    await expect(plan).toHaveAttribute("size", "1")
+    await expect(plan.getBoundingClientRect().height).toBe(36)
+    await expect(
+      wrapper.querySelector('[data-slot="native-select-icon"]')
+    ).toBeVisible()
+    await expect(region).not.toHaveAttribute("size")
+    await expect(
+      canvas.getAllByRole("option", { name: "Sales" })[0]
+    ).toHaveAttribute("data-slot", "native-select-option")
   },
 }
 

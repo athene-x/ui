@@ -168,6 +168,37 @@ export const DragAndDrop: Story = {
   },
 }
 
+export const NonFileDrag: Story = {
+  args: { onFilesAdd: fn() },
+  render: (args) => (
+    <div className="w-[28rem]">
+      <FileUpload {...args} />
+    </div>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const zone = zoneOf(canvasElement)
+    const text = new DataTransfer()
+    text.setData("text/plain", "Dragged text")
+    const enter = new DragEvent("dragenter", {
+      dataTransfer: text,
+      bubbles: true,
+      cancelable: true,
+    })
+    zone.dispatchEvent(enter)
+    const over = new DragEvent("dragover", {
+      dataTransfer: text,
+      bubbles: true,
+      cancelable: true,
+    })
+    zone.dispatchEvent(over)
+    // Left alone, so the browser treats dragged text as it would anywhere else.
+    await expect(enter.defaultPrevented).toBe(false)
+    await expect(over.defaultPrevented).toBe(false)
+    await expect(zone).not.toHaveAttribute("data-dragging")
+    await expect(args.onFilesAdd).not.toHaveBeenCalled()
+  },
+}
+
 export const SingleFile: Story = {
   args: { onFilesAdd: fn(), multiple: false },
   render: (args) => (
@@ -187,6 +218,37 @@ export const SingleFile: Story = {
     ])
     await expect(args.onFilesAdd).toHaveBeenCalledWith([a])
     await expect(zoneOf(canvasElement)).toHaveTextContent("You can add 1 file.")
+  },
+}
+
+export const SharedErrorMessage: Story = {
+  beforeEach: spyConsole,
+  args: { onFilesReject: fn(), accept: "image/*" },
+  render: (args) => (
+    <div className="w-[28rem]">
+      <FileUpload
+        {...args}
+        typeErrorLabel={() => "Only images can be added."}
+      />
+    </div>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const notes = file("notes.txt", 10, "text/plain")
+    const report = file("report.pdf", 10, "application/pdf")
+    await userEvent.upload(inputOf(canvasElement), [notes, report], {
+      applyAccept: false,
+    })
+    await expect(args.onFilesReject).toHaveBeenCalledWith([
+      { file: notes, reason: "type" },
+      { file: report, reason: "type" },
+    ])
+    const errors = canvasElement.querySelector(
+      "[data-slot=file-upload-errors]"
+    )!
+    // One line for a message that several files share, and no duplicate keys.
+    await expect(console.error).not.toHaveBeenCalled()
+    await expect(errors.children).toHaveLength(1)
+    await expect(errors).toHaveTextContent(/^Only images can be added\.$/)
   },
 }
 
@@ -436,5 +498,38 @@ export const Misuse: Story = {
         expect.stringContaining("FileUpload: `maxFiles` is more than 1")
       )
     )
+  },
+}
+
+const dragEvents = fn()
+
+export const OwnDragHandlers: Story = {
+  args: { onFilesAdd: fn() },
+  beforeEach: () => dragEvents.mockClear(),
+  render: (args) => (
+    <div className="w-[28rem]">
+      <FileUpload
+        {...args}
+        onDragEnter={(event) => dragEvents(event.type)}
+        onDragOver={(event) => dragEvents(event.type)}
+        onDragLeave={(event) => dragEvents(event.type)}
+      />
+    </div>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const zone = zoneOf(canvasElement)
+    const a = file("a.pdf", 10, "application/pdf")
+    drag(zone, "dragenter", [a])
+    drag(zone, "dragover", [a])
+    await waitFor(() => expect(zone).toHaveAttribute("data-dragging"))
+    drag(zone, "dragleave", [a])
+    await waitFor(() => expect(zone).not.toHaveAttribute("data-dragging"))
+    await expect(dragEvents.mock.calls).toEqual([
+      ["dragenter"],
+      ["dragover"],
+      ["dragleave"],
+    ])
+    drag(zone, "drop", [a])
+    await expect(args.onFilesAdd).toHaveBeenCalledOnce()
   },
 }

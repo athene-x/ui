@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconMail } from "@tabler/icons-react"
-import { expect, screen, userEvent, waitFor } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Kbd } from "@athene-x/ui/components/kbd"
@@ -211,4 +212,89 @@ export const SoftTheme: Story = {
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+const openChange = fn()
+
+export const Controlled: Story = {
+  beforeEach: () => openChange.mockClear(),
+  render: function ControlledExample() {
+    const [open, setOpen] = useState(false)
+    return (
+      <div className="flex gap-3">
+        <Tooltip
+          open={open}
+          onOpenChange={(next, details) => {
+            openChange(next, details)
+            setOpen(next)
+          }}
+        >
+          <TooltipTrigger render={<Button variant="outline" />}>
+            Sync
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            Last synced a minute ago
+          </TooltipContent>
+        </Tooltip>
+        <Button onClick={() => setOpen(true)}>Show hint</Button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show hint" }))
+    const hint = await screen.findByText("Last synced a minute ago")
+    await expect(hint).toHaveAttribute("data-slot", "tooltip-content")
+    await expect(hint).toHaveAttribute("data-size", "default")
+    await expect(hint.parentElement).toHaveAttribute(
+      "data-slot",
+      "tooltip-positioner"
+    )
+    await expect(openChange).not.toHaveBeenCalled()
+    await userEvent.keyboard("{Escape}")
+    await expect(openChange).toHaveBeenLastCalledWith(false, expect.anything())
+    await waitFor(() => expect(hint).not.toBeInTheDocument())
+    await userEvent.hover(canvas.getByRole("button", { name: "Sync" }))
+    await waitFor(() =>
+      expect(openChange).toHaveBeenLastCalledWith(true, expect.anything())
+    )
+    const reopened = await screen.findByText("Last synced a minute ago")
+    await waitFor(() => expect(reopened).toBeVisible())
+  },
+}
+
+const submit = fn()
+
+export const InForm: Story = {
+  beforeEach: () => submit.mockClear(),
+  render: () => (
+    <form
+      className="flex gap-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+      }}
+    >
+      <Tooltip>
+        <TooltipTrigger className="rounded-md px-2 underline">
+          What is a workspace?
+        </TooltipTrigger>
+        <TooltipContent keepMounted>A shared place for a team</TooltipContent>
+      </Tooltip>
+      <Button type="submit">Create</Button>
+    </form>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "What is a workspace?" })
+    // The default trigger must not submit the form around it.
+    await expect(trigger).toHaveAttribute("type", "button")
+    await expect(trigger).toHaveAttribute("data-slot", "tooltip-trigger")
+    await expect(trigger).toHaveClass("underline")
+    // Kept in the page while closed.
+    const hint = screen.getByText("A shared place for a team")
+    await expect(hint).not.toBeVisible()
+    await userEvent.click(trigger)
+    await expect(submit).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole("button", { name: "Create" }))
+    await expect(submit).toHaveBeenCalledTimes(1)
+  },
 }

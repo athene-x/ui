@@ -119,3 +119,39 @@ export const Narrow: Story = {
     await expect(badge.getBoundingClientRect().height).toBeGreaterThan(24)
   },
 }
+
+export const Attributes: Story = {
+  render: () => (
+    <div className="flex gap-2">
+      <Badge>Draft</Badge>
+      <Badge
+        appearance="outline"
+        variant="brand"
+        size="sm"
+        className="uppercase"
+        render={
+          <a href="#beta" className="tracking-wide" data-size="custom">
+            Beta
+          </a>
+        }
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const badge = canvas.getByText("Draft")
+    await expect(badge.tagName).toBe("SPAN")
+    await expect(badge).toHaveAttribute("data-slot", "badge")
+    await expect(badge).toHaveAttribute("data-appearance", "soft")
+    await expect(badge).toHaveAttribute("data-variant", "neutral")
+    await expect(badge).toHaveAttribute("data-size", "default")
+    await expect(badge.getBoundingClientRect().height).toBe(24)
+
+    // Class names merge; the rendered element's own props win.
+    const link = canvas.getByRole("link", { name: "Beta" })
+    await expect(link).toHaveClass("uppercase", "tracking-wide")
+    await expect(link).toHaveAttribute("data-slot", "badge")
+    await expect(link).toHaveAttribute("data-appearance", "outline")
+    await expect(link).toHaveAttribute("data-variant", "brand")
+    await expect(link).toHaveAttribute("data-size", "custom")
+  },
+}

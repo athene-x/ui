@@ -118,3 +118,23 @@ export const Themed: Story = {
     }
   },
 }
+
+export const Uncontrolled: Story = {
+  args: { onPressedChange: change },
+  beforeEach: () => change.mockClear(),
+  play: async ({ canvas }) => {
+    const toggle = canvas.getByRole("button", { name: "Compact view" })
+    await expect(toggle).toHaveAttribute("type", "button")
+    await expect(toggle).toHaveAttribute("data-slot", "toggle")
+    await expect(toggle).toHaveAttribute("data-variant", "default")
+    await expect(toggle).toHaveAttribute("aria-pressed", "false")
+    await userEvent.tab()
+    await userEvent.keyboard("{Enter}")
+    await expect(toggle).toHaveAttribute("aria-pressed", "true")
+    await expect(change).toHaveBeenLastCalledWith(true, expect.anything())
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute("aria-pressed", "false")
+    await expect(change).toHaveBeenLastCalledWith(false, expect.anything())
+    await expect(change).toHaveBeenCalledTimes(2)
+  },
+}

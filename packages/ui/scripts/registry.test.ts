@@ -74,6 +74,69 @@ test("toRegistryTarget installs each file in its athene-x folder", () => {
   assert.throws(() => toRegistryTarget("src/styles/globals.css"))
 })
 
+test("toRegistryImports rewrites every occurrence, whatever the import form", () => {
+  assert.equal(
+    toRegistryImports(
+      [
+        'import type { PartProps } from "@athene-x/ui/lib/render"',
+        "export * from '@athene-x/ui/components/card'",
+        'const lazy = () => import("@athene-x/ui/components/chart")',
+        'import { a } from "@athene-x/ui/lib/a"; import { b } from "@athene-x/ui/lib/b"',
+      ].join("\n")
+    ),
+    [
+      'import type { PartProps } from "@/lib/athene-x/render"',
+      "export * from '@/components/athene-x/card'",
+      'const lazy = () => import("@/components/athene-x/chart")',
+      'import { a } from "@/lib/athene-x/a"; import { b } from "@/lib/athene-x/b"',
+    ].join("\n")
+  )
+})
+
+test("toRegistryImports leaves everything else as it is", () => {
+  const source = [
+    'import "@athene-x/ui/globals.css"',
+    'import { themes } from "@athene-x/ui/themes"',
+    'import x from "@athene-x/ui"',
+    'import y from "@athene-x/uikit/lib/y"',
+    'import z from "@other/ui/lib/z"',
+    'import w from "@/lib/w"',
+  ].join("\n")
+  assert.equal(toRegistryImports(source), source)
+  assert.equal(toRegistryImports(""), "")
+})
+
+test("toRegistryTarget keeps the file name and extension", () => {
+  assert.equal(
+    toRegistryTarget("src/lib/highlighter.tsx"),
+    "lib/athene-x/highlighter.tsx"
+  )
+  assert.equal(
+    toRegistryTarget("src/components/data-table.stories.tsx"),
+    "components/athene-x/data-table.stories.tsx"
+  )
+})
+
+test("toRegistryTarget rejects files outside the three folders", () => {
+  for (const file of [
+    "",
+    "src/lib",
+    "src/lib/",
+    "src/lib/nested/file.ts",
+    "src/themes/index.ts",
+    "lib/utils.ts",
+    "./src/lib/utils.ts",
+    "/abs/src/lib/utils.ts",
+    "packages/ui/src/lib/utils.ts",
+    "src/toString/utils.ts",
+  ]) {
+    assert.throws(
+      () => toRegistryTarget(file),
+      new Error(`${file} is not in src/components, src/lib or src/hooks`)
+    )
+  }
+})
+
 test("registry items list every package file they import", async () => {
   const packageDir = path.resolve(import.meta.dirname, "..")
   const registry = JSON.parse(

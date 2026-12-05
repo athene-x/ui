@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, screen, userEvent, waitFor, within } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
@@ -227,4 +228,64 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+const openChange = fn()
+
+export const Controlled: Story = {
+  beforeEach: () => openChange.mockClear(),
+  render: function ControlledExample() {
+    const [open, setOpen] = useState(false)
+    return (
+      <Sheet
+        open={open}
+        onOpenChange={(next, details) => {
+          openChange(next, details.reason)
+          setOpen(next)
+        }}
+      >
+        <SheetTrigger render={<Button />}>Open filters</SheetTrigger>
+        <SheetContent keepMounted closeLabel="Close filters">
+          <SheetHeader>
+            <SheetTitle>Filters</SheetTitle>
+          </SheetHeader>
+          <SheetBody>Only open invoices</SheetBody>
+        </SheetContent>
+      </Sheet>
+    )
+  },
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Open filters" })
+    await expect(trigger).toHaveAttribute("data-slot", "sheet-trigger")
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    // Kept in the page while closed.
+    const body = screen.getByText("Only open invoices")
+    await expect(body).not.toBeVisible()
+
+    await userEvent.click(trigger)
+    await expect(openChange).toHaveBeenLastCalledWith(true, "trigger-press")
+    const sheet = await screen.findByRole("dialog", { name: "Filters" })
+    await expect(sheet).toHaveAttribute("data-slot", "sheet-content")
+    await expect(sheet).toHaveAttribute("data-side", "right")
+    await expect(sheet).toHaveAttribute("data-size", "default")
+    await expect(sheet).toHaveAttribute("data-close-button")
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await waitFor(() =>
+      expect(sheet.getBoundingClientRect().right).toBe(window.innerWidth)
+    )
+
+    await userEvent.click(
+      document.querySelector<HTMLElement>("[data-slot=sheet-overlay]")!
+    )
+    await expect(openChange).toHaveBeenLastCalledWith(false, "outside-press")
+    await waitFor(() => expect(body).not.toBeVisible())
+
+    await userEvent.click(trigger)
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Close filters" })
+    )
+    await expect(openChange).toHaveBeenLastCalledWith(false, "close-press")
+    await waitFor(() => expect(body).not.toBeVisible())
+    await expect(openChange).toHaveBeenCalledTimes(4)
+  },
 }

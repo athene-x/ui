@@ -101,6 +101,53 @@ export const Sending: Story = {
   },
 }
 
+export const CustomElement: Story = {
+  render: () => (
+    <MessageGroup className="w-56">
+      <Message render={<section />} aria-label="First" className="italic">
+        <MessageContent>
+          <MessageHeader>Sam</MessageHeader>
+          <Bubble size="sm">
+            <BubbleContent>Delivered yesterday.</BubbleContent>
+          </Bubble>
+          <MessageFooter>Read</MessageFooter>
+        </MessageContent>
+      </Message>
+      <Message
+        render={<section aria-label="Second" data-align="center" />}
+        align="end"
+      >
+        <MessageContent>
+          <Bubble size="sm" variant="muted">
+            <BubbleContent>Thanks!</BubbleContent>
+          </Bubble>
+          <MessageFooter loading={false}>Sent</MessageFooter>
+        </MessageContent>
+      </Message>
+    </MessageGroup>
+  ),
+  play: async ({ canvas }) => {
+    const first = canvas.getByRole("region", { name: "First" })
+    const second = canvas.getByRole("region", { name: "Second" })
+    await expect(canvas.queryByRole("article")).toBeNull()
+    await expect(first).toHaveAttribute("data-slot", "message")
+    await expect(first).toHaveAttribute("data-align", "start")
+    await expect(first).toHaveAttribute("data-size", "default")
+    await expect(first).toHaveClass("italic")
+    await expect(getComputedStyle(first).flexDirection).toBe("row")
+    // Without the loading prop the footer has no live region.
+    await expect(within(first).queryByRole("status")).toBeNull()
+    await expect(within(first).getByText("Read")).toHaveAttribute(
+      "data-slot",
+      "message-footer"
+    )
+
+    // The render element's own props win over the part's.
+    await expect(second).toHaveAttribute("data-align", "center")
+    await expect(within(second).getByRole("status")).toBeEmptyDOMElement()
+  },
+}
+
 function documentTheme(theme: "bold" | "soft" | "editorial") {
   return () => {
     const html = document.documentElement

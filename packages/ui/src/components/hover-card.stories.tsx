@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, screen, userEvent, waitFor } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test"
 
 import { Avatar, AvatarFallback } from "@athene-x/ui/components/avatar"
+import { Button } from "@athene-x/ui/components/button"
 import {
   HoverCard,
   HoverCardContent,
@@ -132,6 +134,53 @@ export const MissingPreview: Story = {
     await expect(
       document.body.querySelector('[data-slot="hover-card-content"]')
     ).toBeNull()
+  },
+}
+
+const openChange = fn()
+
+export const Controlled: Story = {
+  beforeEach: () => {
+    openChange.mockClear()
+  },
+  render: function Example() {
+    const [open, setOpen] = useState(true)
+    return (
+      <div className="flex items-center gap-4">
+        <HoverCard
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next)
+            openChange(next)
+          }}
+        >
+          <HoverCardTrigger href="#plan" delay={0} closeDelay={0}>
+            Team plan
+          </HoverCardTrigger>
+          <HoverCardContent>Up to 10 members</HoverCardContent>
+        </HoverCard>
+        <Button variant="outline" onClick={() => setOpen(false)}>
+          Hide preview
+        </Button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: "Team plan" })
+    const panel = await screen.findByText("Up to 10 members")
+    await expect(panel).toHaveAttribute("data-slot", "hover-card-content")
+    await expect(panel).toHaveAttribute("data-size", "default")
+    await expect(openChange).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole("button", { name: "Hide preview" }))
+    await waitFor(() => expect(panel).not.toBeInTheDocument())
+    await userEvent.hover(link)
+    await screen.findByText("Up to 10 members")
+    await expect(openChange).toHaveBeenLastCalledWith(true)
+    await userEvent.unhover(link)
+    await waitFor(() =>
+      expect(screen.queryByText("Up to 10 members")).toBeNull()
+    )
+    await expect(openChange).toHaveBeenLastCalledWith(false)
   },
 }
 

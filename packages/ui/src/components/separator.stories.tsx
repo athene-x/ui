@@ -80,3 +80,21 @@ export const Themed: Story = {
     ).toBe(3)
   },
 }
+
+export const CustomElement: Story = {
+  args: {
+    id: "plans-divider",
+    className: "my-2",
+    render: <hr id="section-rule" className="border-0" />,
+  },
+  play: async ({ canvas }) => {
+    const separator = canvas.getByRole("separator")
+    await expect(separator.tagName).toBe("HR")
+    await expect(separator).toHaveAttribute("data-slot", "separator")
+    // The render element's own props win; class names are merged.
+    await expect(separator).toHaveAttribute("id", "section-rule")
+    await expect(separator).toHaveClass("my-2", "border-0", "bg-border")
+    await expect(separator.getBoundingClientRect().height).toBe(1)
+    await expect(getComputedStyle(separator).marginTop).toBe("8px")
+  },
+}

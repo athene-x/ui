@@ -425,6 +425,109 @@ export const DisabledColumn: Story = {
   },
 }
 
+function markRef(name: string) {
+  return (node: HTMLElement | null) => {
+    if (node) node.dataset.forwardedRef = name
+  }
+}
+
+function RefBoard() {
+  const [value, setValue] = useState<Record<string, Task[]>>({
+    todo: [
+      { id: "grip", title: "Card with handle" },
+      { id: "whole", title: "Whole card" },
+    ],
+    done: [],
+  })
+  return (
+    <Kanban value={value} onValueChange={setValue}>
+      {[
+        { id: "todo", label: "To do" },
+        { id: "done", label: "Done" },
+      ].map((column) => (
+        <KanbanColumn
+          key={column.id}
+          ref={markRef("column")}
+          value={column.id}
+          label={column.label}
+        >
+          <KanbanColumnContent>
+            {value[column.id]?.map((task) =>
+              task.id === "grip" ? (
+                <KanbanCard key={task.id} id={task.id} label={task.title}>
+                  <KanbanCardHandle
+                    ref={markRef("handle")}
+                    aria-label={`Move ${task.title}`}
+                  />
+                  {task.title}
+                </KanbanCard>
+              ) : (
+                <KanbanCard key={task.id} ref={markRef("card")} id={task.id}>
+                  {task.title}
+                </KanbanCard>
+              )
+            )}
+          </KanbanColumnContent>
+        </KanbanColumn>
+      ))}
+    </Kanban>
+  )
+}
+
+// A ref from the caller must not replace the one that makes the part
+// draggable or droppable.
+export const ForwardedRefs: Story = {
+  args: boardArgs,
+  render: () => <RefBoard />,
+  play: async ({ canvas }) => {
+    const todo = canvas.getByRole("region", { name: "To do" })
+    const card = await canvas.findByRole("button", { name: "Whole card" })
+    await expect(todo).toHaveAttribute("data-forwarded-ref", "column")
+    await expect(card).toHaveAttribute("data-forwarded-ref", "card")
+    await waitFor(() =>
+      expect(card).toHaveAccessibleDescription(/press Space or Enter/)
+    )
+    card.focus()
+    await userEvent.keyboard(" ")
+    await userEvent.keyboard("{ArrowUp}")
+    await userEvent.keyboard(" ")
+    await waitFor(() =>
+      expect(liveRegion()).toHaveTextContent(
+        "Dropped Whole card in To do, position 1 of 2."
+      )
+    )
+    const cards = todo.querySelectorAll("[data-slot=kanban-card]")
+    await expect([...cards].map((node) => node.textContent)).toEqual([
+      "Whole card",
+      "Card with handle",
+    ])
+  },
+}
+
+export const ForwardedHandleRef: Story = {
+  args: boardArgs,
+  render: () => <RefBoard />,
+  play: async ({ canvas }) => {
+    const done = canvas.getByRole("region", { name: "Done" })
+    const handle = await canvas.findByRole("button", {
+      name: "Move Card with handle",
+    })
+    await expect(handle).toHaveAttribute("data-forwarded-ref", "handle")
+    await expect(handle.closest("[data-slot=kanban-card]")).not.toHaveAttribute(
+      "role"
+    )
+    await waitFor(() =>
+      expect(handle).toHaveAccessibleDescription(/press Space or Enter/)
+    )
+    handle.focus()
+    await userEvent.keyboard(" ")
+    await userEvent.keyboard("{ArrowRight}")
+    await userEvent.keyboard(" ")
+    await waitFor(() => expect(done).toHaveTextContent("Card with handle"))
+    await expect(done).toHaveAttribute("data-forwarded-ref", "column")
+  },
+}
+
 export const Translated: Story = {
   args: boardArgs,
   render: function Example() {
@@ -597,5 +700,38 @@ export const MisuseWarns: Story = {
     await expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining('"archive" is not a key of the board\'s value')
     )
+  },
+}
+
+export const FocusStaysOnDroppedCard: Story = {
+  args: boardArgs,
+  render: () => <Board />,
+  play: async ({ canvas }) => {
+    const moved = () =>
+      canvas.getByRole("button", { name: "Write release notes" })
+    const lastMove = canvas.getByRole("status", { name: "Last move" })
+    ;(
+      await canvas.findByRole("button", { name: "Write release notes" })
+    ).focus()
+    await userEvent.keyboard(" ")
+    await userEvent.keyboard("{ArrowDown}")
+    await userEvent.keyboard(" ")
+    await waitFor(() =>
+      expect(lastMove).toHaveTextContent("t1: todo[0] → todo[1]")
+    )
+    // Losing focus to the page would leave keyboard users at the top again.
+    await waitFor(() => expect(moved()).toHaveFocus())
+
+    // Another column renders the card as a new element.
+    await userEvent.keyboard(" ")
+    await userEvent.keyboard("{ArrowRight}")
+    await userEvent.keyboard(" ")
+    await waitFor(() => expect(lastMove).toHaveTextContent(/^t1: todo\[1\] → /))
+    await waitFor(() => expect(moved()).toHaveFocus())
+
+    await userEvent.keyboard(" ")
+    await userEvent.keyboard("{ArrowRight}")
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(moved()).toHaveFocus())
   },
 }

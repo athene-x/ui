@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconSearch } from "@tabler/icons-react"
 import { useState } from "react"
-import { expect, userEvent, waitFor } from "storybook/test"
+import { expect, fn, userEvent, waitFor } from "storybook/test"
 
 import {
   Trace,
@@ -125,4 +125,73 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+const openChange = fn()
+
+export const ControlledCollapsible: Story = {
+  beforeEach: () => openChange.mockClear(),
+  render: function Example() {
+    const [open, setOpen] = useState(true)
+    return (
+      <Trace className="w-60">
+        <TraceCollapsible
+          open={open}
+          onOpenChange={(next, details) => {
+            openChange(next, details)
+            setOpen(next)
+          }}
+        >
+          <TraceCollapsibleTrigger showIndicator={false}>
+            <TraceLine status="running">
+              <TraceIcon>
+                <IconSearch />
+              </TraceIcon>
+              <TraceTitle>Search customers</TraceTitle>
+            </TraceLine>
+          </TraceCollapsibleTrigger>
+          <TraceCollapsibleContent>
+            <TraceLine status="complete">
+              <TraceTitle>Read the index</TraceTitle>
+            </TraceLine>
+            <TraceLine>
+              <TraceDescription>12 matches</TraceDescription>
+            </TraceLine>
+          </TraceCollapsibleContent>
+        </TraceCollapsible>
+      </Trace>
+    )
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const trigger = canvas.getByRole("button", { name: /Search customers/ })
+    await expect(trigger).toHaveAttribute("aria-expanded", "true")
+    await expect(trigger).toHaveAttribute(
+      "data-slot",
+      "trace-collapsible-trigger"
+    )
+    await expect(trigger).toHaveAccessibleName("Search customers Running")
+    await expect(
+      trigger.querySelector("[data-slot=trace-icon]")
+    ).toHaveAttribute("aria-hidden", "true")
+    // Only the trace icon: the chevron is off.
+    await expect(trigger.querySelectorAll("svg")).toHaveLength(1)
+    await expect(canvas.getByText("Complete")).toBeVisible()
+    // A line without `status` has no status text.
+    const plain = canvas
+      .getByText("12 matches")
+      .closest("[data-slot=trace-line]")!
+    await expect(plain).not.toHaveAttribute("data-status")
+    await expect(plain.querySelector("[data-slot=trace-status]")).toBeNull()
+    await expect(
+      canvasElement.querySelector("[data-slot=trace]")
+    ).toHaveAttribute("data-variant", "plain")
+
+    await userEvent.click(trigger)
+    await expect(openChange).toHaveBeenLastCalledWith(false, expect.anything())
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+    await waitFor(() => expect(canvas.queryByText("12 matches")).toBeNull())
+    await userEvent.keyboard(" ")
+    await expect(openChange).toHaveBeenLastCalledWith(true, expect.anything())
+    await expect(canvas.getByText("12 matches")).toBeVisible()
+  },
 }

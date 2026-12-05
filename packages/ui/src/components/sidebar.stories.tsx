@@ -1,9 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { IconSettings, IconUsers } from "@tabler/icons-react"
+import {
+  IconDots,
+  IconPlus,
+  IconSettings,
+  IconUsers,
+} from "@tabler/icons-react"
 import { useState } from "react"
 import type * as React from "react"
 import {
   expect,
+  fireEvent,
+  fn,
   screen,
   spyOn,
   userEvent,
@@ -16,15 +23,23 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupAction,
+  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
   SidebarInput,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSkeleton,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarProvider,
+  SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
 } from "@athene-x/ui/components/sidebar"
@@ -273,17 +288,19 @@ export const Variants: Story = {
   },
 }
 
+function mobileViewport() {
+  const matchMedia = window.matchMedia.bind(window)
+  const mocked = spyOn(window, "matchMedia").mockImplementation((query) => {
+    const result = matchMedia(query)
+    if (query === "(width < 48rem)")
+      Object.defineProperty(result, "matches", { value: true })
+    return result
+  })
+  return () => mocked.mockRestore()
+}
+
 export const Mobile: Story = {
-  beforeEach: () => {
-    const matchMedia = window.matchMedia.bind(window)
-    const mocked = spyOn(window, "matchMedia").mockImplementation((query) => {
-      const result = matchMedia(query)
-      if (query === "(width < 48rem)")
-        Object.defineProperty(result, "matches", { value: true })
-      return result
-    })
-    return () => mocked.mockRestore()
-  },
+  beforeEach: mobileViewport,
   render: () => <Workspace data-testid="workspace-sidebar" />,
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole("button", { name: "Open navigation" })
@@ -351,4 +368,318 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+function Shell({
+  provider,
+  sidebar,
+  trigger,
+  rail,
+}: {
+  provider?: Partial<React.ComponentProps<typeof SidebarProvider>>
+  sidebar?: Partial<React.ComponentProps<typeof Sidebar>>
+  trigger?: React.ComponentProps<typeof SidebarTrigger>
+  rail?: React.ComponentProps<typeof SidebarRail>
+}) {
+  return (
+    <SidebarProvider cookieName={false} className="min-h-0" {...provider}>
+      <Sidebar
+        sidebarLabel="Workspace"
+        collapsible="icon"
+        className="h-80"
+        {...sidebar}
+      >
+        <SidebarHeader>
+          <SidebarInput aria-label="Find page" />
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Pages</SidebarGroupLabel>
+            <SidebarGroupAction aria-label="Add page">
+              <IconPlus aria-hidden="true" />
+            </SidebarGroupAction>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip={{ children: "Team settings", side: "bottom" }}
+                  >
+                    <IconSettings aria-hidden="true" />
+                    <span>Settings</span>
+                  </SidebarMenuButton>
+                  <SidebarMenuAction aria-label="More for Settings" showOnHover>
+                    <IconDots aria-hidden="true" />
+                  </SidebarMenuAction>
+                  <SidebarMenuSub>
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton href="#billing" isActive>
+                        Billing
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton href="#members" size="sm">
+                        Members
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  </SidebarMenuSub>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuSkeleton showIcon />
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+        <SidebarRail {...rail} />
+      </Sidebar>
+      <SidebarInset className="p-4">
+        <SidebarTrigger className="self-start" {...trigger} />
+      </SidebarInset>
+    </SidebarProvider>
+  )
+}
+
+export const MenuParts: Story = {
+  render: () => <Shell />,
+  play: async ({ canvas }) => {
+    const sidebar = canvas.getByRole("complementary", { name: "Workspace" })
+    const settings = within(sidebar).getByRole("button", { name: "Settings" })
+    await expect(settings).toHaveAttribute("type", "button")
+    await expect(settings).toHaveAttribute("data-slot", "sidebar-menu-button")
+    await expect(settings).not.toHaveAttribute("aria-current")
+    const billing = within(sidebar).getByRole("link", { name: "Billing" })
+    await expect(billing).toHaveAttribute("aria-current", "page")
+    await expect(billing).toHaveAttribute("data-active")
+    const members = within(sidebar).getByRole("link", { name: "Members" })
+    await expect(members).not.toHaveAttribute("aria-current")
+    await expect(getComputedStyle(members).minHeight).toBe("32px")
+    await expect(getComputedStyle(billing).minHeight).toBe("36px")
+    const skeleton = sidebar.querySelector("[data-slot=sidebar-menu-skeleton]")!
+    await expect(skeleton).toHaveAttribute("aria-hidden", "true")
+    await expect(
+      skeleton.querySelectorAll("[data-slot=skeleton]")
+    ).toHaveLength(2)
+    const add = within(sidebar).getByRole("button", { name: "Add page" })
+    const more = within(sidebar).getByRole("button", {
+      name: "More for Settings",
+    })
+    await expect(add).toBeVisible()
+
+    // Expanded, the label is on screen, so the tooltip stays away.
+    await userEvent.tab()
+    await userEvent.tab()
+    await userEvent.tab()
+    await expect(settings).toHaveFocus()
+    await expect(
+      document.querySelector("[data-slot=tooltip-content]")
+    ).toBeNull()
+    await userEvent.tab()
+    await expect(more).toHaveFocus()
+    await waitFor(() => expect(getComputedStyle(more).opacity).toBe("1"))
+
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Close navigation" })
+    )
+    await waitFor(() => expect(getComputedStyle(sidebar).width).toBe("56px"))
+    await expect(within(sidebar).queryByRole("link")).toBeNull()
+    await expect(add).not.toBeVisible()
+    await expect(more).not.toBeVisible()
+    await expect(within(sidebar).getByText("Pages")).not.toBeVisible()
+    const collapsed = within(sidebar).getByRole("button", { name: "Settings" })
+    await userEvent.hover(collapsed)
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-slot=tooltip-content]")
+      ).toHaveTextContent("Team settings")
+    )
+    await expect(
+      document.querySelector("[data-slot=tooltip-content]")
+    ).toHaveAttribute("data-side", "bottom")
+    await userEvent.unhover(collapsed)
+  },
+}
+
+const railClick = fn()
+
+export const Rail: Story = {
+  beforeEach: () => railClick.mockClear(),
+  render: () => (
+    <Shell
+      rail={{
+        railLabel: "Resize navigation",
+        onClick: (event) => {
+          railClick()
+          if (event.altKey) event.preventDefault()
+        },
+      }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const sidebar = canvas.getByRole("complementary", { name: "Workspace" })
+    const rail = within(sidebar).getByRole("button", {
+      name: "Resize navigation",
+    })
+    await expect(rail).toHaveAttribute("data-slot", "sidebar-rail")
+    await expect(rail).toHaveAttribute("type", "button")
+    // A pointer shortcut only: the trigger is the keyboard way in.
+    await expect(rail).toHaveAttribute("tabindex", "-1")
+    await userEvent.click(rail)
+    await expect(sidebar).toHaveAttribute("data-state", "collapsed")
+    await expect(sidebar).toHaveAttribute("data-collapsible", "icon")
+    await expect(
+      canvas.getByRole("button", { name: "Open navigation" })
+    ).toHaveAttribute("aria-expanded", "false")
+    await fireEvent.click(rail, { altKey: true })
+    await expect(railClick).toHaveBeenCalledTimes(2)
+    await expect(sidebar).toHaveAttribute("data-state", "collapsed")
+    await userEvent.click(rail)
+    await expect(sidebar).toHaveAttribute("data-state", "expanded")
+    await expect(sidebar).not.toHaveAttribute("data-collapsible")
+  },
+}
+
+export const RailReopensOffcanvas: Story = {
+  render: () => <Shell sidebar={{ collapsible: "offcanvas" }} rail={{}} />,
+  play: async ({ canvas, canvasElement }) => {
+    const sidebar = canvas.getByRole("complementary", { name: "Workspace" })
+    const rail = canvasElement.querySelector<HTMLElement>(
+      "[data-slot=sidebar-rail]"
+    )!
+    await userEvent.click(rail)
+    await expect(sidebar).toHaveAttribute("data-collapsible", "offcanvas")
+    const inner = canvasElement.querySelector("[data-slot=sidebar-inner]")!
+    await expect(inner).toHaveAttribute("inert")
+    await expect(rail.closest("[inert]")).toBeNull()
+    await waitFor(() => expect(sidebar.getBoundingClientRect().width).toBe(0))
+    const { left, top, height } = rail.getBoundingClientRect()
+    await expect(document.elementFromPoint(left + 4, top + height / 2)).toBe(
+      rail
+    )
+    await userEvent.click(rail)
+    await expect(sidebar).toHaveAttribute("data-state", "expanded")
+  },
+}
+
+const openChange = fn()
+
+export const ShortcutGuards: Story = {
+  beforeEach: () => openChange.mockClear(),
+  render: () => (
+    <Shell
+      provider={{ onOpenChange: openChange }}
+      trigger={{
+        onClick: (event) => {
+          if (event.altKey) event.preventDefault()
+        },
+      }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Close navigation" })
+    await expect(trigger).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Meta+B Control+B"
+    )
+    await expect(trigger).toHaveAttribute(
+      "aria-controls",
+      canvas.getByRole("complementary").id
+    )
+    // Typing in a field keeps the browser's own Ctrl+B.
+    await userEvent.click(canvas.getByRole("textbox", { name: "Find page" }))
+    await userEvent.keyboard("{Control>}b{/Control}")
+    await expect(openChange).not.toHaveBeenCalled()
+
+    trigger.focus()
+    await userEvent.keyboard("{Control>}{Shift>}b{/Shift}{/Control}")
+    await userEvent.keyboard("{Control>}{Alt>}b{/Alt}{/Control}")
+    await userEvent.keyboard("b")
+    await expect(openChange).not.toHaveBeenCalled()
+    await fireEvent.click(trigger, { altKey: true })
+    await expect(openChange).not.toHaveBeenCalled()
+
+    await userEvent.keyboard("{Meta>}b{/Meta}")
+    await expect(openChange).toHaveBeenLastCalledWith(false)
+    await expect(trigger).toHaveAccessibleName("Open navigation")
+    await userEvent.click(trigger)
+    await expect(openChange).toHaveBeenLastCalledWith(true)
+    await expect(openChange).toHaveBeenCalledTimes(2)
+  },
+}
+
+const cookieName = "story_sidebar_state"
+const storedState = () =>
+  document.cookie
+    .split("; ")
+    .find((entry) => entry.startsWith(`${cookieName}=`))
+    ?.split("=")[1]
+
+export const RemembersState: Story = {
+  beforeEach: () => () => {
+    document.cookie = `${cookieName}=; path=/; max-age=0`
+  },
+  render: () => <Shell provider={{ cookieName, defaultOpen: false }} />,
+  play: async ({ canvas }) => {
+    const sidebar = canvas.getByRole("complementary", { name: "Workspace" })
+    await expect(sidebar).toHaveAttribute("data-state", "collapsed")
+    // Nothing is stored until the state changes.
+    await expect(storedState()).toBeUndefined()
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Open navigation" })
+    )
+    await waitFor(() => expect(storedState()).toBe("true"))
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Close navigation" })
+    )
+    await waitFor(() => expect(storedState()).toBe("false"))
+  },
+}
+
+export const Noncollapsible: Story = {
+  beforeEach: mobileViewport,
+  render: () => <Shell sidebar={{ collapsible: "none" }} />,
+  play: async ({ canvas }) => {
+    // Stays in the page on a phone instead of moving into a sheet.
+    const sidebar = canvas.getByRole("complementary", { name: "Workspace" })
+    await expect(sidebar).toBeVisible()
+    await expect(sidebar).not.toHaveAttribute("data-collapsible")
+    await expect(sidebar).not.toHaveAttribute("data-mobile")
+    await expect(getComputedStyle(sidebar).width).toBe("256px")
+    await expect(
+      within(sidebar).getByRole("link", { name: "Billing" })
+    ).toBeVisible()
+    await expect(screen.queryByRole("dialog")).toBeNull()
+  },
+}
+
+function fakeViewport() {
+  const matchMedia = window.matchMedia.bind(window)
+  const list = new EventTarget() as MediaQueryList & { mobile: boolean }
+  list.mobile = false
+  Object.defineProperty(list, "matches", { get: () => list.mobile })
+  const mocked = spyOn(window, "matchMedia").mockImplementation((query) =>
+    query === "(width < 48rem)" ? list : matchMedia(query)
+  )
+  viewport.set = (mobile) => {
+    list.mobile = mobile
+    list.dispatchEvent(new Event("change"))
+  }
+  return () => mocked.mockRestore()
+}
+
+const viewport = { set: (_mobile: boolean) => {} }
+
+export const ViewportChanges: Story = {
+  beforeEach: fakeViewport,
+  render: () => <Workspace />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("complementary")).toBeVisible()
+    // The hook follows the media query's change event, not a resize poll.
+    viewport.set(true)
+    await waitFor(() => expect(canvas.queryByRole("complementary")).toBeNull())
+    await expect(
+      canvas.getByRole("button", { name: "Open navigation" })
+    ).toHaveAttribute("aria-haspopup", "dialog")
+    viewport.set(false)
+    await waitFor(() => expect(canvas.getByRole("complementary")).toBeVisible())
+  },
 }

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconFileText, IconX } from "@tabler/icons-react"
 import { useState } from "react"
-import { expect, userEvent, within } from "storybook/test"
+import { expect, fn, userEvent, within } from "storybook/test"
 
 import {
   Attachment,
@@ -169,4 +169,76 @@ export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
 export const EditorialTheme: Story = {
   ...Themed,
   beforeEach: documentTheme("editorial"),
+}
+
+const onOpen = fn()
+const onDownload = fn()
+
+export const TriggerNaming: Story = {
+  beforeEach: () => {
+    onOpen.mockClear()
+    onDownload.mockClear()
+  },
+  render: () => (
+    <AttachmentGroup className="w-72">
+      <Attachment size="sm">
+        <AttachmentContent>
+          <AttachmentTitle>Unnamed.csv</AttachmentTitle>
+        </AttachmentContent>
+        <AttachmentTrigger />
+      </Attachment>
+      <Attachment size="sm">
+        <AttachmentContent>
+          <AttachmentTitle>Locked.csv</AttachmentTitle>
+        </AttachmentContent>
+        <AttachmentTrigger
+          disabled
+          openLabel="Open locked file"
+          onClick={onOpen}
+        />
+        <AttachmentActions>
+          <AttachmentAction
+            actionLabel="Download locked file"
+            onClick={onDownload}
+          >
+            <IconX aria-hidden="true" />
+          </AttachmentAction>
+        </AttachmentActions>
+      </Attachment>
+      <Attachment size="sm">
+        <AttachmentTrigger render={<a href="#report">Quarterly report</a>} />
+      </Attachment>
+    </AttachmentGroup>
+  ),
+  play: async ({ canvas }) => {
+    // Without a label or content, the trigger still gets a name.
+    const unnamed = canvas.getByRole("button", { name: "Open attachment" })
+    await expect(unnamed).toHaveAttribute("type", "button")
+    await expect(unnamed).toHaveAttribute("data-slot", "attachment-trigger")
+
+    const locked = canvas.getByRole("button", { name: "Open locked file" })
+    await expect(locked).toBeDisabled()
+    await userEvent.click(locked, { pointerEventsCheck: 0 })
+    await expect(onOpen).not.toHaveBeenCalled()
+
+    // Actions sit above the trigger that covers the card.
+    const download = canvas.getByRole("button", {
+      name: "Download locked file",
+    })
+    await expect(download).toHaveAttribute("data-slot", "attachment-action")
+    await userEvent.click(download)
+    await expect(onDownload).toHaveBeenCalledOnce()
+
+    // A rendered link is named by its own content and is not a button.
+    const link = canvas.getByRole("link", { name: "Quarterly report" })
+    await expect(link).not.toHaveAttribute("aria-label")
+    await expect(link).not.toHaveAttribute("type")
+    await expect(link).toHaveAttribute("data-slot", "attachment-trigger")
+
+    unnamed.focus()
+    await userEvent.tab()
+    await expect(download).toHaveFocus()
+    await userEvent.tab()
+    await expect(link).toHaveFocus()
+  },
 }

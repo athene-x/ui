@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, userEvent, waitFor, within } from "storybook/test"
+import { expect, fn, userEvent, waitFor, within } from "storybook/test"
 
 import {
   MessageScroller,
@@ -118,6 +118,85 @@ export const Empty: Story = {
     await userEvent.tab()
     await expect(viewport).toHaveFocus()
     await expect(getComputedStyle(viewport).boxShadow).not.toBe("none")
+  },
+}
+
+const jump = fn()
+
+export const CustomJumpButton: Story = {
+  beforeEach: () => jump.mockClear(),
+  render: () => (
+    <MessageScrollerProvider defaultScrollPosition="end">
+      <MessageScroller className="h-44 w-56">
+        <MessageScrollerViewport>
+          <MessageScrollerContent>
+            {Array.from({ length: 8 }, (_, index) => (
+              <MessageScrollerItem messageId={String(index + 1)} key={index}>
+                <p className="min-h-12">Message {index + 1}</p>
+              </MessageScrollerItem>
+            ))}
+          </MessageScrollerContent>
+        </MessageScrollerViewport>
+        <MessageScrollerButton
+          direction="start"
+          jumpLabel="Load earlier messages"
+          variant="outline"
+          size="sm"
+          onClick={(event) => {
+            jump()
+            event.preventDefault()
+          }}
+        >
+          Earlier
+        </MessageScrollerButton>
+      </MessageScroller>
+    </MessageScrollerProvider>
+  ),
+  play: async ({ canvas }) => {
+    const viewport = canvas.getByRole("region", { name: "Messages" })
+    await waitFor(() =>
+      expect(distanceFromEnd(viewport)).toBeLessThanOrEqual(2)
+    )
+    const button = await canvas.findByRole("button", {
+      name: "Load earlier messages",
+    })
+    await expect(button).toHaveTextContent("Earlier")
+    await expect(button.querySelector("svg")).toBeNull()
+    await expect(button).toHaveAttribute("data-direction", "start")
+    await expect(getComputedStyle(button).height).toBe("32px")
+    // Preventing the click keeps the scroll position and the focus.
+    const before = viewport.scrollTop
+    await userEvent.click(button)
+    await expect(jump).toHaveBeenCalledOnce()
+    await expect(viewport.scrollTop).toBe(before)
+    await expect(viewport).not.toHaveFocus()
+  },
+}
+
+export const EmptyOverride: Story = {
+  render: () => (
+    <MessageScrollerProvider defaultScrollPosition="start">
+      <div className="grid w-56 gap-2">
+        <MessageScroller className="h-32">
+          <MessageScrollerViewport viewportLabel="Loading thread">
+            <MessageScrollerContent empty emptyLabel="Loading messages">
+              <p>Cached message</p>
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+        </MessageScroller>
+      </div>
+    </MessageScrollerProvider>
+  ),
+  play: async ({ canvas }) => {
+    const viewport = canvas.getByRole("region", { name: "Loading thread" })
+    const log = within(viewport).getByRole("log", {
+      name: "Conversation updates",
+    })
+    await expect(within(log).getByText("Loading messages")).toBeVisible()
+    await expect(canvas.queryByText("Cached message")).toBeNull()
+    const root = viewport.closest('[data-slot="message-scroller"]')!
+    await expect(root).toHaveAttribute("data-variant", "outline")
+    await expect(log).toHaveAttribute("data-slot", "message-scroller-content")
   },
 }
 

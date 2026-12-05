@@ -56,6 +56,46 @@ export const Timeline: Story = {
   },
 }
 
+export const AsLink: Story = {
+  render: () => (
+    <div className="grid w-64 gap-2">
+      <Marker
+        variant="separator"
+        size="sm"
+        render={
+          // oxlint-disable-next-line jsx-a11y/anchor-has-content, jsx-a11y/control-has-associated-label
+          <a href="#older" className="text-foreground" data-size="link" />
+        }
+      >
+        <MarkerContent>Load older messages</MarkerContent>
+      </Marker>
+      <Marker>
+        <MarkerContent className="font-medium">Today</MarkerContent>
+      </Marker>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: "Load older messages" })
+    await expect(link).toHaveAttribute("data-slot", "marker")
+    await expect(link).toHaveAttribute("data-variant", "separator")
+    // The render element's own props win, and class names merge.
+    await expect(link).toHaveAttribute("data-size", "link")
+    await expect(link).toHaveClass("text-foreground", "min-h-8")
+    await userEvent.tab()
+    await expect(link).toHaveFocus()
+    await expect(getComputedStyle(link).outlineWidth).toBe("2px")
+
+    const today = canvas.getByText("Today")
+    const marker = today.closest('[data-slot="marker"]')!
+    await expect(today).toHaveAttribute("data-slot", "marker-content")
+    await expect(today).toHaveClass("font-medium")
+    await expect(marker.tagName).toBe("DIV")
+    await expect(marker).toHaveAttribute("data-variant", "default")
+    await expect(marker).toHaveAttribute("data-size", "default")
+    await expect(getComputedStyle(marker, "::before").content).toBe("none")
+  },
+}
+
 function documentTheme(theme: "bold" | "soft" | "editorial") {
   return () => {
     const html = document.documentElement

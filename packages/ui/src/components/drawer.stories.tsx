@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, screen, userEvent, waitFor, within } from "storybook/test"
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import {
@@ -141,6 +141,58 @@ export const NonModal: Story = {
     await expect(panel).toBeInTheDocument()
     await userEvent.click(within(panel).getByRole("button", { name: "Close" }))
     await waitFor(() => expect(panel).not.toBeInTheDocument())
+  },
+}
+
+const openChange = fn()
+
+export const Controlled: Story = {
+  beforeEach: () => {
+    openChange.mockClear()
+  },
+  render: function Example() {
+    const [open, setOpen] = useState(false)
+    return (
+      <div>
+        <Button onClick={() => setOpen(true)}>Open filters</Button>
+        <Drawer
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next)
+            openChange(next)
+          }}
+        >
+          <DrawerContent showCloseButton={false} aria-label="Filters">
+            <DrawerFooter>
+              <DrawerClose render={<Button />}>Apply</DrawerClose>
+            </DrawerFooter>
+          </DrawerContent>
+        </Drawer>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const opener = canvas.getByRole("button", { name: "Open filters" })
+    await userEvent.click(opener)
+    const panel = await screen.findByRole("dialog", { name: "Filters" })
+    await expect(panel).toHaveAttribute("data-slot", "drawer-popup")
+    await expect(panel).not.toHaveAttribute("data-close-button")
+    await expect(
+      within(panel).queryByRole("button", { name: "Close" })
+    ).toBeNull()
+    await expect(
+      panel.querySelector('[data-slot="drawer-swipe-handle"]')
+    ).toBeNull()
+    await expect(openChange).not.toHaveBeenCalled()
+    await userEvent.click(within(panel).getByRole("button", { name: "Apply" }))
+    await expect(openChange).toHaveBeenCalledTimes(1)
+    await expect(openChange).toHaveBeenLastCalledWith(false)
+    await waitFor(() => expect(panel).not.toBeInTheDocument())
+    await userEvent.click(opener)
+    await screen.findByRole("dialog", { name: "Filters" })
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await expect(openChange).toHaveBeenCalledTimes(2)
   },
 }
 
