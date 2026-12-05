@@ -122,8 +122,11 @@ function DialogContent({
               "flex min-h-0 flex-1 flex-col gap-4 rounded-[inherit] py-(--dialog-padding)",
               // A body at either edge reaches the popup edge and pads itself,
               // so scrolled content isn't cut off in mid-air. A hidden title
-              // placed first doesn't count as a part.
-              "has-[>.sr-only:first-child+[data-slot=dialog-body]]:pt-0 has-[>[data-slot=dialog-body]:first-child]:pt-0 has-[>[data-slot=dialog-body]:last-child]:pb-0"
+              // placed first doesn't count as a part, and a wrapper such as a
+              // `<form className="contents">` around body and footer is seen
+              // through.
+              "has-[>.sr-only:first-child+[data-slot=dialog-body]]:pt-0 has-[>[data-slot=dialog-body]:first-child]:pt-0 has-[>[data-slot=dialog-body]:last-child]:pb-0",
+              "has-[>.sr-only:first-child+*>[data-slot=dialog-body]:first-child]:pt-0 has-[>:first-child>[data-slot=dialog-body]:first-child]:pt-0 has-[>:last-child>[data-slot=dialog-body]:last-child]:pb-0"
             )}
           >
             {children}
@@ -231,7 +234,9 @@ function DialogBody({
         "-my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--dialog-padding) py-1",
         // At the popup edge (no header or footer): pad like the popup, round
         // the corners, drop the divider, and keep clear of the close button.
-        "first:mt-0 first:rounded-t-[inherit] first:border-t-0 first:pt-(--dialog-padding) first:group-data-close-button/dialog:pe-[calc(var(--dialog-padding)+2rem)] last:mb-0 last:rounded-b-[inherit] last:border-b-0 last:pb-(--dialog-padding) [.sr-only:first-child+&]:mt-0 [.sr-only:first-child+&]:rounded-t-[inherit] [.sr-only:first-child+&]:border-t-0 [.sr-only:first-child+&]:pt-(--dialog-padding) [.sr-only:first-child+&]:group-data-close-button/dialog:pe-[calc(var(--dialog-padding)+2rem)]",
+        // The edge is judged in the layout, looking through one wrapper.
+        "[&:is([data-slot=dialog-layout]>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*,[data-slot=dialog-layout]>:first-child>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*>:first-child)]:mt-0 [&:is([data-slot=dialog-layout]>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*,[data-slot=dialog-layout]>:first-child>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*>:first-child)]:rounded-t-[inherit] [&:is([data-slot=dialog-layout]>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*,[data-slot=dialog-layout]>:first-child>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*>:first-child)]:border-t-0 [&:is([data-slot=dialog-layout]>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*,[data-slot=dialog-layout]>:first-child>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*>:first-child)]:pt-(--dialog-padding) [&:is([data-slot=dialog-layout]>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*,[data-slot=dialog-layout]>:first-child>:first-child,[data-slot=dialog-layout]>.sr-only:first-child+*>:first-child)]:group-data-close-button/dialog:pe-[calc(var(--dialog-padding)+2rem)]",
+        "[&:is([data-slot=dialog-layout]>:last-child,[data-slot=dialog-layout]>:last-child>:last-child)]:mb-0 [&:is([data-slot=dialog-layout]>:last-child,[data-slot=dialog-layout]>:last-child>:last-child)]:rounded-b-[inherit] [&:is([data-slot=dialog-layout]>:last-child,[data-slot=dialog-layout]>:last-child>:last-child)]:border-b-0 [&:is([data-slot=dialog-layout]>:last-child,[data-slot=dialog-layout]>:last-child>:last-child)]:pb-(--dialog-padding)",
         "border-y border-transparent transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:ring-inset data-overflow-bottom:border-b-border data-overflow-top:border-t-border",
         className
       )}

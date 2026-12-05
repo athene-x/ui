@@ -606,6 +606,95 @@ export const BodyAndFooter: Story = {
   },
 }
 
+export const FormAroundBody: Story = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>
+        Rename file
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Rename file</DialogTitle>
+          <DialogDescription>Choose a new name.</DialogDescription>
+        </DialogHeader>
+        <form className="contents" onSubmit={(event) => event.preventDefault()}>
+          <DialogBody className="flex flex-col gap-2">
+            <Label htmlFor="file-name">Name</Label>
+            <Input id="file-name" defaultValue="report.pdf" />
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancel
+            </DialogClose>
+            <Button type="submit">Save</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async ({ canvas }) => {
+    const dialog = await openDialog(canvas, "Rename file")
+    const layout = dialog.querySelector<HTMLElement>(
+      "[data-slot=dialog-layout]"
+    )!
+    const body = dialog.querySelector<HTMLElement>("[data-slot=dialog-body]")!
+    const header = dialog.querySelector<HTMLElement>(
+      "[data-slot=dialog-header]"
+    )!
+    await expect(getComputedStyle(layout).paddingTop).toBe("24px")
+    await expect(getComputedStyle(layout).paddingBottom).toBe("24px")
+    await expect(getComputedStyle(body).paddingTop).toBe("4px")
+    await expect(getComputedStyle(body).borderTopWidth).toBe("1px")
+    await expect(getComputedStyle(body).paddingRight).toBe("24px")
+    await expect(body.getBoundingClientRect().top).toBeGreaterThan(
+      header.getBoundingClientRect().bottom
+    )
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" })
+    )
+    await expectClosed()
+  },
+}
+
+export const FormAroundBodyAtEdge: Story = {
+  render: () => (
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>
+        Add note
+      </DialogTrigger>
+      <DialogContent showCloseButton={false}>
+        <DialogTitle className="sr-only">Add note</DialogTitle>
+        <form className="contents" onSubmit={(event) => event.preventDefault()}>
+          <DialogBody className="flex flex-col gap-2">
+            <Label htmlFor="note">Note</Label>
+            <Input id="note" />
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose render={<Button />}>Done</DialogClose>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async ({ canvas }) => {
+    const dialog = await openDialog(canvas, "Add note")
+    const layout = dialog.querySelector<HTMLElement>(
+      "[data-slot=dialog-layout]"
+    )!
+    const body = dialog.querySelector<HTMLElement>("[data-slot=dialog-body]")!
+    const border = Number.parseFloat(getComputedStyle(dialog).borderTopWidth)
+    await expect(getComputedStyle(layout).paddingTop).toBe("0px")
+    await expect(getComputedStyle(body).paddingTop).toBe("24px")
+    await expect(getComputedStyle(body).borderTopWidth).toBe("0px")
+    await expect(body.getBoundingClientRect().top).toBeCloseTo(
+      dialog.getBoundingClientRect().top + border,
+      0
+    )
+    await userEvent.click(within(dialog).getByRole("button", { name: "Done" }))
+    await expectClosed()
+  },
+}
+
 export const MissingTitle: Story = {
   beforeEach: () => {
     const warn = spyOn(console, "warn").mockImplementation(() => {})
