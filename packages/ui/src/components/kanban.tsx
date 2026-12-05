@@ -18,6 +18,7 @@ import {
 } from "react"
 import type * as React from "react"
 
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { cn } from "@athene-x/ui/lib/utils"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
@@ -163,6 +164,7 @@ function Kanban<T extends KanbanItem>({
   announcements: announcementsProp,
   className,
   children,
+  ref,
   ...props
 }: KanbanProps<T>) {
   const reducedMotion = useReducedMotion()
@@ -175,6 +177,33 @@ function Kanban<T extends KanbanItem>({
   const previewRef = useRef<Record<string, T[]> | null>(null)
   const [announcement, setAnnouncement] = useState("")
   const shown = preview ?? value
+  const boardRef = useRef<HTMLDivElement | null>(null)
+  const mergedRef = useMergedRefs(boardRef, ref)
+  const focusedPart = useRef<"card" | "handle" | null>(null)
+
+  function cardElement(cardId: string) {
+    return boardRef.current?.querySelector<HTMLElement>(
+      `[data-slot=kanban-card][data-card-id="${CSS.escape(cardId)}"]`
+    )
+  }
+
+  // The browser drops focus when React moves the card's element, or renders
+  // a new one in another column, which would send keyboard users back to
+  // the top of the page after every move.
+  function restoreFocus(cardId: string) {
+    const part = focusedPart.current
+    focusedPart.current = null
+    if (!part) return
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return
+      const card = cardElement(cardId)
+      const target =
+        part === "handle"
+          ? card?.querySelector<HTMLElement>("[data-slot=kanban-card-handle]")
+          : card
+      target?.focus()
+    })
+  }
 
   function updatePreview(next: Record<string, T[]> | null) {
     previewRef.current = next
@@ -200,6 +229,12 @@ function Kanban<T extends KanbanItem>({
   function handleDragStart(event: DragStartEvent) {
     const { source } = event.operation
     if (!source || !isSortable(source)) return
+    const active = document.activeElement
+    focusedPart.current = cardElement(String(source.id))?.contains(active)
+      ? active?.matches("[data-slot=kanban-card-handle]")
+        ? "handle"
+        : "card"
+      : null
     updatePreview(value)
     announce("start", value, String(source.id))
   }
@@ -228,6 +263,7 @@ function Kanban<T extends KanbanItem>({
     updatePreview(null)
     if (!source || !isSortable(source) || !next) return
     const cardId = String(source.id)
+    restoreFocus(cardId)
     if (event.canceled) {
       announce("cancel", value, cardId)
       return
@@ -277,6 +313,7 @@ function Kanban<T extends KanbanItem>({
         <div
           data-slot="kanban"
           {...props}
+          ref={mergedRef}
           className={cn(
             "flex items-start gap-4 overflow-x-auto overscroll-x-contain pb-2 text-sm",
             className
@@ -316,6 +353,7 @@ function KanbanColumn({
   disabled = false,
   className,
   children,
+  ref: refProp,
   ...props
 }: KanbanColumnProps) {
   const board = useBoard("KanbanColumn")
@@ -329,6 +367,7 @@ function KanbanColumn({
     collisionPriority: 0,
     disabled,
   })
+  const columnRef = useMergedRefs<HTMLElement>(ref, refProp)
 
   if (!(value in board.value)) {
     warnOnce(
@@ -339,7 +378,7 @@ function KanbanColumn({
   return (
     <ColumnContext.Provider value={{ id: value, disabled }}>
       <section
-        ref={ref}
+        ref={columnRef}
         data-slot="kanban-column"
         data-drop-target={isDropTarget || undefined}
         data-disabled={disabled || undefined}
@@ -458,6 +497,7 @@ function KanbanCard({
   disabled = false,
   className,
   children,
+  ref: refProp,
   ...props
 }: KanbanCardProps) {
   const board = useBoard("KanbanCard")
@@ -466,6 +506,7 @@ function KanbanCard({
     board.value[column.id]?.findIndex((item) => item.id === id) ?? -1
   const [handle, setHandle] = useState<Element | null>(null)
   const element = useRef<HTMLDivElement | null>(null)
+  const locked = disabled || column.disabled
 
   const { ref, isDragSource, isDropping } = useSortable({
     id,
@@ -474,11 +515,12 @@ function KanbanCard({
     type: "card",
     accept: "card",
     handle,
-    disabled: disabled || column.disabled,
+    disabled: locked,
     transition: board.reducedMotion ? null : undefined,
     plugins: (defaults) =>
       defaults.filter((plugin) => plugin !== OptimisticSortingPlugin),
   })
+  const cardRef = useMergedRefs<HTMLDivElement>(element, ref, refProp)
 
   useEffect(() => {
     const node = element.current
@@ -509,7 +551,7 @@ function KanbanCard({
     role: "button",
     tabIndex: 0,
     "aria-roledescription": board.draggableLabel,
-    "aria-disabled": disabled || column.disabled || undefined,
+    "aria-disabled": locked || undefined,
   }
 
   return (
@@ -525,11 +567,9 @@ function KanbanCard({
       }}
     >
       <div
-        ref={(node) => {
-          element.current = node
-          ref(node)
-        }}
+        ref={cardRef}
         data-slot="kanban-card"
+        data-card-id={id}
         data-dragging={isDragSource || undefined}
         data-dropping={isDropping || undefined}
         data-disabled={disabled || undefined}
@@ -564,16 +604,18 @@ type KanbanCardHandleProps = Omit<
 function KanbanCardHandle({
   className,
   children,
+  ref,
   ...props
 }: KanbanCardHandleProps) {
   const card = useContext(CardContext)
   if (!card)
     throw new Error("KanbanCardHandle must be used inside <KanbanCard>.")
   const { setHandle, handleProps } = card
+  const handleRef = useMergedRefs<HTMLButtonElement>(setHandle, ref)
 
   return (
     <button
-      ref={setHandle}
+      ref={handleRef}
       type="button"
       data-slot="kanban-card-handle"
       {...handleProps}

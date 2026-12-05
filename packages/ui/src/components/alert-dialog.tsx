@@ -5,6 +5,7 @@ import { createContext, use, useRef, useState } from "react"
 import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type AlertDialogContextValue = {
@@ -208,13 +209,18 @@ function AlertDialogFooter({
 function AlertDialogCancel({
   variant = "outline",
   disabled,
+  ref,
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { pending, cancelRef } = useAlertDialog()
+  const mergedRef = useMergedRefs<HTMLButtonElement>(
+    cancelRef,
+    ref as React.Ref<HTMLButtonElement>
+  )
 
   return (
     <AlertDialogPrimitive.Close
-      ref={cancelRef}
+      ref={mergedRef}
       data-slot="alert-dialog-cancel"
       render={<Button variant={variant} disabled={disabled || pending} />}
       {...(props as AlertDialogPrimitive.Close.Props)}

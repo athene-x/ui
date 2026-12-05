@@ -3,7 +3,7 @@ import type * as React from "react"
 import { Button } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
 import { Textarea } from "@athene-x/ui/components/textarea"
-import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
+import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 const sizes = {
@@ -14,8 +14,6 @@ const sizes = {
 
 /** Composes one named input or textarea with inline or block accessories. */
 function InputGroup({
-  className,
-  render,
   size = "default",
   ...props
 }: React.ComponentProps<"div"> &
@@ -23,21 +21,16 @@ function InputGroup({
     /** Minimum height of a single-line input group. */
     size?: keyof typeof sizes
   }) {
-  const elementProps = {
-    "data-slot": "input-group",
-    "data-size": size,
-    role: "group",
-    ...props,
-    className: cn(
+  return renderPart(
+    { "data-size": size, role: "group", ...props },
+    "input-group",
+    cn(
       "group/input-group grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center rounded-md border-(length:--control-border-width) border-input bg-background text-sm text-foreground shadow-(--control-shadow) motion-safe:transition-colors [&>:is(input,textarea)]:col-start-2 [&>:is(input,textarea)]:row-start-2",
       "has-[>:is(input,textarea):disabled]:bg-muted has-[>:is(input,textarea):focus-visible]:border-ring has-[>:is(input,textarea):focus-visible]:ring-2 has-[>:is(input,textarea):focus-visible]:ring-ring/50",
       "has-[>:is(input,textarea)[aria-invalid=true]]:border-destructive has-[>:is(input,textarea)[aria-invalid=true]:focus-visible]:ring-destructive/40",
-      sizes[size],
-      className
-    ),
-  }
-
-  return renderElement(render, "div", elementProps)
+      sizes[size]
+    )
+  )
 }
 
 const addonPositions = {
@@ -48,11 +41,8 @@ const addonPositions = {
 }
 
 function InputGroupAddon({
-  className,
   align = "inline-start",
   htmlFor,
-  children,
-  render,
   ...props
 }: React.HTMLAttributes<HTMLElement> &
   RenderProp & {
@@ -61,23 +51,16 @@ function InputGroupAddon({
     /** Make a noninteractive add-on a native label for the associated control. */
     htmlFor?: string
   }) {
-  const elementProps = {
-    "data-slot": "input-group-addon",
-    "data-align": align,
-    ...props,
-    className: cn(
+  return renderPart(
+    { "data-align": align, ...props, htmlFor: htmlFor || undefined },
+    "input-group-addon",
+    cn(
       "flex min-w-0 items-center gap-2 text-sm text-muted-foreground [&>svg]:size-4 [&>svg]:shrink-0",
       addonPositions[align],
-      htmlFor && "cursor-text",
-      className
+      htmlFor && "cursor-text"
     ),
-  }
-
-  return renderElement(render, htmlFor ? "label" : "div", {
-    ...elementProps,
-    htmlFor: htmlFor || undefined,
-    children,
-  })
+    htmlFor ? "label" : "div"
+  )
 }
 
 function InputGroupButton({

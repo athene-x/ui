@@ -6,11 +6,18 @@
  * Any other character is a literal that is inserted for the person.
  */
 
-const tokens: Record<string, RegExp> = {
-  "#": /^\d$/,
-  A: /^[A-Za-z]$/,
-  "*": /^[A-Za-z\d]$/,
+const patternTokens: Record<string, string> = {
+  "#": "[0-9]",
+  A: "[A-Za-z]",
+  "*": "[A-Za-z0-9]",
 }
+
+const tokens: Record<string, RegExp> = Object.fromEntries(
+  Object.entries(patternTokens).map(([token, pattern]) => [
+    token,
+    new RegExp(`^${pattern}$`),
+  ])
+)
 
 /** Common masks for Thai apps. */
 const masks = {
@@ -46,42 +53,70 @@ function toAsciiDigits(text: string) {
  */
 function extract(mask: string, text: string) {
   const chars = [...mask]
+  const lastSlot = chars.filter(isSlot).at(-1)
   let position = 0
   let raw = ""
   let overflow = false
   for (const char of toAsciiDigits(text)) {
-    if (position >= chars.length) {
-      const last = chars.filter(isSlot).at(-1)
-      if (last && tokens[last]?.test(char)) overflow = true
-      continue
-    }
-    if (!isSlot(chars[position]!) && char === chars[position]) {
+    const literal = chars[position]
+    if (literal !== undefined && !isSlot(literal) && char === literal) {
       position++
       continue
     }
     while (position < chars.length && !isSlot(chars[position]!)) position++
-    if (position < chars.length && tokens[chars[position]!]?.test(char)) {
+    // Past the last slot, including the literals a mask may end with.
+    const slot = chars[position] ?? lastSlot
+    if (slot === undefined || !tokens[slot]!.test(char)) continue
+    if (position < chars.length) {
       raw += char
       position++
+    } else {
+      overflow = true
     }
   }
   return { raw, overflow }
 }
 
 /**
- * Formats a raw value with the mask: `applyMask("###-###-####", "0812345678")`
- * gives `081-234-5678`. Literals after the last character are left off, so a
- * half-typed value has no trailing separator.
+ * Keeps the characters of a raw value that fit the mask's slots, in order.
+ * Unlike `unmask` it never reads a character as a literal, so a raw value
+ * survives masks whose literals are digits or letters, such as `0#-###`.
  */
-function applyMask(mask: string, value: string) {
-  const raw = unmask(mask, value)
+function fitSlots(mask: string, raw: string) {
+  const slots = [...mask].filter(isSlot)
+  let fitted = ""
+  for (const char of toAsciiDigits(raw)) {
+    const slot = slots[fitted.length]
+    if (slot === undefined) break
+    if (tokens[slot]!.test(char)) fitted += char
+  }
+  return fitted
+}
+
+/**
+ * Formats a value that is already raw. Literals after the last character are
+ * left off, so a half-typed value has no trailing separator; a complete one
+ * gets the literals the mask ends with, such as the `)` of `(##)`.
+ */
+function formatRaw(mask: string, raw: string) {
+  const fitted = fitSlots(mask, raw)
+  if (fitted === "") return ""
+  const complete = fitted.length === slotCount(mask)
   let formatted = ""
   let index = 0
   for (const char of mask) {
-    if (index >= raw.length) break
-    formatted += isSlot(char) ? raw[index++] : char
+    if (index >= fitted.length && !complete) break
+    formatted += isSlot(char) ? fitted[index++] : char
   }
   return formatted
+}
+
+/**
+ * Formats a raw or formatted value with the mask:
+ * `applyMask("###-###-####", "0812345678")` gives `081-234-5678`.
+ */
+function applyMask(mask: string, value: string) {
+  return formatRaw(mask, unmask(mask, value))
 }
 
 /**
@@ -90,7 +125,7 @@ function applyMask(mask: string, value: string) {
  * Use it on the server, since a form submits the formatted text.
  */
 function unmask(mask: string, text: string) {
-  return extract(mask, text).raw.slice(0, slotCount(mask))
+  return extract(mask, text).raw
 }
 
 /**
@@ -112,12 +147,6 @@ function caretIndex(mask: string, formattedLength: number, count: number) {
 /** Whether `value` fills every slot of the mask. */
 function isMaskComplete(mask: string, value: string) {
   return unmask(mask, value).length === slotCount(mask)
-}
-
-const patternTokens: Record<string, string> = {
-  "#": "[0-9]",
-  A: "[A-Za-z]",
-  "*": "[A-Za-z0-9]",
 }
 
 /**
@@ -152,6 +181,8 @@ export {
   applyMask,
   caretIndex,
   extract,
+  fitSlots,
+  formatRaw,
   isMaskComplete,
   isValidThaiId,
   maskPattern,

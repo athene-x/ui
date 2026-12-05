@@ -76,7 +76,7 @@ function TimePicker({
         defaultValue={defaultValue}
         min={min}
         max={max}
-        step={step === undefined ? undefined : step * 60}
+        step={step !== undefined && step > 0 ? step * 60 : undefined}
         {...props}
         className={cn(
           "peer w-full min-w-0 rounded-md border-(length:--control-border-width) border-input bg-background text-sm/relaxed text-foreground tabular-nums scheme-light shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none dark:scheme-dark",

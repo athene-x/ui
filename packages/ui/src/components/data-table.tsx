@@ -98,6 +98,11 @@ type DataTableProps<TFeatures extends TableFeatures, TData extends RowData> = {
   emptyDescription?: string
   /** Rendered below the table. Defaults to DataTablePagination; pass `null` for none. */
   pagination?: React.ReactNode
+  /**
+   * Called when a row is clicked, or Enter is pressed on it. Clicks on a
+   * control inside the row, such as a checkbox, a button or a link, are left
+   * to that control.
+   */
   onRowClick?: (row: Row<TFeatures, TData>, event: React.MouseEvent) => void
   /** Items for a context menu opened on a row, as DropdownMenuItem elements. */
   rowContextMenu?: (row: Row<TFeatures, TData>) => React.ReactNode
@@ -110,6 +115,17 @@ const pinnedClassName = {
   start:
     "sticky start-0 z-10 bg-inherit after:absolute after:inset-y-0 after:end-0 after:w-px after:bg-border",
   end: "sticky end-0 z-10 bg-inherit before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border",
+}
+
+const rowControls =
+  "a[href], button, input, select, textarea, label, summary, [role=button], [role=checkbox], [role=switch], [role=radio], [role=link], [role=menuitem], [contenteditable=true]"
+
+/** Whether an event in a row came from a control inside it, such as a checkbox. */
+function fromRowControl(event: React.SyntheticEvent<HTMLElement>) {
+  const row = event.currentTarget
+  const control =
+    event.target instanceof Element ? event.target.closest(rowControls) : null
+  return control !== null && control !== row && row.contains(control)
 }
 
 function metaOf(meta: unknown): DataTableColumnMeta {
@@ -152,12 +168,31 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
       <TableRow
         data-state={selected ? "selected" : undefined}
         data-clickable={onRowClick ? "" : undefined}
+        // Focusable so the row can be opened without a pointer.
+        tabIndex={onRowClick ? 0 : undefined}
         className={cn(
-          onRowClick && "cursor-pointer hover:bg-muted/50",
+          onRowClick &&
+            "cursor-pointer outline-ring hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2",
           rowClassName?.(typedRow)
         )}
         onClick={
-          onRowClick ? (event) => onRowClick(typedRow, event) : undefined
+          onRowClick
+            ? (event) => {
+                if (!fromRowControl(event)) onRowClick(typedRow, event)
+              }
+            : undefined
+        }
+        onKeyDown={
+          onRowClick
+            ? (event) => {
+                // A real click, so onRowClick gets the mouse event it expects.
+                if (
+                  event.key === "Enter" &&
+                  event.target === event.currentTarget
+                )
+                  event.currentTarget.click()
+              }
+            : undefined
         }
       >
         {row.getAllCells().map((cell: AnyCell<TData>) => {
@@ -403,8 +438,8 @@ function DataTablePagination<
     warnOnce(
       "DataTablePagination: register rowPaginationFeature on the table (dataTableFeatures includes it), otherwise there is no page state to show."
     )
+    return null
   }
-  if (!state) return null
 
   const pageCount = Math.max(1, table.getPageCount())
   const page = Math.min(state.pageIndex + 1, pageCount)

@@ -14,7 +14,7 @@ type EmptyProps = EmptyPartProps & {
 
 function Empty({ variant = "plain", size = "default", ...props }: EmptyProps) {
   return renderPart(
-    props,
+    { ...props, "data-variant": variant, "data-size": size },
     "empty",
     cn(
       "flex w-full min-w-0 flex-col items-center justify-center gap-4 rounded-lg text-center text-sm wrap-anywhere",
@@ -41,7 +41,7 @@ function EmptyMedia({
   variant?: "default" | "icon"
 }) {
   return renderPart(
-    { "aria-hidden": true, ...props },
+    { "aria-hidden": true, ...props, "data-variant": variant },
     "empty-media",
     cn(
       "mb-2 inline-flex max-w-full items-center justify-center",

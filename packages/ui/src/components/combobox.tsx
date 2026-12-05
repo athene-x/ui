@@ -2,7 +2,7 @@
 
 import { Combobox as Primitive } from "@base-ui/react/combobox"
 import { IconCheck, IconChevronDown, IconX } from "@tabler/icons-react"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
@@ -12,7 +12,9 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@athene-x/ui/components/input-group"
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 const Combobox = Primitive.Root
 const ComboboxValue = Primitive.Value
@@ -24,13 +26,43 @@ type ComboboxTriggerProps = Omit<Primitive.Trigger.Props, "className"> & {
   openLabel?: string
 }
 
+// A combobox isn't named by the text inside it, which screen readers read as
+// its value. Checked at runtime, because a label from a Field or a
+// `<label htmlFor>` is a valid name the props don't show.
+function useWarnIfUnnamed(hasText: boolean) {
+  const ref = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const element = ref.current
+    if (process.env.NODE_ENV === "production" || !element || !hasText) return
+    const named =
+      element.hasAttribute("aria-label") ||
+      element.hasAttribute("aria-labelledby") ||
+      element.hasAttribute("title") ||
+      ((element as HTMLButtonElement).labels?.length ?? 0) > 0
+    if (!named) {
+      warnOnce(
+        "ComboboxTrigger: a trigger with text needs a name, since its text is read as the value. Add an aria-label or aria-labelledby, or put it in a Field with a FieldLabel.",
+        element
+      )
+    }
+  }, [hasText])
+  return ref
+}
+
 function ComboboxTrigger({
   className,
   children,
   openLabel = "Show options",
   render,
+  ref,
   ...props
 }: ComboboxTriggerProps) {
+  const nameRef = useWarnIfUnnamed(children != null)
+  const triggerRef = useMergedRefs<HTMLElement>(
+    nameRef,
+    ref as React.Ref<HTMLElement>
+  )
+
   return (
     <Primitive.Trigger
       aria-label={children == null ? openLabel : undefined}
@@ -44,6 +76,7 @@ function ComboboxTrigger({
         )
       }
       {...props}
+      ref={triggerRef}
       className={cn("min-w-0", className)}
     >
       {children}

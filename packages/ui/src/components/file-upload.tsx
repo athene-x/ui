@@ -129,6 +129,9 @@ function FileUpload({
   countErrorLabel = (max) =>
     max === 1 ? "You can add 1 file." : `You can add up to ${max} files.`,
   className,
+  onDragEnter,
+  onDragOver,
+  onDragLeave,
   ...props
 }: FileUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -139,6 +142,7 @@ function FileUpload({
   const errorId = useId()
   const full = maxFiles !== undefined && fileCount >= maxFiles
   const blocked = disabled || full
+  const showInvalid = invalid || errors.length > 0
 
   useEffect(() => {
     if (maxFiles !== undefined && maxFiles > 1 && !multiple) {
@@ -172,7 +176,8 @@ function FileUpload({
     if (rejected.some((rejection) => rejection.reason === "count")) {
       messages.push(countErrorLabel(multiple ? (maxFiles ?? 1) : 1))
     }
-    setErrors(messages)
+    // Several files can share one message, such as a custom label without the file name.
+    setErrors([...new Set(messages)])
     if (added.length > 0) onFilesAdd?.(added)
     if (rejected.length > 0) onFilesReject?.(rejected)
   }
@@ -188,21 +193,24 @@ function FileUpload({
       data-size={size}
       data-dragging={dragging || undefined}
       data-disabled={blocked || undefined}
-      data-invalid={invalid || errors.length > 0 || undefined}
+      data-invalid={showInvalid || undefined}
       {...props}
       onDragEnter={(event) => {
+        onDragEnter?.(event)
         if (blocked || !event.dataTransfer.types.includes("Files")) return
         event.preventDefault()
         depth.current += 1
         setDragging(true)
       }}
       onDragOver={(event) => {
+        onDragOver?.(event)
         if (blocked || !event.dataTransfer.types.includes("Files")) return
         // Without this the browser opens the file instead of dropping it.
         event.preventDefault()
         event.dataTransfer.dropEffect = "copy"
       }}
-      onDragLeave={() => {
+      onDragLeave={(event) => {
+        onDragLeave?.(event)
         // dragleave also fires when moving onto a child, so only the last
         // one out ends the drag.
         depth.current = Math.max(0, depth.current - 1)
@@ -266,7 +274,7 @@ function FileUpload({
               variant="outline"
               disabled={blocked}
               aria-describedby={describedBy}
-              aria-invalid={invalid || errors.length > 0 || undefined}
+              aria-invalid={showInvalid || undefined}
               onClick={() => inputRef.current?.click()}
               startIcon={size === "sm" ? <IconUpload /> : undefined}
             >

@@ -58,7 +58,6 @@ function Bubble({
 
 function BubbleContent({
   className,
-  children,
   render,
   ...props
 }: React.ComponentProps<"div"> & {
@@ -76,7 +75,6 @@ function BubbleContent({
       "[&:is(a,button)]:outline-none [&:is(a,button)]:hover:brightness-95 [&:is(a,button)]:focus-visible:ring-2 [&:is(a,button)]:focus-visible:ring-ring [&:is(a,button)]:focus-visible:ring-offset-2 [&:is(a,button)]:motion-safe:transition-[filter] dark:[&:is(a,button)]:hover:brightness-110",
       className
     ),
-    children,
   }
 
   return renderElement(render, "div", elementProps)

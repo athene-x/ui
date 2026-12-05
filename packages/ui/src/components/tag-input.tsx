@@ -294,14 +294,13 @@ function TagInput({
               event.preventDefault()
               commit(tags.slice(0, last), removedLabel(tags[last]!))
             }
-          } else if (event.key === "ArrowLeft" && atStart && tags.length > 0) {
+          } else if (
+            (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+            atStart &&
+            tags.length > 0
+          ) {
             const rtl = getComputedStyle(input).direction === "rtl"
-            if (!rtl) {
-              event.preventDefault()
-              removeButtons().at(-1)?.focus()
-            }
-          } else if (event.key === "ArrowRight" && atStart && tags.length > 0) {
-            if (getComputedStyle(input).direction === "rtl") {
+            if (event.key === (rtl ? "ArrowRight" : "ArrowLeft")) {
               event.preventDefault()
               removeButtons().at(-1)?.focus()
             }
@@ -309,8 +308,10 @@ function TagInput({
         }}
         onPaste={(event) => {
           onPaste?.(event)
+          // A read-only input still gets paste events.
+          if (event.defaultPrevented || locked || full) return
           const pasted = event.clipboardData.getData("text")
-          if (!event.defaultPrevented && SEPARATORS.test(pasted)) {
+          if (SEPARATORS.test(pasted)) {
             event.preventDefault()
             setText(add(text + pasted))
           }

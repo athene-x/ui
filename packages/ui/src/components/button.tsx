@@ -7,6 +7,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { isValidElement, use, useEffect, useRef } from "react"
 import type * as React from "react"
 
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { cn } from "@athene-x/ui/lib/utils"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
@@ -99,15 +100,6 @@ function useWarnIfUnnamed(size: string | null | undefined) {
   return ref
 }
 
-function mergeRefs<T>(...refs: (React.Ref<T> | undefined)[]) {
-  return (node: T | null) => {
-    for (const ref of refs) {
-      if (typeof ref === "function") ref(node)
-      else if (ref) ref.current = node
-    }
-  }
-}
-
 const lazyType = Symbol.for("react.lazy")
 
 // React keeps a lazy element's value under this key.
@@ -154,7 +146,7 @@ function Button({
 }: ButtonProps) {
   const render = useResolvedRender(renderProp)
   const nameRef = useWarnIfUnnamed(size)
-  const mergedRef = mergeRefs<HTMLElement>(
+  const mergedRef = useMergedRefs<HTMLElement>(
     nameRef,
     ref as React.Ref<HTMLElement>
   )

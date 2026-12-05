@@ -22,7 +22,13 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 
 import { toRegistryImports, toRegistryTarget } from "../src/lib/registry.ts"
-import { parseCss, type CssBlock } from "./parse-css.ts"
+import {
+  block,
+  declarations,
+  parseCss,
+  setupRules,
+  variables,
+} from "./parse-css.ts"
 
 type RegistryItem = {
   name: string
@@ -51,65 +57,12 @@ const outDir = path.resolve(
   process.env.REGISTRY_OUT ?? path.join(packageDir, "../../apps/web/public/r")
 )
 
-function block(css: CssBlock, selector: string): CssBlock {
-  const found = css[selector]
-  if (!found || typeof found === "string") {
-    throw new Error(`globals.css has no "${selector}" block`)
-  }
-  return found
-}
-
-/** `--name: value` declarations, keyed without the leading dashes. */
-function variables(css: CssBlock): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(css)
-      .filter(
-        (entry): entry is [string, string] =>
-          typeof entry[1] === "string" && entry[0].startsWith("--")
-      )
-      .map(([key, value]) => [key.slice(2), value])
-  )
-}
-
-/**
- * The stylesheet's own imports, which the components also rely on
- * (animations, the data-open variants). Tailwind itself and @source are left
- * out: every client project has its own. So is @custom-variant dark: shadcn
- * adds it when the project has none, and shipping ours would add a second
- * one that replaces a project's own dark-mode strategy.
- */
-function setupRules(source: string) {
-  const imports = [...source.matchAll(/^@import\s+"([^"]+)";/gm)]
-    .map((match) => match[1]!)
-    .filter((name) => name !== "tailwindcss")
-  return {
-    // "shadcn/tailwind.css" comes from the shadcn package, "@a/b/c" from "@a/b".
-    dependencies: imports.map((name) =>
-      name
-        .split("/")
-        .slice(0, name.startsWith("@") ? 2 : 1)
-        .join("/")
-    ),
-    css: Object.fromEntries(imports.map((name) => [`@import "${name}"`, {}])),
-  }
-}
-
 /**
  * Theme keys a project usually sets for itself: its fonts and its radius
  * scale. shadcn overwrites @theme keys it installs, so these stay out and
  * the project's own values are kept.
  */
 const projectOwnedThemeKeys = /^(font-sans|font-mono|radius-)/
-
-/** `--name: value` declarations, keeping the leading dashes. */
-function declarations(css: CssBlock): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(css).filter(
-      (entry): entry is [string, string] =>
-        typeof entry[1] === "string" && entry[0].startsWith("--")
-    )
-  )
-}
 
 async function tokensItem(): Promise<RegistryItem> {
   const source = await readFile(

@@ -5,13 +5,15 @@ import type * as React from "react"
 
 import { Input } from "@athene-x/ui/components/input"
 import {
-  applyMask,
   caretIndex,
   extract,
+  fitSlots,
+  formatRaw,
   maskPattern,
   slotCount,
   unmask,
 } from "@athene-x/ui/lib/mask"
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type InputProps = React.ComponentProps<typeof Input>
@@ -29,7 +31,11 @@ type MaskedInputProps = Omit<
    * `masks` in `@athene-x/ui/lib/mask` for Thai phone, ID and card presets.
    */
   mask: string
-  /** The value without the mask's literals, such as `0812345678`. */
+  /**
+   * The value without the mask's literals, such as `0812345678`. It is read
+   * as raw, so pass a formatted value through `unmask` first when the mask
+   * has literal digits or letters.
+   */
   value?: string
   /** The starting value when uncontrolled, raw or formatted. */
   defaultValue?: string
@@ -48,13 +54,6 @@ type MaskedInputProps = Omit<
    * validation with `patternMismatch`.
    */
   pattern?: string
-}
-
-function setRefs<T>(value: T | null, ...refs: (React.Ref<T> | undefined)[]) {
-  for (const ref of refs) {
-    if (typeof ref === "function") ref(value)
-    else if (ref) ref.current = value
-  }
 }
 
 function MaskedInput({
@@ -79,14 +78,17 @@ function MaskedInput({
   }
 
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const mergedRef = useMergedRefs(inputRef, ref)
   const caretBeforeInput = useRef(0)
   const [uncontrolledValue, setUncontrolledValue] = useState(() =>
     unmask(mask, defaultValue)
   )
   const [caret, setCaret] = useState<{ position: number } | null>(null)
 
-  const raw = unmask(mask, value ?? uncontrolledValue)
-  const formatted = applyMask(mask, raw)
+  // Already raw: reading it as formatted text again would take a digit that
+  // matches one of the mask's literals for that literal and drop it.
+  const raw = fitSlots(mask, value ?? uncontrolledValue)
+  const formatted = formatRaw(mask, raw)
 
   // The caret has to move after React writes the new formatted text. A new
   // object each time re-runs this even when the text didn't change, such as
@@ -122,9 +124,23 @@ function MaskedInput({
       } else if (inputType === "deleteContentForward") {
         nextRaw = raw.slice(0, before) + raw.slice(before + 1)
       }
+    } else if (
+      nextRaw === raw &&
+      text.length > formatted.length &&
+      inputType === "insertText" &&
+      cursor > 0
+    ) {
+      // The typed character was read as the mask's next literal. When it
+      // also fits the slot after it, it's meant as the value: a literal is
+      // never typed, only inserted.
+      const typed = raw.slice(0, before) + text[cursor - 1] + raw.slice(before)
+      if (fitSlots(mask, typed) === typed) {
+        nextRaw = typed
+        before++
+      }
     }
 
-    const nextFormatted = applyMask(mask, nextRaw)
+    const nextFormatted = formatRaw(mask, nextRaw)
     setCaret({
       position:
         position ??
@@ -151,10 +167,7 @@ function MaskedInput({
       pattern={pattern ?? maskPattern(mask)}
       placeholder={placeholder ?? mask.replace(/#/g, "0").replace(/\*/g, "X")}
       {...props}
-      ref={(node: HTMLInputElement | null) => {
-        inputRef.current = node
-        setRefs(node, ref)
-      }}
+      ref={mergedRef}
       value={formatted}
       onChange={handleChange}
       onKeyDown={(event: KeyDownEvent) => {

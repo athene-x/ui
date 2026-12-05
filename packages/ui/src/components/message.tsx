@@ -25,7 +25,11 @@ function Message({
   align?: "start" | "end"
   /** Uses a smaller avatar and tighter spacing. */
   size?: "sm" | "default"
-  /** Element to use for the message, such as a list item. */
+  /**
+   * Element to use for the message. Keep it an `article` or a `section`:
+   * inside anything else, such as a list item, `MessageHeader` and
+   * `MessageFooter` become landmarks of the whole page.
+   */
   render?: React.ReactElement<{
     className?: string
     children?: React.ReactNode

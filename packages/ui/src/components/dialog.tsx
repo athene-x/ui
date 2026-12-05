@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { cn } from "@athene-x/ui/lib/utils"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
@@ -89,15 +90,7 @@ function DialogContent({
   ref,
   ...props
 }: DialogContentProps & { ref?: React.Ref<HTMLDivElement> }) {
-  // A stable callback, so React attaches the ref once instead of on every render.
-  const popupRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      warnIfUnnamed(node)
-      if (typeof ref === "function") ref(node)
-      else if (ref) ref.current = node
-    },
-    [ref]
-  )
+  const popupRef = useMergedRefs<HTMLDivElement>(warnIfUnnamed, ref)
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -216,14 +209,11 @@ function DialogBody({
   }, [measure])
 
   const scrollable = overflow.top || overflow.bottom
+  const mergedRef = useMergedRefs(nodeRef, ref)
 
   return (
     <div
-      ref={(node) => {
-        nodeRef.current = node
-        if (typeof ref === "function") ref(node)
-        else if (ref) ref.current = node
-      }}
+      ref={mergedRef}
       data-slot="dialog-body"
       data-overflow-top={overflow.top || undefined}
       data-overflow-bottom={overflow.bottom || undefined}

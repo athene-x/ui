@@ -7,10 +7,11 @@ import {
   REGEXP_ONLY_DIGITS,
   type OTPInputProps,
 } from "input-otp"
-import { useContext } from "react"
+import { useContext, useEffect } from "react"
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type InputOTPProps = Omit<
   OTPInputProps,
@@ -40,6 +41,20 @@ function InputOTP({
   "aria-labelledby": labelledBy,
   ...props
 }: InputOTPProps) {
+  const { id } = props
+  const named = ariaLabel !== undefined || labelledBy !== undefined
+  // With an `id` the fallback name is left out for a label to take its
+  // place, so without that label the input has no name at all.
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" || !id || named) return
+    const input = document.getElementById(id)
+    if (input instanceof HTMLInputElement && input.labels?.length === 0) {
+      warnOnce(
+        `InputOTP: the input with id "${id}" has no name. Point a <label htmlFor="${id}"> at it, or pass aria-label or aria-labelledby.`
+      )
+    }
+  }, [id, named])
+
   const presentation = render
     ? { render }
     : {

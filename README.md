@@ -148,7 +148,7 @@ Fonts are up to the app: set `--font-app-sans` and `--font-app-mono` (and the th
 
 ### Maintaining the registry
 
-A component brings the files it needs with it: `shadcn add` also installs the items in its `registryDependencies`, such as `utils`, `render` (the `render` prop helper) and `warn` (development warnings). When a component starts importing another package file, add that item to its `registryDependencies` in `packages/ui/registry.json`. `pnpm test` fails if one is missing.
+A component brings the files it needs with it: `shadcn add` also installs the items in its `registryDependencies`, such as `utils`, `render` (the `render` prop helper), `refs` (merging a component's own ref with the caller's) and `warn` (development warnings). When a component starts importing another package file, add that item to its `registryDependencies` in `packages/ui/registry.json`. `pnpm test` fails if one is missing.
 
 `pnpm --filter @athene-x/ui registry:test` installs components and a theme into two throwaway projects and typechecks them (needs network). Both start from a bare `@import "tailwindcss"` and their own `lib/utils.ts`; one installs by URL with `@/` imports, the other by name (`@athene-x/button`) with `~/` imports, from the registry served over HTTP.
 

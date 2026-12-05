@@ -3,7 +3,9 @@
 import { useRender } from "@base-ui/react/use-render"
 import { IconLayoutSidebar } from "@tabler/icons-react"
 import {
+  Children,
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -238,6 +240,13 @@ function Sidebar({
     )
   }
 
+  // The rail stays outside the inner panel, which is inert while the
+  // sidebar is off canvas: the rail is how a pointer brings it back.
+  const parts = Children.toArray(children)
+  const rails = parts.filter(
+    (child) => isValidElement(child) && child.type === SidebarRail
+  )
+
   return (
     <aside
       aria-label={accessibleName}
@@ -274,8 +283,11 @@ function Sidebar({
               : "border-l-(length:--surface-border-width) border-sidebar-border group-data-[collapsible=offcanvas]/sidebar:border-l-0")
         )}
       >
-        {children}
+        {rails.length > 0
+          ? parts.filter((child) => !rails.includes(child))
+          : children}
       </div>
+      {rails}
     </aside>
   )
 }

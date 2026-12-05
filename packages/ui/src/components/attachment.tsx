@@ -167,7 +167,6 @@ function AttachmentActions({
 }
 
 function AttachmentAction({
-  className,
   actionLabel,
   size = "icon",
   variant = "ghost",
@@ -183,7 +182,6 @@ function AttachmentAction({
       variant={variant}
       size={size}
       {...props}
-      className={cn(className)}
     />
   )
 }

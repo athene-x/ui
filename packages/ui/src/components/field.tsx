@@ -4,7 +4,7 @@ import type * as React from "react"
 
 import { Label } from "@athene-x/ui/components/label"
 import { Separator } from "@athene-x/ui/components/separator"
-import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
+import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
 import { cn } from "@athene-x/ui/lib/utils"
 
 type ClassName = { className?: string }
@@ -108,17 +108,12 @@ function FieldItem({
   )
 }
 
-function FieldContent({
-  className,
-  render,
-  ...props
-}: React.ComponentProps<"div"> & RenderProp) {
-  const elementProps = {
-    "data-slot": "field-content",
-    ...props,
-    className: cn("flex min-w-0 flex-1 flex-col gap-1", className),
-  }
-  return renderElement(render, "div", elementProps)
+function FieldContent(props: React.ComponentProps<"div"> & RenderProp) {
+  return renderPart(
+    props,
+    "field-content",
+    "flex min-w-0 flex-1 flex-col gap-1"
+  )
 }
 
 function FieldLabel({

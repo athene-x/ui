@@ -460,7 +460,11 @@ function DatePicker(props: DatePickerProps) {
             "absolute top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground",
             size === "sm" ? "end-1" : "end-0.5"
           )}
-          onClick={() => commit(undefined)}
+          onClick={() => {
+            commit(undefined)
+            // This button unmounts with the value, which would drop focus to the page.
+            triggerRef.current?.focus()
+          }}
         >
           <IconX aria-hidden="true" />
         </Button>

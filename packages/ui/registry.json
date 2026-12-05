@@ -26,6 +26,16 @@
       ]
     },
     {
+      "name": "refs",
+      "type": "registry:lib",
+      "files": [
+        {
+          "path": "src/lib/refs.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "warn",
       "type": "registry:lib",
       "files": [
@@ -135,7 +145,7 @@
         "class-variance-authority",
         "@tabler/icons-react"
       ],
-      "registryDependencies": ["tokens", "utils", "warn"],
+      "registryDependencies": ["refs", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/button.tsx",
@@ -297,7 +307,14 @@
       "name": "combobox",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
-      "registryDependencies": ["button", "input-group", "tokens", "utils"],
+      "registryDependencies": [
+        "button",
+        "input-group",
+        "refs",
+        "tokens",
+        "utils",
+        "warn"
+      ],
       "files": [
         {
           "path": "src/components/combobox.tsx",
@@ -453,6 +470,7 @@
       "registryDependencies": [
         "button",
         "collapsible",
+        "refs",
         "tokens",
         "tooltip",
         "utils",
@@ -515,7 +533,7 @@
       "name": "input-otp",
       "type": "registry:ui",
       "dependencies": ["input-otp", "@tabler/icons-react"],
-      "registryDependencies": ["tokens", "utils"],
+      "registryDependencies": ["tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/input-otp.tsx",
@@ -544,7 +562,7 @@
         "@dnd-kit/react@0.5.3",
         "@tabler/icons-react"
       ],
-      "registryDependencies": ["tokens", "utils", "warn"],
+      "registryDependencies": ["refs", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/kanban.tsx",
@@ -636,7 +654,7 @@
     {
       "name": "masked-input",
       "type": "registry:ui",
-      "registryDependencies": ["input", "tokens", "utils", "warn"],
+      "registryDependencies": ["input", "refs", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/masked-input.tsx",
@@ -1006,7 +1024,7 @@
       "name": "dialog",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react", "@tabler/icons-react"],
-      "registryDependencies": ["button", "tokens", "utils", "warn"],
+      "registryDependencies": ["button", "refs", "tokens", "utils", "warn"],
       "files": [
         {
           "path": "src/components/dialog.tsx",
@@ -1018,7 +1036,7 @@
       "name": "alert-dialog",
       "type": "registry:ui",
       "dependencies": ["@base-ui/react"],
-      "registryDependencies": ["button", "tokens", "utils"],
+      "registryDependencies": ["button", "refs", "tokens", "utils"],
       "files": [
         {
           "path": "src/components/alert-dialog.tsx",

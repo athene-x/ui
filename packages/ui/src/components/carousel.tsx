@@ -50,6 +50,10 @@ type CarouselProps = Omit<React.ComponentProps<"section">, "dir"> & {
 const slidePosition = (position: number, total: number) =>
   `${position} of ${total}`
 
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
 function getCarouselSnapshot(api?: CarouselApi) {
   return {
     canScrollPrev: api?.canScrollPrev() ?? false,
@@ -154,15 +158,11 @@ function Carousel({
   }, [api, snapshot.slides])
 
   function scrollPrev() {
-    api?.scrollPrev(
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
+    api?.scrollPrev(prefersReducedMotion())
   }
 
   function scrollNext() {
-    api?.scrollNext(
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
+    api?.scrollNext(prefersReducedMotion())
   }
 
   return (

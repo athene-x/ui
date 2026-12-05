@@ -81,7 +81,7 @@ function ChartContainer({
     <ChartContext.Provider value={config}>
       <div
         {...props}
-        aria-busy={loading || undefined}
+        aria-busy={loading || props["aria-busy"]}
         data-slot="chart"
         className={cn(
           "relative aspect-video min-h-48 w-full min-w-0 text-sm [color-scheme:light] dark:[color-scheme:dark] [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring",
