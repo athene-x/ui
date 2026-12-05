@@ -437,6 +437,11 @@ export const Themed: Story = {
         document.querySelector('[data-slot="tooltip-content"]')
       ).toHaveTextContent("Customers")
     )
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]')
+      ).toBeVisible()
+    )
   },
 }
 export const SoftTheme: Story = { ...Themed, beforeEach: documentTheme("soft") }
