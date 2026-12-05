@@ -149,6 +149,10 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+const descriptionClasses =
+  "text-sm/relaxed wrap-anywhere text-muted-foreground [&_a]:underline [&_a]:underline-offset-4"
+
+/** Describes the control of its Field. Must be inside a Field: use FieldText anywhere else. */
 function FieldDescription({
   className,
   ...props
@@ -157,10 +161,18 @@ function FieldDescription({
     <FieldPrimitive.Description
       data-slot="field-description"
       {...props}
-      className={cn(
-        "text-sm/relaxed wrap-anywhere text-muted-foreground [&_a]:underline [&_a]:underline-offset-4",
-        className
-      )}
+      className={cn(descriptionClasses, className)}
+    />
+  )
+}
+
+/** Describes a FieldSet, FieldTitle or section outside a Field. Not linked to a control: pass its id to aria-describedby to announce it. */
+function FieldText({ className, ...props }: React.ComponentProps<"p">) {
+  return (
+    <p
+      data-slot="field-text"
+      {...props}
+      className={cn(descriptionClasses, className)}
     />
   )
 }
@@ -249,5 +261,6 @@ export {
   FieldLegend,
   FieldSeparator,
   FieldSet,
+  FieldText,
   FieldTitle,
 }

@@ -15,6 +15,7 @@ import {
   FieldLegend,
   FieldSeparator,
   FieldSet,
+  FieldText,
   FieldTitle,
 } from "@athene-x/ui/components/field"
 import { Input } from "@athene-x/ui/components/input"
@@ -269,6 +270,40 @@ export const RadioGroupItems: Story = {
     await expect(low).toHaveAccessibleDescription("Pick a priority.")
     await userEvent.click(canvas.getByText("High"))
     await expect(canvas.getByRole("radio", { name: "High" })).toBeChecked()
+  },
+}
+
+export const SectionText: Story = {
+  render: () => (
+    <FieldGroup className="w-80">
+      <FieldSet aria-describedby="owner-text">
+        <FieldLegend>Owner</FieldLegend>
+        <FieldText id="owner-text">
+          The first member, who can manage the workspace.
+        </FieldText>
+        <Field>
+          <FieldLabel>Owner email</FieldLabel>
+          <Input type="email" />
+        </Field>
+      </FieldSet>
+      <div className="flex flex-col gap-1">
+        <FieldTitle>Storage</FieldTitle>
+        <FieldText>Space for uploaded files.</FieldText>
+      </div>
+    </FieldGroup>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("group", { name: "Owner" })
+    ).toHaveAccessibleDescription(
+      "The first member, who can manage the workspace."
+    )
+    await expect(
+      canvas.getByRole("textbox", { name: "Owner email" })
+    ).not.toHaveAttribute("aria-describedby")
+    const text = canvas.getByText("Space for uploaded files.")
+    await expect(text.tagName).toBe("P")
+    await expect(text).toHaveAttribute("data-slot", "field-text")
   },
 }
 

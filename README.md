@@ -45,6 +45,7 @@ The same prop means the same thing on every component.
 - **Text for screen readers and translation** comes from `xxxLabel` props, such as `closeLabel` or `listLabel`. A label that names one item is a function, such as ``removeLabel={(name) => `Remove ${name}`}``. Placeholders use `placeholder`, as in HTML.
 - **Invalid state:** inside a `Field`, controls are labelled, described and marked invalid for you, `DatePicker` included. Outside one, pass `aria-invalid`. Only `NumberField`, `DatePicker` and `FileUpload` have an `invalid` prop, because their props don't reach the element that needs it.
 - **Groups:** render a `CheckboxGroup` or `RadioGroup` through `FieldSet`'s `render` prop so the `FieldLegend` names the group, and wrap each choice in `FieldItem` inside a `Field`.
+- **Descriptions:** `FieldLabel`, `FieldDescription` and `FieldError` must sit inside a `Field`, or Base UI throws. To describe a `FieldSet`, a `FieldTitle` or any other section, use `FieldText`, which renders a plain paragraph and isn't linked to a control.
 - **Styling hooks:** every part sets `data-slot`, and variants show up as `data-variant`, `data-size` and so on, so you can style them from CSS.
 - **Usage warnings** appear once in the development console when a component is used in a way that won't work (an icon-only button with no name, a `min` above `max`). Production builds don't log them.
 
