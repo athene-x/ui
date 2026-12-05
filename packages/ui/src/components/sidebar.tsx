@@ -30,6 +30,7 @@ import { Skeleton } from "@athene-x/ui/components/skeleton"
 import {
   Tooltip,
   TooltipContent,
+  TooltipProvider,
   TooltipTrigger,
 } from "@athene-x/ui/components/tooltip"
 import { useIsMobile } from "@athene-x/ui/hooks/use-mobile"
@@ -41,7 +42,7 @@ const cookieLifetime = 60 * 60 * 24 * 7
 type SidebarState = {
   state: "expanded" | "collapsed"
   open: boolean
-  setOpen: (open: boolean) => void
+  setOpen: (open: boolean | ((open: boolean) => boolean)) => void
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
@@ -106,11 +107,12 @@ function SidebarProvider({
   const state = open ? "expanded" : "collapsed"
 
   const setOpen = useCallback(
-    (next: boolean) => {
+    (value: boolean | ((open: boolean) => boolean)) => {
+      const next = typeof value === "function" ? value(open) : value
       if (controlledOpen === undefined) setInternalOpen(next)
       onOpenChange?.(next)
     },
-    [controlledOpen, onOpenChange]
+    [controlledOpen, onOpenChange, open]
   )
 
   const toggleSidebar = useCallback(() => {
@@ -265,48 +267,52 @@ function Sidebar({
     (child) => isValidElement(child) && child.type === SidebarRail
   )
 
+  // Scoped to the panel so moving between collapsed entries skips the open
+  // delay without changing tooltip timing elsewhere in the app.
   return (
-    <aside
-      aria-label={accessibleName}
-      id={sidebarId}
-      ref={ref}
-      {...props}
-      style={style}
-      data-slot="sidebar"
-      data-state={state}
-      data-side={side}
-      data-variant={variant}
-      data-collapsible={collapsed}
-      className={cn(
-        "group/sidebar sticky top-0 flex h-svh w-(--sidebar-width) shrink-0 flex-col text-sidebar-foreground data-[collapsible=icon]:w-(--sidebar-icon-width) data-[collapsible=offcanvas]:w-0 motion-safe:transition-[width] motion-safe:duration-200",
-        side === "left"
-          ? "order-first rtl:order-last"
-          : "order-last rtl:order-first",
-        collapsible !== "none" && "hidden md:flex",
-        variant === "floating" &&
-          "p-2 data-[collapsible=icon]:w-[calc(var(--sidebar-icon-width)+1rem)] data-[collapsible=offcanvas]:p-0",
-        className
-      )}
-    >
-      <div
-        data-slot="sidebar-inner"
-        inert={collapsed === "offcanvas"}
+    <TooltipProvider>
+      <aside
+        aria-label={accessibleName}
+        id={sidebarId}
+        ref={ref}
+        {...props}
+        style={style}
+        data-slot="sidebar"
+        data-state={state}
+        data-side={side}
+        data-variant={variant}
+        data-collapsible={collapsed}
         className={cn(
-          "flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar group-data-[collapsible=offcanvas]/sidebar:overflow-hidden",
+          "group/sidebar sticky top-0 flex h-svh w-(--sidebar-width) shrink-0 flex-col text-sidebar-foreground data-[collapsible=icon]:w-(--sidebar-icon-width) data-[collapsible=offcanvas]:w-0 motion-safe:transition-[width] motion-safe:duration-200",
+          side === "left"
+            ? "order-first rtl:order-last"
+            : "order-last rtl:order-first",
+          collapsible !== "none" && "hidden md:flex",
           variant === "floating" &&
-            "rounded-xl border-(length:--surface-border-width) border-sidebar-border shadow-(--surface-shadow)",
-          variant === "sidebar" &&
-            (side === "left"
-              ? "border-r-(length:--surface-border-width) border-sidebar-border group-data-[collapsible=offcanvas]/sidebar:border-r-0"
-              : "border-l-(length:--surface-border-width) border-sidebar-border group-data-[collapsible=offcanvas]/sidebar:border-l-0")
+            "p-2 data-[collapsible=icon]:w-[calc(var(--sidebar-icon-width)+1rem)] data-[collapsible=offcanvas]:p-0",
+          className
         )}
       >
-        {rails.length > 0
-          ? parts.filter((child) => !rails.includes(child))
-          : children}
-      </div>
-      {rails}
-    </aside>
+        <div
+          data-slot="sidebar-inner"
+          inert={collapsed === "offcanvas"}
+          className={cn(
+            "flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar group-data-[collapsible=offcanvas]/sidebar:overflow-hidden",
+            variant === "floating" &&
+              "rounded-xl border-(length:--surface-border-width) border-sidebar-border shadow-(--surface-shadow)",
+            variant === "sidebar" &&
+              (side === "left"
+                ? "border-r-(length:--surface-border-width) border-sidebar-border group-data-[collapsible=offcanvas]/sidebar:border-r-0"
+                : "border-l-(length:--surface-border-width) border-sidebar-border group-data-[collapsible=offcanvas]/sidebar:border-l-0")
+          )}
+        >
+          {rails.length > 0
+            ? parts.filter((child) => !rails.includes(child))
+            : children}
+        </div>
+        {rails}
+      </aside>
+    </TooltipProvider>
   )
 }
 
@@ -398,7 +404,8 @@ function SidebarRail({
       tabIndex={-1}
       {...props}
       className={cn(
-        "absolute inset-y-0 z-10 hidden w-2 bg-transparent outline-none group-data-[side=left]/sidebar:-right-1 group-data-[side=right]/sidebar:-left-1 hover:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring md:block",
+        // The cursor points the way the panel will move; a hairline marks the edge on hover.
+        "absolute inset-y-0 z-10 hidden w-4 bg-transparent outline-none group-data-[side=left]/sidebar:-right-2 group-data-[side=left]/sidebar:cursor-w-resize group-data-[side=right]/sidebar:-left-2 group-data-[side=right]/sidebar:cursor-e-resize group-data-[state=collapsed]/sidebar:group-data-[side=left]/sidebar:cursor-e-resize group-data-[state=collapsed]/sidebar:group-data-[side=right]/sidebar:cursor-w-resize after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring md:block",
         className
       )}
       onClick={(event) => {

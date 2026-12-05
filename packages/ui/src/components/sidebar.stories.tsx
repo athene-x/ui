@@ -47,6 +47,7 @@ import {
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
+  useSidebar,
 } from "@athene-x/ui/components/sidebar"
 
 const meta = {
@@ -234,6 +235,43 @@ export const ControlledOffcanvas: Story = {
     await expect(
       within(panel).getByRole("link", { name: "الإعدادات" })
     ).toBeVisible()
+  },
+}
+
+function UpdaterToggle() {
+  const { setOpen } = useSidebar()
+  return (
+    <button type="button" onClick={() => setOpen((open) => !open)}>
+      Flip
+    </button>
+  )
+}
+
+export const UpdaterSetOpen: Story = {
+  render: function Example() {
+    return (
+      <SidebarProvider
+        cookieName={false}
+        keyboardShortcut={false}
+        className="min-h-0"
+      >
+        <Sidebar collapsible="offcanvas" className="h-60">
+          <SidebarContent />
+        </Sidebar>
+        <SidebarInset className="p-4">
+          <UpdaterToggle />
+        </SidebarInset>
+      </SidebarProvider>
+    )
+  },
+  play: async ({ canvas }) => {
+    const panel = canvas.getByRole("complementary", { name: "Navigation" })
+    const flip = canvas.getByRole("button", { name: "Flip" })
+    await expect(panel).toHaveAttribute("data-state", "expanded")
+    await userEvent.click(flip)
+    await expect(panel).toHaveAttribute("data-state", "collapsed")
+    await userEvent.click(flip)
+    await expect(panel).toHaveAttribute("data-state", "expanded")
   },
 }
 
@@ -560,9 +598,12 @@ export const Rail: Story = {
     await expect(rail).toHaveAttribute("type", "button")
     // A pointer shortcut only: the trigger is the keyboard way in.
     await expect(rail).toHaveAttribute("tabindex", "-1")
+    await expect(getComputedStyle(rail).cursor).toBe("w-resize")
+    await expect(getComputedStyle(rail, "::after").width).toBe("2px")
     await userEvent.click(rail)
     await expect(sidebar).toHaveAttribute("data-state", "collapsed")
     await expect(sidebar).toHaveAttribute("data-collapsible", "icon")
+    await expect(getComputedStyle(rail).cursor).toBe("e-resize")
     await expect(
       canvas.getByRole("button", { name: "Open navigation" })
     ).toHaveAttribute("aria-expanded", "false")
