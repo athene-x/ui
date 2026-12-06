@@ -162,13 +162,24 @@ export const LineVariant: Story = {
       parseFloat(getComputedStyle(overview).borderBottomWidth) -
       parseFloat(indicator.bottom)
     await expect(indicatorBottom).toBe(listBox.bottom)
-    await expect(getComputedStyle(members, "::after").position).toBe("static")
+    await expect(getComputedStyle(members, "::after").backgroundColor).toBe(
+      "rgba(0, 0, 0, 0)"
+    )
     await expect(getComputedStyle(members).color).not.toBe(
       getComputedStyle(overview).color
     )
+    const labelLeft = () => {
+      const range = document.createRange()
+      range.selectNodeContents(members)
+      return range.getBoundingClientRect().left
+    }
+    const before = labelLeft()
     await userEvent.click(members)
+    await expect(labelLeft()).toBe(before)
     await expect(getComputedStyle(members, "::after").height).toBe("2px")
-    await expect(getComputedStyle(overview, "::after").position).toBe("static")
+    await expect(getComputedStyle(overview, "::after").backgroundColor).toBe(
+      "rgba(0, 0, 0, 0)"
+    )
   },
 }
 
