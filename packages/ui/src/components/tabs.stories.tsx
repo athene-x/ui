@@ -142,7 +142,7 @@ export const LineVariant: Story = {
     const overview = canvas.getByRole("tab", { name: "Overview" })
     const members = canvas.getByRole("tab", { name: "Members" })
     await expect(list).toHaveAttribute("data-variant", "line")
-    await expect(getComputedStyle(list).borderBottomWidth).toBe("1px")
+    await expect(getComputedStyle(list).boxShadow).toContain("inset")
     await expect(getComputedStyle(list).backgroundColor).toBe(
       "rgba(0, 0, 0, 0)"
     )
@@ -153,6 +153,15 @@ export const LineVariant: Story = {
     await expect(indicator.position).toBe("absolute")
     await expect(indicator.height).toBe("2px")
     await expect(indicator.backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
+    const listBox = list.getBoundingClientRect()
+    await expect(listBox.width).toBe(
+      list.parentElement!.getBoundingClientRect().width
+    )
+    const indicatorBottom =
+      overview.getBoundingClientRect().bottom -
+      parseFloat(getComputedStyle(overview).borderBottomWidth) -
+      parseFloat(indicator.bottom)
+    await expect(indicatorBottom).toBe(listBox.bottom)
     await expect(getComputedStyle(members, "::after").position).toBe("static")
     await expect(getComputedStyle(members).color).not.toBe(
       getComputedStyle(overview).color
