@@ -57,7 +57,7 @@ import { warnOnce } from "@athene-x/ui/lib/warn"
 type DataTableColumnMeta = {
   headerClassName?: string
   cellClassName?: string
-  /** Keeps the column visible while the table scrolls sideways. */
+  /** Keeps the column visible while the table scrolls sideways. A start column scrolls with the rest below a 42rem wide table, so it cannot crowd out the other columns. */
   pinned?: "start" | "end"
 }
 
@@ -113,9 +113,12 @@ type DataTableProps<TFeatures extends TableFeatures, TData extends RowData> = {
 
 const pinnedClassName = {
   start:
-    "sticky start-0 z-10 bg-inherit after:absolute after:inset-y-0 after:end-0 after:w-px after:bg-border",
+    "sticky start-0 z-10 bg-inherit after:absolute after:inset-y-0 after:end-0 after:w-px after:bg-border @max-2xl/data-table:static @max-2xl/data-table:after:hidden",
   end: "sticky end-0 z-10 bg-inherit before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border",
 }
+
+const pinnedCellClassName =
+  "bg-background group-data-[variant=striped]/table:group-even/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-data-clickable/row:group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:bg-accent"
 
 const rowControls =
   "a[href], button, input, select, textarea, label, summary, [role=button], [role=checkbox], [role=switch], [role=radio], [role=link], [role=menuitem], [contenteditable=true]"
@@ -171,6 +174,7 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
         // Focusable so the row can be opened without a pointer.
         tabIndex={onRowClick ? 0 : undefined}
         className={cn(
+          "group/row",
           onRowClick &&
             "cursor-pointer outline-ring hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2",
           rowClassName?.(typedRow)
@@ -201,7 +205,10 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
             <TableCell
               key={cell.id}
               className={cn(
-                meta.pinned && pinnedClassName[meta.pinned],
+                meta.pinned && [
+                  pinnedClassName[meta.pinned],
+                  pinnedCellClassName,
+                ],
                 meta.cellClassName
               )}
             >
@@ -226,7 +233,10 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
     <div
       data-slot="data-table"
       data-loading={isLoading || undefined}
-      className={cn("flex min-w-0 flex-col gap-4", className)}
+      className={cn(
+        "@container/data-table flex min-w-0 flex-col gap-4",
+        className
+      )}
     >
       {toolbar && (
         <div

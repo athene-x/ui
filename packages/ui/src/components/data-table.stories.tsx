@@ -578,11 +578,44 @@ export const NarrowSpace: Story = {
     // One line of text per row: the table scrolls rather than wrapping.
     await expect(row.getBoundingClientRect().height).toBeLessThan(64)
     const pinned = within(table).getByRole("columnheader", { name: /Invoice/ })
+    await expect(getComputedStyle(pinned).position).toBe("static")
+  },
+}
+
+export const PinnedColumnWide: Story = {
+  render: function Example() {
+    const table = useTable({
+      features,
+      columns: narrowColumns,
+      data: invoices.slice(0, 3),
+    })
+    return (
+      <div className="w-[44rem]">
+        <DataTable
+          table={table}
+          label="Invoices"
+          pagination={null}
+          tableClassName="min-w-[64rem]"
+        />
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const table = canvas.getByRole("table", { name: "Invoices" })
+    const scroll = table.parentElement!
+    await expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth)
+    const pinned = within(table).getByRole("columnheader", { name: /Invoice/ })
     await expect(getComputedStyle(pinned).position).toBe("sticky")
     const before = pinned.getBoundingClientRect().left
     scroll.scrollLeft = 150
     await waitFor(() => expect(scroll.scrollLeft).toBeGreaterThan(0))
     await expect(pinned.getBoundingClientRect().left).toBe(before)
+    const row = within(table).getByRole("row", { name: /INV-001/ })
+    const pinnedCell = within(row).getAllByRole("cell")[0]!
+    await expect(getComputedStyle(pinnedCell).position).toBe("sticky")
+    await expect(getComputedStyle(pinnedCell).backgroundColor).toBe(
+      getComputedStyle(scroll).backgroundColor
+    )
   },
 }
 

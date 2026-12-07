@@ -124,6 +124,34 @@ export const Vertical: Story = {
   },
 }
 
+export const LineVariantOverflow: Story = {
+  render: () => (
+    <div className="w-48">
+      <Tabs defaultValue="overview">
+        <TabsList variant="line" aria-label="Project">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="invitations">Invitations</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+      </Tabs>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole("tablist")
+    const tabs = canvas.getAllByRole("tab")
+    const tops = new Set(tabs.map((tab) => tab.getBoundingClientRect().top))
+    await expect(tops.size).toBe(1)
+    await expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
+    await expect(list.getBoundingClientRect().width).toBe(192)
+    for (const tab of tabs) {
+      await expect(tab.getBoundingClientRect().height).toBe(
+        tabs[0]!.getBoundingClientRect().height
+      )
+    }
+  },
+}
+
 export const LineVariant: Story = {
   render: () => (
     <Tabs defaultValue="overview">
