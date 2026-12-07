@@ -25,7 +25,7 @@ function buttonGroupVariants({
 }: { orientation?: GroupOrientation } = {}) {
   return cn(
     "inline-flex w-fit max-w-full min-w-0 items-stretch rounded-md shadow-(--control-shadow)",
-    "[&>*]:shadow-none [&>*:focus-visible]:relative [&>*:focus-visible]:z-10 [&>[data-slot=select-trigger]]:w-auto [&>input:not([aria-hidden=true])]:min-w-0",
+    "[&>*]:shadow-none [&>*:focus-visible]:relative [&>*:focus-visible]:z-10 [&>[aria-pressed=true]]:relative [&>[aria-pressed=true]]:z-1 [&>[data-slot=select-trigger]]:w-auto [&>input:not([aria-hidden=true])]:min-w-0",
     groupOrientations[orientation]
   )
 }
