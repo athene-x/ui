@@ -1,8 +1,10 @@
 // End-to-end check of the per-style shadcn registry: build it, serve it, and
-// install components by name into two throwaway client projects, then
-// typecheck and inspect them. Both already have their own lib/utils.ts. One is
-// bare CSS on base-nova with lucide; the other has its own theme and uses
-// base-lyra with tabler, rtl and an inverted menu color.
+// install components by name into throwaway client projects, then typecheck
+// and inspect them. Each already has its own lib/utils.ts:
+//   plain-nova    bare CSS, base-nova, lucide
+//   themed-lyra   its own un-layered theme, base-lyra, tabler, rtl, inverted menus
+//   layered-mira  its own tokens inside @layer base, base-mira, lucide
+//   radix-sera    bare CSS, radix-sera (a copy of base-sera), lucide
 // Needs network (npm install), so it is not part of `pnpm check`.
 import { execFile, execFileSync } from "node:child_process"
 import {
@@ -17,6 +19,8 @@ import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
+
+import { chromium } from "playwright"
 
 const packageDir = path.resolve(import.meta.dirname, "..")
 const failures: string[] = []
@@ -61,6 +65,23 @@ ${ownTheme[0]}
 }
 `
 
+/**
+ * A project that keeps its own tokens inside @layer base, where the CLI merges
+ * an item's CSS into rules with the same selector. Installing must keep each
+ * of these rules exactly as written.
+ */
+const layeredRules = [
+  ":root {\n    --primary: red;\n    --background: papayawhip;\n  }",
+  ".dark {\n    --primary: blue;\n  }",
+]
+const layeredCss = `@import "tailwindcss";
+
+@layer base {
+  ${layeredRules[0]}
+  ${layeredRules[1]}
+}
+`
+
 /** A project's own shadcn-style helper, which installing must leave alone. */
 const ownUtils =
   'export function cn(...names: string[]) {\n  return names.join(" ")\n}\n'
@@ -92,6 +113,13 @@ async function serve(dir: string) {
   return { url: `http://127.0.0.1:${port}`, close: () => server.close() }
 }
 
+/** What one installed component file must contain, and must not. */
+interface FileCheck {
+  file: string
+  has?: (string | RegExp)[]
+  lacks?: (string | RegExp)[]
+}
+
 interface Client {
   name: string
   alias: string
@@ -101,7 +129,17 @@ interface Client {
   rtl: boolean
   menuColor?: string
   css: string
+  items: string[]
+  files: FileCheck[]
+  /** --primary and --background in the browser, light and with .dark set. */
+  colors: (tokens: Tokens) => { light: string[]; dark: string[] }
 }
+
+/** The light and dark defaults of the tokens item, as built. */
+type Tokens = { light: Record<string, string>; dark: Record<string, string> }
+
+/** menuColor "inverted" turns cn-menu-target into the class `dark`. */
+const invertedMenu = /[\s"]dark[\s"]/
 
 /** Creates a client project that installs from the per-style registry. */
 async function createClient(dir: string, client: Client, registry: string) {
@@ -176,19 +214,69 @@ async function createClient(dir: string, client: Client, registry: string) {
   await writeFile(path.join(dir, "src/app/globals.css"), client.css)
 }
 
-/** Installs Button, Dialog and DropdownMenu by name and checks the result. */
-async function checkClient(work: string, client: Client, registry: string) {
+/**
+ * Reads --primary and --background in Chromium from the installed globals.css
+ * (its imports dropped: custom properties need no Tailwind), first light,
+ * then with .dark on <html>.
+ */
+async function computedColors(css: string) {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    const style = css.replace(/^@import[^;]*;$/gm, "")
+    await page.setContent(`<style>${style}</style>`)
+    const read = () =>
+      page.evaluate(() => {
+        const computed = getComputedStyle(document.documentElement)
+        return ["--primary", "--background"].map((name) =>
+          computed.getPropertyValue(name).trim()
+        )
+      })
+    const light = await read()
+    await page.evaluate(() => document.documentElement.classList.add("dark"))
+    return { light, dark: await read() }
+  } finally {
+    await browser.close()
+  }
+}
+
+function matches(source: string, pattern: string | RegExp) {
+  return typeof pattern === "string"
+    ? source.includes(pattern)
+    : pattern.test(source)
+}
+
+function count(text: string, part: string) {
+  return text.split(part).length - 1
+}
+
+/** Installs the client's items by name, then one more, and checks the result. */
+async function checkClient(
+  work: string,
+  client: Client,
+  registry: string,
+  tokens: Tokens
+) {
   const label = `[${client.name}]`
   const dir = path.join(work, client.name)
   await createClient(dir, client, registry)
-  const items = ["button", "dialog", "dropdown-menu"].map(
-    (name) => `@athene-x/${name}`
-  )
-  await run(
-    "pnpm",
-    ["exec", "shadcn", "add", ...items, "--yes", "--cwd", dir],
-    packageDir
-  )
+  const add = (names: string[]) =>
+    run(
+      "pnpm",
+      [
+        "exec",
+        "shadcn",
+        "add",
+        ...names.map((name) => `@athene-x/${name}`),
+        "--yes",
+        "--cwd",
+        dir,
+      ],
+      packageDir
+    )
+  await add(client.items)
+  // A second add writes the tokens CSS again; it must merge, not duplicate.
+  await add(["badge"])
   await run("npm", ["install", "--no-audit", "--no-fund"], dir)
 
   let typecheck = ""
@@ -204,12 +292,9 @@ async function checkClient(work: string, client: Client, registry: string) {
 
   const installed = (file: string) =>
     readFile(path.join(dir, "src", file), "utf8").catch(() => "")
-  const names = ["button", "dialog", "dropdown-menu"]
   const sources = await Promise.all(
-    names.map((name) => installed(`components/athene-x/${name}.tsx`))
+    client.items.map((name) => installed(`components/athene-x/${name}.tsx`))
   )
-  const button = sources[0] ?? ""
-  const dropdownMenu = sources[2] ?? ""
   check(
     sources.every((source) => source !== ""),
     `${label} components are in src/components/athene-x`
@@ -240,35 +325,37 @@ async function checkClient(work: string, client: Client, registry: string) {
     (await installed("lib/utils.ts")) === ownUtils,
     `${label} the project's own lib/utils.ts is untouched`
   )
-  if (client.rtl) {
-    check(
-      dropdownMenu.includes("ms-auto") && !dropdownMenu.includes("ml-auto"),
-      `${label} dropdown-menu.tsx has ms-auto (rtl)`
-    )
-    check(
-      dropdownMenu.includes('from "@tabler/icons-react"'),
-      `${label} dropdown-menu.tsx imports @tabler/icons-react`
-    )
-    check(
-      button.includes("rounded-none"),
-      `${label} button.tsx has rounded-none`
-    )
-  } else {
-    check(
-      dropdownMenu.includes("ml-auto"),
-      `${label} dropdown-menu.tsx has ml-auto`
-    )
-    check(
-      dropdownMenu.includes('from "lucide-react"'),
-      `${label} dropdown-menu.tsx imports lucide-react`
-    )
-    check(button.includes("rounded-lg"), `${label} button.tsx has rounded-lg`)
+  for (const { file, has = [], lacks = [] } of client.files) {
+    const source = await installed(`components/athene-x/${file}.tsx`)
+    for (const pattern of has) {
+      check(matches(source, pattern), `${label} ${file}.tsx has ${pattern}`)
+    }
+    for (const pattern of lacks) {
+      check(!matches(source, pattern), `${label} ${file}.tsx lacks ${pattern}`)
+    }
   }
 
   const css = await readFile(path.join(dir, "src/app/globals.css"), "utf8")
+  const layer = css.indexOf("@layer base {")
+  const light = css.indexOf(":where(:root) {")
+  const dark = css.indexOf(":where(.dark) {")
   check(
-    /@layer base\s*\{\s*:root\s*\{[^}]*--primary:/.test(css),
-    `${label} globals.css has --primary inside @layer base (tokens installed)`
+    layer !== -1 && layer < light && light < dark,
+    `${label} globals.css has :where(:root) then :where(.dark) inside @layer base (tokens installed)`
+  )
+  check(
+    count(css, ":where(:root) {") === 1 && count(css, ":where(.dark) {") === 1,
+    `${label} a second add leaves one :where(:root) and one :where(.dark)`
+  )
+  const expected = client.colors(tokens)
+  const actual = await computedColors(css)
+  check(
+    JSON.stringify(actual) === JSON.stringify(expected),
+    `${label} --primary and --background are ${JSON.stringify(expected)}${
+      JSON.stringify(actual) === JSON.stringify(expected)
+        ? ""
+        : ` (got ${JSON.stringify(actual)})`
+    }`
   )
   for (const rule of [
     '@import "tw-animate-css"',
@@ -277,6 +364,12 @@ async function checkClient(work: string, client: Client, registry: string) {
     check(css.includes(rule), `${label} globals.css has ${rule}`)
   }
   const darkVariants = css.match(/@custom-variant dark\b[^;]*;/g) ?? []
+  if (client.css === layeredCss) {
+    check(
+      layeredRules.every((rule) => css.includes(rule)),
+      `${label} the project's own @layer base :root and .dark are kept as written`
+    )
+  }
   if (client.css === ownThemeCss) {
     check(
       ownTheme.every((line) => css.includes(line)),
@@ -297,12 +390,25 @@ async function checkClient(work: string, client: Client, registry: string) {
     await readFile(path.join(dir, "package.json"), "utf8")
   ) as { dependencies?: Record<string, string> }
   check(
-    ["tw-animate-css", "shadcn"].every(
+    ["tw-animate-css", "shadcn", "@base-ui/react"].every(
       (name) => manifest.dependencies?.[name] !== undefined
     ),
-    `${label} package.json depends on tw-animate-css and shadcn`
+    `${label} package.json depends on tw-animate-css, shadcn and @base-ui/react`
   )
 }
+
+async function builtTokens(out: string): Promise<Tokens> {
+  const item = JSON.parse(
+    await readFile(path.join(out, "base-nova/tokens.json"), "utf8")
+  ) as { css: Record<string, Record<string, Record<string, string>>> }
+  const base = item.css["@layer base"]!
+  return { light: base[":where(:root)"]!, dark: base[":where(.dark)"]! }
+}
+
+const defaults = ({ light, dark }: Tokens) => ({
+  light: [light["--primary"]!, light["--background"]!],
+  dark: [dark["--primary"]!, dark["--background"]!],
+})
 
 const work = await mkdtemp(path.join(tmpdir(), "athene-registry-"))
 const out = path.join(work, "r")
@@ -317,6 +423,9 @@ try {
     stdio: "pipe",
   })
 
+  const tokens = await builtTokens(out)
+  const items = ["button", "dialog", "dropdown-menu"]
+
   await checkClient(
     work,
     {
@@ -327,8 +436,19 @@ try {
       iconPackage: "lucide-react",
       rtl: false,
       css: '@import "tailwindcss";\n',
+      items,
+      files: [
+        {
+          file: "dropdown-menu",
+          has: ["ml-auto", 'from "lucide-react"'],
+          lacks: [invertedMenu],
+        },
+        { file: "button", has: ["rounded-lg"] },
+      ],
+      colors: defaults,
     },
-    server.url
+    server.url,
+    tokens
   )
   await checkClient(
     work,
@@ -341,8 +461,72 @@ try {
       rtl: true,
       menuColor: "inverted",
       css: ownThemeCss,
+      items,
+      files: [
+        {
+          file: "dropdown-menu",
+          has: ["ms-auto", 'from "@tabler/icons-react"', invertedMenu],
+          lacks: ["ml-auto"],
+        },
+        { file: "button", has: ["rounded-none"] },
+      ],
+      // Its un-layered :root sets --primary for light and dark alike.
+      colors: (defaultTokens) => ({
+        light: ["red", defaultTokens.light["--background"]!],
+        dark: ["red", defaultTokens.dark["--background"]!],
+      }),
     },
-    server.url
+    server.url,
+    tokens
+  )
+  await checkClient(
+    work,
+    {
+      name: "layered-mira",
+      alias: "@/",
+      style: "base-mira",
+      iconLibrary: "lucide",
+      iconPackage: "lucide-react",
+      rtl: false,
+      css: layeredCss,
+      items,
+      files: [{ file: "button", has: ["rounded-md", "text-xs/relaxed"] }],
+      // Its :root and .dark beat the :where() defaults in the same layer;
+      // it sets no dark background, so its light one stays.
+      colors: () => ({
+        light: ["red", "papayawhip"],
+        dark: ["blue", "papayawhip"],
+      }),
+    },
+    server.url,
+    tokens
+  )
+  await checkClient(
+    work,
+    {
+      name: "radix-sera",
+      alias: "@/",
+      style: "radix-sera",
+      iconLibrary: "lucide",
+      iconPackage: "lucide-react",
+      rtl: false,
+      css: '@import "tailwindcss";\n',
+      items: ["button"],
+      files: [
+        {
+          file: "button",
+          has: [
+            'from "@base-ui/react/button"',
+            "rounded-none",
+            "uppercase",
+            "tracking-widest",
+          ],
+        },
+      ],
+      colors: defaults,
+    },
+    server.url,
+    tokens
   )
 } finally {
   server.close()
