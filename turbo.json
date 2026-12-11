@@ -9,7 +9,13 @@
     },
     "registry:build": {
       "env": ["REGISTRY_URL", "REGISTRY_OUT", "CI"],
-      "inputs": ["package.json", "registry.json", "scripts/**", "src/**"],
+      "inputs": [
+        "package.json",
+        "registry.json",
+        "scripts/**",
+        "src/**",
+        "upstream/**"
+      ],
       "outputs": ["../../apps/web/public/r/**"]
     },
     "web#build": {
