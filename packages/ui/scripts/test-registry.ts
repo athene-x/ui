@@ -450,6 +450,31 @@ try {
     server.url,
     tokens
   )
+  // search and list fetch the index through the same {style}/{name}.json URL.
+  for (const command of ["search", "list"]) {
+    let output = ""
+    try {
+      output = await run(
+        "pnpm",
+        [
+          "exec",
+          "shadcn",
+          command,
+          "@athene-x",
+          "--cwd",
+          path.join(work, "plain-nova"),
+        ],
+        packageDir
+      )
+    } catch (error) {
+      output = String((error as { stdout?: string }).stdout ?? error)
+    }
+    check(
+      output.includes("@athene-x/button") &&
+        output.includes("@athene-x/tokens"),
+      `[plain-nova] shadcn ${command} @athene-x lists button and tokens`
+    )
+  }
   await checkClient(
     work,
     {
