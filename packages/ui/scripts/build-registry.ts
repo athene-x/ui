@@ -124,30 +124,51 @@ function finalize(
   }
 }
 
-async function upstreamCnNames(): Promise<Set<string>> {
-  const dir = path.join(packageDir, "upstream/base/ui")
-  const names = new Set<string>()
-  for (const file of await readdir(dir)) {
-    if (!file.endsWith(".tsx")) continue
-    const source = await readFile(path.join(dir, file), "utf8")
-    for (const match of source.matchAll(
-      /(?<![\w-])cn-[a-z0-9]+(?:-[a-z0-9]+)*/g
-    )) {
-      names.add(match[0])
-    }
-  }
-  return names
+/**
+ * The cn-* names a built item may still hold. The CLI resolves CLI_NAMES at
+ * install and strips any other cn-* name without a word, so a name missing
+ * here would leave an empty class in a client project. The rest sit outside
+ * className and cva, where transformStyle does not reach; each was confirmed
+ * in shadcn's published JSON for the same item
+ * (https://ui.shadcn.com/r/styles/base-<style>/<item>.json), which keeps it
+ * too.
+ */
+export const LEFTOVER_NAMES: ReadonlySet<string> = new Set([
+  ...CLI_NAMES,
+  // calendar.json
+  "cn-calendar-caption",
+  "cn-calendar-caption-label",
+  "cn-calendar-dropdown-root",
+  // input-otp.json
+  "cn-input-otp",
+  // sonner.json
+  "cn-toast",
+])
+
+/** The cn-* names in a built item that the build should have resolved. */
+export function unresolvedNames(item: RegistryItem): string[] {
+  const names =
+    JSON.stringify(item).match(/(?<![\w-])cn-[a-z0-9]+(?:-[a-z0-9]+)*/g) ?? []
+  return [...new Set(names)].filter((name) => !LEFTOVER_NAMES.has(name))
 }
 
 /**
- * shadcn's own build leaves some upstream cn-* names where they sit outside
- * className and cva, so those stay allowed. Any other name is one we added
- * and never gave a rule.
+ * Names the build writes itself into every style folder: the tokens item and
+ * the registry.json index. An item with one of these names would overwrite it.
  */
-const allowedNames = new Set<string>([
-  ...CLI_NAMES,
-  ...(await upstreamCnNames()),
+export const RESERVED_NAMES: ReadonlySet<string> = new Set([
+  "tokens",
+  "registry",
 ])
+
+export function checkReservedNames(items: RegistryItem[]): void {
+  const taken = items.filter((item) => RESERVED_NAMES.has(item.name))
+  if (taken.length > 0) {
+    throw new Error(
+      `${taken.map((item) => item.name).join(", ")}: the build writes an item with this name itself; rename the one in registry.json or upstream`
+    )
+  }
+}
 
 /** Builds one style's items into `<outDir>/base-<style>` and `radix-<style>`. */
 export async function buildStyle(
@@ -155,6 +176,7 @@ export async function buildStyle(
   items: RegistryItem[],
   outDir: string
 ): Promise<void> {
+  checkReservedNames(items)
   const registryUrl = process.env.REGISTRY_URL ?? "http://localhost:3000/r"
   const root = await mkdtemp(path.join(tmpdir(), `athene-registry-${style}-`))
   try {
@@ -226,14 +248,11 @@ export async function buildStyle(
       )
     }
     for (const item of finished) {
-      for (const name of JSON.stringify(item).match(
-        /(?<![\w-])cn-[a-z0-9]+(?:-[a-z0-9]+)*/g
-      ) ?? []) {
-        if (!allowedNames.has(name)) {
-          throw new Error(
-            `${item.name} (${style}) still has the unresolved style name ${name}`
-          )
-        }
+      const names = unresolvedNames(item)
+      if (names.length > 0) {
+        throw new Error(
+          `${item.name} (${style}) still has the unresolved style name(s) ${names.join(", ")}`
+        )
       }
     }
 
@@ -308,10 +327,17 @@ if (import.meta.main) {
     type,
     description,
   }))
-  await writeFile(
-    path.join(outDir, "registry.json"),
-    `${JSON.stringify(index, null, 2)}\n`
-  )
+  // `shadcn search` and `shadcn list` fetch the index as the item named
+  // "registry", through the same {style}/{name}.json URL as every item.
+  for (const folder of [
+    "",
+    ...STYLES.flatMap((style) => [`base-${style}`, `radix-${style}`]),
+  ]) {
+    await writeFile(
+      path.join(outDir, folder, "registry.json"),
+      `${JSON.stringify(index, null, 2)}\n`
+    )
+  }
   console.log(
     `Registry written to ${outDir}: ${STYLES.length * 2} folders, ${index.items.length} items each`
   )

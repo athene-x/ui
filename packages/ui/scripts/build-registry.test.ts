@@ -6,6 +6,11 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { after, before, test } from "node:test"
 
+import {
+  checkReservedNames,
+  LEFTOVER_NAMES,
+  unresolvedNames,
+} from "./build-registry.ts"
 import { CLI_NAMES, STYLES } from "./style.ts"
 
 let out = ""
@@ -80,6 +85,48 @@ test("ui items depend on tokens, and the index lists every item", async () => {
   )
   assert.ok(
     index.items.some((item: { name: string }) => item.name === "button")
+  )
+})
+
+test("every style folder has the index, for shadcn search and list", async () => {
+  const index = await readJson("registry.json")
+  for (const style of STYLES) {
+    for (const base of ["base", "radix"]) {
+      assert.deepEqual(await readJson(`${base}-${style}/registry.json`), index)
+    }
+  }
+})
+
+test("unresolvedNames allows only the CLI names and the five upstream keeps", () => {
+  assert.equal(LEFTOVER_NAMES.size, CLI_NAMES.size + 5)
+  const item = {
+    name: "x",
+    type: "registry:ui",
+    files: [
+      {
+        path: "src/components/x.tsx",
+        type: "registry:ui",
+        content:
+          'cn("cn-menu-target cn-toast p-2") + "cn-new-thing" + "cn-input-otp"',
+      },
+    ],
+  }
+  assert.deepEqual(unresolvedNames(item), ["cn-new-thing"])
+  assert.deepEqual(
+    unresolvedNames({ name: "y", type: "registry:ui", files: [] }),
+    []
+  )
+})
+
+test("the build refuses an item named tokens or registry", () => {
+  for (const name of ["tokens", "registry"]) {
+    assert.throws(
+      () => checkReservedNames([{ name, type: "registry:ui" }]),
+      new RegExp(name)
+    )
+  }
+  assert.doesNotThrow(() =>
+    checkReservedNames([{ name: "button", type: "registry:ui" }])
   )
 })
 
