@@ -1,35 +1,22 @@
-import type * as React from "react"
+import { cn } from "cn"
+import * as React from "react"
 
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@athene-x/ui/components/collapsible"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-function Trace({
-  className,
-  size = "default",
-  variant = "plain",
-  ...props
-}: React.ComponentProps<"div"> & {
-  /** Adds a surface when the trace stands on its own. */
-  variant?: "plain" | "outline"
-  size?: "sm" | "default"
-}) {
+function Trace({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="trace"
-      data-size={size}
-      data-variant={variant}
-      {...props}
       className={cn(
-        "group/trace grid w-full min-w-0 gap-2 text-sm",
-        variant === "outline" &&
-          "rounded-xl border-(length:--surface-border-width) border-border bg-card shadow-(--surface-shadow)",
-        variant === "outline" && (size === "sm" ? "p-4" : "p-6"),
+        "cn-trace flex w-full min-w-0 flex-col *:has-[>[data-slot=trace-line]]:flex *:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full *:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:text-left *:has-[>[data-slot=trace-line]]:outline-none",
         className
       )}
+      {...props}
     />
   )
 }
@@ -37,59 +24,20 @@ function Trace({
 function TraceLine({
   className,
   status,
-  children,
-  runningLabel = "Running",
-  pendingLabel = "Pending",
-  completeLabel = "Complete",
-  errorLabel = "Failed",
   ...props
 }: React.ComponentProps<"span"> & {
-  /** Shows text for the step's current state. Omit for informational rows. */
-  status?: "running" | "pending" | "complete" | "error"
-  runningLabel?: string
-  pendingLabel?: string
-  completeLabel?: string
-  errorLabel?: string
+  status?: "running" | "error" | "pending"
 }) {
-  const statusLabel = status
-    ? {
-        running: runningLabel,
-        pending: pendingLabel,
-        complete: completeLabel,
-        error: errorLabel,
-      }[status]
-    : undefined
-
   return (
     <span
       data-slot="trace-line"
       data-status={status}
-      {...props}
       className={cn(
-        "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-sm wrap-anywhere",
+        "cn-trace-line flex w-fit max-w-full min-w-0 items-center text-muted-foreground transition-colors in-[a,button]:cursor-pointer in-[a:hover,button:hover]:text-foreground data-[status=error]:text-destructive data-[status=error]:in-[a:hover,button:hover]:text-destructive data-[status=pending]:opacity-60 data-[status=running]:*:data-[slot=trace-title]:shimmer",
         className
       )}
-    >
-      {children}
-      {statusLabel && (
-        <span
-          data-slot="trace-status"
-          className={cn(
-            "inline-flex min-w-0 items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs wrap-anywhere text-foreground",
-            status === "error" &&
-              "bg-destructive/10 text-[color:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))]"
-          )}
-        >
-          {status === "running" && (
-            <span
-              aria-hidden="true"
-              className="size-1.5 shrink-0 rounded-full bg-current motion-safe:animate-pulse"
-            />
-          )}
-          {statusLabel}
-        </span>
-      )}
-    </span>
+      {...props}
+    />
   )
 }
 
@@ -97,12 +45,12 @@ function TraceIcon({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="trace-icon"
-      {...props}
       aria-hidden="true"
       className={cn(
-        "inline-grid size-4 shrink-0 place-items-center self-center text-muted-foreground [&>svg]:size-4",
+        "cn-trace-icon flex shrink-0 items-center justify-center [&_svg]:pointer-events-none",
         className
       )}
+      {...props}
     />
   )
 }
@@ -111,8 +59,11 @@ function TraceTitle({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="trace-title"
+      className={cn(
+        "cn-trace-title min-w-0 truncate motion-reduce:shimmer-none",
+        className
+      )}
       {...props}
-      className={cn("min-w-0 font-medium wrap-anywhere", className)}
     />
   )
 }
@@ -124,49 +75,65 @@ function TraceDescription({
   return (
     <span
       data-slot="trace-description"
-      {...props}
       className={cn(
-        "min-w-0 wrap-anywhere text-muted-foreground tabular-nums",
+        "cn-trace-description shrink-0 text-muted-foreground/70 tabular-nums",
         className
       )}
+      {...props}
     />
   )
 }
 
-type CollapsibleProps = React.ComponentProps<typeof Collapsible>
-
 function TraceCollapsible({
   className,
   ...props
-}: Omit<CollapsibleProps, "open"> &
+}: Omit<React.ComponentProps<typeof Collapsible>, "open"> &
   (
     | { open?: undefined }
     | {
         open: boolean
-        onOpenChange: NonNullable<CollapsibleProps["onOpenChange"]>
+        onOpenChange: NonNullable<
+          React.ComponentProps<typeof Collapsible>["onOpenChange"]
+        >
       }
   )) {
   return (
     <Collapsible
       data-slot="trace-collapsible"
+      className={cn(
+        "cn-trace-collapsible flex w-full min-w-0 flex-col",
+        className
+      )}
       {...props}
-      className={cn("w-full min-w-0", className)}
     />
   )
 }
 
 function TraceCollapsibleTrigger({
   className,
-  showIndicator = true,
+  children,
   ...props
 }: React.ComponentProps<typeof CollapsibleTrigger>) {
   return (
     <CollapsibleTrigger
       data-slot="trace-collapsible-trigger"
-      showIndicator={showIndicator}
+      className={cn(
+        "cn-trace-collapsible-trigger group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 cursor-pointer items-center text-left text-muted-foreground transition-colors outline-none hover:text-foreground has-[[data-status=error]]:text-destructive",
+        className
+      )}
       {...props}
-      className={cn("group-data-[size=sm]/trace:min-h-8", className)}
-    />
+    >
+      {children}
+      <TraceIcon className="transition-transform group-aria-expanded/trace-collapsible-trigger:rotate-90">
+        <IconPlaceholder
+          lucide="ChevronRightIcon"
+          tabler="IconChevronRight"
+          hugeicons="ArrowRight01Icon"
+          phosphor="CaretRightIcon"
+          remixicon="RiArrowRightSLine"
+        />
+      </TraceIcon>
+    </CollapsibleTrigger>
   )
 }
 
@@ -178,10 +145,16 @@ function TraceCollapsibleContent({
   return (
     <CollapsibleContent
       data-slot="trace-collapsible-content"
+      className="cn-trace-collapsible-content h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] data-ending-style:h-0 data-starting-style:h-0"
       {...props}
-      className={cn(className)}
     >
-      <div className="grid min-w-0 gap-2 border-s-(length:--surface-border-width) border-border ps-3 text-sm wrap-anywhere">
+      <div
+        data-slot="trace-collapsible-content-inner"
+        className={cn(
+          "cn-trace-collapsible-content-inner min-w-0 wrap-break-word text-muted-foreground",
+          className
+        )}
+      >
         {children}
       </div>
     </CollapsibleContent>
@@ -190,11 +163,11 @@ function TraceCollapsibleContent({
 
 export {
   Trace,
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceDescription,
-  TraceIcon,
   TraceLine,
+  TraceIcon,
   TraceTitle,
+  TraceDescription,
+  TraceCollapsible,
+  TraceCollapsibleTrigger,
+  TraceCollapsibleContent,
 }

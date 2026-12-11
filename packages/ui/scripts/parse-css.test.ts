@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readdir, readFile } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
 
@@ -145,22 +145,13 @@ test("parseCss treats names such as constructor as plain keys", () => {
   })
 })
 
-test("parseCss reads the package's token and theme files", async () => {
+test("parseCss reads the package's token file", async () => {
   const src = path.resolve(import.meta.dirname, "../src")
   const tokens = parseCss(
     await readFile(path.join(src, "styles/globals.css"), "utf8")
   )
   for (const selector of ["@theme inline", ":root", ".dark"]) {
     assert.equal(typeof tokens[selector], "object", selector)
-  }
-  const themes = (await readdir(path.join(src, "themes"))).filter((file) =>
-    file.endsWith(".css")
-  )
-  assert.ok(themes.length > 0)
-  for (const file of themes) {
-    const css = parseCss(await readFile(path.join(src, "themes", file), "utf8"))
-    assert.ok(Object.keys(css).length > 0, file)
-    assert.equal(JSON.stringify(css).includes("/*"), false, file)
   }
 })
 

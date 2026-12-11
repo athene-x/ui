@@ -1,103 +1,77 @@
-import type * as React from "react"
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
+import * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
-import { renderElement } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
 
-type AttachmentState = "idle" | "uploading" | "processing" | "error" | "done"
-type AttachmentSize = "xs" | "sm" | "default"
-
-const padding = { xs: "p-3", sm: "p-4", default: "p-6" }
+const attachmentVariants = cva(
+  "cn-attachment group/attachment relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-card text-card-foreground transition-colors has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
+  {
+    variants: {
+      size: {
+        default: "cn-attachment-size-default",
+        sm: "cn-attachment-size-sm",
+        xs: "cn-attachment-size-xs",
+      },
+      orientation: {
+        horizontal: "cn-attachment-orientation-horizontal items-center",
+        vertical: "cn-attachment-orientation-vertical flex-col",
+      },
+    },
+  }
+)
 
 function Attachment({
   className,
-  children,
   state = "done",
   size = "default",
   orientation = "horizontal",
-  idleLabel = "Ready to upload",
-  uploadingLabel = "Uploading",
-  processingLabel = "Processing",
-  errorLabel = "Upload failed",
-  doneLabel,
   ...props
-}: React.ComponentProps<"div"> & {
-  state?: AttachmentState
-  size?: AttachmentSize
-  orientation?: "horizontal" | "vertical"
-  idleLabel?: string
-  uploadingLabel?: string
-  processingLabel?: string
-  errorLabel?: string
-  /** Optional confirmation after upload. Empty for an existing attachment. */
-  doneLabel?: string
-}) {
-  const status = {
-    idle: idleLabel,
-    uploading: uploadingLabel,
-    processing: processingLabel,
-    error: errorLabel,
-    done: doneLabel,
-  }[state]
-
+}: React.ComponentProps<"div"> &
+  VariantProps<typeof attachmentVariants> & {
+    state?: "idle" | "uploading" | "processing" | "error" | "done"
+  }) {
   return (
     <div
       data-slot="attachment"
       data-state={state}
       data-size={size}
       data-orientation={orientation}
-      aria-busy={state === "uploading" || state === "processing" || undefined}
+      className={cn(attachmentVariants({ size, orientation }), className)}
       {...props}
-      className={cn(
-        "group/attachment relative flex w-fit max-w-full min-w-0 flex-wrap gap-3 rounded-xl border-(length:--surface-border-width) border-border bg-card text-sm text-card-foreground shadow-(--surface-shadow) has-[>[data-slot=attachment-trigger]:hover]:bg-muted/50 data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed motion-safe:transition-colors",
-        orientation === "vertical"
-          ? "w-48 flex-col items-stretch"
-          : "items-center",
-        padding[size],
-        className
-      )}
-    >
-      {children}
-      <output
-        data-slot="attachment-status"
-        className={cn(
-          "w-full basis-full text-sm wrap-anywhere text-muted-foreground empty:sr-only",
-          state === "error" &&
-            "text-[color:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))]"
-        )}
-      >
-        {status}
-      </output>
-    </div>
-  )
-}
-
-function AttachmentGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="attachment-group"
-      {...props}
-      className={cn("flex min-w-0 flex-wrap items-start gap-3", className)}
     />
   )
 }
+
+const attachmentMediaVariants = cva(
+  "cn-attachment-media relative flex aspect-square shrink-0 items-center justify-center overflow-hidden group-data-[state=error]/attachment:bg-destructive/10 group-data-[state=error]/attachment:text-destructive [&_svg]:pointer-events-none",
+  {
+    variants: {
+      variant: {
+        icon: "cn-attachment-media-variant-icon",
+        image:
+          "cn-attachment-media-variant-image *:[img]:aspect-square *:[img]:w-full *:[img]:object-cover",
+      },
+    },
+    defaultVariants: {
+      variant: "icon",
+    },
+  }
+)
 
 function AttachmentMedia({
   className,
   variant = "icon",
   ...props
-}: React.ComponentProps<"div"> & { variant?: "icon" | "image" }) {
+}: React.ComponentProps<"div"> & VariantProps<typeof attachmentMediaVariants>) {
   return (
     <div
       data-slot="attachment-media"
       data-variant={variant}
+      className={cn(attachmentMediaVariants({ variant }), className)}
       {...props}
-      className={cn(
-        "grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-foreground group-data-[size=sm]/attachment:size-9 group-data-[size=xs]/attachment:size-8 [&>svg]:size-5",
-        variant === "image" &&
-          "group-data-[orientation=vertical]/attachment:aspect-video group-data-[orientation=vertical]/attachment:h-auto group-data-[orientation=vertical]/attachment:w-full [&>img]:size-full [&>img]:object-cover",
-        className
-      )}
     />
   )
 }
@@ -109,11 +83,11 @@ function AttachmentContent({
   return (
     <div
       data-slot="attachment-content"
-      {...props}
       className={cn(
-        "min-w-0 flex-1 basis-28 group-data-[orientation=vertical]/attachment:basis-auto",
+        "cn-attachment-content max-w-full min-w-0 flex-1",
         className
       )}
+      {...props}
     />
   )
 }
@@ -125,11 +99,11 @@ function AttachmentTitle({
   return (
     <span
       data-slot="attachment-title"
-      {...props}
       className={cn(
-        "block min-w-0 text-base font-semibold wrap-anywhere",
+        "cn-attachment-title block max-w-full min-w-0 truncate group-data-[state=processing]/attachment:shimmer group-data-[state=uploading]/attachment:shimmer",
         className
       )}
+      {...props}
     />
   )
 }
@@ -141,11 +115,12 @@ function AttachmentDescription({
   return (
     <span
       data-slot="attachment-description"
-      {...props}
       className={cn(
-        "mt-1 block min-w-0 text-sm wrap-anywhere text-muted-foreground",
+        "cn-attachment-description block min-w-0 truncate text-muted-foreground group-data-[state=error]/attachment:text-destructive/80",
+        "max-w-full",
         className
       )}
+      {...props}
     />
   )
 }
@@ -157,30 +132,27 @@ function AttachmentActions({
   return (
     <div
       data-slot="attachment-actions"
-      {...props}
       className={cn(
-        "relative z-10 flex min-w-0 flex-wrap items-center gap-1",
+        "cn-attachment-actions flex shrink-0 items-center",
         className
       )}
+      {...props}
     />
   )
 }
 
 function AttachmentAction({
-  actionLabel,
-  size = "icon",
-  variant = "ghost",
+  className,
+  variant,
+  size = "icon-xs",
   ...props
-}: React.ComponentProps<typeof Button> & {
-  /** Accessible name for an icon-only attachment action. */
-  actionLabel?: string
-}) {
+}: React.ComponentProps<typeof Button>) {
   return (
     <Button
-      aria-label={actionLabel}
       data-slot="attachment-action"
-      variant={variant}
+      variant={variant ?? "ghost"}
       size={size}
+      className={cn("cn-attachment-action", className)}
       {...props}
     />
   )
@@ -188,49 +160,50 @@ function AttachmentAction({
 
 function AttachmentTrigger({
   className,
-  children,
   render,
-  type = "button",
-  openLabel,
+  type,
   ...props
-}: React.ComponentProps<"button"> & {
-  /** Link or button that covers the card. Place sibling actions within AttachmentActions. */
-  render?: React.ReactElement<{
-    children?: React.ReactNode
-    className?: string
-    "aria-label"?: string
-  }>
-  /** Accessible name for the card's primary action. */
-  openLabel?: string
-}) {
-  const content = children ?? render?.props.children
-  const elementProps = {
-    "data-slot": "attachment-trigger",
-    "aria-label":
-      openLabel ?? (content == null ? "Open attachment" : undefined),
-    ...props,
-    className: cn(
-      "absolute inset-0 z-[1] rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none",
-      className
+}: useRender.ComponentProps<"button">) {
+  return useRender({
+    defaultTagName: "button",
+    props: mergeProps<"button">(
+      {
+        type: render ? type : (type ?? "button"),
+        className: cn(
+          "cn-attachment-trigger absolute inset-0 z-10 outline-none",
+          className
+        ),
+      },
+      props
     ),
-    children,
-  }
-
-  return renderElement(
     render,
-    "button",
-    render ? elementProps : { type, ...elementProps }
+    state: {
+      slot: "attachment-trigger",
+    },
+  })
+}
+
+function AttachmentGroup({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="attachment-group"
+      className={cn(
+        "cn-attachment-group flex min-w-0 scroll-fade-x snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start",
+        className
+      )}
+      {...props}
+    />
   )
 }
 
 export {
   Attachment,
-  AttachmentAction,
-  AttachmentActions,
-  AttachmentContent,
-  AttachmentDescription,
   AttachmentGroup,
   AttachmentMedia,
+  AttachmentContent,
   AttachmentTitle,
+  AttachmentDescription,
+  AttachmentActions,
+  AttachmentAction,
   AttachmentTrigger,
 }

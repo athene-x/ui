@@ -1,115 +1,65 @@
+"use client"
+
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
-import type * as React from "react"
+import { cn } from "cn"
 
-import { cn } from "@athene-x/ui/lib/utils"
-
-const TooltipProvider = TooltipPrimitive.Provider
-
-function Tooltip<Payload = unknown>(
-  props: TooltipPrimitive.Root.Props<Payload>
-) {
-  return <TooltipPrimitive.Root<Payload> {...props} />
-}
-
-type TooltipTriggerProps<Payload> = Omit<
-  TooltipPrimitive.Trigger.Props<Payload>,
-  "className"
-> & {
-  className?: string
-  ref?: React.Ref<HTMLElement>
-}
-
-/** Give icon-only triggers an accessible name, usually through `aria-label`. */
-function TooltipTrigger<Payload = unknown>({
-  className,
-  render,
+function TooltipProvider({
+  delay = 0,
   ...props
-}: TooltipTriggerProps<Payload>) {
+}: TooltipPrimitive.Provider.Props) {
   return (
-    <TooltipPrimitive.Trigger<Payload>
-      data-slot="tooltip-trigger"
-      type={render ? undefined : "button"}
-      render={render}
+    <TooltipPrimitive.Provider
+      data-slot="tooltip-provider"
+      delay={delay}
       {...props}
-      className={cn(className)}
     />
   )
 }
 
-type TooltipContentProps = Omit<TooltipPrimitive.Popup.Props, "className"> &
-  Pick<
-    TooltipPrimitive.Positioner.Props,
-    | "align"
-    | "alignOffset"
-    | "anchor"
-    | "collisionPadding"
-    | "side"
-    | "sideOffset"
-  > & {
-    className?: string
-    /** Padding density of the tooltip. */
-    size?: "sm" | "default"
-    /** Where to append the portal. Defaults to the document body. */
-    container?: TooltipPrimitive.Portal.Props["container"]
-    /** Keep the content mounted while the tooltip is closed. */
-    keepMounted?: boolean
-  }
+function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
+  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+}
 
-/** A visual hint for a named trigger. Keep essential instructions and interactive content in the page or a popover. */
+function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
+  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
+}
+
 function TooltipContent({
   className,
-  children,
-  align = "center",
-  alignOffset,
-  anchor,
-  collisionPadding = 12,
   side = "top",
-  sideOffset = 6,
-  size = "default",
-  container,
-  keepMounted,
-  render,
+  sideOffset = 4,
+  align = "center",
+  alignOffset = 0,
+  children,
   ...props
-}: TooltipContentProps) {
-  if (
-    !render &&
-    (children == null ||
-      typeof children === "boolean" ||
-      (typeof children === "string" && children.trim() === ""))
-  ) {
-    return null
-  }
-
+}: TooltipPrimitive.Popup.Props &
+  Pick<
+    TooltipPrimitive.Positioner.Props,
+    "align" | "alignOffset" | "side" | "sideOffset"
+  >) {
   return (
-    <TooltipPrimitive.Portal container={container} keepMounted={keepMounted}>
+    <TooltipPrimitive.Portal>
       <TooltipPrimitive.Positioner
-        data-slot="tooltip-positioner"
         align={align}
         alignOffset={alignOffset}
-        anchor={anchor}
-        collisionPadding={collisionPadding}
         side={side}
         sideOffset={sideOffset}
-        className="isolate z-50 data-anchor-hidden:invisible"
+        className="isolate z-50"
       >
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
-          data-size={size}
-          render={render}
-          {...props}
-          aria-hidden="true"
           className={cn(
-            "w-max max-w-[min(16rem,var(--available-width))] origin-(--transform-origin) rounded-md border-(length:--surface-border-width) border-border bg-popover text-sm/snug wrap-anywhere text-popover-foreground shadow-(--popup-shadow)",
-            "data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 data-[instant]:transition-none motion-safe:transition-[opacity,scale] motion-safe:duration-100 motion-reduce:transition-none",
-            size === "sm" ? "px-2 py-1" : "px-3 py-1.5",
+            "cn-tooltip-content cn-tooltip-content-logical z-50 w-fit max-w-xs origin-(--transform-origin) bg-foreground text-background",
             className
           )}
+          {...props}
         >
           {children}
+          <TooltipPrimitive.Arrow className="cn-tooltip-arrow cn-tooltip-arrow-logical z-50 bg-foreground fill-foreground data-[side=bottom]:top-1 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>
   )
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }

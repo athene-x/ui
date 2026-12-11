@@ -22,4 +22,9 @@ is excluded from lint, format and typecheck.
 
 ## Patches
 
-Files in `src/` that differ from upstream, with the reason. None yet.
+Files in `src/` that differ from upstream, with the reason.
+
+- `src/examples/chart-example.tsx`: `radialChartData[0]!.visitors` (noUncheckedIndexedAccess).
+- `src/examples/field-example.tsx`: `temperature[0]!` and `temperature[1]!` in the range label (noUncheckedIndexedAccess).
+- `src/examples/sidebar-icon-example.tsx`: `useState(data.teams[0]!)` (noUncheckedIndexedAccess).
+- `src/examples/toggle-group-example.tsx`: `setFontWeight(value[0] ?? fontWeight)` (noUncheckedIndexedAccess).

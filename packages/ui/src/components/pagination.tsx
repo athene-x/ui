@@ -1,30 +1,20 @@
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconDots,
-} from "@tabler/icons-react"
-import type * as React from "react"
+import { cn } from "cn"
+import * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-function Pagination({
-  className,
-  navigationLabel = "Pagination",
-  ...props
-}: React.ComponentProps<"nav"> & {
-  /** Name of the navigation region. Use a distinct name if there are several on the page. */
-  navigationLabel?: string
-}) {
+function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
   return (
     <nav
-      aria-label={navigationLabel}
+      role="navigation"
+      aria-label="pagination"
       data-slot="pagination"
-      {...props}
       className={cn(
-        "flex min-w-0 flex-wrap items-center justify-center gap-3",
+        "cn-pagination mx-auto flex w-full justify-center",
         className
       )}
+      {...props}
     />
   )
 }
@@ -36,146 +26,121 @@ function PaginationContent({
   return (
     <ul
       data-slot="pagination-content"
+      className={cn("cn-pagination-content flex items-center", className)}
       {...props}
-      className={cn(
-        "flex min-w-0 list-none flex-wrap items-center justify-center gap-1",
-        className
-      )}
     />
   )
 }
 
-function PaginationItem({ className, ...props }: React.ComponentProps<"li">) {
-  return (
-    <li
-      data-slot="pagination-item"
-      {...props}
-      className={cn("min-w-0", className)}
-    />
-  )
+function PaginationItem({ ...props }: React.ComponentProps<"li">) {
+  return <li data-slot="pagination-item" {...props} />
 }
 
-type PaginationLinkProps = React.ComponentProps<typeof Button> & {
-  /** Use a link for URL-based navigation. Omit href for an in-place page change. */
-  href?: string
-  target?: React.HTMLAttributeAnchorTarget
-  rel?: string
-  /** Marks the current page with aria-current. */
+type PaginationLinkProps = {
   isActive?: boolean
-}
+} & Pick<React.ComponentProps<typeof Button>, "size"> &
+  React.ComponentProps<"a">
 
 function PaginationLink({
   className,
-  href,
-  target,
-  rel,
-  isActive = false,
-  disabled,
+  isActive,
   size = "icon",
-  variant = isActive ? "outline" : "ghost",
-  render,
-  "aria-label": ariaLabel,
   ...props
 }: PaginationLinkProps) {
-  const defaultLink =
-    href != null && !disabled ? (
-      <a href={href} target={target} rel={rel} aria-label={ariaLabel} />
-    ) : undefined
   return (
     <Button
-      aria-label={ariaLabel}
-      aria-current={isActive ? "page" : undefined}
-      data-slot="pagination-link"
-      data-active={isActive || undefined}
+      variant={isActive ? "outline" : "ghost"}
       size={size}
-      variant={variant}
-      disabled={disabled}
-      render={render ?? defaultLink}
-      {...props}
-      className={cn("tabular-nums data-active:font-bold", className)}
+      className={cn("cn-pagination-link", className)}
+      nativeButton={false}
+      render={
+        <a
+          aria-current={isActive ? "page" : undefined}
+          data-slot="pagination-link"
+          data-active={isActive}
+          {...props}
+        />
+      }
     />
   )
 }
 
-type DirectionalPageLinkProps = Omit<
-  PaginationLinkProps,
-  "startIcon" | "endIcon" | "children"
-> & {
-  /** Show the text next to the direction icon. */
-  showLabel?: boolean
-  /** @deprecated Use the corresponding previousLabel or nextLabel instead. */
-  text?: string
-}
-
 function PaginationPrevious({
-  text,
-  previousLabel = text ?? "Previous",
-  showLabel = true,
-  size = showLabel ? "default" : "icon",
+  className,
+  text = "Previous",
   ...props
-}: DirectionalPageLinkProps & {
-  /** Text and accessible name of the previous-page control. */
-  previousLabel?: string
-}) {
+}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
   return (
     <PaginationLink
-      aria-label={previousLabel}
-      data-slot="pagination-previous"
-      size={size}
-      startIcon={
-        <IconChevronLeft className="rtl:rotate-180" aria-hidden="true" />
-      }
+      aria-label="Go to previous page"
+      size="default"
+      className={cn("cn-pagination-previous", className)}
       {...props}
     >
-      {showLabel ? previousLabel : null}
+      <IconPlaceholder
+        lucide="ChevronLeftIcon"
+        tabler="IconChevronLeft"
+        hugeicons="ArrowLeft01Icon"
+        phosphor="CaretLeftIcon"
+        remixicon="RiArrowLeftSLine"
+        data-icon="inline-start"
+        className="cn-rtl-flip"
+      />
+      <span className="cn-pagination-previous-text hidden sm:block">
+        {text}
+      </span>
     </PaginationLink>
   )
 }
 
 function PaginationNext({
-  text,
-  nextLabel = text ?? "Next",
-  showLabel = true,
-  size = showLabel ? "default" : "icon",
+  className,
+  text = "Next",
   ...props
-}: DirectionalPageLinkProps & {
-  /** Text and accessible name of the next-page control. */
-  nextLabel?: string
-}) {
+}: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
   return (
     <PaginationLink
-      aria-label={nextLabel}
-      data-slot="pagination-next"
-      size={size}
-      endIcon={
-        <IconChevronRight className="rtl:rotate-180" aria-hidden="true" />
-      }
+      aria-label="Go to next page"
+      size="default"
+      className={cn("cn-pagination-next", className)}
       {...props}
     >
-      {showLabel ? nextLabel : null}
+      <span className="cn-pagination-next-text hidden sm:block">{text}</span>
+      <IconPlaceholder
+        lucide="ChevronRightIcon"
+        tabler="IconChevronRight"
+        hugeicons="ArrowRight01Icon"
+        phosphor="CaretRightIcon"
+        remixicon="RiArrowRightSLine"
+        data-icon="inline-end"
+        className="cn-rtl-flip"
+      />
     </PaginationLink>
   )
 }
 
 function PaginationEllipsis({
   className,
-  moreLabel = "More pages",
   ...props
-}: React.ComponentProps<"span"> & {
-  /** Accessible text for the omitted page range. */
-  moreLabel?: string
-}) {
+}: React.ComponentProps<"span">) {
   return (
     <span
+      aria-hidden
       data-slot="pagination-ellipsis"
-      {...props}
       className={cn(
-        "inline-grid size-8 place-items-center text-muted-foreground",
+        "cn-pagination-ellipsis flex items-center justify-center",
         className
       )}
+      {...props}
     >
-      <IconDots aria-hidden="true" className="size-4" />
-      <span className="sr-only">{moreLabel}</span>
+      <IconPlaceholder
+        lucide="MoreHorizontalIcon"
+        tabler="IconDots"
+        hugeicons="MoreHorizontalCircle01Icon"
+        phosphor="DotsThreeIcon"
+        remixicon="RiMoreLine"
+      />
+      <span className="sr-only">More pages</span>
     </span>
   )
 }

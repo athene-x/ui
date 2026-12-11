@@ -1,9 +1,8 @@
 "use client"
 
-import { IconSearch } from "@tabler/icons-react"
-import { Command as Primitive } from "cmdk"
-import { useRef } from "react"
-import type * as React from "react"
+import { Command as CommandPrimitive } from "cmdk"
+import { cn } from "cn"
+import * as React from "react"
 
 import {
   Dialog,
@@ -11,87 +10,56 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@athene-x/ui/components/dialog"
 import {
   InputGroup,
   InputGroupAddon,
-  InputGroupInput,
 } from "@athene-x/ui/components/input-group"
-import { cn } from "@athene-x/ui/lib/utils"
-
-type CommandSize = "sm" | "default"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
 function Command({
   className,
-  size = "default",
-  label = "Search commands",
   ...props
-}: React.ComponentProps<typeof Primitive> & {
-  /** Padding and item height. */
-  size?: CommandSize
-}) {
+}: React.ComponentProps<typeof CommandPrimitive>) {
   return (
-    <Primitive
+    <CommandPrimitive
       data-slot="command"
-      data-size={size}
-      label={label}
-      {...props}
       className={cn(
-        "group/command flex min-h-0 w-full min-w-0 flex-col gap-2 rounded-lg border-(length:--surface-border-width) border-border bg-popover text-sm text-popover-foreground shadow-(--surface-shadow) in-data-[command-dialog]:border-0 in-data-[command-dialog]:bg-transparent in-data-[command-dialog]:shadow-none",
-        size === "sm" ? "p-4" : "p-6",
+        "cn-command flex size-full flex-col overflow-hidden",
         className
       )}
+      {...props}
     />
   )
 }
 
 function CommandDialog({
-  titleLabel = "Command palette",
-  descriptionLabel = "Search for a command and press Enter to run it.",
-  trigger,
-  className,
+  title = "Command Palette",
+  description = "Search for a command to run...",
   children,
-  width,
-  showCloseButton = true,
-  closeLabel,
-  initialFocus,
-  finalFocus,
+  className,
+  showCloseButton = false,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
-  /** Accessible title of the dialog. */
-  titleLabel?: string
-  /** Accessible description of how to use the dialog. */
-  descriptionLabel?: string
-  /** Element that opens the dialog and receives focus on dismissal. */
-  trigger?: React.ReactElement
+  title?: string
+  description?: string
   className?: string
+  showCloseButton?: boolean
   children: React.ReactNode
-} & Pick<
-    React.ComponentProps<typeof DialogContent>,
-    "width" | "showCloseButton" | "closeLabel" | "initialFocus" | "finalFocus"
-  >) {
-  const triggerRef = useRef<HTMLButtonElement>(null)
+}) {
   return (
     <Dialog {...props}>
-      {trigger && <DialogTrigger ref={triggerRef} render={trigger} />}
+      <DialogHeader className="sr-only">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
       <DialogContent
-        data-command-dialog=""
-        data-show-close={showCloseButton || undefined}
-        width={width}
-        showCloseButton={showCloseButton}
-        closeLabel={closeLabel}
-        initialFocus={initialFocus}
-        finalFocus={finalFocus ?? (trigger ? triggerRef : undefined)}
         className={cn(
-          "[&>[data-slot=dialog-layout]]:gap-0 [&>[data-slot=dialog-layout]]:py-0",
+          "cn-command-dialog top-1/3 translate-y-0 overflow-hidden p-0",
           className
         )}
+        showCloseButton={showCloseButton}
       >
-        <DialogHeader className="sr-only">
-          <DialogTitle>{titleLabel}</DialogTitle>
-          <DialogDescription>{descriptionLabel}</DialogDescription>
-        </DialogHeader>
         {children}
       </DialogContent>
     </Dialog>
@@ -100,141 +68,72 @@ function CommandDialog({
 
 function CommandInput({
   className,
-  asChild,
-  children,
-  inputClassName,
   ...props
-}: React.ComponentProps<typeof Primitive.Input> & {
-  /** Class name of the text input. The className prop styles the whole group. */
-  inputClassName?: string
-}) {
+}: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
-    <InputGroup
-      className={cn(
-        "shrink-0 group-data-[size=sm]/command:[--input-group-height:--spacing(8)] in-data-[show-close]:me-10 in-data-[show-close]:w-auto in-data-[show-close]:pe-0",
-        className
-      )}
-    >
-      <InputGroupAddon>
-        <IconSearch aria-hidden="true" />
-      </InputGroupAddon>
-      <Primitive.Input
-        asChild
-        data-slot="command-input"
-        {...props}
-        className={cn(inputClassName)}
-      >
-        {asChild ? children : <InputGroupInput />}
-      </Primitive.Input>
-    </InputGroup>
+    <div data-slot="command-input-wrapper" className="cn-command-input-wrapper">
+      <InputGroup className="cn-command-input-group">
+        <CommandPrimitive.Input
+          data-slot="command-input"
+          className={cn(
+            "cn-command-input outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+            className
+          )}
+          {...props}
+        />
+        <InputGroupAddon>
+          <IconPlaceholder
+            lucide="SearchIcon"
+            tabler="IconSearch"
+            hugeicons="SearchIcon"
+            phosphor="MagnifyingGlassIcon"
+            remixicon="RiSearchLine"
+            className="cn-command-input-icon"
+          />
+        </InputGroupAddon>
+      </InputGroup>
+    </div>
   )
 }
 
 function CommandList({
   className,
-  label = "Matching commands",
   ...props
-}: React.ComponentProps<typeof Primitive.List>) {
+}: React.ComponentProps<typeof CommandPrimitive.List>) {
   return (
-    <Primitive.List
-      label={label}
+    <CommandPrimitive.List
       data-slot="command-list"
-      {...props}
       className={cn(
-        "max-h-[min(22rem,50dvh)] min-h-0 scroll-py-1 overflow-y-auto overscroll-contain rounded-md outline-none",
+        "cn-command-list overflow-x-hidden overflow-y-auto",
         className
       )}
+      {...props}
     />
   )
 }
 
-const statusClassName =
-  "px-2 py-4 text-center text-sm wrap-anywhere text-muted-foreground"
-
 function CommandEmpty({
   className,
-  children,
-  asChild,
-  emptyLabel = "No commands found",
   ...props
-}: React.ComponentProps<typeof Primitive.Empty> & {
-  /** Message shown when the query has no matches. */
-  emptyLabel?: string
-}) {
+}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
   return (
-    <Primitive.Empty
-      asChild
+    <CommandPrimitive.Empty
       data-slot="command-empty"
+      className={cn("cn-command-empty", className)}
       {...props}
-      className={cn(statusClassName, className)}
-    >
-      {asChild ? (
-        children
-      ) : (
-        <div>
-          {/* The empty row is a disabled option in the listbox, outside cmdk's selection model. */}
-          {/* oxlint-disable jsx-a11y/prefer-tag-over-role */}
-          <div role="option" aria-disabled="true" aria-selected={false}>
-            {children ?? emptyLabel}
-          </div>
-          {/* oxlint-enable jsx-a11y/prefer-tag-over-role */}
-        </div>
-      )}
-    </Primitive.Empty>
-  )
-}
-
-/** Render beside CommandList and mark the list busy while results are loading. */
-function CommandLoading({
-  className,
-  children,
-  loadingLabel = "Loading commands",
-  label = loadingLabel,
-  ...props
-}: React.ComponentProps<typeof Primitive.Loading> & {
-  /** Message shown while commands are being loaded. */
-  loadingLabel?: string
-}) {
-  return (
-    <Primitive.Loading
-      label={label}
-      data-slot="command-loading"
-      {...props}
-      className={cn(statusClassName, className)}
-    >
-      {children ?? loadingLabel}
-    </Primitive.Loading>
+    />
   )
 }
 
 function CommandGroup({
   className,
   ...props
-}: React.ComponentProps<typeof Primitive.Group>) {
+}: React.ComponentProps<typeof CommandPrimitive.Group>) {
   return (
-    <Primitive.Group
+    <CommandPrimitive.Group
       data-slot="command-group"
+      className={cn("cn-command-group", className)}
       {...props}
-      className={cn(
-        "min-w-0 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground",
-        className
-      )}
-    />
-  )
-}
-
-function CommandItem({
-  className,
-  ...props
-}: React.ComponentProps<typeof Primitive.Item>) {
-  return (
-    <Primitive.Item
-      data-slot="command-item"
-      {...props}
-      className={cn(
-        "group/command-item flex min-h-9 min-w-0 cursor-default flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-2 py-1.5 text-sm wrap-anywhere outline-none select-none group-data-[size=sm]/command:min-h-8 data-[disabled=true]:opacity-50 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground [&>svg]:size-4 [&>svg]:shrink-0",
-        className
-      )}
     />
   )
 }
@@ -242,25 +141,52 @@ function CommandItem({
 function CommandSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof Primitive.Separator>) {
+}: React.ComponentProps<typeof CommandPrimitive.Separator>) {
   return (
-    <Primitive.Separator
+    <CommandPrimitive.Separator
       data-slot="command-separator"
+      className={cn("cn-command-separator", className)}
       {...props}
-      className={cn("my-1 h-px bg-border", className)}
     />
   )
 }
 
-function CommandShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
+function CommandItem({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.Item>) {
   return (
-    <kbd
-      data-slot="command-shortcut"
-      {...props}
+    <CommandPrimitive.Item
+      data-slot="command-item"
       className={cn(
-        "ms-auto shrink-0 font-mono text-xs text-muted-foreground group-data-[selected=true]/command-item:text-accent-foreground",
+        "cn-command-item group/command-item data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
+      {...props}
+    >
+      {children}
+      <IconPlaceholder
+        lucide="CheckIcon"
+        tabler="IconCheck"
+        hugeicons="Tick02Icon"
+        phosphor="CheckIcon"
+        remixicon="RiCheckLine"
+        className="cn-command-item-indicator ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
+      />
+    </CommandPrimitive.Item>
+  )
+}
+
+function CommandShortcut({
+  className,
+  ...props
+}: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="command-shortcut"
+      className={cn("cn-command-shortcut", className)}
+      {...props}
     />
   )
 }
@@ -268,12 +194,11 @@ function CommandShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
 export {
   Command,
   CommandDialog,
+  CommandInput,
+  CommandList,
   CommandEmpty,
   CommandGroup,
-  CommandInput,
   CommandItem,
-  CommandList,
-  CommandLoading,
-  CommandSeparator,
   CommandShortcut,
+  CommandSeparator,
 }

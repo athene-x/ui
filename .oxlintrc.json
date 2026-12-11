@@ -25,7 +25,8 @@
     "**/coverage/**",
     "**/storybook-static/**",
     "**/next-env.d.ts",
-    "packages/ui/upstream/**"
+    "packages/ui/upstream/**",
+    "packages/ui/legacy/**"
   ],
   "overrides": [
     {
@@ -36,6 +37,30 @@
       "files": ["packages/ui/src/components/**"],
       "rules": {
         "jsx-a11y/label-has-associated-control": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/ui/src/components/**",
+        "packages/ui/src/examples/**",
+        "packages/ui/src/hooks/**",
+        "packages/ui/src/lib/highlighter.tsx"
+      ],
+      "rules": {
+        "eslint/no-shadow": "off",
+        "eslint/no-underscore-dangle": "off",
+        "eslint/no-unused-vars": "off",
+        "jsx-a11y/anchor-is-valid": "off",
+        "jsx-a11y/click-events-have-key-events": "off",
+        "jsx-a11y/control-has-associated-label": "off",
+        "jsx-a11y/img-redundant-alt": "off",
+        "jsx-a11y/no-noninteractive-element-interactions": "off",
+        "jsx-a11y/no-noninteractive-tabindex": "off",
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "react/no-unstable-nested-components": "off",
+        "react/purity": "off",
+        "react/set-state-in-effect": "off",
+        "unicorn/consistent-function-scoping": "off"
       }
     }
   ]

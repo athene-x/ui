@@ -1,4 +1,4 @@
-import type * as React from "react"
+import * as React from "react"
 import {
   createHighlighterCore,
   type GrammarState,
@@ -38,8 +38,6 @@ const aliases: Record<string, keyof typeof languages> = {
 let highlighter: Promise<HighlighterCore> | undefined
 
 function getHighlighter() {
-  // A failed load (such as a chunk missing after a deploy) isn't cached, so
-  // the next code block tries again.
   highlighter ??= createHighlighterCore({
     themes: [
       import("shiki/themes/github-light.mjs"),
@@ -47,26 +45,23 @@ function getHighlighter() {
     ],
     langs: [],
     engine: createJavaScriptRegexEngine({ forgiving: true }),
-  }).catch((error: unknown) => {
-    highlighter = undefined
-    throw error
   })
 
   return highlighter
 }
 
 function getLanguage(language: string) {
-  const name = language.trim().toLowerCase()
+  const name = language.toLowerCase()
 
   if (name === "ansi") {
     return name
   }
 
-  if (Object.hasOwn(languages, name)) {
+  if (name in languages) {
     return name as keyof typeof languages
   }
 
-  return Object.hasOwn(aliases, name) ? (aliases[name] ?? null) : null
+  return aliases[name] ?? null
 }
 
 // Loads a language and returns a highlighter for it, or null for a language
@@ -104,20 +99,16 @@ export async function loadHighlighter(language: string) {
           : tokenize(code)
 
       return {
-        // A blank line has no tokens; "" lets CodeBlockLine keep its newline,
-        // as it does before the highlighter loads.
         lines: tokens.map((line) =>
-          line.length === 0
-            ? ""
-            : line.map((token, index) => (
-                <span
-                  key={index}
-                  style={token.htmlStyle as React.CSSProperties}
-                  className="text-(--shiki-light) dark:text-(--shiki-dark)"
-                >
-                  {token.content}
-                </span>
-              ))
+          line.map((token, index) => (
+            <span
+              key={index}
+              style={token.htmlStyle as React.CSSProperties}
+              className="text-(--shiki-light) dark:text-(--shiki-dark)"
+            >
+              {token.content}
+            </span>
+          ))
         ),
         state: shiki.getLastGrammarState(tokens),
       }
@@ -127,7 +118,7 @@ export async function loadHighlighter(language: string) {
 
 // Returns one React node per line, or null for a language that is not listed.
 export async function highlightCode(code: string, language: string) {
-  const languageHighlighter = await loadHighlighter(language)
+  const highlighter = await loadHighlighter(language)
 
-  return languageHighlighter?.highlight(code).lines ?? null
+  return highlighter ? highlighter.highlight(code).lines : null
 }

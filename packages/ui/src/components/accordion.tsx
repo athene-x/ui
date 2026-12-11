@@ -1,81 +1,61 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
-import { IconChevronDown } from "@tabler/icons-react"
+import { cn } from "cn"
 
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-type AccordionProps<Value> = Omit<
-  AccordionPrimitive.Root.Props<Value>,
-  "className" | "orientation" | "loopFocus"
-> & {
-  className?: string
-  /** Presentation as a standalone surface or inside another container. */
-  variant?: "outline" | "plain"
-}
-
-function Accordion<Value = string>({
-  className,
-  variant = "outline",
-  ...props
-}: AccordionProps<Value>) {
+function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
   return (
-    <AccordionPrimitive.Root<Value>
+    <AccordionPrimitive.Root
       data-slot="accordion"
-      data-variant={variant}
+      className={cn("cn-accordion flex w-full flex-col", className)}
       {...props}
-      className={cn(
-        "w-full min-w-0 text-sm",
-        variant === "outline" &&
-          "rounded-lg border-(length:--surface-border-width) border-border",
-        className
-      )}
     />
   )
 }
 
-function AccordionItem({
-  className,
-  ...props
-}: Omit<AccordionPrimitive.Item.Props, "className"> & { className?: string }) {
+function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
+      className={cn("cn-accordion-item", className)}
       {...props}
-      className={cn("min-w-0 [&+&]:border-t [&+&]:border-border", className)}
     />
   )
-}
-
-type AccordionTriggerProps = Omit<
-  AccordionPrimitive.Trigger.Props,
-  "className"
-> & {
-  className?: string
-  /** Heading level appropriate for the page's structure. */
-  headingLevel?: 2 | 3 | 4 | 5 | 6
 }
 
 function AccordionTrigger({
   className,
-  headingLevel = 3,
   children,
   ...props
-}: AccordionTriggerProps) {
-  const Heading = `h${headingLevel}` as const
+}: AccordionPrimitive.Trigger.Props) {
   return (
-    <AccordionPrimitive.Header render={<Heading />}>
+    <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
-        {...props}
         className={cn(
-          "group/accordion-trigger flex min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md px-3 py-1.5 text-start text-sm/relaxed font-(weight:--control-font-weight) wrap-anywhere transition-colors outline-none motion-reduce:transition-none",
-          "hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:text-muted-foreground",
+          "cn-accordion-trigger group/accordion-trigger relative flex flex-1 items-start justify-between border border-transparent transition-all outline-none aria-disabled:pointer-events-none aria-disabled:opacity-50",
           className
         )}
+        {...props}
       >
         {children}
-        <IconChevronDown
-          aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
+        <IconPlaceholder
+          lucide="ChevronDownIcon"
+          tabler="IconChevronDown"
+          data-slot="accordion-trigger-icon"
+          hugeicons="ArrowDown01Icon"
+          phosphor="CaretDownIcon"
+          remixicon="RiArrowDownSLine"
+          className="cn-accordion-trigger-icon pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden"
+        />
+        <IconPlaceholder
+          lucide="ChevronUpIcon"
+          tabler="IconChevronUp"
+          data-slot="accordion-trigger-icon"
+          hugeicons="ArrowUp01Icon"
+          phosphor="CaretUpIcon"
+          remixicon="RiArrowUpSLine"
+          className="cn-accordion-trigger-icon pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
@@ -86,17 +66,19 @@ function AccordionContent({
   className,
   children,
   ...props
-}: Omit<AccordionPrimitive.Panel.Props, "className"> & { className?: string }) {
+}: AccordionPrimitive.Panel.Props) {
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
+      className="cn-accordion-content overflow-hidden"
       {...props}
-      className={cn(
-        "h-(--accordion-panel-height) min-w-0 overflow-hidden transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none",
-        className
-      )}
     >
-      <div className="min-w-0 px-3 pt-1 pb-3 text-sm/relaxed wrap-anywhere [&_a]:underline [&_a]:underline-offset-3">
+      <div
+        className={cn(
+          "cn-accordion-content-inner h-(--accordion-panel-height) data-ending-style:h-0 data-starting-style:h-0 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+          className
+        )}
+      >
         {children}
       </div>
     </AccordionPrimitive.Panel>

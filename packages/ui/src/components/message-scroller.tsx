@@ -1,180 +1,138 @@
 "use client"
 
 import {
-  MessageScroller as Primitive,
+  MessageScroller as MessageScrollerPrimitive,
   useMessageScroller,
   useMessageScrollerScrollable,
   useMessageScrollerVisibility,
 } from "@shadcn/react/message-scroller"
-import { IconArrowDown, IconArrowUp } from "@tabler/icons-react"
-import { Children } from "react"
-import type * as React from "react"
+import { cn } from "cn"
+import * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-const MessageScrollerProvider = Primitive.Provider
+function MessageScrollerProvider(
+  props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>
+) {
+  return <MessageScrollerPrimitive.Provider {...props} />
+}
 
 function MessageScroller({
   className,
-  variant = "outline",
   ...props
-}: React.ComponentProps<typeof Primitive.Root> & {
-  /** Surface around the viewport. Give the scroller or its parent a bounded height. */
-  variant?: "outline" | "plain"
-}) {
+}: React.ComponentProps<typeof MessageScrollerPrimitive.Root>) {
   return (
-    <Primitive.Root
+    <MessageScrollerPrimitive.Root
       data-slot="message-scroller"
-      data-variant={variant}
-      {...props}
       className={cn(
-        "relative flex size-full min-h-0 min-w-0 flex-col",
-        variant === "outline" &&
-          "rounded-xl border-(length:--surface-border-width) border-border bg-card text-card-foreground shadow-(--surface-shadow)",
+        "cn-message-scroller group/message-scroller relative flex size-full min-h-0 flex-col overflow-hidden",
         className
       )}
+      {...props}
     />
   )
 }
 
 function MessageScrollerViewport({
   className,
-  viewportLabel = "Messages",
   ...props
-}: React.ComponentProps<typeof Primitive.Viewport> & {
-  /** Accessible name of the keyboard-scrollable viewport. */
-  viewportLabel?: string
-}) {
+}: React.ComponentProps<typeof MessageScrollerPrimitive.Viewport>) {
   return (
-    <Primitive.Viewport
-      aria-label={viewportLabel}
+    <MessageScrollerPrimitive.Viewport
       data-slot="message-scroller-viewport"
-      {...props}
       className={cn(
-        "size-full min-h-0 min-w-0 [scrollbar-gutter:stable] overflow-y-auto overscroll-y-contain rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset data-pending-scroll:invisible",
+        "cn-message-scroller-viewport size-full min-h-0 min-w-0 scroll-fade-b scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain contain-content data-autoscrolling:scrollbar-thumb-transparent data-autoscrolling:scrollbar-track-transparent data-pending-scroll:invisible",
         className
       )}
+      {...props}
     />
   )
 }
 
 function MessageScrollerContent({
   className,
-  children,
-  empty = Children.count(children) === 0,
-  emptyLabel = "No messages yet",
-  logLabel = "Conversation updates",
   ...props
-}: React.ComponentProps<typeof Primitive.Content> & {
-  /** Displays the empty message. Defaults to true when there are no children, including an empty array. */
-  empty?: boolean
-  emptyLabel?: string
-  /** Accessible name of the live message log. */
-  logLabel?: string
-}) {
+}: React.ComponentProps<typeof MessageScrollerPrimitive.Content>) {
   return (
-    <Primitive.Content
-      aria-label={logLabel}
+    <MessageScrollerPrimitive.Content
       data-slot="message-scroller-content"
-      {...props}
       className={cn(
-        "flex min-h-full min-w-0 flex-col gap-4 p-4 sm:p-6",
+        "cn-message-scroller-content flex h-max min-h-full flex-col",
         className
       )}
-    >
-      {empty ? (
-        <p className="m-auto text-center text-sm wrap-anywhere text-muted-foreground">
-          {emptyLabel}
-        </p>
-      ) : (
-        children
-      )}
-    </Primitive.Content>
+      {...props}
+    />
   )
 }
 
 function MessageScrollerItem({
   className,
+  scrollAnchor = false,
   ...props
-}: React.ComponentProps<typeof Primitive.Item>) {
+}: React.ComponentProps<typeof MessageScrollerPrimitive.Item>) {
   return (
-    <Primitive.Item
+    <MessageScrollerPrimitive.Item
       data-slot="message-scroller-item"
+      scrollAnchor={scrollAnchor}
+      className={cn(
+        "cn-message-scroller-item min-w-0 shrink-0 [contain-intrinsic-size:auto_10rem] [content-visibility:auto]",
+        className
+      )}
       {...props}
-      className={cn("min-w-0 shrink-0", className)}
     />
   )
 }
 
 function MessageScrollerButton({
   direction = "end",
-  behavior = "smooth",
   className,
   children,
   render,
   variant = "secondary",
-  size = "icon",
-  jumpLabel,
-  onClick,
+  size = "icon-sm",
   ...props
-}: React.ComponentProps<typeof Primitive.Button> &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size"> & {
-    /** Accessible name of the jump control. */
-    jumpLabel?: string
-  }) {
-  const { scrollToStart, scrollToEnd } = useMessageScroller()
-  const label =
-    jumpLabel ??
-    (direction === "start" ? "Jump to first message" : "Jump to latest message")
-  const Arrow = direction === "start" ? IconArrowUp : IconArrowDown
-
+}: React.ComponentProps<typeof MessageScrollerPrimitive.Button> &
+  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
   return (
-    <Primitive.Button
-      aria-label={label}
-      direction={direction}
+    <MessageScrollerPrimitive.Button
       data-slot="message-scroller-button"
       data-direction={direction}
-      {...props}
-      render={render ?? <Button variant={variant} size={size} />}
+      data-variant={variant}
+      data-size={size}
+      direction={direction}
       className={cn(
-        "absolute end-4 z-10 rounded-full data-[active=false]:hidden data-[direction=end]:bottom-4 data-[direction=start]:top-4 motion-reduce:transition-none",
+        "cn-message-scroller-button absolute inset-s-1/2 -translate-x-1/2 border-border bg-background text-foreground transition-[translate,scale,opacity] duration-200 hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-400 data-[active=false]:ease-[cubic-bezier(0.7,0,0.84,0)] data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[active=true]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full rtl:translate-x-1/2 data-[direction=start]:[&_svg]:rotate-180",
         className
       )}
-      onClick={(event) => {
-        onClick?.(event)
-        if (event.defaultPrevented) return
-        // The primitive blurs a jump button before scrolling. Focus the viewport instead.
-        event.preventDefault()
-        const root = event.currentTarget.closest(
-          '[data-slot="message-scroller"]'
-        )
-        root
-          ?.querySelector<HTMLElement>(
-            '[data-slot="message-scroller-viewport"]'
-          )
-          ?.focus({ preventScroll: true })
-        const scroll = direction === "start" ? scrollToStart : scrollToEnd
-        scroll({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
-            ? "instant"
-            : behavior,
-        })
-      }}
+      render={render ?? <Button variant={variant} size={size} />}
+      {...props}
     >
-      {children ?? <Arrow aria-hidden="true" />}
-    </Primitive.Button>
+      {children ?? (
+        <>
+          <IconPlaceholder
+            lucide="ArrowDownIcon"
+            tabler="IconArrowDown"
+            hugeicons="ArrowDown02Icon"
+            phosphor="ArrowDownIcon"
+            remixicon="RiArrowDownLine"
+          />
+          <span className="sr-only">
+            {direction === "end" ? "Scroll to end" : "Scroll to start"}
+          </span>
+        </>
+      )}
+    </MessageScrollerPrimitive.Button>
   )
 }
 
 export {
+  MessageScrollerProvider,
   MessageScroller,
-  MessageScrollerButton,
+  MessageScrollerViewport,
   MessageScrollerContent,
   MessageScrollerItem,
-  MessageScrollerProvider,
-  MessageScrollerViewport,
+  MessageScrollerButton,
   useMessageScroller,
   useMessageScrollerScrollable,
   useMessageScrollerVisibility,

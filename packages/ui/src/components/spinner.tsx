@@ -1,60 +1,22 @@
-import { IconLoader2 } from "@tabler/icons-react"
-import type * as React from "react"
+import { cn } from "cn"
 
-import { renderElement } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-type SpinnerProps = Omit<React.ComponentProps<"span">, "children"> & {
-  /** Size of the loading glyph. */
-  size?: "sm" | "default" | "lg"
-  /** Loading status text for assistive technology. */
-  loadingLabel?: string
-  /** Also show the loading status text beside the glyph. */
-  showLabel?: boolean
-  /** Hide this spinner from assistive technology when a parent announces loading. */
-  decorative?: boolean
-  /** Element to render around the glyph and status text. */
-  render?: React.ReactElement<{
-    className?: string
-    children?: React.ReactNode
-  }>
-}
-
-function Spinner({
-  className,
-  size = "default",
-  loadingLabel = "Loading",
-  showLabel = false,
-  decorative = false,
-  render,
-  ...props
-}: SpinnerProps) {
-  const elementProps = {
-    "data-slot": "spinner",
-    "data-size": size,
-    ...props,
-    role: decorative ? undefined : "status",
-    "aria-hidden": decorative ? true : props["aria-hidden"],
-    className: cn(
-      "group/spinner inline-flex min-w-0 items-center gap-2 text-sm text-current",
-      className
-    ),
-    children: (
-      <>
-        <IconLoader2
-          aria-hidden="true"
-          className="size-4 shrink-0 group-data-[size=lg]/spinner:size-6 group-data-[size=sm]/spinner:size-3.5 motion-safe:animate-spin"
-        />
-        {showLabel ? (
-          <span className="min-w-0 wrap-anywhere">{loadingLabel}</span>
-        ) : decorative ? null : (
-          <span className="sr-only">{loadingLabel}</span>
-        )}
-      </>
-    ),
-  }
-
-  return renderElement(render, "span", elementProps)
+function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
+  return (
+    <IconPlaceholder
+      lucide="Loader2Icon"
+      tabler="IconLoader"
+      hugeicons="Loading03Icon"
+      phosphor="SpinnerIcon"
+      remixicon="RiLoaderLine"
+      data-slot="spinner"
+      role="status"
+      aria-label="Loading"
+      className={cn("size-4 animate-spin", className)}
+      {...props}
+    />
+  )
 }
 
 export { Spinner }

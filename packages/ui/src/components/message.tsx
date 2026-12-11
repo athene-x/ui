@@ -1,64 +1,43 @@
-import type * as React from "react"
-
-import { renderElement } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
+import { cn } from "cn"
+import * as React from "react"
 
 function MessageGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="message-group"
+      className={cn("cn-message-group flex min-w-0 flex-col", className)}
       {...props}
-      className={cn("flex min-w-0 flex-col gap-4", className)}
     />
   )
 }
 
 function Message({
-  align = "start",
-  size = "default",
   className,
-  children,
-  render,
+  align = "start",
   ...props
-}: React.ComponentProps<"article"> & {
-  /** Places the avatar and content on the logical start or end of the message. */
-  align?: "start" | "end"
-  /** Uses a smaller avatar and tighter spacing. */
-  size?: "sm" | "default"
-  /**
-   * Element to use for the message. Keep it an `article` or a `section`:
-   * inside anything else, such as a list item, `MessageHeader` and
-   * `MessageFooter` become landmarks of the whole page.
-   */
-  render?: React.ReactElement<{
-    className?: string
-    children?: React.ReactNode
-  }>
-}) {
-  const elementProps = {
-    "data-slot": "message",
-    "data-align": align,
-    "data-size": size,
-    ...props,
-    className: cn(
-      "group/message flex min-w-0 items-start gap-3 text-sm/relaxed data-[align=end]:flex-row-reverse data-[size=sm]:gap-2",
-      className
-    ),
-    children,
-  }
-
-  return renderElement(render, "article", elementProps)
+}: React.ComponentProps<"div"> & { align?: "start" | "end" }) {
+  return (
+    <div
+      data-slot="message"
+      data-align={align}
+      className={cn(
+        "cn-message group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function MessageAvatar({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="message-avatar"
-      {...props}
       className={cn(
-        "grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-sm font-semibold text-foreground group-data-[size=sm]/message:size-8 [&>img]:size-full [&>img]:object-cover",
+        "cn-message-avatar flex w-fit shrink-0 items-center justify-center self-end overflow-hidden rounded-full bg-muted",
         className
       )}
+      {...props}
     />
   )
 }
@@ -67,64 +46,46 @@ function MessageContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="message-content"
-      {...props}
       className={cn(
-        "flex min-w-0 flex-1 flex-col items-start gap-1 wrap-anywhere group-data-[align=end]/message:items-end",
+        "cn-message-content flex w-full min-w-0 flex-col wrap-break-word",
         className
       )}
+      {...props}
     />
   )
 }
 
-function MessageHeader({
-  className,
-  ...props
-}: React.ComponentProps<"header">) {
+function MessageHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <header
+    <div
       data-slot="message-header"
-      {...props}
       className={cn(
-        "flex max-w-full min-w-0 flex-wrap items-baseline gap-x-2 text-base font-semibold wrap-anywhere",
+        "cn-message-header flex max-w-full min-w-0 items-center",
         className
       )}
+      {...props}
     />
   )
 }
 
-function MessageFooter({
-  className,
-  loading,
-  loadingLabel = "Sending message",
-  children,
-  ...props
-}: React.ComponentProps<"footer"> & {
-  /** Shows a live status while the message is being sent. */
-  loading?: boolean
-  loadingLabel?: string
-}) {
+function MessageFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <footer
+    <div
       data-slot="message-footer"
-      {...props}
       className={cn(
-        "flex max-w-full min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-xs wrap-anywhere text-muted-foreground group-data-[align=end]/message:justify-end",
+        "cn-message-footer flex max-w-full min-w-0 items-center group-data-[align=end]/message:justify-end",
         className
       )}
-    >
-      {children}
-      {loading !== undefined && (
-        <output>{loading ? loadingLabel : null}</output>
-      )}
-    </footer>
+      {...props}
+    />
   )
 }
 
 export {
+  MessageGroup,
   Message,
   MessageAvatar,
   MessageContent,
   MessageFooter,
-  MessageGroup,
   MessageHeader,
 }

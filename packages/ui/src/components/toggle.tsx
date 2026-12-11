@@ -1,29 +1,21 @@
+"use client"
+
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 import { cva, type VariantProps } from "class-variance-authority"
-import type * as React from "react"
-
-import { cn } from "@athene-x/ui/lib/utils"
+import { cn } from "cn"
 
 const toggleVariants = cva(
-  [
-    "inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-md border-(length:--control-border-width) text-sm/relaxed font-(weight:--control-font-weight) wrap-anywhere text-foreground shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none",
-    "hover:bg-muted focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:opacity-50",
-    "aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary",
-    "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  ],
+  "cn-toggle group/toggle inline-flex items-center justify-center whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-transparent",
-        outline: "border-input bg-background",
+        default: "cn-toggle-variant-default",
+        outline: "cn-toggle-variant-outline",
       },
       size: {
-        default: "min-h-9 min-w-9 px-3",
-        sm: "min-h-8 min-w-8 px-2.5",
-        lg: "min-h-10 min-w-10 px-3.5",
-        icon: "size-9",
-        "icon-sm": "size-8",
-        "icon-lg": "size-10",
+        default: "cn-toggle-size-default",
+        sm: "cn-toggle-size-sm",
+        lg: "cn-toggle-size-lg",
       },
     },
     defaultVariants: {
@@ -33,29 +25,17 @@ const toggleVariants = cva(
   }
 )
 
-type ToggleProps<Value extends string> = Omit<
-  TogglePrimitive.Props<Value>,
-  "className"
-> &
-  VariantProps<typeof toggleVariants> & {
-    className?: string
-    /** Keep the accessible name stable when the pressed state changes. */
-    children?: React.ReactNode
-  }
-
-function Toggle<Value extends string = string>({
+function Toggle({
   className,
   variant = "default",
   size = "default",
   ...props
-}: ToggleProps<Value>) {
+}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
   return (
-    <TogglePrimitive<Value>
+    <TogglePrimitive
       data-slot="toggle"
-      data-variant={variant}
-      data-size={size}
+      className={cn(toggleVariants({ variant, size, className }))}
       {...props}
-      className={cn(toggleVariants({ variant, size }), className)}
     />
   )
 }

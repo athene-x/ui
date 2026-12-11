@@ -1,64 +1,38 @@
+"use client"
+
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
-import type * as React from "react"
-
-import { cn } from "@athene-x/ui/lib/utils"
-
-const sizes = {
-  sm: "size-7 text-xs",
-  default: "size-9 text-sm",
-  lg: "size-11 text-base",
-}
-
-type AvatarSize = keyof typeof sizes
-
-type AvatarProps = Omit<AvatarPrimitive.Root.Props, "className"> & {
-  className?: string
-  size?: AvatarSize
-  /** Accessible name that stays available while the image loads or falls back. */
-  label?: string
-  /** Hide the avatar from assistive technology if the person's name is adjacent. */
-  decorative?: boolean
-}
+import { cn } from "cn"
+import * as React from "react"
 
 function Avatar({
   className,
   size = "default",
-  label,
-  decorative,
   ...props
-}: AvatarProps) {
+}: AvatarPrimitive.Root.Props & {
+  size?: "default" | "sm" | "lg"
+}) {
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
       data-size={size}
-      role={label && !decorative ? "img" : undefined}
-      aria-label={decorative ? undefined : label}
-      aria-hidden={decorative || undefined}
-      {...props}
       className={cn(
-        "group/avatar relative inline-flex shrink-0 rounded-full bg-muted align-middle text-foreground",
-        "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border-(length:--control-border-width) after:border-border",
-        sizes[size],
+        "cn-avatar group/avatar relative flex shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten",
         className
       )}
+      {...props}
     />
   )
 }
 
-function AvatarImage({
-  className,
-  alt = "",
-  ...props
-}: Omit<AvatarPrimitive.Image.Props, "className"> & { className?: string }) {
+function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
-      alt={alt}
-      {...props}
       className={cn(
-        "absolute inset-0 size-full rounded-[inherit] object-cover data-error:invisible data-loading:invisible",
+        "cn-avatar-image aspect-square size-full object-cover",
         className
       )}
+      {...props}
     />
   )
 }
@@ -66,90 +40,70 @@ function AvatarImage({
 function AvatarFallback({
   className,
   ...props
-}: Omit<AvatarPrimitive.Fallback.Props, "className"> & {
-  className?: string
-}) {
+}: AvatarPrimitive.Fallback.Props) {
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
-      {...props}
       className={cn(
-        "grid size-full place-items-center overflow-hidden rounded-[inherit] px-0.5 leading-none font-(weight:--control-font-weight) whitespace-nowrap [&>svg]:size-1/2",
+        "cn-avatar-fallback flex size-full items-center justify-center text-sm group-data-[size=sm]/avatar:text-xs",
         className
       )}
+      {...props}
     />
   )
 }
 
-type AvatarBadgeProps = React.ComponentProps<"span"> & {
-  /** The containing avatar or adjacent text should describe the status. */
-  variant?: "success" | "warning"
-}
-
-function AvatarBadge({
-  className,
-  variant = "success",
-  ...props
-}: AvatarBadgeProps) {
+function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
-      aria-hidden="true"
       data-slot="avatar-badge"
-      {...props}
       className={cn(
-        "absolute end-0 bottom-0 z-1 size-2.5 rounded-full ring-2 ring-background group-data-[size=lg]/avatar:size-3",
-        variant === "warning" ? "bg-warning" : "bg-success",
+        "cn-avatar-badge absolute right-0 bottom-0 z-10 inline-flex items-center justify-center rounded-full bg-blend-color ring-2 select-none",
+        "group-data-[size=sm]/avatar:size-2 group-data-[size=sm]/avatar:[&>svg]:hidden",
+        "group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:size-2",
+        "group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:size-2",
         className
       )}
+      {...props}
     />
   )
 }
 
-function AvatarGroup({
-  className,
-  label,
-  ...props
-}: React.ComponentProps<"div"> & {
-  /** Accessible name for the group of avatars. */
-  label?: string
-}) {
+function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="avatar-group"
-      role={label ? "group" : undefined}
-      aria-label={label}
-      {...props}
       className={cn(
-        "inline-flex max-w-full flex-wrap items-center [&>*]:ring-2 [&>*]:ring-background [&>*]:focus-within:z-10 [&>*+*]:-ms-2",
+        "cn-avatar-group group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background",
         className
       )}
+      {...props}
     />
   )
 }
 
 function AvatarGroupCount({
   className,
-  size = "default",
   ...props
-}: React.ComponentProps<"span"> & { size?: AvatarSize }) {
+}: React.ComponentProps<"div">) {
   return (
-    <span
+    <div
       data-slot="avatar-group-count"
-      {...props}
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center rounded-full bg-muted font-(weight:--control-font-weight) text-foreground",
-        sizes[size],
+        "cn-avatar-group-count relative flex shrink-0 items-center justify-center ring-2 ring-background",
+        "",
         className
       )}
+      {...props}
     />
   )
 }
 
 export {
   Avatar,
-  AvatarBadge,
+  AvatarImage,
   AvatarFallback,
   AvatarGroup,
   AvatarGroupCount,
-  AvatarImage,
+  AvatarBadge,
 }

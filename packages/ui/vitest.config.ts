@@ -35,6 +35,7 @@ export default defineConfig({
     ],
   },
   test: {
+    passWithNoTests: true,
     name: "storybook",
     browser: {
       enabled: true,

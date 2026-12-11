@@ -76,3 +76,21 @@ export async function upstreamFiles(): Promise<{ from: string; to: string }[]> {
   files.push({ from: "LICENSE.md", to: "LICENSE.md" })
   return files
 }
+
+// Examples that are not written to src/examples: they import packages outside
+// our set (ai, @ai-sdk/react, streamdown, next/*, @/lib/*, @/components/*) or
+// are not the example of a single component.
+export const EXCLUDED_EXAMPLES = new Set([
+  "aspect-ratio-example.tsx",
+  "breadcrumb-example.tsx",
+  "code-block-example.tsx",
+  "item-example.tsx",
+  "message-example.tsx",
+  "message-scroller-example.tsx",
+  "navigation-menu-example.tsx",
+  "scroll-area-example.tsx",
+  "trace-example.tsx",
+  "_registry.ts",
+  "demo.tsx",
+  "component-example.tsx",
+])
