@@ -24,7 +24,8 @@
     "**/.turbo/**",
     "**/coverage/**",
     "**/storybook-static/**",
-    "**/next-env.d.ts"
+    "**/next-env.d.ts",
+    "packages/ui/upstream/**"
   ],
   "overrides": [
     {
