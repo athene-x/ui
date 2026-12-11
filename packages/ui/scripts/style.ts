@@ -2,18 +2,9 @@ import { readFile } from "node:fs/promises"
 
 import { createStyleMap, transformStyle } from "shadcn/utils"
 
-export const STYLES = [
-  "vega",
-  "nova",
-  "maia",
-  "lyra",
-  "mira",
-  "luma",
-  "sera",
-  "rhea",
-] as const
+import { STYLES, type StyleName } from "./styles.ts"
 
-export type StyleName = (typeof STYLES)[number]
+export { STYLES, type StyleName }
 
 // Names the shadcn CLI resolves at install time; transformStyle leaves them.
 export const CLI_NAMES: ReadonlySet<string> = new Set([

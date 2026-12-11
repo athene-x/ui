@@ -78,10 +78,9 @@ function story(
     parameters: {
       a11y: {
         config: {
-          rules: (a11yExceptions[name] ?? []).map((id) => ({
-            id,
-            enabled: false,
-          })),
+          rules: (a11yExceptions[name] ?? [])
+            .filter((exception) => exception.styles.includes(__ATHENE_STYLE__))
+            .map((exception) => ({ id: exception.rule, enabled: false })),
         },
       },
     },

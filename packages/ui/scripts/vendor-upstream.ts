@@ -49,8 +49,9 @@ function pascalCase(kebab: string): string {
 }
 
 // One story per example per theme, e.g. ButtonLight and ButtonDark. The axe
-// rules a story turns off come from a11y-exceptions.ts at runtime, so adding
-// an exception needs no regeneration.
+// rules a story turns off come from a11y-exceptions.ts at runtime, filtered to
+// the current style (__ATHENE_STYLE__, defined by the atheneStyle plugin), so
+// adding an exception needs no regeneration.
 function upstreamStories(exampleFiles: string[]): string {
   const examples = exampleFiles.map((file) => {
     const base = file.replace(/-example\.tsx$/, "")
@@ -94,10 +95,9 @@ function story(
     parameters: {
       a11y: {
         config: {
-          rules: (a11yExceptions[name] ?? []).map((id) => ({
-            id,
-            enabled: false,
-          })),
+          rules: (a11yExceptions[name] ?? [])
+            .filter((exception) => exception.styles.includes(__ATHENE_STYLE__))
+            .map((exception) => ({ id: exception.rule, enabled: false })),
         },
       },
     },

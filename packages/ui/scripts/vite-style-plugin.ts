@@ -33,6 +33,10 @@ export function atheneStyle(options: { style: StyleName }): Plugin {
   return {
     name: "athene-style",
     enforce: "pre",
+    // Story code reads the style (a11y exceptions are scoped per style).
+    config: () => ({
+      define: { __ATHENE_STYLE__: JSON.stringify(options.style) },
+    }),
     async transform(code, id) {
       const file = id.split("?", 1)[0] ?? id
       if (file.endsWith(".css") && code.includes(STYLE_CLASSES_MARKER)) {
