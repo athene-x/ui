@@ -1,0 +1,91 @@
+import { readFile } from "node:fs/promises"
+
+import { createStyleMap, transformStyle } from "shadcn/utils"
+
+export const STYLES = [
+  "vega",
+  "nova",
+  "maia",
+  "lyra",
+  "mira",
+  "luma",
+  "sera",
+  "rhea",
+] as const
+
+export type StyleName = (typeof STYLES)[number]
+
+// Names the shadcn CLI resolves at install time; transformStyle leaves them.
+export const CLI_NAMES: ReadonlySet<string> = new Set([
+  "cn-menu-target",
+  "cn-menu-translucent",
+  "cn-logical-sides",
+  "cn-rtl-flip",
+  "cn-font-heading",
+])
+
+// Each sheet gets its own map. Concatenating the CSS would mix the classes of
+// two rules with the same name instead of letting ours replace upstream's.
+export function buildStyleMap(
+  upstreamCss: string,
+  oursCss?: string
+): Record<string, string> {
+  return {
+    ...createStyleMap(upstreamCss),
+    ...(oursCss === undefined ? {} : createStyleMap(oursCss)),
+  }
+}
+
+async function readIfExists(path: string): Promise<string | undefined> {
+  try {
+    return await readFile(path, "utf8")
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return undefined
+    }
+    throw error
+  }
+}
+
+export async function loadStyleMap(
+  style: StyleName
+): Promise<Record<string, string>> {
+  const upstream = await readFile(`upstream/styles/style-${style}.css`, "utf8")
+  const ours = await readIfExists(`src/styles/athene/style-${style}.css`)
+  return buildStyleMap(upstream, ours)
+}
+
+export function styleSource(
+  source: string,
+  styleMap: Record<string, string>
+): Promise<string> {
+  return transformStyle(source, { styleMap })
+}
+
+function namesIn(sources: string[]): Set<string> {
+  const names = new Set<string>()
+  for (const source of sources) {
+    for (const match of source.matchAll(
+      /(?<![\w-])cn-[a-z0-9]+(?:-[a-z0-9]+)*/g
+    )) {
+      names.add(match[0])
+    }
+  }
+  return names
+}
+
+export function findUnruledNames(input: {
+  sources: string[]
+  upstreamSources: string[]
+  maps: Record<StyleName, Record<string, string>>
+}): { style: StyleName; name: string }[] {
+  const upstream = namesIn(input.upstreamSources)
+  const ours = [...namesIn(input.sources)].filter(
+    (name) => !upstream.has(name) && !CLI_NAMES.has(name)
+  )
+  return STYLES.flatMap((style) =>
+    ours
+      .filter((name) => !(name in input.maps[style]))
+      .map((name) => ({ style, name }))
+  )
+}
