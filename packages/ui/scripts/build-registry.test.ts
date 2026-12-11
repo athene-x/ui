@@ -83,6 +83,17 @@ test("ui items depend on tokens, and the index lists every item", async () => {
   )
 })
 
+test("tokens puts its defaults under :where() selectors, dark after light", async () => {
+  const { css } = await readJson("base-nova/tokens.json")
+  // The CLI merges into an existing rule with the same selector, so plain
+  // :root or .dark would replace a project's own values in @layer base.
+  assert.deepEqual(Object.keys(css["@layer base"]), [
+    ":where(:root)",
+    ":where(.dark)",
+  ])
+  assert.ok(css["@layer base"][":where(.dark)"]["--primary"])
+})
+
 test("tokens installs base-ui and cva, but not an icon package", async () => {
   const { dependencies } = await readJson("base-nova/tokens.json")
   assert.ok(dependencies.includes("@base-ui/react"))

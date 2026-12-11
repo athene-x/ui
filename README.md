@@ -133,7 +133,7 @@ src/lib/athene-x/render.ts
 
 Import them from there, such as `import { Button } from "@/components/athene-x/button"`. Without a `src` folder they go to `components/athene-x` and `lib/athene-x` at the root.
 
-The first component also installs the `tokens` item. It adds the design tokens as **defaults**: the values go inside `@layer base`, and a rule outside any layer always beats one inside, so the project's own `:root` and `.dark` values win wherever they are in the file. Override any token by setting it in your own `:root` or `.dark`. The `@theme` mappings it adds are the color names (`--color-primary: var(--primary)`, the same as shadcn's) and Athene-X's own (`--color-brand`, `--font-heading`, ...); it leaves `--font-sans`, `--font-mono` and the `--radius-*` scale to the project.
+The first component also installs the `tokens` item. It adds the design tokens as **defaults**: the values go inside `@layer base` under `:where(:root)` and `:where(.dark)`. A rule outside any layer always beats one inside, and inside `@layer base` a plain `:root` or `.dark` beats `:where()`, which has no specificity, so the project's own `:root` and `.dark` values win wherever they are in the file, layered or not. Override any token by setting it in your own `:root` or `.dark`. The `@theme` mappings it adds are the color names (`--color-primary: var(--primary)`, the same as shadcn's) and Athene-X's own (`--color-brand`, `--font-heading`, ...); it leaves `--font-sans`, `--font-mono` and the `--radius-*` scale to the project.
 
 It also adds what the components rely on, so a project with only `@import "tailwindcss"` works too:
 

@@ -89,12 +89,15 @@ async function tokensItem(): Promise<RegistryItem> {
     },
     css: {
       ...setup.css,
-      // Defaults, not overrides: a rule outside any layer beats one inside a
-      // layer, so a project's own :root and .dark values always win, wherever
-      // they sit in the file.
+      // Defaults, not overrides, so a project's own :root and .dark values
+      // always win. A rule outside any layer beats one inside a layer. Inside
+      // @layer base, the CLI merges into a rule with the same selector and
+      // replaces its declarations, so ours use :where(), which never matches
+      // a project's selector and has zero specificity. The two :where() rules
+      // tie, so .dark comes after :root to win in dark mode.
       "@layer base": {
-        ":root": declarations(block(css, ":root")),
-        ".dark": declarations(block(css, ".dark")),
+        ":where(:root)": declarations(block(css, ":root")),
+        ":where(.dark)": declarations(block(css, ".dark")),
       },
       ...keyframes,
     },
