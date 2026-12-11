@@ -6,12 +6,30 @@ import type { Plugin } from "vite"
 import { loadStyleMap, styleSource, type StyleName } from "./style.ts"
 
 const src = `${path.resolve(import.meta.dirname, "../src")}${path.sep}`
+const previewCss = path.resolve(
+  import.meta.dirname,
+  "../.storybook/preview.css"
+)
 
 // A CSS file that holds this comment gets it replaced by
 // `@source inline("...")` listing every class of the style. Tailwind does not
 // extract candidates from .css files, so `@source` on the style sheets does
 // not reach the classes inside their @apply lists.
 export const STYLE_CLASSES_MARKER = "/* athene-style: classes */"
+
+/**
+ * Throws when Storybook's preview.css lacks the marker: without the
+ * `@source inline(...)` it stands for, Tailwind generates only the style
+ * classes that some scanned file happens to spell out, and most stories
+ * render half-styled without failing.
+ */
+export function checkPreviewCss(file: string, code: string): void {
+  if (file === previewCss && !code.includes(STYLE_CLASSES_MARKER)) {
+    throw new Error(
+      `${previewCss} must contain ${STYLE_CLASSES_MARKER}, which atheneStyle replaces with the style's classes`
+    )
+  }
+}
 
 function styleClasses(styleMap: Record<string, string>): string {
   const classes = new Set(
@@ -39,6 +57,7 @@ export function atheneStyle(options: { style: StyleName }): Plugin {
     }),
     async transform(code, id) {
       const file = id.split("?", 1)[0] ?? id
+      checkPreviewCss(file, code)
       if (file.endsWith(".css") && code.includes(STYLE_CLASSES_MARKER)) {
         const list = styleClasses(await getStyleMap())
         return {
