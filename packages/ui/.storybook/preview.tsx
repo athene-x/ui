@@ -4,7 +4,15 @@ import "./preview.css"
 
 const preview: Preview = {
   parameters: {
-    a11y: { test: "error" },
+    a11y: {
+      test: "error",
+      // The Example scaffold's title (src/internal/example.tsx) is dev-only
+      // page chrome, not a shipped component. The selector matches only that
+      // title div, never anything inside [data-slot="example-content"].
+      context: {
+        exclude: ['[data-slot="example"] > div:not([data-slot])'],
+      },
+    },
   },
   globalTypes: {
     theme: {

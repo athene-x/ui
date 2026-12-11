@@ -1,46 +1,41 @@
 // Story name -> axe rule ids turned off for that story in upstream.stories.tsx.
 // Only for failures in upstream's own components or examples, which we do not
 // patch (D5): each comment names the rule, the style(s) where it fails and the
-// failing selector(s). "Example title" is the
-// `[data-slot="example"] > div.text-muted-foreground` heading from
-// internal/example.tsx (text-xs muted-foreground on bg-muted).
+// failing selector(s). The Example scaffold's title is excluded from axe for
+// every story in .storybook/preview.tsx, so it never appears here.
 export const a11yExceptions: Record<string, string[]> = {
-  // color-contrast (all styles): Example title
-  AccordionLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, button[data-slot="alert-dialog-trigger"]
+  // color-contrast (all styles): button[data-slot="alert-dialog-trigger"]
   AlertDialogLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, div[data-slot="alert-description"], p, a[href="#"], li:nth-child(1), li:nth-child(2), li:nth-child(3)
+  // color-contrast (all styles): div[data-slot="alert-description"], p, a[href="#"], li:nth-child(1), li:nth-child(2), li:nth-child(3)
   AlertLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, span[data-slot="attachment-description"]
+  // color-contrast (all styles): span[data-slot="attachment-description"]
   AttachmentLight: ["color-contrast"],
   // color-contrast (all styles): span[data-slot="attachment-description"]
   AttachmentDark: ["color-contrast"],
-  // color-contrast (all styles): Example title, span[data-slot="avatar-fallback"], div[data-slot="avatar-group-count"]
+  // color-contrast (all styles): span[data-slot="avatar-fallback"], div[data-slot="avatar-group-count"]
   AvatarLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, span[data-slot="badge"], a[data-slot="badge"]
+  // color-contrast (all styles): span[data-slot="badge"], a[data-slot="badge"]
   BadgeLight: ["color-contrast"],
   // color-contrast (all styles): span[data-slot="badge"]
   BadgeDark: ["color-contrast"],
-  // color-contrast (all styles): Example title, div[data-slot="bubble-content"], button[data-slot="collapsible-trigger"]
+  // color-contrast (all styles): div[data-slot="bubble-content"], button[data-slot="collapsible-trigger"]
   BubbleLight: ["color-contrast"],
   // button-name (all styles): button[data-slot="button"]
-  // color-contrast (all styles): Example title, button[data-slot="button"]
+  // color-contrast (all styles): button[data-slot="button"]
   ButtonLight: ["button-name", "color-contrast"],
   // button-name (all styles): button[data-slot="button"]
   ButtonDark: ["button-name"],
   // button-name (all styles): button[data-slot="dropdown-menu-trigger"], button[data-slot="select-trigger"], button[data-slot="button"]
-  // color-contrast (all styles): Example title, div[data-slot="input-group-addon"]
   // label (all styles): input[data-slot="input"]
-  ButtonGroupLight: ["button-name", "color-contrast", "label"],
+  // color-contrast (maia, luma, rhea): div[data-slot="input-group-addon"]
+  ButtonGroupLight: ["button-name", "label", "color-contrast"],
   // button-name (all styles): button[data-slot="dropdown-menu-trigger"], button[data-slot="select-trigger"], button[data-slot="button"]
   // label (all styles): input[data-slot="input"]
   ButtonGroupDark: ["button-name", "label"],
-  // color-contrast (all styles): Example title
   // label-content-name-mismatch (all styles): button[data-slot="button"]
   // landmark-unique (all styles): nav[aria-label="Navigation bar"]
   // scope-attr-valid (all styles): td[role="rowheader"]
   CalendarLight: [
-    "color-contrast",
     "label-content-name-mismatch",
     "landmark-unique",
     "scope-attr-valid",
@@ -53,20 +48,17 @@ export const a11yExceptions: Record<string, string[]> = {
     "landmark-unique",
     "scope-attr-valid",
   ],
-  // color-contrast (all styles): Example title, span[data-slot="avatar-fallback"], div[data-slot="avatar-group-count"]
+  // color-contrast (all styles): span[data-slot="avatar-fallback"], div[data-slot="avatar-group-count"]
   // scrollable-region-focusable (all styles): .max-h-48
   CardLight: ["color-contrast", "scrollable-region-focusable"],
   // scrollable-region-focusable (all styles): .max-h-48
   CardDark: ["scrollable-region-focusable"],
-  // color-contrast (all styles): Example title
   // landmark-unique (all styles): div[data-slot="carousel"]
-  CarouselLight: ["color-contrast", "landmark-unique"],
+  CarouselLight: ["landmark-unique"],
   // landmark-unique (all styles): div[data-slot="carousel"]
   CarouselDark: ["landmark-unique"],
-  // color-contrast (all styles): Example title
-  ChartLight: ["color-contrast"],
   // aria-toggle-field-name (all styles): span[data-slot="checkbox"]
-  // color-contrast (all styles): Example title, p[data-slot="field-description"]
+  // color-contrast (all styles): p[data-slot="field-description"]
   // empty-table-header (all styles): th[data-slot="table-head"]
   CheckboxLight: [
     "aria-toggle-field-name",
@@ -77,49 +69,36 @@ export const a11yExceptions: Record<string, string[]> = {
   // empty-table-header (all styles): th[data-slot="table-head"]
   CheckboxDark: ["aria-toggle-field-name", "empty-table-header"],
   // button-name (all styles): button[data-slot="collapsible-trigger"]
-  // color-contrast (all styles): Example title
-  CollapsibleLight: ["button-name", "color-contrast"],
+  CollapsibleLight: ["button-name"],
   // button-name (all styles): button[data-slot="collapsible-trigger"]
   CollapsibleDark: ["button-name"],
   // button-name (all styles): button[data-slot="input-group-button"], button[data-slot="combobox-clear"], button[data-slot="combobox-trigger"], button[data-slot="combobox-chip-remove"], button[data-slot="select-trigger"]
-  // color-contrast (all styles): Example title, span[data-slot="select-value"], button[data-slot="button"]
   // label (all styles): input[data-slot="combobox-chip-input"]
-  ComboboxLight: ["button-name", "color-contrast", "label"],
+  // color-contrast (maia, luma, rhea): span[data-slot="select-value"], button[data-slot="button"]
+  ComboboxLight: ["button-name", "label", "color-contrast"],
   // button-name (all styles): button[data-slot="input-group-button"], button[data-slot="combobox-clear"], button[data-slot="combobox-trigger"], button[data-slot="combobox-chip-remove"], button[data-slot="select-trigger"]
   // label (all styles): input[data-slot="combobox-chip-input"]
   ComboboxDark: ["button-name", "label"],
   // aria-required-children (all styles): div[data-slot="command-list"]
-  // color-contrast (all styles): Example title
-  CommandLight: ["aria-required-children", "color-contrast"],
+  CommandLight: ["aria-required-children"],
   // aria-required-children (all styles): div[data-slot="command-list"]
   CommandDark: ["aria-required-children"],
-  // color-contrast (all styles): Example title
-  ContextMenuLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
-  DialogLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
-  DrawerLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, .truncate.text-xs.text-muted-foreground
-  DropdownMenuLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, div[data-slot="empty-description"], a[data-slot="button"]
+  // color-contrast (all styles): div[data-slot="empty-description"], a[data-slot="button"]
   EmptyLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, label[data-slot="field-label"], span[data-slot="select-value"], select[data-slot="native-select"]
+  // color-contrast (all styles): label[data-slot="field-label"], span[data-slot="select-value"], select[data-slot="native-select"]
   // label (all styles): input[type="range"]
   FieldLight: ["color-contrast", "label"],
   // label (all styles): input[type="range"]
   FieldDark: ["label"],
-  // color-contrast (all styles): Example title
-  HoverCardLight: ["color-contrast"],
   // button-name (all styles): button[data-slot="select-trigger"]
-  // color-contrast (all styles): Example title
   // select-name (all styles): select[data-slot="native-select"]
-  InputLight: ["button-name", "color-contrast", "select-name"],
+  InputLight: ["button-name", "select-name"],
   // button-name (all styles): button[data-slot="select-trigger"]
   // select-name (all styles): select[data-slot="native-select"]
   InputDark: ["button-name", "select-name"],
   // aria-command-name (all styles): div[data-slot="popover-trigger"]
   // button-name (all styles): button[data-slot="button"], button[data-slot="tooltip-trigger"]
-  // color-contrast (all styles): Example title, kbd[data-slot="kbd"], div[data-slot="input-group-addon"], span, label[data-slot="field-label"], button[data-slot="button"], button[data-slot="dropdown-menu-trigger"], .font-mono
+  // color-contrast (all styles): kbd[data-slot="kbd"], div[data-slot="input-group-addon"], span, label[data-slot="field-label"], button[data-slot="button"], button[data-slot="dropdown-menu-trigger"], .font-mono
   // label (all styles): input[data-slot="input-group-control"]
   // nested-interactive (all styles): div[data-slot="popover-trigger"]
   InputGroupLight: [
@@ -141,64 +120,38 @@ export const a11yExceptions: Record<string, string[]> = {
     "label",
     "nested-interactive",
   ],
-  // color-contrast (all styles): Example title
-  InputOtpLight: ["color-contrast"],
   // button-name (all styles): button[data-slot="tooltip-trigger"]
-  // color-contrast (all styles): Example title, kbd[data-slot="kbd"], samp
+  // color-contrast (all styles): kbd[data-slot="kbd"], samp
   // label (all styles): input[data-slot="input-group-control"]
   KbdLight: ["button-name", "color-contrast", "label"],
   // button-name (all styles): button[data-slot="tooltip-trigger"]
   // label (all styles): input[data-slot="input-group-control"]
   KbdDark: ["button-name", "label"],
-  // color-contrast (all styles): Example title
-  LabelLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, button[data-slot="button"], button[data-slot="drawer-trigger"]
-  MarkerLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
-  MenubarLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
   // select-name (all styles): select[data-slot="native-select"]
-  NativeSelectLight: ["color-contrast", "select-name"],
+  NativeSelectLight: ["select-name"],
   // select-name (all styles): select[data-slot="native-select"]
   NativeSelectDark: ["select-name"],
-  // color-contrast (all styles): Example title
   // landmark-unique (all styles): nav[data-slot="pagination"]
-  PaginationLight: ["color-contrast", "landmark-unique"],
+  PaginationLight: ["landmark-unique"],
   // landmark-unique (all styles): nav[data-slot="pagination"]
   PaginationDark: ["landmark-unique"],
-  // color-contrast (all styles): Example title
-  PopoverLight: ["color-contrast"],
   // aria-progressbar-name (all styles): div[data-slot="progress"]
   // aria-required-children (all styles): div[data-slot="item-group"]
-  // color-contrast (all styles): Example title
   // label (all styles): input[type="range"]
-  ProgressLight: [
-    "aria-progressbar-name",
-    "aria-required-children",
-    "color-contrast",
-    "label",
-  ],
+  ProgressLight: ["aria-progressbar-name", "aria-required-children", "label"],
   // aria-progressbar-name (all styles): div[data-slot="progress"]
   // aria-required-children (all styles): div[data-slot="item-group"]
   // label (all styles): input[type="range"]
   ProgressDark: ["aria-progressbar-name", "aria-required-children", "label"],
-  // color-contrast (all styles): Example title
-  QuestionnaireLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, p[data-slot="field-description"]
+  // color-contrast (all styles): p[data-slot="field-description"]
   RadioGroupLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
-  ResizableLight: ["color-contrast"],
   // button-name (all styles): button[data-slot="select-trigger"]
-  // color-contrast (all styles): Example title, span[data-slot="select-value"], p[data-slot="item-description"]
   // select-name (all styles): select[data-slot="native-select"]
-  SelectLight: ["button-name", "color-contrast", "select-name"],
+  // color-contrast (maia, luma, rhea): span[data-slot="select-value"], p[data-slot="item-description"]
+  SelectLight: ["button-name", "select-name", "color-contrast"],
   // button-name (all styles): button[data-slot="select-trigger"]
   // select-name (all styles): select[data-slot="native-select"]
   SelectDark: ["button-name", "select-name"],
-  // color-contrast (all styles): Example title
-  SeparatorLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
-  SheetLight: ["color-contrast"],
   // aria-command-name (all styles): span[data-slot="button"]
   // color-contrast (all styles): span[data-slot="avatar-fallback"]
   // list (all styles): ul[data-slot="sidebar-menu"]
@@ -221,49 +174,30 @@ export const a11yExceptions: Record<string, string[]> = {
     "listitem",
     "nested-interactive",
   ],
-  // color-contrast (all styles): Example title
-  SkeletonLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
   // label (all styles): input[type="range"]
-  SliderLight: ["color-contrast", "label"],
+  SliderLight: ["label"],
   // label (all styles): input[type="range"]
   SliderDark: ["label"],
-  // color-contrast (all styles): Example title
-  SonnerLight: ["color-contrast"],
-  // color-contrast (all styles): Example title, span[data-slot="badge"]
+  // color-contrast (vega, nova, maia, lyra, mira, luma, rhea): span[data-slot="badge"]
   SpinnerLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
-  SwitchLight: ["color-contrast"],
   // button-name (all styles): button[data-slot="select-trigger"]
-  // color-contrast (all styles): Example title
   // label (all styles): input[data-slot="input"]
   // scrollable-region-focusable (vega, nova, maia, luma, sera, rhea): div[data-slot="table-container"]
-  TableLight: [
-    "button-name",
-    "color-contrast",
-    "label",
-    "scrollable-region-focusable",
-  ],
+  TableLight: ["button-name", "label", "scrollable-region-focusable"],
   // button-name (all styles): button[data-slot="select-trigger"]
   // label (all styles): input[data-slot="input"]
   // scrollable-region-focusable (vega, nova, maia, luma, sera, rhea): div[data-slot="table-container"]
   TableDark: ["button-name", "label", "scrollable-region-focusable"],
   // button-name (all styles): button[data-slot="tabs-trigger"]
-  // color-contrast (all styles): Example title
-  TabsLight: ["button-name", "color-contrast"],
+  TabsLight: ["button-name"],
   // button-name (all styles): button[data-slot="tabs-trigger"]
   TabsDark: ["button-name"],
-  // color-contrast (all styles): Example title
-  TextareaLight: ["color-contrast"],
-  // color-contrast (all styles): Example title
-  ToastLight: ["color-contrast"],
   // button-name (all styles): button[data-slot="button"]
-  // color-contrast (all styles): Example title
-  ToggleLight: ["button-name", "color-contrast"],
+  ToggleLight: ["button-name"],
   // button-name (all styles): button[data-slot="button"]
   ToggleDark: ["button-name"],
   // button-name (all styles): button[data-slot="select-trigger"]
-  // color-contrast (all styles): Example title, .text-xs.text-muted-foreground, .px-1, .rounded-md, .text-muted-foreground
+  // color-contrast (all styles): .text-xs.text-muted-foreground, .px-1, .rounded-md, .text-muted-foreground
   // label-content-name-mismatch (all styles): button[data-slot="toggle-group-item"]
   ToggleGroupLight: [
     "button-name",
@@ -274,8 +208,11 @@ export const a11yExceptions: Record<string, string[]> = {
   // label-content-name-mismatch (all styles): button[data-slot="toggle-group-item"]
   ToggleGroupDark: ["button-name", "label-content-name-mismatch"],
   // button-name (all styles): button[data-slot="tooltip-trigger"]
-  // color-contrast (all styles): Example title
-  TooltipLight: ["button-name", "color-contrast"],
+  TooltipLight: ["button-name"],
   // button-name (all styles): button[data-slot="tooltip-trigger"]
   TooltipDark: ["button-name"],
+  // color-contrast (maia): .truncate.text-xs.text-muted-foreground
+  DropdownMenuLight: ["color-contrast"],
+  // color-contrast (maia): button[data-slot="button"], button[data-slot="drawer-trigger"]
+  MarkerLight: ["color-contrast"],
 }
