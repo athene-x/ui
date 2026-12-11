@@ -242,6 +242,27 @@ export async function buildStyle(
   }
 }
 
+/**
+ * Waits for every build to finish, so each one cleans its own temp dir, then
+ * throws one error naming every style that failed.
+ */
+export async function settleBuilds(
+  styles: readonly string[],
+  builds: Promise<unknown>[]
+): Promise<void> {
+  const results = await Promise.allSettled(builds)
+  const failures = results.flatMap((result, index) =>
+    result.status === "rejected"
+      ? [
+          `${styles[index]}: ${result.reason instanceof Error ? result.reason.message : String(result.reason)}`,
+        ]
+      : []
+  )
+  if (failures.length > 0) {
+    throw new Error(`Registry build failed for:\n${failures.join("\n")}`)
+  }
+}
+
 if (import.meta.main) {
   // Each item links its dependencies by absolute URL, so a registry deployed
   // with the localhost default would send every install to localhost.
@@ -263,7 +284,10 @@ if (import.meta.main) {
 
   await rm(outDir, { recursive: true, force: true })
   await mkdir(outDir, { recursive: true })
-  await Promise.all(STYLES.map((style) => buildStyle(style, items, outDir)))
+  await settleBuilds(
+    STYLES,
+    STYLES.map((style) => buildStyle(style, items, outDir))
+  )
 
   const tokens = await tokensItem()
   const index = JSON.parse(
