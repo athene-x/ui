@@ -50,7 +50,10 @@ const shadcnBin = path.join(packageDir, "node_modules/.bin/shadcn")
 /**
  * Theme keys a project usually sets for itself: its fonts and its radius
  * scale. shadcn overwrites @theme keys it installs, so these stay out and
- * the project's own values are kept.
+ * the project's own values are kept. --font-heading stays in: the CLI keeps
+ * the cn-font-heading class (as font-heading) only when the installed items
+ * define it or the project's CSS already does, so leaving it out would strip
+ * the heading font from every title in a project without one.
  */
 const projectOwnedThemeKeys = /^(font-sans|font-mono|radius-)/
 

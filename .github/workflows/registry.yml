@@ -1,4 +1,5 @@
-# Publishes the shadcn registry (packages/ui → /r/*.json) to GitHub Pages.
+# Publishes the shadcn registry (packages/ui → /r/{base,radix}-<style>/*.json
+# and the index /r/registry.json) to GitHub Pages.
 # The registry is plain JSON that `shadcn add` downloads, so it needs no
 # server. The demo app (apps/web) isn't deployed here.
 name: Registry

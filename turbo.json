@@ -11,10 +11,12 @@
       "env": ["REGISTRY_URL", "REGISTRY_OUT", "CI"],
       "inputs": [
         "package.json",
+        "components.json",
         "registry.json",
         "scripts/**",
         "src/**",
-        "upstream/**"
+        "upstream/**",
+        "$TURBO_ROOT$/.oxfmtrc.json"
       ],
       "outputs": ["../../apps/web/public/r/**"]
     },
