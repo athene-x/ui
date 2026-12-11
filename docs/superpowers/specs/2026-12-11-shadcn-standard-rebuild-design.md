@@ -1,0 +1,197 @@
+# Athene-X UI: สร้างใหม่บนมาตรฐาน shadcn
+
+สถานะ: **อนุมัติแล้ว** · 2026-12-11
+
+## 1. เจตนา
+
+Athene-X UI จะเปลี่ยนจาก "ชุด component ที่มีหน้าตาของตัวเองและ theme ตอน runtime" เป็น "ชุด component ของ shadcn ฝั่ง Base UI ทั้งหมด ที่แก้ engine เป็นแบบของเรา บวก component ที่เราเพิ่มเอง" แจกแยกตาม style ของ shadcn
+
+เหตุผลคือ compatibility: โปรเจกต์ที่ตั้งค่า shadcn ไว้แล้ว (เลือก style, icon library, สี และ radius ของตัวเอง) ต้องติดตั้ง component ของเราแล้วได้หน้าตาเข้ากับโปรเจกต์ทันที หน้าตาเป็นเรื่องของ client app เท่านั้น library ไม่กำหนด
+
+งานนี้เริ่มใหม่จากต้นทางของ shadcn ไม่ใช่การแปลง component ปัจจุบัน
+
+## 2. การตัดสินใจของเจ้าของงาน
+
+| #   | เรื่อง                                          | ทางเลือกที่พิจารณา                                                                                            | ที่ตัดสินแล้ว                                                                                           |
+| --- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| D1  | URL เดิม `/r/{name}.json` และหน้าตาปัจจุบัน        | (ก) แช่แข็งเป็นไฟล์ static (ข) ชี้ไป style ใหม่ตัวหนึ่ง (ค) ถอดออก                                                  | **(ค) ถอดออก** มีโปรเจกต์ภายในที่รับผลเพียงตัวเดียว และจะย้ายไปใช้ registry ใหม่                              |
+| D2  | ที่ติดตั้งใน client                                | (ก) `components/athene-x` เหมือนเดิม อยู่คู่กับ `components/ui` ของ shadcn ได้ (ข) `components/ui` แทนที่ของ shadcn | **(ก)** เพราะ API ของเราต่างจาก shadcn บางจุด (ดู D3) block ของ registry อื่นจะพังถ้าเราไปแทนที่            |
+| D3  | prop ของเราที่ชนกับของ shadcn                    | (ก) ของเราชนะ (ข) ของ shadcn ชนะ เลิกกติกาข้อนั้น                                                              | **(ก)** และทุกจุดที่ชนบันทึกในตาราง "ต่างจาก shadcn" ส่วนที่เป็นการเพิ่ม (ไม่ชน) ทำได้เสมอ                        |
+| D4  | component ที่เราเพิ่มเอง 15 ตัว และ lib            | เก็บ หรือ ตัด                                                                                                | **เก็บทั้งหมด**                                                                                       |
+| D5  | กฎของต้นทางที่ยังไม่แก้ แต่ไม่ผ่าน a11y (เช่น contrast) | (ก) หน้าตาของต้นทางชนะ บันทึกเป็นข้อยกเว้น (ข) a11y ชนะ ทับกฎครบ 8 style                                          | **(ก)** เพราะเป้าหมายแรกคือ compat บางจุดจึงอาจถอยจากระดับ a11y ของวันนี้ ส่วนกฎที่เราเขียนเองต้องผ่าน a11y เสมอ |
+
+## 3. เป้าหมาย
+
+- โปรเจกต์ที่ใช้ style `base-*` ของ shadcn ตัวใดก็ได้ ติดตั้ง component ของเราแล้วหน้าตาตรงกับ style นั้น
+- ค่าใน `components.json` ของ client มีผลเหมือนกับ component ของ shadcn: `style`, `iconLibrary`, `menuColor`, `menuAccent`, `rtl`
+- ตามต้นทางได้: style ใหม่ กฎที่เปลี่ยน หรือ component ใหม่ของ shadcn นำเข้าได้ด้วย diff ที่รีวิวได้
+- กติกา API ของเราคงอยู่ (หัวข้อ 6.4)
+- component ที่เราเพิ่มเองใช้ได้ครบทุก style
+
+**ไม่ใช่เป้าหมาย**
+
+- การสลับ theme ตอน runtime ด้วย `data-theme` และ token `--control-*`, `--surface-*`, `--popup-shadow`
+- หน้าตาของ Athene-X เอง หน้าตาปัจจุบันและ URL `/r/{name}.json` ถอดออก (ดู D1)
+- style ฝั่ง Radix ของ shadcn (เราใช้ Base UI อย่างเดียว) และ style รุ่นเก่า `new-york`, `default`
+- ความตรงระดับ pixel ของส่วนที่เราเพิ่ม เพราะไม่มีต้นทางให้เทียบ
+
+**สิ่งที่ถือว่าล้มเหลวแม้ทำงานได้**
+
+- แก้ไฟล์ style ของ shadcn จนนำรุ่นใหม่มาแทนตรง ๆ ไม่ได้
+- component ต่างจากต้นทางโดยไม่มีบันทึกว่าต่างตรงไหนและทำไม
+- ชื่อ `cn-*` ที่ไม่มีกฎใน style ใด style หนึ่ง หลุดไปถึง client (ผลคือ class ว่างโดยไม่มี error)
+- โปรเจกต์ที่ติดตั้งไว้แล้วถูกทิ้งโดยไม่มีวิธีย้ายที่เขียนไว้
+
+## 4. ข้อเท็จจริงที่ตรวจแล้ว (2026-12-11)
+
+ต้นทาง: repo `shadcn-ui/ui` สาขา `main` commit `c666d3cf934d` (2026-12-07) license MIT
+
+- ต้นทางอยู่ที่ `apps/v4/registry/bases/base/ui/*.tsx` (64 component) และ `apps/v4/registry/styles/style-<name>.css` (8 ไฟล์: vega, nova, maia, lyra, mira, luma, sera, rhea ไฟล์ละราว 445 กฎ)
+- component ต้นทางเก็บโครงสร้างเป็น class ตรง ๆ และเก็บหน้าตาเป็นชื่อ `cn-<component>[-part][-variant-x][-size-x]` ไฟล์ style บอกว่าแต่ละชื่อคือ class อะไร ในรูป `.style-nova { .cn-button { @apply … } }`
+- เรามี component ชื่อตรงกับต้นทาง 63 จาก 64 ตัว (ขาด `sonner`) และมีเพิ่มเอง 15 ตัว: `checkbox-group`, `code-block-copy-button`, `data-table`, `date-picker`, `description-list`, `file-upload`, `gantt`, `kanban`, `masked-input`, `number-field`, `page-header`, `stepper`, `tag-input`, `time-picker`, `timeline`
+- `shadcn/utils` (4.24.1) export `createStyleMap` และ `transformStyle` ซึ่งเป็นตัวที่ build ของ shadcn ใช้แทนชื่อ `cn-*` ด้วย class ของ style
+- **วางกฎของเราทับได้โดยไม่แก้ไฟล์ต้นทาง** ถ้าสร้าง map แยกไฟล์แล้วรวมเป็น object (`{ ...upstream, ...ours }`) ชื่อซ้ำของเราชนะ แต่ถ้าต่อไฟล์ CSS เข้าด้วยกันแล้วสร้าง map ครั้งเดียว class ของสองฝั่งจะปนกัน ห้ามทำแบบนั้น
+- **ชื่อที่ไม่มีกฎกลายเป็น string ว่างโดยไม่มี error** จึงต้องมี test ตรวจ
+- **CLI แปลงให้ registry ภายนอกตอนติดตั้งจริง** ทดลองติดตั้ง item ที่ทำเองจาก URL แบบ `/r/{style}/{name}.json` ลง client ที่ตั้ง `style: base-nova`, `iconLibrary: lucide`, `rtl: true`, `menuColor: inverted` ผลคือ:
+  - `{style}` ถูกแทนด้วยค่า `style` ของ client
+  - `<IconPlaceholder lucide="…" tabler="…" …/>` กลายเป็น import จาก `lucide-react` และบรรทัด import ของ `IconPlaceholder` หายไป
+  - `cn-menu-target`, `cn-menu-translucent` และ `cn-rtl-flip` ถูกแทนตามค่าของ client
+  - class เชิงกายภาพ (`ml-`, `pr-`) กลายเป็นเชิงตรรกะ (`ms-`, `pe-`)
+  - **CLI ไม่ได้เพิ่ม package ไอคอนลง `package.json` ของ client** โปรเจกต์ต้องมีอยู่แล้ว (โปรเจกต์ที่ `shadcn init` มี)
+- registry อื่นที่ทำแบบนี้อยู่แล้ว (ReUI) ใช้ URL `/r/{style}/{name}.json` และส่ง `IconPlaceholder` ค้างไว้ให้ CLI แปลงเช่นกัน
+- prop ที่ชนกับต้นทาง ตรวจแล้ว 2 จุด (รายการเต็มเป็นงานแรกของ M2):
+
+  | component          | ต้นทาง                                                            | ของเรา                                                                                          |
+  | ------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+  | Badge              | `variant`: default, secondary, destructive, outline, ghost, link | `variant`: neutral, brand, success, warning, destructive และ `appearance`: soft, solid, outline |
+  | AlertDialogContent | `size`: default, sm (ความกว้าง)                                   | `width`: sm, default และ `size` คือระยะห่างด้านใน                                                  |
+
+  ส่วนที่เป็นการเพิ่ม ไม่ชน: Button `brand`/`success`/`warning`/`loading`/`startIcon`/`endIcon`, Alert `info`/`success`/`warning`, Card `variant`, Progress `variant`, Avatar `variant`
+
+## 5. แนวทางที่พิจารณา
+
+1. **Fork ต้นทางแล้วแก้ในที่ พร้อมสำเนาต้นฉบับไว้เทียบ (เลือก)** คัดลอกต้นทางที่ commit ที่ระบุ เก็บสำเนาที่ไม่แก้ด้วยมือไว้ใน repo แล้วแก้ engine ในไฟล์ของเรา กฎ style ของเราแยกไฟล์วางทับ ได้ component ไฟล์เดียวต่อชื่อ แก้ภายในได้เต็มที่ และเห็น diff กับต้นทางเสมอ ต้นทุนคือการ merge เมื่อต้นทางเปลี่ยนไฟล์ที่เราแก้
+2. **ห่อ (wrap)** เก็บไฟล์ต้นทางไว้ไม่แตะ แล้วเขียน component ของเราครอบ ไม่เลือกเพราะ client ได้สองชั้นต่อ component และกติกาของเราหลายข้อ (part ใหม่, a11y, ปุ่มปิด) ต้องแก้ข้างใน ครอบจากข้างนอกไม่ได้
+3. **แปลง component ปัจจุบันเป็นชื่อ `cn-*`** ไม่เลือกเพราะเจ้าของงานให้เริ่มใหม่ และชื่อที่ตั้งเองจะไม่ตรงกับต้นทาง ทำให้ใช้ไฟล์ style ของ shadcn ตรง ๆ ไม่ได้
+
+เจ้าของงานเลือกทิศทาง "เริ่มใหม่จาก shadcn แล้วแก้เป็นแบบของเรา" ส่วนกลไกในข้อ 1 (สำเนาต้นฉบับ, กฎแยกไฟล์) เป็นข้อเสนอของผู้ร่าง
+
+## 6. การออกแบบ
+
+### 6.1 โครงใน `packages/ui`
+
+```text
+upstream/                       สำเนาต้นฉบับ ห้ามแก้ด้วยมือ
+  UPSTREAM.json                 repo, commit, วันที่
+  LICENSE                       MIT notice ของ shadcn
+  base/ui/*.tsx                 64 ไฟล์
+  base/{hooks,lib}/*            ที่ component อ้างถึง
+  styles/style-<name>.css       8 ไฟล์
+src/components/*.tsx            เริ่มจากสำเนาของ upstream/base/ui แล้วแก้ engine
+src/styles/athene/style-<name>.css   กฎของเราต่อ style: ชื่อที่เพิ่ม และชื่อที่จงใจทับ
+src/styles/globals.css          token ที่เราเพิ่ม (หัวข้อ 6.5)
+src/lib, src/hooks              เหมือนเดิม
+scripts/                        vendor-upstream, build-registry, test-registry
+```
+
+### 6.2 การนำเข้าและตามต้นทาง
+
+- นำเข้าจากไฟล์ดิบใน repo ของ shadcn ที่ commit ที่ระบุ ไม่ใช้ `shadcn add` เพราะผลของมันถูกแปลงเป็น style เดียวแล้ว
+- script `vendor-upstream` ดึงไฟล์ลง `upstream/` และเขียน `UPSTREAM.json`
+- อัปเดต: รัน script กับ commit ใหม่ แล้ว merge สามทางต่อไฟล์ (ต้นฉบับเก่า, ต้นฉบับใหม่, ไฟล์ของเรา) ไฟล์ style ของต้นทางถูกแทนทั้งไฟล์ ไม่ต้อง merge
+- `diff upstream/base/ui/<name>.tsx src/components/<name>.tsx` คือคำตอบของคำถามว่า "ของเราต่างตรงไหน" จึงให้แก้เท่าที่กติกาหัวข้อ 6.4 ต้องการ ไม่จัดรูปหรือเปลี่ยนชื่อโดยไม่จำเป็น
+- pin เวอร์ชัน `shadcn` แบบตรงตัว เพราะ `createStyleMap`/`transformStyle` และรูปของต้นทางใน `apps/v4` ไม่ใช่ API ที่ shadcn รับประกัน
+
+### 6.3 ไฟล์ style
+
+- ไฟล์ของต้นทางคงเดิมทุก byte
+- กฎของเราอยู่ใน `src/styles/athene/style-<name>.css` รูปเดียวกับต้นทาง มีสองชนิด:
+  - **ชื่อที่เพิ่ม** เช่น `cn-button-variant-brand` หรือชื่อของ component ที่เราเพิ่มเอง
+  - **ชื่อที่ทับของต้นทาง** ทำได้ แต่ต้องมี comment บอกเหตุผลเหนือกฎ
+- build สร้าง map แยกไฟล์แล้วรวมเป็น object ของเราชนะ
+- style ใหม่ของ shadcn = ไฟล์ต้นทางหนึ่งไฟล์ + ไฟล์กฎของเราหนึ่งไฟล์
+- รูปร่างและความหนาแน่น (radius, ความสูง, padding, ขนาดตัวอักษร) ของ component ที่ชื่อตรงกับต้นทางมาจากต้นทาง กฎของเราเพิ่มเฉพาะสิ่งที่ prop และ part ที่เราเพิ่มต้องใช้ กฎของ component ที่เราเพิ่มเองให้ยึดรูปร่างจาก component ต้นทางที่ใกล้ที่สุดใน style เดียวกัน
+- `size` ของ overlay (ระยะห่างด้านใน) เป็นของที่เราเพิ่ม ต้นทางไม่มีชื่อสำหรับเรื่องนี้ (padding อยู่ในกฎ `cn-dialog-content` ตรง ๆ) จึงเป็นชื่อใหม่ของเราต่อ overlay ครบ 8 style โดยค่า `default` ต้องเท่ากับ padding ของต้นทางใน style นั้น และ `sm` ลดลงหนึ่งขั้นจากค่านั้น ส่วน `width` เป็นโครงสร้าง ใช้ class ใน component เหมือนกันทุก style
+
+### 6.4 "แบบของเรา" ที่แก้ลงบนต้นทาง
+
+แหล่งอ้างอิงคือ README ปัจจุบัน และ component กับ story ปัจจุบัน ซึ่งเป็นตัวกำหนดพฤติกรรม ให้ย้ายพฤติกรรมและ story มา ไม่ย้าย class
+
+- `variant` คือสีหรือน้ำหนัก, Badge มี `appearance` แยก
+- `size` คือความหนาแน่น ใน overlay คือระยะห่างด้านใน และความกว้างของ Dialog/AlertDialog คือ `width`
+- ปุ่มปิดของ Dialog, Sheet, Drawer, Popover render เป็น Button แบบ outline
+- `render` แทน element และ prop ของ element ชนะ part ที่เป็น server ใช้ `renderPart`/`renderElement`
+- ข้อความทุกตัวมาจาก prop `xxxLabel`, placeholder คือ `placeholder`
+- invalid ผ่าน `Field` หรือ `aria-invalid` มี prop `invalid` เฉพาะ NumberField, DatePicker, FileUpload
+- ทุก part มี `data-slot` และ variant ออกเป็น `data-variant`, `data-size`, `data-appearance`, `data-width`
+- คำเตือนตอน dev ผ่าน `warnOnce`
+- การแก้ a11y ที่ component ปัจจุบันมี
+
+**กติกาเมื่อชนกับต้นทาง (ตาม D3):** ของเราชนะ และทุกจุดที่ชนต้องอยู่ในตาราง "ต่างจาก shadcn" ของ README ส่วนที่ไม่ชนให้คงชื่อและค่าของต้นทางไว้
+
+### 6.5 Build และ registry
+
+- ต่อ style: รวม map (6.3) แล้ว `transformStyle` ทุกไฟล์ เขียนเป็น `/r/base-<style>/<name>.json` รวม 8 ชุด
+- client ตั้ง `"@athene-x": "https://athene-x.github.io/ui/r/{style}/{name}.json"` โปรเจกต์ที่ไม่ได้ใช้ style ของ shadcn ระบุ style ตรง ๆ ใน URL ได้ เช่น `…/r/base-nova/{name}.json`
+- **ค้างไว้ให้ CLI แปลง:** `IconPlaceholder`, `cn-menu-*`, `cn-rtl-flip` และ class เชิงกายภาพ build ของเราไม่แตะ
+- **dependency ระหว่าง item:** ต้นทางเขียนชื่อเปล่า (`registryDependencies: ["button"]`) ซึ่งใน registry ภายนอกจะชี้ไป registry ของ shadcn build ต้องเขียนเป็น URL ของเราใน style เดียวกัน (ต่อยอดจาก `finalize` ปัจจุบัน)
+- **import:** ตอน fork ให้เปลี่ยน import ระหว่าง component ของต้นทาง (`@/registry/bases/base/...`) เป็นชื่อ package (`@athene-x/ui/...`) แล้ว build เขียนกลับเป็น alias ของ client ด้วย `toRegistryImports` เหมือนเดิม
+- **ที่ติดตั้ง:** ตาม D2
+- **item `tokens`:** โปรเจกต์ที่ไม่เคย `shadcn init` (เริ่มจาก `@import "tailwindcss"` เปล่า) ยังเป็นเป้าหมายที่รองรับเหมือนวันนี้ `tokens` จึงยังส่ง token มาตรฐานของ shadcn (ชุด neutral), `tw-animate-css` และ `shadcn/tailwind.css` พร้อมส่วนที่เราเพิ่ม (`--brand`, `--success`, `--warning` พร้อม foreground และ keyframes ของ loading) ทั้งหมดเป็นค่าเริ่มต้นใน `@layer base` ค่าของโปรเจกต์ชนะเสมอ ที่ตัดออกคือ `--control-*`, `--surface-*`, `--popup-shadow` และ `--theme-font-*` (ข้อเสนอของผู้ร่าง)
+- **ถอดออกจาก registry ใหม่:** item `theme-editorial`, `theme-soft`, `theme-bold` ย้ายไปเป็นตัวอย่างการแต่งจากฝั่ง client ใน demo app
+- **style ที่เราไม่ได้ build:**
+  - `radix-<style>`: ส่งชุดเดียวกับ `base-<style>` (engine เป็น Base UI ไม่ว่ากรณีใด) เป็นข้อเสนอของผู้ร่าง
+  - `new-york`, `default`: ไม่รองรับ README บอกให้ระบุ style ใน URL
+- **URL เดิม:** ถอดออกตาม D1 build ไม่เขียน `/r/<name>.json` ที่ระดับบนสุดอีก (ยกเว้น `registry.json` ที่เป็นดัชนี)
+- **package ไอคอน:** README ระบุว่าโปรเจกต์ต้องมี package ของ `iconLibrary` ที่ตั้งไว้ ไอคอนทุกตัวที่เราเพิ่มต้องระบุชื่อครบทุก library ที่ `IconPlaceholder` ของต้นทางรองรับ (lucide, tabler, hugeicons, phosphor, remixicon)
+
+### 6.6 การพัฒนาใน repo
+
+- ต้นทางใน `src` มีชื่อ `cn-*` ตอน dev จึงแปลงด้วยตัวเดียวกับ build (Vite plugin ที่เรียก `transformStyle`) โดยเลือก style ด้วย env `ATHENE_STYLE` (ค่าเริ่มต้น `nova`) เปลี่ยน style ต้องเปิด Storybook ใหม่ ไม่ใช้วิธีโหลดไฟล์ style เป็น CSS เพราะกฎแบบ `.style-nova .cn-button` มี specificity สูงกว่า class ที่ client ส่งมา ผลตอน dev จึงจะต่างจากที่ client ได้
+- `IconPlaceholder` สำหรับ dev เป็น component ภายใน repo ที่ render ไอคอนของ library เดียว ไม่เข้า registry
+- งานทำบน branch แยก `main` ยังเป็นของเดิมจนถึง M4 เพราะ push เข้า `main` deploy registry ทันที
+
+### 6.7 การทดสอบ
+
+1. **ครบกฎ:** ทุกชื่อ `cn-*` ที่เราเพิ่มต้องมีกฎในทุก style ส่วนชื่อที่มีอยู่ใน source ของต้นทางอาจว่างได้ เพราะต้นทางเองมีราว 60 ชื่อที่ไม่มีกฎโดยตั้งใจ และผล build ต้องไม่มี `cn-*` เหลือนอกรายการชื่อที่ CLI แปลง อยู่ใน `pnpm check`
+2. **ตรงต้นทาง:** ไฟล์ที่ยังไม่แก้ ผล build ของเราต้องตรงกับ JSON ที่ shadcn เผยแพร่ใน style เดียวกัน ใช้ยืนยัน M1 และหลังอัปเดตต้นทาง (ต้องใช้ network จึงไม่อยู่ใน `pnpm check`)
+3. **พฤติกรรม:** story ที่มี `play` รันใน style อ้างอิงหนึ่งตัว เสนอ `nova` ค่า pixel ใน story ผูกกับ style นี้
+4. **ทุก style:** ทุก story render ได้และผ่าน a11y ในทั้ง 8 style โดยไม่รัน `play` ตัดสินด้วย token ชุด neutral ของ item `tokens` ทั้ง light และ dark กฎของต้นทางที่ไม่ผ่านจัดการตาม D5: ถ้าเป็น (ก) ให้ปิดเฉพาะกฎ axe ข้อนั้นใน story นั้น และบันทึกในรายการข้อยกเว้นไฟล์เดียวที่รีวิวได้
+5. **ติดตั้งจริง:** `registry:test` สร้าง client อย่างน้อยสองแบบ (`base-nova` + lucide และ `base-lyra` + tabler + `rtl`) ตัวหนึ่งเริ่มจาก CSS เปล่า อีกตัวมี theme ของตัวเองแล้ว เหมือน test ปัจจุบัน) ติดตั้งจาก URL แบบ `{style}` แล้วตรวจว่าไม่มี `IconPlaceholder` และ `cn-*` เหลือ, typecheck ผ่าน และ CSS ของโปรเจกต์ไม่ถูกทับ
+
+### 6.8 กติกาของ repo ที่เปลี่ยน
+
+ตามต้นทางเพื่อให้ diff เล็ก คู่มือของทีมต้องแก้ตามใน M4
+
+| เรื่อง             | เดิม                               | ใหม่                                               |
+| ---------------- | --------------------------------- | ------------------------------------------------- |
+| class ทิศทาง      | เชิงตรรกะ (`ps-`, `pe-`) ใน source | เชิงกายภาพใน source ให้ CLI แปลงเมื่อ client ตั้ง `rtl` |
+| `cn`             | `@athene-x/ui/lib/utils`          | `import { cn } from "cn"`                         |
+| ไอคอน            | import จาก Tabler ตรง ๆ           | `IconPlaceholder` ระบุชื่อครบทุก library              |
+| หน้าตา            | class ใน component                | ชื่อ `cn-*` + กฎในไฟล์ style                         |
+| theme            | `data-theme` + token ควบคุม        | ไม่มี เป็นของ client                                 |
+| import ของ React | `import type * as React`          | ตามต้นทางในไฟล์ที่ fork                               |
+
+## 7. ลำดับงาน
+
+- **M0 ฐาน** branch, `vendor-upstream` พร้อมสำเนาต้นฉบับและ license, build ต่อ style, test "ครบกฎ", Storybook ที่สลับ style ได้, `IconPlaceholder` สำหรับ dev
+- **M1 ต้นทางล้วนผ่าน registry ของเรา** component ทั้ง 64 ตัวยังไม่แก้ ผ่าน test "ตรงต้นทาง" และ "ติดตั้งจริง" จุดนี้พิสูจน์สายการผลิตทั้งหมดก่อนใส่อะไรของเรา
+- **M2 ใส่แบบของเรา** เริ่มด้วยรายการ prop ที่ชนครบทุก component แล้วทำทีละกลุ่ม (form, overlay, menu, แสดงข้อมูล, layout, chat/AI) แต่ละกลุ่ม: แก้ engine, กฎของเราครบ 8 style, ย้าย story, README
+- **M3 component ที่เราเพิ่มเอง 15 ตัว** เขียนในรูป `cn-*` พร้อมกฎครบ 8 style
+- **M4 เปลี่ยนผ่าน** merge เข้า `main` (URL เดิมหายไปพร้อมกัน ตาม D1), README, คู่มือของทีม, วิธีย้ายสำหรับโปรเจกต์ที่ติดตั้งแล้ว (เปลี่ยน URL ใน `components.json`, ติดตั้งซ้ำ, ตาราง prop ที่เปลี่ยน) และแจ้งโปรเจกต์ภายในที่รับผลก่อน merge
+
+## 8. ปล่อยให้ผู้ลงมือ
+
+- รูปของ `vendor-upstream` และวิธี merge สามทาง
+- รายการชื่อที่ CLI แปลง (ดูจากสิ่งที่เหลือใน JSON ที่ shadcn เผยแพร่)
+- ยืนยันว่า CLI ลบ import ของ `IconPlaceholder` ไม่ว่า path ใด ถ้าไม่ ให้ build เขียน path เป็นของต้นทาง
+- การจัด project ของ Vitest สำหรับ test ข้อ 3 และ 4
+- style อ้างอิงของ test เปลี่ยนได้ถ้ามีเหตุผล
+- ลำดับกลุ่มใน M2
+
+## 9. ความเสี่ยง
+
+- **ปริมาณกฎของเรา** จำนวนชื่อที่เราเพิ่มคูณ 8 style ยังไม่รู้จนกว่าจะทำรายการใน M2
+- **ต้นทางเปลี่ยนรูป** ชื่อ `cn-*` และไฟล์ style เป็นของภายในของ shadcn อาจถูกเปลี่ยนชื่อได้ จึง pin commit และมี test "ตรงต้นทาง"
+- **ไอคอน 5 library** ทุกไอคอนที่เราเพิ่มต้องหาชื่อที่ตรงกันครบ
+- **Badge** สีของ variant ของเราไม่ตรงกับของต้นทางเลย จึงต้องเขียนกฎสีเองครบทุก style ใช้ได้แค่กฎรูปร่างของต้นทาง
