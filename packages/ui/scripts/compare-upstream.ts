@@ -8,11 +8,10 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 
-import { format, type FormatConfig } from "oxfmt"
-
 import { hooks } from "../upstream/base/hooks/_registry.ts"
 import { lib } from "../upstream/base/lib/_registry.ts"
 import { ui } from "../upstream/base/ui/_registry.ts"
+import { formatSource } from "./format.ts"
 import { OUR_OVERRIDES } from "./registry-items.ts"
 import { STYLES } from "./styles.ts"
 
@@ -23,33 +22,6 @@ const CONCURRENCY = 8
 
 /** Items only we have: nothing published to compare with. */
 const IGNORED_DEPENDENCIES: ReadonlySet<string> = new Set(["tokens"])
-
-let formatConfig: Promise<FormatConfig> | undefined
-
-function repoFormatConfig(): Promise<FormatConfig> {
-  formatConfig ??= readFile(path.join(repoDir, ".oxfmtrc.json"), "utf8").then(
-    (text) => {
-      const { $schema: _schema, ...config } = JSON.parse(
-        text
-      ) as FormatConfig & {
-        $schema?: string
-      }
-      const tailwind = config.sortTailwindcss
-      return {
-        ...config,
-        ...(tailwind && typeof tailwind === "object"
-          ? {
-              sortTailwindcss: {
-                ...tailwind,
-                stylesheet: path.resolve(repoDir, tailwind.stylesheet ?? ""),
-              },
-            }
-          : {}),
-      }
-    }
-  )
-  return formatConfig
-}
 
 function central(kind: string, name: string): string {
   return kind === "ui" || kind === "components"
@@ -82,13 +54,7 @@ export async function normalizeItemSource(
       (_, q: string, kind: string, name: string) =>
         `${q}${central(kind, name)}${q}`
     )
-  const result = await format("item.tsx", unified, await repoFormatConfig())
-  if (result.errors.length > 0) {
-    throw new Error(
-      `oxfmt could not format the source: ${result.errors[0]!.message}`
-    )
-  }
-  return result.code
+  return formatSource("item.tsx", unified)
 }
 
 type ItemJson = {

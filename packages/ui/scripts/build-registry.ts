@@ -26,6 +26,7 @@ import path from "node:path"
 import { promisify } from "node:util"
 
 import { toRegistryImports, toRegistryTarget } from "../src/lib/registry.ts"
+import { formatSource } from "./format.ts"
 import {
   block,
   declarations,
@@ -101,6 +102,31 @@ async function tokensItem(): Promise<RegistryItem> {
       },
       ...keyframes,
     },
+  }
+}
+
+/**
+ * Formats the item's .ts and .tsx files with the repo's oxfmt config, as
+ * shadcn formats the files it publishes. transformStyle inlines each style's
+ * classes into one long line and leaves them in the order it found them.
+ */
+async function formatted(item: RegistryItem): Promise<RegistryItem> {
+  if (!item.files) return item
+  return {
+    ...item,
+    files: await Promise.all(
+      item.files.map(async (file) =>
+        /\.tsx?$/.test(file.path) && file.content !== undefined
+          ? {
+              ...file,
+              content: await formatSource(
+                path.basename(file.path),
+                file.content
+              ),
+            }
+          : file
+      )
+    ),
   }
 }
 
@@ -235,8 +261,10 @@ export async function buildStyle(
             ) as RegistryItem
         )
     )
-    const finished = [...built, await tokensItem()].map((item) =>
-      finalize(item, registryUrl, style)
+    const finished = await Promise.all(
+      [...built, await tokensItem()].map((item) =>
+        formatted(finalize(item, registryUrl, style))
+      )
     )
 
     const leftover = finished.filter((item) =>

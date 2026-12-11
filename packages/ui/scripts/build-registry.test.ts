@@ -11,6 +11,7 @@ import {
   LEFTOVER_NAMES,
   unresolvedNames,
 } from "./build-registry.ts"
+import { formatSource } from "./format.ts"
 import { CLI_NAMES, STYLES } from "./style.ts"
 
 let out = ""
@@ -51,6 +52,18 @@ test("styles differ and resolve every cn- name", async () => {
   assert.match(lyra, /rounded-none/)
   for (const name of nova.match(/\bcn-[a-z0-9-]+/g) ?? []) {
     assert.ok(CLI_NAMES.has(name), name)
+  }
+})
+
+test("ships files formatted with the repo's oxfmt config", async () => {
+  for (const name of ["button", "dropdown-menu", "use-mobile"]) {
+    for (const file of (await readJson(`base-sera/${name}.json`)).files) {
+      assert.equal(
+        await formatSource(path.basename(file.path), file.content),
+        file.content,
+        file.path
+      )
+    }
   }
 })
 
