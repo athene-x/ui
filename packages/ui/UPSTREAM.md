@@ -11,24 +11,125 @@ is excluded from lint, format and typecheck.
 
 ## Updating
 
-1. Change `UPSTREAM_COMMIT` in `scripts/upstream.ts`.
-2. Run `pnpm --filter @athene-x/ui upstream:vendor` (set `GITHUB_TOKEN` to avoid
-   the unauthenticated API rate limit).
-3. For each file in `src/`, do a three-way merge. The base is the old upstream
-   file passed through `rewriteUpstreamImports` (get it from git history), the
-   sides are the current `src/` file and the new upstream file passed through
-   `rewriteUpstreamImports`.
-4. Build the registry, then compare every built item with what shadcn
-   publishes (needs network; it exits 1 on a difference that is not listed
-   under Patches):
+`src/` holds upstream's files with their imports rewritten
+(`rewriteUpstreamImports`) and formatted with the repo's oxfmt config, plus
+our own files and the patches below. `scripts/vendor-upstream.ts --write-src`
+writes that generated form. **Run straight into `src/`, it replaces every file
+that has an upstream counterpart, so it silently drops the patches and every
+other hand edit.** Instead, write two trees, one per pin, and merge the
+difference into `src/`.
+
+Run steps 1 to 6 from `packages/ui`, so oxfmt finds the repo's config. `$B`
+and `$N` are two absolute paths outside the repo that do not exist yet (the
+script adds files but never deletes any), for example
+`B=/tmp/athene-upstream/base N=/tmp/athene-upstream/new`.
+
+1. Write the base tree from the current pin, before changing anything:
 
    ```sh
+   node scripts/vendor-upstream.ts --write-src=$B
+   diff -rq $B src | grep -v '^Only in src'
+   ```
+
+   The diff must list only the files under Patches. ("Only in src" files are
+   ours alone: `lib/utils.ts`, `internal/icon-placeholder.tsx`,
+   `examples/a11y-exceptions.ts`, `styles/`, ...) Any other file is a hand edit
+   that is not recorded: record it under Patches or undo it first.
+
+2. Change `UPSTREAM_COMMIT` in `scripts/upstream.ts`, then vendor the new
+   pin into `upstream/` (set `GITHUB_TOKEN` to avoid the unauthenticated API
+   rate limit):
+
+   ```sh
+   pnpm upstream:vendor
+   ```
+
+3. Review what upstream changed (`git diff upstream/`) and update the lists
+   that follow it:
+   - `EXCLUDED_EXAMPLES` in `scripts/upstream.ts`: add a new example that
+     imports a package outside our set or is not one component's example;
+     remove one whose component we now ship.
+   - `STYLES` in `scripts/styles.ts`: one entry per
+     `upstream/styles/style-*.css` (`style.test.ts` fails until they match).
+     The Vitest projects, the build and the compare all follow this list.
+   - `package.json` dependencies: every package the components import, at the
+     version upstream's `_registry.ts` items ask for (for example
+     `recharts@3.8.0`), then `pnpm install`. The built items carry upstream's
+     `dependencies` as they are; `package.json` is what Storybook, the tests
+     and the typecheck use.
+   - `shadcn` stays pinned to one exact version. If the new styles need a
+     newer CLI, update it on purpose and check `CLI_NAMES` in
+     `scripts/style.ts` against the set in `shadcn/utils`.
+
+4. Write the new tree, the same way as the base:
+
+   ```sh
+   node scripts/vendor-upstream.ts --write-src=$N
+   ```
+
+5. Merge each file into `src/` with `git merge-file` (base `$B`, ours `src/`,
+   theirs `$N`). A file new upstream is copied. `examples/upstream.stories.tsx`
+   is generated, so it is copied, not merged. A file upstream removed is
+   reported: delete it from `src/` along with anything that uses it.
+
+   ```sh
+   (cd $N && find . -type f) | while read -r f; do
+     if [ "$f" = ./examples/upstream.stories.tsx ] || [ ! -e "$B/$f" ]; then
+       cp "$N/$f" "src/$f"
+     else
+       git merge-file "src/$f" "$B/$f" "$N/$f" || echo "conflict: src/$f"
+     fi
+   done
+   (cd $B && find . -type f) | while read -r f; do
+     [ -e "$N/$f" ] || echo "removed upstream: src/$f"
+   done
+   ```
+
+   Resolve every conflict by hand, then update Patches below: drop a patch
+   upstream made unnecessary, add one for each new change with its reason.
+
+6. Re-derive the axe exceptions. `src/examples/a11y-exceptions.ts` turns off
+   rules per story and per style, only for failures in upstream's own
+   components and examples. Empty the `a11yExceptions` object, run every
+   story test (`pnpm exec vitest run`), and add back one entry per failing
+   story with the styles where it fails and a comment naming the rule, the
+   styles and the failing selectors.
+
+7. Verify, from the repo root (`cd ../..`):
+
+   ```sh
+   pnpm format
+   pnpm check
    REGISTRY_URL=https://athene-x.github.io/ui/r pnpm --filter @athene-x/ui registry:build
+   pnpm --filter @athene-x/ui registry:test
    pnpm --filter @athene-x/ui upstream:compare [style...]
    ```
 
-   Find the cause of a difference in the build or in the normalization in
-   `scripts/compare-upstream.ts`; do not add a file to Patches to silence it.
+   The build fails on a `cn-*` name it did not resolve. Most come from a
+   rule we have not written; the few that shadcn's own published JSON also
+   keeps (they sit outside `className` and `cva`) belong in `LEFTOVER_NAMES`
+   in `scripts/build-registry.ts`, each checked against that JSON.
+
+   `upstream:compare` (needs network) compares every built item with what
+   shadcn publishes for the same style and exits 1 on a difference that is
+   not listed under Patches. Find the cause of a difference in the build or
+   in the normalization in `scripts/compare-upstream.ts`; do not add a file to
+   Patches to silence it.
+
+8. Update the pinned commit at the top of this file.
+
+### What "equal" means
+
+`upstream:compare` reports a file as equal when ours and shadcn's match after
+the same normalization on both sides: the imports between items
+(`@/registry/base-<style>/ui/x` in theirs, `@/components/athene-x/x` in ours)
+are rewritten to one form, then the source is formatted with the repo's oxfmt
+config (`scripts/format.ts`), which also sorts the imports and the Tailwind
+classes. So equal means the same code and the same classes, in the same
+order once sorted; the published JSON on each side can still differ in class
+order and line breaks. Dependencies and registry dependencies are compared as
+sorted lists, leaving out `tokens`, which only we have. The build formats the
+files it ships with the same config.
 
 ## Patches
 

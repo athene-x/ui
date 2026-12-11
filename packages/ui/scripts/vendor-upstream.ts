@@ -108,14 +108,18 @@ ${stories}
 `
 }
 
-async function writeSrc() {
+// Writes upstream's files, imports rewritten and formatted, into `out`
+// (src/ by default), replacing any file there with the same name: hand edits
+// to those files are lost. UPSTREAM.md writes into separate trees instead and
+// merges them into src/.
+async function writeSrc(out: string) {
   const written: string[] = []
   const examples: string[] = []
   for (const { from, to, keep } of SRC_MAP) {
     const dir = path.join(root, from)
     for (const name of await readdir(dir)) {
       if (!keep(name)) continue
-      const target = path.join(src, to, name)
+      const target = path.join(out, to, name)
       await mkdir(path.dirname(target), { recursive: true })
       await writeFile(
         target,
@@ -125,16 +129,22 @@ async function writeSrc() {
       if (to === "examples") examples.push(name)
     }
   }
-  const stories = path.join(src, "examples/upstream.stories.tsx")
+  const stories = path.join(out, "examples/upstream.stories.tsx")
   examples.sort()
   await writeFile(stories, upstreamStories(examples))
   written.push(stories)
   execFileSync("pnpm", ["exec", "oxfmt", ...written], { stdio: "inherit" })
-  console.log(`wrote ${written.length} files to src`)
+  console.log(`wrote ${written.length} files to ${out}`)
 }
 
-if (process.argv.includes("--write-src")) {
-  await writeSrc()
+// --write-src writes into src/; --write-src=<dir> into <dir>, resolved from
+// the current directory.
+const writeSrcArg = process.argv.find(
+  (arg) => arg === "--write-src" || arg.startsWith("--write-src=")
+)
+if (writeSrcArg !== undefined) {
+  const [, dir] = writeSrcArg.split("=", 2)
+  await writeSrc(dir ? path.resolve(dir) : src)
   process.exit(0)
 }
 
