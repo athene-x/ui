@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { readdir, readFile } from "node:fs/promises"
+import path from "node:path"
 import { test } from "node:test"
 
 import {
@@ -9,15 +10,20 @@ import {
   type StyleName,
 } from "./style.ts"
 
+const packageDir = path.resolve(import.meta.dirname, "..")
+
+/** [relative path, source] of every .tsx file in a package directory. */
 async function readDir(dir: string): Promise<[string, string][]> {
-  const names = (await readdir(dir)).filter((n) => n.endsWith(".tsx"))
+  const names = (await readdir(path.join(packageDir, dir))).filter((n) =>
+    n.endsWith(".tsx")
+  )
   return Promise.all(
     names.map(
       async (n) =>
-        [`${dir}/${n}`, await readFile(`${dir}/${n}`, "utf8")] as [
-          string,
-          string,
-        ]
+        [
+          `${dir}/${n}`,
+          await readFile(path.join(packageDir, dir, n), "utf8"),
+        ] as [string, string]
     )
   )
 }

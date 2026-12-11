@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { readdir } from "node:fs/promises"
+import path from "node:path"
 import { test } from "node:test"
 
 import {
@@ -38,7 +39,9 @@ test("styleSource inlines rules and keeps the names the CLI resolves", async () 
 })
 
 test("STYLES lists every upstream style sheet", async () => {
-  const files = await readdir("upstream/styles")
+  const files = await readdir(
+    path.resolve(import.meta.dirname, "../upstream/styles")
+  )
   assert.deepEqual(new Set(files), new Set(STYLES.map((s) => `style-${s}.css`)))
 })
 

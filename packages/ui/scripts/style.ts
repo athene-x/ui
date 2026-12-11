@@ -1,10 +1,13 @@
 import { readFile } from "node:fs/promises"
+import path from "node:path"
 
 import { createStyleMap, transformStyle } from "shadcn/utils"
 
 import { STYLES, type StyleName } from "./styles.ts"
 
 export { STYLES, type StyleName }
+
+const packageDir = path.resolve(import.meta.dirname, "..")
 
 // Names the shadcn CLI resolves at install time; transformStyle leaves them.
 export const CLI_NAMES: ReadonlySet<string> = new Set([
@@ -27,9 +30,9 @@ export function buildStyleMap(
   }
 }
 
-async function readIfExists(path: string): Promise<string | undefined> {
+async function readIfExists(file: string): Promise<string | undefined> {
   try {
-    return await readFile(path, "utf8")
+    return await readFile(file, "utf8")
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return undefined
@@ -41,8 +44,13 @@ async function readIfExists(path: string): Promise<string | undefined> {
 export async function loadStyleMap(
   style: StyleName
 ): Promise<Record<string, string>> {
-  const upstream = await readFile(`upstream/styles/style-${style}.css`, "utf8")
-  const ours = await readIfExists(`src/styles/athene/style-${style}.css`)
+  const upstream = await readFile(
+    path.join(packageDir, `upstream/styles/style-${style}.css`),
+    "utf8"
+  )
+  const ours = await readIfExists(
+    path.join(packageDir, `src/styles/athene/style-${style}.css`)
+  )
   return buildStyleMap(upstream, ours)
 }
 
