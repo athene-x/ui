@@ -70,7 +70,14 @@ async function tokensItem(): Promise<RegistryItem> {
     type: "registry:style",
     description:
       "Design tokens, fonts and animations shared by every component.",
-    dependencies: setup.dependencies,
+    // These stand in for shadcn's style index for clients that never ran `shadcn init`.
+    dependencies: [
+      ...new Set([
+        "@base-ui/react",
+        "class-variance-authority",
+        ...(setup.dependencies ?? []),
+      ]),
+    ],
     // Only the class names (--color-brand: var(--brand), ...). The values go
     // in @layer base below.
     cssVars: {

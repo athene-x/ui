@@ -82,3 +82,11 @@ test("ui items depend on tokens, and the index lists every item", async () => {
     index.items.some((item: { name: string }) => item.name === "button")
   )
 })
+
+test("tokens installs base-ui and cva, but not an icon package", async () => {
+  const { dependencies } = await readJson("base-nova/tokens.json")
+  assert.ok(dependencies.includes("@base-ui/react"))
+  assert.ok(dependencies.includes("class-variance-authority"))
+  assert.ok(!dependencies.includes("lucide-react"))
+  assert.equal(new Set(dependencies).size, dependencies.length)
+})
