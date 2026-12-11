@@ -5,7 +5,14 @@
 // base-lyra with tabler, rtl and an inverted menu color.
 // Needs network (npm install), so it is not part of `pnpm check`.
 import { execFile, execFileSync } from "node:child_process"
-import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises"
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+  mkdir,
+} from "node:fs/promises"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
@@ -207,12 +214,27 @@ async function checkClient(work: string, client: Client, registry: string) {
     sources.every((source) => source !== ""),
     `${label} components are in src/components/athene-x`
   )
+  const written: string[] = []
+  for (const folder of [
+    "components/athene-x",
+    "lib/athene-x",
+    "hooks/athene-x",
+  ]) {
+    const entries = await readdir(path.join(dir, "src", folder), {
+      recursive: true,
+    }).catch(() => [])
+    for (const entry of entries) {
+      if (/\.tsx?$/.test(entry)) written.push(`${folder}/${entry}`)
+    }
+  }
+  const contents = await Promise.all(written.map(installed))
   check(
-    sources.every(
-      (source) =>
-        !source.includes("IconPlaceholder") && !/cn-[a-z]/.test(source)
-    ),
-    `${label} no IconPlaceholder or cn-* names are left in the installed files`
+    written.length > 0 &&
+      contents.every(
+        (source) =>
+          !source.includes("IconPlaceholder") && !/cn-[a-z]/.test(source)
+      ),
+    `${label} no IconPlaceholder or cn-* names in ${written.length} installed files`
   )
   check(
     (await installed("lib/utils.ts")) === ownUtils,
@@ -244,17 +266,42 @@ async function checkClient(work: string, client: Client, registry: string) {
   }
 
   const css = await readFile(path.join(dir, "src/app/globals.css"), "utf8")
+  check(
+    /@layer base\s*\{\s*:root\s*\{[^}]*--primary:/.test(css),
+    `${label} globals.css has --primary inside @layer base (tokens installed)`
+  )
+  for (const rule of [
+    '@import "tw-animate-css"',
+    '@import "shadcn/tailwind.css"',
+  ]) {
+    check(css.includes(rule), `${label} globals.css has ${rule}`)
+  }
+  const darkVariants = css.match(/@custom-variant dark\b[^;]*;/g) ?? []
   if (client.css === ownThemeCss) {
     check(
       ownTheme.every((line) => css.includes(line)),
       `${label} every line of the project's own theme is kept`
     )
+    check(
+      darkVariants.length === 1 && darkVariants[0] === ownTheme[0],
+      `${label} the project's dark-mode strategy is the only one`
+    )
   } else {
     check(
-      css.includes("--primary"),
-      `${label} globals.css has --primary (tokens installed)`
+      darkVariants.length === 1 &&
+        darkVariants[0] === "@custom-variant dark (&:is(.dark *));",
+      `${label} globals.css has @custom-variant dark (&:is(.dark *))`
     )
   }
+  const manifest = JSON.parse(
+    await readFile(path.join(dir, "package.json"), "utf8")
+  ) as { dependencies?: Record<string, string> }
+  check(
+    ["tw-animate-css", "shadcn"].every(
+      (name) => manifest.dependencies?.[name] !== undefined
+    ),
+    `${label} package.json depends on tw-animate-css and shadcn`
+  )
 }
 
 const work = await mkdtemp(path.join(tmpdir(), "athene-registry-"))
