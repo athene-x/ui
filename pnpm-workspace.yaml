@@ -6,7 +6,7 @@ catalog:
   "@storybook/addon-a11y": ^10.6.9
   "@storybook/addon-vitest": ^10.6.9
   "@storybook/react-vite": ^10.6.9
-  "@tabler/icons-react": ^3.53.0
+  "@tabler/icons-react": ^3.56.0
   "@tailwindcss/postcss": ^4.3.5
   "@tanstack/react-table": ^9.3.1
   "@types/node": ^26.6.11
@@ -14,15 +14,15 @@ catalog:
   "@types/react-dom": ^19.3.0
   "@vitest/browser": ^5.1.2
   "@vitest/browser-playwright": ^5.1.2
-  oxfmt: ^0.80.0
-  oxlint: ^1.95.0
-  playwright: ^1.65.1
+  oxfmt: ^0.82.0
+  oxlint: ^1.97.0
+  playwright: ^1.65.2
   react: 19.3.1
   react-dom: 19.3.1
   storybook: ^10.6.9
   tailwindcss: ^4.3.5
   typescript: ^7.0.2
-  vite: ^8.4.0
+  vite: ^8.4.2
   vitest: ^5.1.2
 
 allowBuilds:
