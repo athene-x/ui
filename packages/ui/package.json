@@ -14,6 +14,7 @@
     "build-storybook": "storybook build",
     "registry:build": "node scripts/build-registry.ts",
     "registry:test": "node scripts/test-registry.ts",
+    "upstream:compare": "node scripts/compare-upstream.ts",
     "upstream:vendor": "node scripts/vendor-upstream.ts"
   },
   "dependencies": {

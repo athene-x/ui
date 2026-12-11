@@ -18,7 +18,17 @@ is excluded from lint, format and typecheck.
    file passed through `rewriteUpstreamImports` (get it from git history), the
    sides are the current `src/` file and the new upstream file passed through
    `rewriteUpstreamImports`.
-4. Run the Task 7 verification.
+4. Build the registry, then compare every built item with what shadcn
+   publishes (needs network; it exits 1 on a difference that is not listed
+   under Patches):
+
+   ```sh
+   REGISTRY_URL=https://athene-x.github.io/ui/r pnpm --filter @athene-x/ui registry:build
+   pnpm --filter @athene-x/ui upstream:compare [style...]
+   ```
+
+   Find the cause of a difference in the build or in the normalization in
+   `scripts/compare-upstream.ts`; do not add a file to Patches to silence it.
 
 ## Patches
 

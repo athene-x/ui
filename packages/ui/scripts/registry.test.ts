@@ -200,3 +200,15 @@ test("registry items list every package file they import", async () => {
   }
   assert.deepEqual(missing, [])
 })
+
+test("loadRegistryItems declares cn for every item that imports it", async () => {
+  const items = await loadRegistryItems()
+  const dialog = items.find((item) => item.name === "dialog")
+  assert.ok(dialog?.dependencies?.includes("cn"))
+  const hook = items.find((item) => item.name === "use-mobile")
+  assert.ok(hook && !hook.dependencies?.includes("cn"))
+  for (const item of items) {
+    const count = (item.dependencies ?? []).filter((d) => d === "cn").length
+    assert.ok(count <= 1, `${item.name} lists cn twice`)
+  }
+})

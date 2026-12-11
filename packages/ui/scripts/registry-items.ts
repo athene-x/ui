@@ -11,6 +11,7 @@ import { ui } from "../upstream/base/ui/_registry.ts"
 export type RegistryItem = {
   name: string
   type: string
+  dependencies?: string[]
   registryDependencies?: string[]
   files?: { path: string; content?: string; type: string; target?: string }[]
   [key: string]: unknown
@@ -59,6 +60,24 @@ export function mergeItems(
   return [...upstream.filter((item) => !ourNames.has(item.name)), ...ours]
 }
 
+const importsCn = /\bfrom\s+["']cn["']/
+
+/**
+ * Adds the `cn` package to an item whose files import it, as shadcn's
+ * published items do, so `shadcn add` installs it in the project.
+ */
+async function withCnDependency(item: RegistryItem): Promise<RegistryItem> {
+  const sources = await Promise.all(
+    (item.files ?? []).map((file) =>
+      readFile(path.join(packageDir, file.path), "utf8")
+    )
+  )
+  const dependencies = item.dependencies ?? []
+  if (!sources.some((source) => importsCn.test(source))) return item
+  if (dependencies.includes("cn")) return item
+  return { ...item, dependencies: [...dependencies, "cn"] }
+}
+
 export async function loadRegistryItems(): Promise<RegistryItem[]> {
   const ours = (
     JSON.parse(
@@ -70,5 +89,7 @@ export async function loadRegistryItems(): Promise<RegistryItem[]> {
   const upstream = [...ui, ...hooks, ...lib].map((item) =>
     fromUpstream(item as RegistryItem)
   )
-  return mergeItems(upstream, ours)
+  return Promise.all(
+    mergeItems(upstream, ours).map((item) => withCnDependency(item))
+  )
 }
