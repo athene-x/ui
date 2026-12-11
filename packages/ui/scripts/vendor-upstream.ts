@@ -143,7 +143,7 @@ const writeSrcArg = process.argv.find(
   (arg) => arg === "--write-src" || arg.startsWith("--write-src=")
 )
 if (writeSrcArg !== undefined) {
-  const [, dir] = writeSrcArg.split("=", 2)
+  const dir = writeSrcArg.slice("--write-src=".length)
   await writeSrc(dir ? path.resolve(dir) : src)
   process.exit(0)
 }
