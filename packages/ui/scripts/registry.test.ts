@@ -5,6 +5,7 @@ import { test } from "node:test"
 
 import { toRegistryImports, toRegistryTarget } from "../src/lib/registry.ts"
 import { parseCss } from "./parse-css.ts"
+import { loadRegistryItems, mergeItems } from "./registry-items.ts"
 
 test("parseCss reads nested blocks and declarations", () => {
   const css = parseCss(`
@@ -137,17 +138,39 @@ test("toRegistryTarget rejects files outside the three folders", () => {
   }
 })
 
+test("toRegistryImports writes the icon placeholder back to the upstream path", () => {
+  assert.equal(
+    toRegistryImports(
+      'import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"'
+    ),
+    'import { IconPlaceholder } from "@/app/(create)/components/icon-placeholder"'
+  )
+})
+
+test("loadRegistryItems maps upstream files into src and keeps our utils", async () => {
+  const items = await loadRegistryItems()
+  const button = items.find((item) => item.name === "button")
+  assert.equal(button?.files?.[0]?.path, "src/components/button.tsx")
+  assert.equal(button?.meta, undefined)
+  const utils = items.filter((item) => item.name === "utils")
+  assert.equal(utils.length, 1)
+  assert.equal(utils[0]?.files?.[0]?.path, "src/lib/utils.ts")
+})
+
+test("loadRegistryItems rejects other duplicate names", () => {
+  assert.throws(
+    () =>
+      mergeItems(
+        [{ name: "dialog", type: "registry:ui" }],
+        [{ name: "dialog", type: "registry:ui" }]
+      ),
+    /dialog/
+  )
+})
+
 test("registry items list every package file they import", async () => {
   const packageDir = path.resolve(import.meta.dirname, "..")
-  const registry = JSON.parse(
-    await readFile(path.join(packageDir, "registry.json"), "utf8")
-  ) as {
-    items: {
-      name: string
-      registryDependencies?: string[]
-      files?: { path: string }[]
-    }[]
-  }
+  const registry = { items: await loadRegistryItems() }
   const ownerOf = new Map(
     registry.items.flatMap((item) =>
       (item.files ?? []).map((file) => [
