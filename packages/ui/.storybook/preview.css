@@ -1,0 +1,10 @@
+@import "../src/styles/globals.css";
+
+/*
+ * src/ holds only cn-* names; their classes live in the @apply lists of the
+ * style sheets. Tailwind does not extract candidates from .css files, so
+ * `@source "../upstream/styles"` would not reach them: the atheneStyle Vite
+ * plugin replaces the marker below with `@source inline("...")` listing every
+ * class of the current style (upstream sheet plus src/styles/athene).
+ */
+/* athene-style: classes */

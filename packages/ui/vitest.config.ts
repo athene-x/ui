@@ -2,12 +2,15 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
 import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
 
+import { STYLES } from "./scripts/style.ts"
+import { atheneStyle } from "./scripts/vite-style-plugin.ts"
+
 export default defineConfig({
-  plugins: [storybookTest({ configDir: ".storybook" })],
   // Prebundle up front: deps discovered mid-run make Vite reload and abort
   // the run on a cold cache (fresh clone, CI).
   optimizeDeps: {
     include: [
+      "@base-ui/react",
       "@base-ui/react/**",
       "@shadcn/react/message-scroller",
       "@shadcn/react/questionnaire",
@@ -23,6 +26,7 @@ export default defineConfig({
       "cmdk",
       "input-otp",
       "embla-carousel-react",
+      "next-themes",
       "react-day-picker",
       "react-day-picker/locale",
       "react-resizable-panels",
@@ -32,16 +36,30 @@ export default defineConfig({
       "shiki/langs/json.mjs",
       "shiki/themes/github-dark.mjs",
       "shiki/themes/github-light.mjs",
+      "sonner",
     ],
   },
   test: {
-    passWithNoTests: true,
-    name: "storybook",
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(),
-      instances: [{ browser: "chromium" }],
-    },
+    // One project per style: each runs every story with its own atheneStyle,
+    // so the cn-* names resolve to that style's classes.
+    projects: STYLES.map((style) => ({
+      extends: true,
+      plugins: [
+        storybookTest({ configDir: ".storybook" }),
+        atheneStyle({ style }),
+      ],
+      test: {
+        name: `storybook:${style}`,
+        // Eight browsers run at once; under that load the first story (which
+        // pulls in the transformed module graph) can pass the 15 s default.
+        testTimeout: 60_000,
+        browser: {
+          enabled: true,
+          headless: true,
+          provider: playwright(),
+          instances: [{ browser: "chromium" }],
+        },
+      },
+    })),
   },
 })
