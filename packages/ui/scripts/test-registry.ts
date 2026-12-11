@@ -1,9 +1,8 @@
-// End-to-end check of the shadcn registry: build it, install components and
-// a theme into throwaway client projects, and typecheck them. Each project
-// starts from a bare `@import "tailwindcss"`, as a project that wasn't set up
-// with `shadcn init` would, and already has its own lib/utils.ts. One installs
-// by file path with `@/` imports; the other uses `~/` and installs by name
-// (`@athene-x/button`) from the registry served over HTTP.
+// End-to-end check of the per-style shadcn registry: build it, serve it, and
+// install components by name into two throwaway client projects, then
+// typecheck and inspect them. Both already have their own lib/utils.ts. One is
+// bare CSS on base-nova with lucide; the other has its own theme and uses
+// base-lyra with tabler, rtl and an inverted menu color.
 // Needs network (npm install), so it is not part of `pnpm check`.
 import { execFile, execFileSync } from "node:child_process"
 import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises"
@@ -63,9 +62,19 @@ const ownUtils =
 async function serve(dir: string) {
   const server = createServer(async (request, response) => {
     try {
-      const file = path.join(dir, path.basename(request.url ?? ""))
+      const requested = decodeURIComponent(
+        new URL(request.url ?? "/", "http://localhost").pathname
+      )
+      const resolved = path.resolve(dir, `.${requested}`)
+      const relative = path.relative(dir, resolved)
+      if (relative.startsWith("..") || path.isAbsolute(relative)) {
+        response.statusCode = 404
+        response.end()
+        return
+      }
+      const body = await readFile(resolved)
       response.setHeader("Content-Type", "application/json")
-      response.end(await readFile(file))
+      response.end(body)
     } catch {
       response.statusCode = 404
       response.end()
@@ -76,8 +85,19 @@ async function serve(dir: string) {
   return { url: `http://127.0.0.1:${port}`, close: () => server.close() }
 }
 
-/** Creates a client project whose imports start with `alias` ("@/", "~/"). */
-async function createClient(dir: string, alias: string, registry?: string) {
+interface Client {
+  name: string
+  alias: string
+  style: string
+  iconLibrary: string
+  iconPackage: string
+  rtl: boolean
+  menuColor?: string
+  css: string
+}
+
+/** Creates a client project that installs from the per-style registry. */
+async function createClient(dir: string, client: Client, registry: string) {
   await mkdir(path.join(dir, "src/app"), { recursive: true })
   await mkdir(path.join(dir, "src/lib"), { recursive: true })
   await writeFile(path.join(dir, "src/lib/utils.ts"), ownUtils)
@@ -87,7 +107,13 @@ async function createClient(dir: string, alias: string, registry?: string) {
       name: "registry-client",
       private: true,
       type: "module",
-      dependencies: { next: "16.4.6", react: "19.3.1", "react-dom": "19.3.1" },
+      dependencies: {
+        next: "16.4.6",
+        react: "19.3.1",
+        "react-dom": "19.3.1",
+        // The CLI does not add the icon package, so the client lists it.
+        [client.iconPackage]: "latest",
+      },
       devDependencies: {
         "@types/node": "^26.6.11",
         "@types/react": "^19.3.3",
@@ -109,7 +135,7 @@ async function createClient(dir: string, alias: string, registry?: string) {
         skipLibCheck: true,
         noEmit: true,
         types: ["node"],
-        paths: { [`${alias}*`]: ["./src/*"] },
+        paths: { [`${client.alias}*`]: ["./src/*"] },
       },
       include: ["src"],
     })
@@ -118,50 +144,38 @@ async function createClient(dir: string, alias: string, registry?: string) {
     path.join(dir, "components.json"),
     JSON.stringify({
       $schema: "https://ui.shadcn.com/schema.json",
-      style: "base-mira",
+      style: client.style,
       rsc: true,
       tsx: true,
+      ...(client.rtl && { rtl: true }),
+      ...(client.menuColor && { menuColor: client.menuColor }),
       tailwind: {
         config: "",
         css: "src/app/globals.css",
         baseColor: "neutral",
         cssVariables: true,
       },
-      iconLibrary: "tabler",
+      iconLibrary: client.iconLibrary,
       aliases: {
-        components: `${alias}components`,
-        utils: `${alias}lib/utils`,
-        ui: `${alias}components/ui`,
-        lib: `${alias}lib`,
-        hooks: `${alias}hooks`,
+        components: `${client.alias}components`,
+        utils: `${client.alias}lib/utils`,
+        ui: `${client.alias}components/ui`,
+        lib: `${client.alias}lib`,
+        hooks: `${client.alias}hooks`,
       },
-      ...(registry && {
-        registries: { "@athene-x": `${registry}/{name}.json` },
-      }),
+      registries: { "@athene-x": `${registry}/{style}/{name}.json` },
     })
   )
-  // The project installing by name already has a theme; the other starts bare.
-  await writeFile(
-    path.join(dir, "src/app/globals.css"),
-    registry ? ownThemeCss : '@import "tailwindcss";\n'
-  )
+  await writeFile(path.join(dir, "src/app/globals.css"), client.css)
 }
 
-/**
- * Installs Button, AspectRatio (which pulls in the render and warn lib items
- * as well as utils) and a theme. `registry` installs them by name from that
- * URL; without it, by file path.
- */
-async function checkClient(
-  out: string,
-  dir: string,
-  alias: string,
-  registry?: string
-) {
-  const label = `[${alias}${registry ? ", by name" : ""}]`
-  await createClient(dir, alias, registry)
-  const items = ["button", "aspect-ratio", "theme-bold"].map((name) =>
-    registry ? `@athene-x/${name}` : path.join(out, `${name}.json`)
+/** Installs Button, Dialog and DropdownMenu by name and checks the result. */
+async function checkClient(work: string, client: Client, registry: string) {
+  const label = `[${client.name}]`
+  const dir = path.join(work, client.name)
+  await createClient(dir, client, registry)
+  const items = ["button", "dialog", "dropdown-menu"].map(
+    (name) => `@athene-x/${name}`
   )
   await run(
     "pnpm",
@@ -183,84 +197,64 @@ async function checkClient(
 
   const installed = (file: string) =>
     readFile(path.join(dir, "src", file), "utf8").catch(() => "")
-  const button = await installed("components/athene-x/button.tsx")
-  const aspectRatio = await installed("components/athene-x/aspect-ratio.tsx")
+  const names = ["button", "dialog", "dropdown-menu"]
+  const sources = await Promise.all(
+    names.map((name) => installed(`components/athene-x/${name}.tsx`))
+  )
+  const button = sources[0] ?? ""
+  const dropdownMenu = sources[2] ?? ""
   check(
-    button !== "" && aspectRatio !== "",
+    sources.every((source) => source !== ""),
     `${label} components are in src/components/athene-x`
   )
   check(
-    (await installed("lib/athene-x/utils.ts")) !== "" &&
-      (await installed("lib/athene-x/render.ts")) !== "",
-    `${label} lib files are in src/lib/athene-x`
+    sources.every(
+      (source) =>
+        !source.includes("IconPlaceholder") && !/cn-[a-z]/.test(source)
+    ),
+    `${label} no IconPlaceholder or cn-* names are left in the installed files`
   )
   check(
     (await installed("lib/utils.ts")) === ownUtils,
     `${label} the project's own lib/utils.ts is untouched`
   )
-  check(
-    button.includes(`from "${alias}lib/athene-x/utils"`),
-    `${label} button imports ${alias}lib/athene-x/utils`
-  )
-  check(
-    aspectRatio.includes(`from "${alias}lib/athene-x/render"`) &&
-      aspectRatio.includes(`from "${alias}lib/athene-x/warn"`),
-    `${label} aspect-ratio imports ${alias}lib/athene-x/render and warn`
-  )
-  check(
-    ![button, aspectRatio].some((source) => source.includes("@athene-x/ui")),
-    `${label} components have no @athene-x/ui imports`
-  )
-
-  const css = await readFile(path.join(dir, "src/app/globals.css"), "utf8")
-  check(css.includes("--brand:"), `${label} globals.css has the --brand token`)
-  check(
-    css.includes("@keyframes loading-in"),
-    `${label} globals.css has loading keyframes`
-  )
-  check(
-    css.includes('[data-theme="bold"]'),
-    `${label} globals.css has the bold theme rules`
-  )
-  // What the components need beyond the tokens: animations and the
-  // data-open variants.
-  for (const rule of [
-    '@import "tw-animate-css"',
-    '@import "shadcn/tailwind.css"',
-  ]) {
-    check(css.includes(rule), `${label} globals.css has ${rule}`)
-  }
-  check(
-    /@layer base\s*\{\s*:root\s*\{[^}]*--brand:/.test(css),
-    `${label} token values are defaults inside @layer base`
-  )
-  const darkVariants = css.match(/@custom-variant dark\b[^;]*;/g) ?? []
-  if (registry) {
+  if (client.rtl) {
     check(
-      ownTheme.every((line) => css.includes(line)),
-      `${label} the project's own theme, fonts, radius and dark mode are kept`
+      dropdownMenu.includes("ms-auto") && !dropdownMenu.includes("ml-auto"),
+      `${label} dropdown-menu.tsx has ms-auto (rtl)`
     )
     check(
-      darkVariants.length === 1 && darkVariants[0] === ownTheme[0],
-      `${label} the project's dark-mode strategy is the only one`
+      dropdownMenu.includes('from "@tabler/icons-react"'),
+      `${label} dropdown-menu.tsx imports @tabler/icons-react`
+    )
+    check(
+      button.includes("rounded-none"),
+      `${label} button.tsx has rounded-none`
     )
   } else {
-    // A project without one gets shadcn's class-based dark mode.
     check(
-      darkVariants.length === 1 &&
-        darkVariants[0] === "@custom-variant dark (&:is(.dark *));",
-      `${label} globals.css has @custom-variant dark (&:is(.dark *))`
+      dropdownMenu.includes("ml-auto"),
+      `${label} dropdown-menu.tsx has ml-auto`
+    )
+    check(
+      dropdownMenu.includes('from "lucide-react"'),
+      `${label} dropdown-menu.tsx imports lucide-react`
+    )
+    check(button.includes("rounded-lg"), `${label} button.tsx has rounded-lg`)
+  }
+
+  const css = await readFile(path.join(dir, "src/app/globals.css"), "utf8")
+  if (client.css === ownThemeCss) {
+    check(
+      ownTheme.every((line) => css.includes(line)),
+      `${label} every line of the project's own theme is kept`
+    )
+  } else {
+    check(
+      css.includes("--primary"),
+      `${label} globals.css has --primary (tokens installed)`
     )
   }
-  const manifest = JSON.parse(
-    await readFile(path.join(dir, "package.json"), "utf8")
-  ) as { dependencies?: Record<string, string> }
-  check(
-    ["tw-animate-css", "shadcn"].every(
-      (name) => manifest.dependencies?.[name] !== undefined
-    ),
-    `${label} package.json depends on tw-animate-css and shadcn`
-  )
 }
 
 const work = await mkdtemp(path.join(tmpdir(), "athene-registry-"))
@@ -276,8 +270,33 @@ try {
     stdio: "pipe",
   })
 
-  await checkClient(out, path.join(work, "client"), "@/")
-  await checkClient(out, path.join(work, "client-tilde"), "~/", server.url)
+  await checkClient(
+    work,
+    {
+      name: "plain-nova",
+      alias: "@/",
+      style: "base-nova",
+      iconLibrary: "lucide",
+      iconPackage: "lucide-react",
+      rtl: false,
+      css: '@import "tailwindcss";\n',
+    },
+    server.url
+  )
+  await checkClient(
+    work,
+    {
+      name: "themed-lyra",
+      alias: "~/",
+      style: "base-lyra",
+      iconLibrary: "tabler",
+      iconPackage: "@tabler/icons-react",
+      rtl: true,
+      menuColor: "inverted",
+      css: ownThemeCss,
+    },
+    server.url
+  )
 } finally {
   server.close()
   await rm(work, { recursive: true, force: true })
