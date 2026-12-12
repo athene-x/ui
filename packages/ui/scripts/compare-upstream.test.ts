@@ -105,3 +105,47 @@ test("a dependency upstream's item has and ours lacks is not known", async () =>
     3
   )
 })
+
+test("what ours moved into its <name>-client item is not lacking", async () => {
+  const theirItem = {
+    registryDependencies: ["badge"],
+    dependencies: ["@base-ui/react", "lucide-react"],
+    files: [{ path: FILE, content: "export const a = 2\n" }],
+  }
+  const ourItem = {
+    registryDependencies: [
+      "https://athene-x.github.io/ui/r/base-nova/thing-client.json",
+    ],
+    dependencies: ["cn"],
+    files: [{ path: FILE, content: "export const a = 1\n" }],
+  }
+  const client = {
+    registryDependencies: [
+      "https://athene-x.github.io/ui/r/base-nova/badge.json",
+    ],
+    dependencies: ["@base-ui/react@^1.9.0"],
+    files: [{ path: "src/components/thing-client.tsx", content: "" }],
+  }
+  const unknown = async (clientItem?: typeof client) =>
+    (
+      await compareItem(
+        "thing",
+        ourItem,
+        theirItem,
+        "nova",
+        new Set([FILE]),
+        clientItem
+      )
+    ).differences
+      .filter((difference) => !difference.known)
+      .map((difference) => difference.what)
+  // The client part brings @base-ui/react and badge; lucide-react is lacking.
+  assert.deepEqual(await unknown(client), [
+    "dependencies: ours lacks [lucide-react]",
+  ])
+  // Without the client item, both are lacking.
+  assert.deepEqual(await unknown(), [
+    "dependencies: ours lacks [@base-ui/react,lucide-react]",
+    "registryDependencies: ours lacks [badge]",
+  ])
+})

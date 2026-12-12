@@ -267,6 +267,192 @@ test("our derived colour variants are upstream's rule with the colour changed", 
   assert.deepEqual(problems, [])
 })
 
+/**
+ * A height of ours checked against an upstream rule in the same style, read
+ * from the first `h-<n>`, `size-<n>` or `min-h-<n>` of each rule (`<n>` in
+ * spacing units). Two kinds of row: `same` names the upstream rule ours is
+ * as high as, such as a control's `lg` beside `cn-button-size-lg`; `from`
+ * with `plus` names the upstream rule ours is `plus` units higher than.
+ * A height under a variant, such as upstream's
+ * `data-[size=default]:h-8`, is read only with `oursVariant` or
+ * `upstreamVariant` set to that variant (Global Constraints: ours uses a
+ * variant as specific as upstream's).
+ */
+type SizeRule = {
+  ours: string
+  oursVariant?: string
+  upstreamVariant?: string
+} & ({ same: string } | { from: string; plus: number })
+
+/** Empty until a component task adds a size; each task adds its rows. */
+const SIZE_RULES: readonly SizeRule[] = []
+
+/** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */
+function heightOf(
+  classes: string | undefined,
+  variant = ""
+): number | undefined {
+  for (const name of (classes ?? "").split(/\s+/)) {
+    if (!name.startsWith(variant)) continue
+    const height = /^(?:h|size|min-h)-(\d+(?:\.\d+)?)$/.exec(
+      name.slice(variant.length)
+    )
+    if (height) return Number(height[1])
+  }
+  return undefined
+}
+
+/** Where each size rule's height differs from the one SIZE_RULES gives it. */
+function sizeRuleProblems(
+  style: string,
+  ourMap: Record<string, string>,
+  upstreamMap: Record<string, string>,
+  rules: readonly SizeRule[] = SIZE_RULES
+): string[] {
+  return rules.flatMap((rule) => {
+    const base = "same" in rule ? rule.same : rule.from
+    const plus = "same" in rule ? 0 : rule.plus
+    const mine = heightOf(ourMap[rule.ours], rule.oursVariant)
+    const theirs = heightOf(upstreamMap[base], rule.upstreamVariant)
+    const problems: string[] = []
+    for (const [name, height] of [
+      [rule.ours, mine],
+      [base, theirs],
+    ] as const) {
+      if (height === undefined) {
+        problems.push(`${style}: ${name} has no h-, size- or min-h- number`)
+      }
+    }
+    if (mine === undefined || theirs === undefined) return problems
+    if (mine === theirs + plus) return []
+    return [
+      "same" in rule
+        ? `${style}: ${rule.ours}: height ${mine}, ${base}'s is ${theirs}`
+        : `${style}: ${rule.ours}: height ${mine}, ${base}'s ${theirs} plus ${plus} is ${theirs + plus}`,
+    ]
+  })
+}
+
+const SIZE_FIXTURE = {
+  "cn-button-size-lg": "h-9 gap-1.5 px-2.5",
+  "cn-input": "h-8 w-full min-w-0",
+}
+
+test("sizeRuleProblems reports a height that is not as high as upstream's", () => {
+  const upstreamMap = SIZE_FIXTURE
+  const same: SizeRule[] = [
+    { ours: "cn-control-size-lg", same: "cn-button-size-lg" },
+  ]
+  assert.deepEqual(
+    sizeRuleProblems(
+      "x",
+      { "cn-control-size-lg": "h-9 px-3" },
+      upstreamMap,
+      same
+    ),
+    []
+  )
+  assert.deepEqual(
+    sizeRuleProblems(
+      "x",
+      { "cn-control-size-lg": "h-10 px-3" },
+      upstreamMap,
+      same
+    ),
+    ["x: cn-control-size-lg: height 10, cn-button-size-lg's is 9"]
+  )
+})
+
+test("sizeRuleProblems reports a height that is not upstream's plus the step", () => {
+  const upstreamMap = SIZE_FIXTURE
+  const plus: SizeRule[] = [
+    { ours: "cn-area-size-lg", from: "cn-input", plus: 1 },
+  ]
+  assert.deepEqual(
+    sizeRuleProblems("x", { "cn-area-size-lg": "min-h-9" }, upstreamMap, plus),
+    []
+  )
+  assert.deepEqual(
+    sizeRuleProblems("x", { "cn-area-size-lg": "min-h-10" }, upstreamMap, plus),
+    ["x: cn-area-size-lg: height 10, cn-input's 8 plus 1 is 9"]
+  )
+})
+
+test("sizeRuleProblems needs a height in both rules, under the variant given", () => {
+  const upstreamMap = SIZE_FIXTURE
+  const same: SizeRule[] = [
+    { ours: "cn-control-size-lg", same: "cn-button-size-lg" },
+  ]
+  const plus: SizeRule[] = [
+    { ours: "cn-area-size-lg", from: "cn-input", plus: 1 },
+  ]
+  // A missing rule or a height that is not a number is a problem, not a pass.
+  assert.deepEqual(sizeRuleProblems("x", {}, upstreamMap, plus), [
+    "x: cn-area-size-lg has no h-, size- or min-h- number",
+  ])
+  assert.deepEqual(
+    sizeRuleProblems("x", { "cn-control-size-lg": "h-auto" }, {}, same),
+    [
+      "x: cn-control-size-lg has no h-, size- or min-h- number",
+      "x: cn-button-size-lg has no h-, size- or min-h- number",
+    ]
+  )
+  // Under a variant, only the height under that variant counts.
+  const under: SizeRule[] = [
+    {
+      ours: "cn-trigger-size-lg",
+      oursVariant: "data-[size=lg]:",
+      same: "cn-button-size-lg",
+    },
+    {
+      ours: "cn-trigger-size-lg",
+      oursVariant: "data-[size=lg]:",
+      from: "cn-trigger",
+      upstreamVariant: "data-[size=default]:",
+      plus: 1,
+    },
+  ]
+  const trigger = {
+    ...upstreamMap,
+    "cn-trigger": "h-auto data-[size=default]:h-8 data-[size=sm]:h-7",
+  }
+  assert.deepEqual(
+    sizeRuleProblems(
+      "x",
+      { "cn-trigger-size-lg": "h-7 data-[size=lg]:h-9" },
+      trigger,
+      under
+    ),
+    []
+  )
+  assert.deepEqual(
+    sizeRuleProblems(
+      "x",
+      { "cn-trigger-size-lg": "h-9 data-[size=lg]:h-8" },
+      trigger,
+      under
+    ),
+    [
+      "x: cn-trigger-size-lg: height 8, cn-button-size-lg's is 9",
+      "x: cn-trigger-size-lg: height 8, cn-trigger's 8 plus 1 is 9",
+    ]
+  )
+})
+
+test("our sizes are the heights SIZE_RULES gives them", async () => {
+  const problems: string[] = []
+  for (const style of STYLES) {
+    problems.push(
+      ...sizeRuleProblems(
+        style,
+        await loadStyleMap(style),
+        await loadUpstreamStyleMap(style)
+      )
+    )
+  }
+  assert.deepEqual(problems, [])
+})
+
 const SPACING_STEPS = [2, 3, 4, 6, 8]
 
 function stepBelow(n: number): number {

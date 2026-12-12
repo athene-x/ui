@@ -25,6 +25,33 @@ test("only upstream.stories.tsx reads the a11y exceptions", async () => {
   assert.deepEqual(readers, [])
 })
 
+/** A source without its comments. */
+function code(text: string): string {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:"'\\])\/\/[^\n]*/g, "$1")
+}
+
+/**
+ * Files under src that may name `a11y`: the generated example stories, which
+ * turn off the rules their exceptions list, and the exceptions themselves.
+ */
+const A11Y_TOKEN_EXEMPT: ReadonlySet<string> = new Set([
+  "examples/upstream.stories.tsx",
+  "examples/a11y-exceptions.ts",
+])
+
+/**
+ * Whether a source names `a11y` outside its comments. Our code has no reason
+ * to: `a11y` is addon-a11y's key in parameters and globals, and a setting can
+ * reach a story by a key, by the shorthand `globals: { a11y }` or by a spread
+ * of an object written in another file. Reading the token in every file under
+ * src catches all three.
+ */
+function namesA11y(text: string): boolean {
+  return /(?<![\w$])a11y(?![\w$])/.test(code(text))
+}
+
 /**
  * Why a story file could keep axe from checking a story fully, read from the
  * installed addons: `@storybook/addon-a11y` skips the run on
@@ -36,19 +63,12 @@ test("only upstream.stories.tsx reads the a11y exceptions", async () => {
  * all: the defaults in .storybook/preview.tsx apply to every one of them.
  */
 function axeBypasses(text: string): string[] {
-  const code = text
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/(^|[^:"'\\])\/\/[^\n]*/g, "$1")
+  const source = code(text)
   const found: string[] = []
-  if (
-    /(?:^|[^\w$-])["']?a11y["']?\s*:/.test(code) ||
-    /\.a11y\s*=|\[["']a11y["']\]/.test(code)
-  ) {
-    found.push("sets an a11y key")
-  }
-  if (/enabled:\s*false/.test(code)) found.push("turns a rule off")
-  if (/["']!test["']/.test(code)) found.push("a !test tag")
-  if (/\bghostStories\b/.test(code)) found.push("ghostStories")
+  if (namesA11y(source)) found.push("an a11y token")
+  if (/enabled:\s*false/.test(source)) found.push("turns a rule off")
+  if (/["']!test["']/.test(source)) found.push("a !test tag")
+  if (/\bghostStories\b/.test(source)) found.push("ghostStories")
   return found
 }
 
@@ -72,18 +92,60 @@ test("axeBypasses finds every way a story can skip or narrow axe", () => {
   )
 })
 
-test("our stories never turn axe off, narrow it or leave the test run", async () => {
+/**
+ * What keeps axe from checking our stories fully, in files under src by path
+ * relative to src: an `a11y` token in any `.ts` or `.tsx` file but the two in
+ * A11Y_TOKEN_EXEMPT, and every reason `axeBypasses` gives in a stories file
+ * outside src/examples, whose stories are upstream's.
+ */
+function axeOffenders(sources: Record<string, string>): string[] {
   const offenders: string[] = []
-  // Every stories file outside src/examples, whose stories are upstream's.
-  const stories = (await files("**/*.stories.tsx")).filter(
-    (f) => !f.startsWith("examples/")
-  )
-  assert.ok(stories.includes("components/button.stories.tsx"))
-  for (const f of stories) {
-    const text = await readFile(path.join(srcDir, f), "utf8")
-    for (const reason of axeBypasses(text)) offenders.push(`${f}: ${reason}`)
+  for (const [f, text] of Object.entries(sources)) {
+    if (f.endsWith(".stories.tsx") && !f.startsWith("examples/")) {
+      for (const reason of axeBypasses(text)) offenders.push(`${f}: ${reason}`)
+    } else if (!A11Y_TOKEN_EXEMPT.has(f) && namesA11y(text)) {
+      offenders.push(`${f}: an a11y token`)
+    }
   }
-  assert.deepEqual(offenders, [])
+  return offenders
+}
+
+test("axeOffenders finds a11y settings passed by shorthand or from another file", () => {
+  assert.deepEqual(
+    axeOffenders({
+      "components/x.stories.tsx": `const a11y = { test: "off" }
+export const Quiet = { globals: { a11y } }
+`,
+    }),
+    ["components/x.stories.tsx: an a11y token"]
+  )
+  assert.deepEqual(
+    axeOffenders({
+      "components/y.stories.tsx": `import { quiet } from "../internal/quiet"
+export const Quiet = { parameters: { ...quiet } }
+`,
+      "internal/quiet.ts": `export const quiet = { a11y: { test: "off" } }\n`,
+    }),
+    ["internal/quiet.ts: an a11y token"]
+  )
+  // The generated example stories and the exceptions they read may name it.
+  assert.deepEqual(
+    axeOffenders({
+      "examples/upstream.stories.tsx": "parameters: { a11y: {} }",
+      "examples/a11y-exceptions.ts": "export const a11yExceptions = {}",
+      "examples/button-example.tsx": "const a11y = 1",
+    }),
+    ["examples/button-example.tsx: an a11y token"]
+  )
+})
+
+test("our stories never turn axe off, narrow it or leave the test run", async () => {
+  const sources: Record<string, string> = {}
+  for (const f of [...(await files("**/*.ts")), ...(await files("**/*.tsx"))]) {
+    sources[f] = await readFile(path.join(srcDir, f), "utf8")
+  }
+  assert.ok("components/button.stories.tsx" in sources)
+  assert.deepEqual(axeOffenders(sources), [])
 })
 
 test("only the !test tag takes a story out of the test run", async () => {

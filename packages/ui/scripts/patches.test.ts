@@ -39,11 +39,12 @@ const A11Y_RULES_FOR_OUR_CODE: readonly string[] = [
 
 /**
  * Attributes (full names, such as `data-icon`) a file adds on purpose although
- * an upstream ancestor selector reacts to them, by `src/` path.
+ * an upstream ancestor selector reacts to them, by `src/` path. An entry
+ * covers the file's client part too.
  */
 const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
-  // The startIcon/endIcon wrappers, so that upstream's own icon padding
-  // (has-data-[icon=inline-start]) applies to them.
+  // The startIcon/endIcon wrappers (in button-client.tsx), so that upstream's
+  // own icon padding (has-data-[icon=inline-start]) applies to them.
   "src/components/button.tsx": ["data-icon"],
 }
 
@@ -107,15 +108,6 @@ async function patchedComponents(): Promise<string[]> {
  */
 function clientPartOf(file: string): string {
   return file.replace(/\.tsx$/, "-client.tsx")
-}
-
-/** A component's source, followed by its client part's if it has one. */
-async function withClientPart(file: string): Promise<string | undefined> {
-  const own = await readOrUndefined(path.join(packageDir, file))
-  const client = await readOrUndefined(
-    path.join(packageDir, clientPartOf(file))
-  )
-  return client === undefined ? own : `${own ?? ""}\n${client}`
 }
 
 /** Whether the first statement is the "use client" directive. */
@@ -233,12 +225,92 @@ function collectReactive(text: string, into: Reactive = new Map()): Reactive {
 }
 
 /**
- * Every part we add carries a `data-slot` (Global Constraints), and upstream
- * has selectors such as ButtonGroup's `*:data-slot` that react to any slot.
- * So `slot` is checked by value only: a new part's slot must not be a value
- * an upstream selector names. What a bare `[data-slot]` selector does to a
- * new part is for review (button-client.tsx's live region has no slot for
- * that reason).
+ * What `group-data-…` and `peer-data-…` selectors react to, by the class an
+ * element needs for them to reach it: `group/<name>`, `group`, `peer/<name>`
+ * or `peer`.
+ */
+type Scoped = Map<string, Reactive>
+
+/**
+ * Reads `group-data-[x]/<name>`, `group-data-[x=v]`, the bracket-less
+ * `group-data-x/<name>` (through BRACKETLESS_VARIANTS) and the same with
+ * `peer-` (decision B10). Such a selector reaches only an element with the
+ * matching class, so it is kept apart from what collectReactive reads for
+ * every element. `group-has-data-[…]/<name>` is not read here: collectReactive
+ * reads it with `has-data-[…]`.
+ */
+function collectScoped(text: string, into: Scoped = new Map()): Scoped {
+  for (const match of text.matchAll(
+    /(?<![\w-])(group|peer)-data-(?:\[([a-z][a-z0-9-]*)(?:=([^\]]*))?\]|([a-z][a-z0-9-]*))(?:\/([a-z0-9-]+))?/g
+  )) {
+    const scope = match[5] ? `${match[1]}/${match[5]}` : match[1]!
+    const reactive = into.get(scope) ?? new Map()
+    into.set(scope, reactive)
+    if (match[2] !== undefined) {
+      addReactive(reactive, match[2], match[3])
+      continue
+    }
+    for (const [name, value] of BRACKETLESS_VARIANTS.get(match[4]!) ?? [
+      [match[4]!, undefined],
+    ]) {
+      addReactive(reactive, name, value)
+    }
+  }
+  return into
+}
+
+/**
+ * The `group`, `group/<name>`, `peer` and `peer/<name>` classes in a source's
+ * string literals. The value of an attribute other than `className`, such as
+ * `role="group"` or `data-sidebar="group"`, is not a class.
+ */
+function scopeClasses(source: string): Set<string> {
+  const code = source.replace(
+    /(?<![\w-])(?!className=)[\w-]+=(?:"[^"]*"|'[^']*')/g,
+    ""
+  )
+  const found = new Set<string>()
+  for (const [, , literal] of code.matchAll(
+    /(["'`])((?:(?!\1)[^\\]|\\.)*)\1/g
+  )) {
+    for (const token of literal!.split(/\s+/)) {
+      if (/^(?:group|peer)(?:\/[a-z0-9-]+)?$/.test(token)) found.add(token)
+    }
+  }
+  return found
+}
+
+/**
+ * The scope classes a part carries: those in its own source and in the
+ * lower-case top-level declarations it uses, such as the `cva` const
+ * `buttonVariants` that holds `group/button`. A component it renders, such as
+ * `<Button>`, is another element and is not followed.
+ */
+function heldScopes(source: string, parts: Map<string, string>): Set<string> {
+  const held = new Set<string>()
+  const seen = new Set<string>()
+  const visit = (text: string) => {
+    for (const scope of scopeClasses(text)) held.add(scope)
+    for (const [name, other] of parts) {
+      if (!/^[a-z]/.test(name) || seen.has(name)) continue
+      if (!new RegExp(`(?<![\\w$])${name}(?![\\w$])`).test(text)) continue
+      seen.add(name)
+      visit(other)
+    }
+  }
+  visit(source)
+  return held
+}
+
+/**
+ * Whether an attribute we add is one an upstream selector reacts to. That is
+ * by name (Global Constraints): a literal no selector names today, such as
+ * `data-size="xl"`, still adds a name upstream reacts to. The exception is
+ * `slot`: every part we add carries a `data-slot`, and upstream has selectors
+ * such as ButtonGroup's `*:data-slot` that react to any slot. So `slot` is
+ * checked by value only: a new part's slot must not be a value an upstream
+ * selector names. What a bare `[data-slot]` selector does to a new part is
+ * for review (button-client.tsx's live region has no slot for that reason).
  */
 function reactsTo(
   reactive: Reactive,
@@ -247,7 +319,7 @@ function reactsTo(
 ): boolean {
   const entry = reactive.get(name)
   if (!entry) return false
-  if (entry.any && name !== "slot") return true
+  if (name !== "slot") return true
   // A value worked out at runtime could be any of them.
   if (literal === undefined) return entry.any || entry.values.size > 0
   return entry.values.has(literal)
@@ -372,12 +444,15 @@ function addedReactiveAttributes(
   ours: string,
   theirs: string,
   reactive: Reactive,
-  allowed: readonly string[] = []
+  allowed: readonly string[] = [],
+  scoped: Scoped = new Map()
 ): string[] {
   const theirParts = declarations(theirs)
+  const ourParts = declarations(ours)
   const added: string[] = []
-  for (const [part, source] of declarations(ours)) {
+  for (const [part, source] of ourParts) {
     const left = assignments(theirParts.get(part) ?? "")
+    const held = [...heldScopes(source, ourParts)]
     for (const assignment of assignments(source)) {
       const same = left.findIndex(
         (other) =>
@@ -387,18 +462,75 @@ function addedReactiveAttributes(
         left.splice(same, 1)
         continue
       }
-      if (
-        reactsTo(reactive, assignment.name, assignment.literal) &&
-        !allowed.includes(`data-${assignment.name}`)
-      ) {
-        added.push(`${part}: data-${assignment.name}`)
+      if (allowed.includes(`data-${assignment.name}`)) continue
+      const { name, literal } = assignment
+      if (reactsTo(reactive, name, literal)) {
+        added.push(`${part}: data-${name}`)
+        continue
       }
+      const scope = held.find((carried) =>
+        reactsTo(scoped.get(carried) ?? new Map(), name, literal)
+      )
+      if (scope) added.push(`${part}: data-${name} (${scope})`)
     }
   }
   return added
 }
 
-async function reactiveAttributes(): Promise<Reactive> {
+type Component = {
+  /** Its path under src, such as `src/components/field.tsx`. */
+  file: string
+  ours: string
+  /** Its client part's source, if it has one. */
+  client?: string
+  theirs: string
+}
+
+/**
+ * The reactive attributes a component adds, each prefixed with the file it is
+ * in. `<name>.tsx` is compared with upstream's file part by part. Its client
+ * part is not: upstream has no such file, so none of its parts has an
+ * upstream counterpart, and every reactive attribute it assigns is reported,
+ * upstream's own included. An attribute an upstream selector reads is set in
+ * `<name>.tsx` and passed to the client part as a prop (decision B9), so the
+ * guard never has to pair a client part with an upstream part by name.
+ * `allowed` is the component's allow-list, which covers its client part.
+ */
+function componentReactiveProblems(
+  { file, ours, client, theirs }: Component,
+  reactive: Reactive,
+  allowed: readonly string[] = [],
+  scoped: Scoped = new Map()
+): string[] {
+  const found = addedReactiveAttributes(
+    ours,
+    theirs,
+    reactive,
+    allowed,
+    scoped
+  ).map((text) => `${file}: ${text}`)
+  if (client !== undefined) {
+    const own = path.basename(file)
+    for (const text of addedReactiveAttributes(
+      client,
+      "",
+      reactive,
+      allowed,
+      scoped
+    )) {
+      found.push(
+        `${clientPartOf(file)}: ${text} (set it in ${own} and pass it to the client part as a prop)`
+      )
+    }
+  }
+  return found
+}
+
+/** What upstream's components and its eight style files react to. */
+async function reactiveAttributes(): Promise<{
+  reactive: Reactive
+  scoped: Scoped
+}> {
   const upstream = path.join(packageDir, "upstream")
   const files = [
     ...(await readdir(path.join(upstream, "styles")))
@@ -409,9 +541,13 @@ async function reactiveAttributes(): Promise<Reactive> {
     ),
   ]
   const reactive: Reactive = new Map()
-  for (const file of files)
-    collectReactive(await readFile(file, "utf8"), reactive)
-  return reactive
+  const scoped: Scoped = new Map()
+  for (const file of files) {
+    const text = await readFile(file, "utf8")
+    collectReactive(text, reactive)
+    collectScoped(text, scoped)
+  }
+  return { reactive, scoped }
 }
 
 const FIXTURE_REACTIVE = collectReactive(
@@ -554,6 +690,49 @@ function BadgeExtra() {
   )
 })
 
+test("an added attribute counts by name, whatever literal value it has", () => {
+  // Upstream reacts to data-size=sm and data-variant=outline only.
+  const reactive: Reactive = new Map([
+    ...FIXTURE_REACTIVE,
+    ["variant", { any: false, values: new Set(["outline"]) }],
+  ])
+  const ours = `${UPSTREAM_BADGE}
+function BadgeLarge() {
+  return <span data-slot="badge-large" data-size="xl" />
+}
+
+function BadgeBrand() {
+  return <span data-slot="badge-brand" data-variant="brand" />
+}
+`
+  assert.deepEqual(addedReactiveAttributes(ours, UPSTREAM_BADGE, reactive), [
+    "BadgeLarge: data-size",
+    "BadgeBrand: data-variant",
+  ])
+  // Upstream's part sets the attribute once; a second branch adds it again.
+  const theirs = `function Field({ inset }) {
+  return <div data-slot="field" data-size="md" />
+}
+`
+  const twice = `function Field({ inset }) {
+  if (inset) return <div data-slot="field" data-size="md" className="px-2" />
+  return <div data-slot="field" data-size="md" />
+}
+`
+  assert.deepEqual(addedReactiveAttributes(twice, theirs, reactive), [
+    "Field: data-size",
+  ])
+  // With a value worked out at runtime this was already reported.
+  assert.deepEqual(
+    addedReactiveAttributes(
+      twice.replaceAll('data-size="md"', "data-size={size}"),
+      theirs.replace('data-size="md"', "data-size={size}"),
+      reactive
+    ),
+    ["Field: data-size"]
+  )
+})
+
 test("an attribute allowed by name is not reported", () => {
   const ours = `${UPSTREAM_BADGE}
 function BadgeIcon() {
@@ -572,8 +751,176 @@ function BadgeIcon() {
   )
 })
 
+const SCOPED_STYLE = [
+  '"group-data-[size=sm]/card:px-3 group-data-vertical/tabs:flex-col"',
+  '"peer-data-[state=open]:rotate-90 peer-data-[size=lg]/menu-button:top-2"',
+  '"group-data-[collapsible=icon]:hidden"',
+  '"group-has-data-[slot=card-footer]/card:pb-0"',
+].join("\n")
+
+const UPSTREAM_CARD = `const cardVariants = cva("cn-card group/card flex flex-col")
+
+function Card({ className, ...props }) {
+  return <div data-slot="card" className={cn(cardVariants(), className)} {...props} />
+}
+
+function CardContent({ className, ...props }) {
+  return <div data-slot="card-content" className={cn("cn-card-content", className)} {...props} />
+}
+`
+
+test("a group or peer selector counts on the part that carries its class", () => {
+  const scoped = collectScoped(SCOPED_STYLE)
+  const added = (ours: string, theirs = UPSTREAM_CARD) =>
+    addedReactiveAttributes(ours, theirs, new Map(), [], scoped)
+  // (a) group-data-[size=sm]/card, and Card carries group/card through the
+  // cva const it calls.
+  assert.deepEqual(
+    added(
+      UPSTREAM_CARD.replace(
+        'data-slot="card"',
+        'data-slot="card" data-size={size}'
+      )
+    ),
+    ["Card: data-size (group/card)"]
+  )
+  // The same attribute on a part without group/card is not reached.
+  assert.deepEqual(
+    added(
+      UPSTREAM_CARD.replace(
+        'data-slot="card-content"',
+        'data-slot="card-content" data-size={size}'
+      )
+    ),
+    []
+  )
+  // (b) the bracket-less group-data-vertical/tabs is data-orientation.
+  const tabs = `function Tabs({ orientation, ...props }) {
+  return <div data-slot="tabs" className="cn-tabs group/tabs flex" {...props} />
+}
+`
+  assert.deepEqual(
+    added(
+      tabs.replace(
+        'data-slot="tabs"',
+        'data-slot="tabs" data-orientation={orientation}'
+      ),
+      tabs
+    ),
+    ["Tabs: data-orientation (group/tabs)"]
+  )
+  // (c) peer-data-[state=open] reaches a part with `peer`, and
+  // peer-data-[size=lg]/menu-button one with `peer/menu-button` only.
+  const peers = `function Box(props) {
+  return <span data-slot="box" className="peer size-4" {...props} />
+}
+
+function MenuButton(props) {
+  return <button data-slot="menu-button" className="peer/menu-button flex" {...props} />
+}
+
+function Other(props) {
+  return <button data-slot="other" className="peer/other flex" {...props} />
+}
+`
+  assert.deepEqual(
+    added(
+      peers
+        .replace('data-slot="box"', 'data-slot="box" data-state={state}')
+        .replace(
+          'data-slot="menu-button"',
+          'data-slot="menu-button" data-size={size}'
+        )
+        .replace('data-slot="other"', 'data-slot="other" data-size={size}'),
+      peers
+    ),
+    ["Box: data-state (peer)", "MenuButton: data-size (peer/menu-button)"]
+  )
+  // An unnamed group-data-[…] reaches a part with the class `group`, and
+  // role="group" is not that class.
+  const sidebar = `function Sidebar(props) {
+  return <div data-slot="sidebar" className="group peer hidden" {...props} />
+}
+
+function SidebarGroup(props) {
+  return <div data-slot="sidebar-group" role="group" data-sidebar="group" {...props} />
+}
+`
+  assert.deepEqual(
+    added(
+      sidebar.replaceAll(
+        /data-slot="(sidebar(?:-group)?)"/g,
+        'data-slot="$1" data-collapsible={collapsible}'
+      ),
+      sidebar
+    ),
+    ["Sidebar: data-collapsible (group)"]
+  )
+  // group-has-data-[…]/<name> is read with has-data-[…], for every element.
+  assert.equal(scoped.get("group/card")?.has("slot") ?? false, false)
+  assert.deepEqual(
+    [...(collectReactive(SCOPED_STYLE).get("slot")?.values ?? [])],
+    ["card-footer"]
+  )
+})
+
+const UPSTREAM_FIELD = `function Field({ orientation = "vertical", ...props }) {
+  return <div role="group" data-slot="field" data-orientation={orientation} {...props} />
+}
+`
+
+test("an attribute upstream reacts to is set in <name>.tsx, not in its client part", () => {
+  const file = "src/components/field.tsx"
+  // The client part sets upstream's own attribute: whatever its name, the
+  // client part has no upstream counterpart, so the guard cannot compare it.
+  for (const name of ["FieldClient", "Field"]) {
+    assert.deepEqual(
+      componentReactiveProblems(
+        {
+          file,
+          ours: `import { ${name} } from "./field-client"\nexport { ${name} as Field }\n`,
+          client: `"use client"
+export function ${name}({ orientation = "vertical", ...props }) {
+  const ref = useRef(null)
+  return <div ref={ref} role="group" data-slot="field" data-orientation={orientation} {...props} />
+}
+`,
+          theirs: UPSTREAM_FIELD,
+        },
+        FIXTURE_REACTIVE
+      ),
+      [
+        `src/components/field-client.tsx: ${name}: data-orientation (set it in field.tsx and pass it to the client part as a prop)`,
+      ],
+      name
+    )
+  }
+  // <name>.tsx sets upstream's attribute as upstream does and passes it on.
+  assert.deepEqual(
+    componentReactiveProblems(
+      {
+        file,
+        ours: `import { FieldClient } from "./field-client"
+function Field({ orientation = "vertical", ...props }) {
+  return <FieldClient role="group" data-slot="field" data-orientation={orientation} {...props} />
+}
+`,
+        client: `"use client"
+export function FieldClient(props) {
+  const ref = useRef(null)
+  return <div ref={ref} {...props} />
+}
+`,
+        theirs: UPSTREAM_FIELD,
+      },
+      FIXTURE_REACTIVE
+    ),
+    []
+  )
+})
+
 test("we add no attribute that an upstream ancestor selector reacts to", async () => {
-  const reactive = await reactiveAttributes()
+  const { reactive, scoped } = await reactiveAttributes()
   for (const name of [
     "variant",
     "size",
@@ -589,22 +936,40 @@ test("we add no attribute that an upstream ancestor selector reacts to", async (
   ]) {
     assert.ok(reactive.has(name), `the scan found data-${name}`)
   }
+  for (const [scope, name, value] of [
+    ["group/card", "size", "sm"],
+    ["group/tabs", "orientation", "vertical"],
+    ["group/alert-dialog-content", "size", "default"],
+    ["group", "collapsible", "icon"],
+    ["peer/menu-button", "size", "lg"],
+    ["peer", "variant", "inset"],
+  ] as const) {
+    assert.ok(
+      scoped.get(scope)?.get(name)?.values.has(value),
+      `the scan found ${scope}: data-${name}=${value}`
+    )
+  }
   const added: string[] = []
   for (const file of await patches()) {
     if (!file.startsWith("src/components/")) continue
-    // Upstream's one file against ours and its client part together.
-    const ours = (await withClientPart(file)) ?? ""
-    const theirs =
-      (await readOrUndefined(path.join(treeDir, file.slice("src/".length)))) ??
-      ""
-    for (const found of addedReactiveAttributes(
-      ours,
-      theirs,
-      reactive,
-      ALLOWED_REACTIVE_ATTRIBUTES[file]
-    )) {
-      added.push(`${file}: ${found}`)
-    }
+    added.push(
+      ...componentReactiveProblems(
+        {
+          file,
+          ours: (await readOrUndefined(path.join(packageDir, file))) ?? "",
+          client: await readOrUndefined(
+            path.join(packageDir, clientPartOf(file))
+          ),
+          theirs:
+            (await readOrUndefined(
+              path.join(treeDir, file.slice("src/".length))
+            )) ?? "",
+        },
+        reactive,
+        ALLOWED_REACTIVE_ATTRIBUTES[file],
+        scoped
+      )
+    )
   }
   assert.deepEqual(
     added,
@@ -683,15 +1048,41 @@ test("a changed component keeps upstream's directive", async () => {
   )
 })
 
-/** The hooks a source calls, such as `useRender` or `React.useState`. */
+/**
+ * The index just after the type arguments that open at `open` (a `<`),
+ * counting angle brackets so that they nest to any depth, or -1 if they never
+ * close. The `>` of an arrow (`() => void`) is not a bracket.
+ */
+function afterTypeArguments(code: string, open: number): number {
+  let depth = 0
+  for (let index = open; index < code.length; index++) {
+    if (code[index] === "<") depth++
+    else if (code[index] === ">" && code[index - 1] !== "=" && --depth === 0) {
+      return index + 1
+    }
+  }
+  return -1
+}
+
+/**
+ * The hooks a source calls, such as `useRender`, `React.useState` or
+ * `useState<Set<string>>`.
+ */
 function hookCalls(source: string): Set<string> {
-  return new Set(
-    [
-      ...withoutComments(source).matchAll(
-        /(?<![\w$.])(?:React\.)?(use[A-Z][\w$]*)\s*(?:<[^>()]*>)?\s*\(/g
-      ),
-    ].map((match) => match[1]!)
-  )
+  const code = withoutComments(source)
+  const found = new Set<string>()
+  for (const match of code.matchAll(
+    /(?<![\w$.])(?:React\.)?(use[A-Z][\w$]*)\s*/g
+  )) {
+    let index = match.index + match[0].length
+    if (code[index] === "<") {
+      index = afterTypeArguments(code, index)
+      if (index === -1) continue
+      while (/\s/.test(code[index] ?? "")) index++
+    }
+    if (code[index] === "(") found.add(match[1]!)
+  }
+  return found
 }
 
 /** Hooks `ours` calls that `theirs` does not. */
@@ -713,6 +1104,28 @@ test("addedHooks finds a hook upstream's file does not call", () => {
   // A comment or a property named like a hook is not a call.
   assert.deepEqual(
     addedHooks(`// useState() here\nprops.useLabel()\n${theirs}`, theirs),
+    []
+  )
+})
+
+test("addedHooks sees a hook whose type arguments nest", () => {
+  const theirs = 'return useRender({ defaultTagName: "span" })'
+  assert.deepEqual(
+    addedHooks(
+      [
+        "const [seen] = useState<Set<string>>(new Set())",
+        "const map = React.useRef<Map<string, Array<number>>>(null)",
+        "const onDone = useRef<() => void>(null)",
+        "const box = useMemo<{ a: Set<string>; b: number }>(() => x, [])",
+        theirs,
+      ].join("\n"),
+      theirs
+    ),
+    ["useState", "useRef", "useMemo"]
+  )
+  // A comparison with a hook-like name is not a call.
+  assert.deepEqual(
+    addedHooks(`if (useCount < limit) run()\n${theirs}`, theirs),
     []
   )
 })

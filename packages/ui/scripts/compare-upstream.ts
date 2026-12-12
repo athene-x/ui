@@ -103,12 +103,18 @@ function sameList(a: string[], b: string[]): boolean {
 
 export type Difference = { item: string; what: string; known: boolean }
 
+/**
+ * `client` is our `<name>-client` item, if ours has one: the part of a
+ * component we changed that needs the client (UPSTREAM.md). Ours installs it
+ * as a registry dependency, so what it depends on is not lacking.
+ */
 export async function compareItem(
   name: string,
   ours: ItemJson,
   theirs: ItemJson,
   style: string,
-  patches: ReadonlySet<string>
+  patches: ReadonlySet<string>,
+  client?: ItemJson
 ): Promise<{ equal: boolean; differences: Difference[] }> {
   const differences: Difference[] = []
   // An item with a file under Patches is one we changed on purpose, so a
@@ -116,6 +122,19 @@ export async function compareItem(
   // dependency of upstream's that ours lacks is not: what we change only
   // adds, so the client would miss something upstream's code needs.
   const changed = (ours.files ?? []).some((file) => patches.has(file.path))
+  const withClient =
+    client !== undefined &&
+    names(ours.registryDependencies).includes(`${name}-client`)
+  const installed = {
+    dependencies: [
+      ...(ours.dependencies ?? []),
+      ...((withClient && client.dependencies) || []),
+    ],
+    registryDependencies: [
+      ...(ours.registryDependencies ?? []),
+      ...((withClient && client.registryDependencies) || []),
+    ],
+  }
   const report = (what: string, known = changed) =>
     differences.push({ item: name, what, known })
 
@@ -140,13 +159,14 @@ export async function compareItem(
     "dependencies",
     sorted(ours.dependencies),
     sorted(theirs.dependencies),
-    packageNames(ours.dependencies),
+    packageNames(installed.dependencies),
     packageNames(theirs.dependencies)
   )
   reportList(
     "registryDependencies",
     names(ours.registryDependencies),
-    names(theirs.registryDependencies)
+    names(theirs.registryDependencies),
+    names(installed.registryDependencies)
   )
 
   const theirFiles = new Map(
@@ -228,8 +248,15 @@ async function main(): Promise<void> {
           "utf8"
         )
       ) as ItemJson
+      const client = await readFile(
+        path.join(outDir, `base-${style}`, `${name}-client.json`),
+        "utf8"
+      ).then(
+        (text) => JSON.parse(text) as ItemJson,
+        () => undefined
+      )
       const theirs = await fetchJson(`${PUBLISHED}/base-${style}/${name}.json`)
-      return compareItem(name, ours, theirs, style, patches)
+      return compareItem(name, ours, theirs, style, patches, client)
     })
     const differences = results.flatMap((result) => result.differences)
     const known = differences.filter((difference) => difference.known)
