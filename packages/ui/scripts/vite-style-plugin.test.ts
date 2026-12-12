@@ -73,3 +73,42 @@ test("a changed style sheet reloads the style map", async () => {
   assert.match((await run()) ?? "", /"b"/)
   assert.equal(loads, 3)
 })
+
+function fakeServer() {
+  const sent: unknown[] = []
+  return {
+    sent,
+    server: { ws: { send: (message: unknown) => sent.push(message) } },
+  }
+}
+
+const sheet = (relative: string) =>
+  path.resolve(import.meta.dirname, "..", relative)
+
+test("a changed sheet of its own style reloads the dev page", () => {
+  const plugin = atheneStyle({ style: "nova", loadMap: async () => ({}) })
+  const { sent, server } = fakeServer()
+  ;(plugin.configureServer as (s: unknown) => void).call({}, server)
+  const watchChange = plugin.watchChange as (id: string) => void
+
+  watchChange.call({}, sheet("src/styles/athene/style-vega.css"))
+  watchChange.call({}, sheet("upstream/styles/style-vega.css"))
+  watchChange.call({}, sheet("src/button.tsx"))
+  assert.deepEqual(sent, [])
+
+  watchChange.call({}, sheet("upstream/styles/style-nova.css"))
+  watchChange.call({}, sheet("src/styles/athene/style-nova.css"))
+  assert.deepEqual(sent, [{ type: "full-reload" }, { type: "full-reload" }])
+})
+
+test("both sheets of its style are watched, though the athene sheet does not exist", () => {
+  const plugin = atheneStyle({ style: "nova", loadMap: async () => ({}) })
+  const watched: string[] = []
+  ;(plugin.buildStart as () => void).call({
+    addWatchFile: (file: string) => watched.push(file),
+  })
+  assert.deepEqual(watched, [
+    sheet("upstream/styles/style-nova.css"),
+    sheet("src/styles/athene/style-nova.css"),
+  ])
+})
