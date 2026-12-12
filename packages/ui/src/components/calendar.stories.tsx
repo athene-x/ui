@@ -86,10 +86,11 @@ export const Single: Story = {
     ).not.toBe("rgba(0, 0, 0, 0)")
     await userEvent.click(on(12))
     await expect(on(12).closest("td")).toHaveAttribute("aria-selected", "true")
-    // Not asserted: moving to the next day with an arrow key. Upstream's
-    // CalendarDayButton never attaches the ref its effect focuses, so the
-    // arrow keys move nothing (the legacy story did ArrowRight and Enter).
-    await userEvent.click(on(13))
+    // a11y fix: an arrow key moves the focus itself, so Enter selects the
+    // day it lands on (upstream's day button never received its ref).
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(on(13)).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
     await expect(on(13).closest("td")).toHaveAttribute("aria-selected", "true")
     await expect(on(12).closest("td")).not.toHaveAttribute("aria-selected")
     await userEvent.click(next())
@@ -298,7 +299,10 @@ export const UnavailableDays: Story = {
       getComputedStyle(on(18).closest("td")!).textDecorationLine
     ).toBe("line-through")
     await expect(canvas.queryByRole("button", { name: dayName(30) })).toBeNull()
-    // Not asserted: the arrow keys skipping a disabled day (see Single).
+    // The arrow keys skip a disabled day and move the focus (see Single).
+    await userEvent.click(on(3))
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}")
+    await expect(on(9)).toHaveFocus()
   }),
 }
 
