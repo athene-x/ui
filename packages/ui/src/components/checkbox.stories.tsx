@@ -3,7 +3,7 @@ import { CheckboxGroup } from "@base-ui/react/checkbox-group"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { cn } from "cn"
 import * as React from "react"
-import { expect, fn, userEvent } from "storybook/test"
+import { expect, fn, userEvent, waitFor } from "storybook/test"
 
 import { Checkbox } from "@athene-x/ui/components/checkbox"
 import {
@@ -216,7 +216,8 @@ export const Invalid: Story = {
     await userEvent.click(canvas.getByText("Accept the terms"))
     await expect(checkbox).toBeChecked()
     await expect(checkbox).not.toHaveAttribute("aria-invalid")
-    await expect(canvas.queryByRole("alert")).toBeNull()
+    // The error leaves after its exit transition.
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())
     await expect(getComputedStyle(checkbox).borderTopColor).not.toBe(
       invalidBorder
     )
