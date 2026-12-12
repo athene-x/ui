@@ -13,12 +13,12 @@
 | data display, chat/AI | 25        | 12  | 11  | 2   | 0    | 206   | 181  | 41 (32–43)       |
 | รวม                   | 60        | 26  | 26  | 7   | 1    | 485   | 422  | 84 (66–90)       |
 
-"ไม่แก้" คือ `sonner` (ไม่มีไฟล์ legacy) จึง S, M, L รวมกันได้ 59 L ทั้ง 7 ตัวคือ `combobox`, `field`, `sheet`, `command`, `sidebar`, `carousel`, `questionnaire` ชื่อ `cn-*` ใหม่ 84 ชื่อ คูณ 8 style เป็นกฎ 672 ข้อ (ช่วง 528–720) เทียบกับ pilot 4 ตัวที่เพิ่มจริง 15 ชื่อ (120 ข้อ) จึงงานที่เหลือมีกฎใหม่ราว 5.6 เท่าของ pilot ทั้งหมด story ที่ย้ายได้ (ทั้งเรื่องหรือเขียน assertion ใหม่) 330 เรื่อง มี play 329 ตัว
+"ไม่แก้" คือ `sonner` (ไม่มีไฟล์ legacy) จึง S, M, L รวมกันได้ 59 L ทั้ง 7 ตัวคือ `combobox`, `field`, `sheet`, `command`, `sidebar`, `carousel`, `questionnaire` ชื่อ `cn-*` ใหม่ 84 ชื่อ คูณ 8 style เป็นกฎ 672 ข้อ (ช่วง 528–720) เทียบกับ pilot 4 ตัวที่เพิ่มจริง 15 ชื่อ (120 ข้อ) จึงงานที่เหลือมีกฎใหม่ราว 5.6 เท่าของ pilot ทั้งหมด story ที่ย้ายได้ (ทั้งเรื่องหรือเขียน assertion ใหม่) 328 เรื่อง มี play 327 ตัว
 
 **ลำดับกลุ่มที่เสนอ (ข้อเสนอ)**
 
 1. ตอบข้อ 1–5 ของ "การตัดสินใจของผู้ดูแล" ก่อนเขียนแผน เพราะชื่อ prop และนโยบาย DOM ใช้ทั้งสามกลุ่ม
-2. ดึง `separator` และ `skeleton` (S ทั้งคู่ อยู่กลุ่ม data display) มาทำก่อนหรือพร้อมกลุ่มแรก: ในรายการ `separator` มีผู้ใช้ใน src คือ `button-group`, `field`, `item`, `sidebar` และ `decorative` ของ `button-group` กับ `item` ขึ้นกับมัน ส่วน `skeleton` มีผู้ใช้คือ `sidebar`
+2. ดึง `separator` (S อยู่กลุ่ม data display) มาทำก่อนหรือพร้อมกลุ่มแรก: ในรายการ `separator` มีผู้ใช้ใน src คือ `button-group` และ `field` (form), `item`, `sidebar` และ `decorative` ของ `button-group` กับ `item` ขึ้นกับมัน ส่วน `skeleton` (S) มีผู้ใช้ใน src คือ `sidebar` ตัวเดียว จึงต้องเสร็จก่อน `sidebar` เท่านั้น ทำในกลุ่ม overlay ก่อน `sidebar` ได้โดยไม่ต้องดึงมาก่อนกลุ่มแรก
 3. form ก่อน: เป็นรากของ dependency ข้ามกลุ่ม (`input` ใช้ใน `sidebar`, `input-group` ใช้ใน `command`) และภายในกลุ่ม (`input` กับ `textarea` ก่อน `input-group`, `input-group` ก่อน `combobox`, `label` ก่อน `field`, `toggle` ก่อน `toggle-group`); ข้อตัดสินเรื่อง `controlSize` และ density shift ใช้กับเกือบทั้งกลุ่ม จึงควรทำทันทีหลังตัดสิน; `field` (L) ถูกใช้ใน example 23 ตัว ความเสี่ยงจึงควรเห็นเร็ว
 4. overlay, menu, layout ต่อ: ใกล้แบบ pilot ที่สุด (`spacing` แบบ Dialog, `SheetBody` ห่อ `DialogBody`, `CommandDialog` ใช้ `DialogContent`) และมีกฎใหม่น้อยที่สุด (16); ภายในกลุ่ม `dropdown-menu` ก่อน `context-menu` และ `menubar`, `sheet` กับ `tooltip` ก่อน `sidebar` และ `sidebar` (L) ท้ายสุดเพราะต้องใช้ `input`, `separator`, `skeleton`, `sheet`, `tooltip`
 5. data display, chat/AI ท้าย: มากที่สุด (25 ตัว, 206 story, กฎใหม่ 41 ชื่อ) แต่ S 12 ตัว; ชื่อ `appearance`/`spacing` (ข้อ 5) กระทบเกือบทุกตัว; `code-block`, `message`, `message-scroller`, `trace` กับ `item` ไม่มี example ใน src (ข้อ 8); `collapsible` ก่อน `trace`
@@ -37,7 +37,7 @@
 6. **context-menu และ menubar** · ต้นทาง `context-menu` เป็นไฟล์เต็มที่มี `data-slot="context-menu-*"` ของตัวเอง ส่วน `menubar` ห่อ `DropdownMenu*` · ตัวเลือก: (ก) เพิ่มใน `dropdown-menu` และเขียนซ้ำใน `context-menu` ในแผนเดียวกัน (`menubar` ได้ผ่าน `DropdownMenuContent`) (ข) เพิ่มเฉพาะ `dropdown-menu` และ `menubar` · แนะนำ (ก): ที่ต้องเขียนซ้ำมีแค่ `spacing`, `container`, `collisionPadding` และ `data-slot` ที่เปลี่ยนจาก `dropdown-menu-*` ต้องอยู่ในวิธีย้ายอยู่แล้ว
 7. **attribute `data-orientation` ที่ต้นทางไม่ตั้งที่ root** · `group-has-data-horizontal/field` ใน `FieldDescription` ของต้นทางติดค่านี้จากลูก ซึ่งกติกาห้าม · ตัวเลือก: (ก) ไม่ตั้ง attribute ใช้ class จาก `cva` ตาม prop (ข) ชื่อใหม่ (ค) ตั้งเฉพาะ `vertical` · กระทบ: `radio-group` (บรรทัด "เพิ่ม" ยังเขียนว่าตั้ง `data-orientation`), `navigation-menu`, `carousel` · แนะนำ (ก): ไม่ต้องมี selector จากภายนอก และ Base UI เองก็ออกชื่อนี้ที่ `Separator` อยู่แล้ว จึงไม่ควรเพิ่มจุดใหม่
 8. **component ที่ example ของต้นทางถูกตัด จึงไม่มีอะไรตรวจว่า render เหมือนต้นทาง** · `EXCLUDED_EXAMPLES` ใน `scripts/upstream.ts`: `aspect-ratio`, `breadcrumb`, `navigation-menu`, `scroll-area`, `item`, `code-block`, `message`, `message-scroller`, `trace` และ `direction` ไม่มี example · ตัวเลือก: (ก) story `…MatchesUpstream` ของเราต่อตัว แบบ `PlainButtonMatchesUpstream` ของ pilot (ข) ยอมรับไม่มีการตรวจ · แนะนำ (ก): pilot ทำแบบนี้แล้ว ต้นทุนเป็นหนึ่ง story ต่อตัว
-9. **ปุ่มปิด** · `DrawerClose` และ `SheetClose` ต้องใช้ของต้นทางตาม P7 แต่ `PopoverClose` เป็น part ใหม่ · ตัวเลือก: (ก) ค่าเริ่มต้นแบบ `DialogClose` (ปุ่มของต้นทาง) (ข) Button outline แบบเดิม · แนะนำ (ก): ปุ่มปิดทุกตัวทำงานเหมือนกัน
+9. **ปุ่มปิดนอก Dialog** · P7 ตัดสินเฉพาะ `DialogClose` · `DrawerClose` และ `SheetClose` ของเดิมเปลี่ยนค่าเริ่มต้นของ `render` ของต้นทางเป็น Button outline ซึ่ง D3 ไม่ยอม จึงคงของต้นทางตามแบบ pilot (ขยาย P7) ส่วน `PopoverClose` เป็น part ใหม่ที่ต้นทางไม่มี จึงยังเลือกค่าเริ่มต้นได้ · ตัวเลือกสำหรับ `PopoverClose`: (ก) แบบ `DialogClose` (`<button>` ของ Base UI ผู้ใช้ส่ง `render` เอง) (ข) Button outline แบบเดิม · กระทบ: `DrawerClose`, `SheetClose` (ยืนยันการขยาย P7), `PopoverClose` · แนะนำ (ก): ปุ่มปิดทั้งสามตัวทำงานเหมือน `DialogClose`
 10. **README ไม่ตรงกับ pilot** · ตาราง "Renamed props" มีแถว `CommandDialog` `title` → `titleLabel` และ `SidebarMenuSubButton` `md` → `default` ซึ่งขัด D3 และข้อ "Close buttons" กับ `size` ของ overlay ในหมวดกติกา API ยังเป็นแบบเดิม · ตัวเลือก: (ก) แก้ตอนนี้เป็นงานเอกสารเล็ก (ข) แก้พร้อมวิธีย้ายใน M4 · แนะนำ (ก): repo เป็นสาธารณะ และ README คือที่ผู้ใช้อ่านกติกา
 11. **รายการที่มี `ไม่แน่ใจ` ซึ่งอาจเปลี่ยนขนาดงาน** · `field` (ใช้ `Field.Root` ของ Base UI โดยไม่เปลี่ยน `role="group"` ได้หรือไม่ ถ้าไม่ได้ต้องเป็น part ใหม่หรือ opt-in), `separator` (`role={undefined}` ทับค่าของ Base UI ได้หรือไม่), `tabs` (ต้นทางไม่ส่ง `orientation` ให้ Root อาจเป็นข้อผิดของต้นทาง), `input-group` (ปุ่มขนาดใหม่สี่ค่าอาจต้องมีกฎ `cn-*` เพิ่ม 4 ชื่อ = 32 ข้อ), `toast` (`ToastAction` ว่าง), `questionnaire` และ `message-scroller` (ค่าเริ่มต้นของ primitive ที่ไม่ได้อ่าน), `menubar` (ชื่อ `spacing` เปลี่ยนความสูงไม่ใช่ระยะ), ค่าของ `sm` ใน `calendar`, `kbd`, `marker` และจำนวนกฎของ `drawer`, `sheet`, `command`, `context-menu`, `dropdown-menu` · ตัวเลือก: (ก) spike สั้นต้นแผน (ข) ปล่อยให้แต่ละ task ตัดสิน · แนะนำ (ก) สำหรับ `field` และ `separator`: ทั้งสองเป็นฐานของ component อื่น (`field` ใน example 23 ตัว, `separator` ใน 4 component) ที่เหลือ (ข)
 
@@ -66,10 +66,10 @@
 | --------------------- | ----- | ---- | --------- | --------- | ------ | ----- | --------- |
 | form                  | 132   | 118  | 31        | 3         | 3      | 95    | 95        |
 | overlay, menu, layout | 147   | 123  | 37        | 4         | 11     | 95    | 95        |
-| data display, chat/AI | 206   | 181  | 48        | 10        | 8      | 140   | 139       |
-| รวม                   | 485   | 422  | 116       | 17        | 22     | 330   | 329       |
+| data display, chat/AI | 206   | 181  | 48        | 9         | 11     | 138   | 137       |
+| รวม                   | 485   | 422  | 116       | 16        | 25     | 328   | 327       |
 
-"ธีม" คือ story ชื่อ `Themed`, `SoftTheme`, `EditorialTheme` ซึ่งทุกรายการบอกว่าไม่ย้ายเพราะใช้ `data-theme` หรือ token ที่ห้ามใช้ (สคริปต์ตรวจว่าทุกตัวที่มีในไฟล์ถูกระบุในรายการ) "อื่น" คือ story ที่รายการบอกว่าไม่ย้ายทั้งเรื่อง: `label` 2, `toggle-group` 1, `aspect-ratio` 2, `resizable` 1, `sidebar` 1, `carousel` 1, `chart` 1, `kbd` 1, `skeleton` 1, `table` 3, `tabs` 3 "รอตัดสิน" คือ story ที่ย้ายได้หรือไม่ขึ้นกับข้อตัดสิน: `button-group` 1, `slider` 2, `tooltip` 1, `command` 1, `aspect-ratio` 2, `scroll-area` 2, `sidebar` 5, `skeleton` 4, `table` 2, `tabs` 1, `bubble` 1 "ย้ายได้" รวมทั้งที่ย้ายตามเดิมและที่ต้องเขียน assertion ใหม่ (px ของหน้าตาเดิม, `data-size`/`data-variant` เป็นชื่อใหม่) ซึ่งรายการไม่ได้แยกนับกันทุกตัว รายการในกลุ่ม form ระบุเฉพาะ story ที่มีปัญหา story ที่ไม่ถูกเอ่ยถึงจึงนับเป็นย้ายได้
+"ธีม" คือ story ชื่อ `Themed`, `SoftTheme`, `EditorialTheme` ซึ่งทุกรายการบอกว่าไม่ย้ายเพราะใช้ `data-theme` หรือ token ที่ห้ามใช้ (สคริปต์ตรวจว่าทุกตัวที่มีในไฟล์ถูกระบุในรายการ) "อื่น" คือ story ที่รายการบอกว่าไม่ย้ายทั้งเรื่อง: `label` 2, `toggle-group` 1, `aspect-ratio` 2, `resizable` 1, `sidebar` 1, `chart` 1, `kbd` 1, `skeleton` 1, `table` 3, `tabs` 3 "รอตัดสิน" คือ story ที่ย้ายได้หรือไม่ขึ้นกับข้อตัดสิน: `button-group` 1, `slider` 2, `tooltip` 1, `command` 1, `aspect-ratio` 2, `scroll-area` 2, `sidebar` 5, `carousel` 1, `chart` 2, `skeleton` 4, `table` 2, `tabs` 1, `bubble` 1 "ย้ายได้" รวมทั้งที่ย้ายตามเดิมและที่ต้องเขียน assertion ใหม่ (px ของหน้าตาเดิม, `data-size`/`data-variant` เป็นชื่อใหม่) ซึ่งรายการไม่ได้แยกนับกันทุกตัว รายการในกลุ่ม form ระบุเฉพาะ story ที่มีปัญหา story ที่ไม่ถูกเอ่ยถึงจึงนับเป็นย้ายได้
 
 ## ชื่อของเดิมที่เปลี่ยนหรือตัด (ร่างของวิธีย้ายใน M4)
 
@@ -98,14 +98,14 @@
 | Component        | ของเดิม                                    | แทนด้วย                                   | เหตุผล                   | สถานะ   |
 | ---------------- | ----------------------------------------- | ---------------------------------------- | ----------------------- | ------- |
 | 30 ตัว (ก)        | `data-size`, `data-variant` ที่ shadcn ไม่ตั้ง | `data-spacing`, `data-appearance` หรือไม่มี | P10                     | ตามกติกา |
-| overlay 9 ตัว (ข) | `size` (ระยะภายใน)                        | `spacing`                                | P4                      | ข้อเสนอ  |
+| overlay 9 ตัว (ข) | `size` (ระยะภายใน)                        | `spacing`                                | P4 (overlay ทุกตัว)       | ตัดสินแล้ว |
 | overlay (ค)      | `sideOffset`, `alignOffset` ของเดิม        | ค่าของ shadcn                             | D3                      | ตามกติกา |
 | overlay (ค)      | `collisionPadding` ค่าเริ่มต้น 12             | prop ที่ไม่มีค่าเริ่มต้น                         | D3                      | ตามกติกา |
 | พื้นผิว 8 ตัว (ง)    | `variant` (`plain`, `outline`, `striped`) | `appearance`                             | `variant` คือสี           | ข้อเสนอ  |
 | ระยะ 10 ตัว (จ)   | `size` (ระยะภายใน)                        | `spacing`                                | ตามแบบ pilot            | ข้อเสนอ  |
 | input 3 ตัว (ฉ)   | `size` (คีย์เวิร์ดความสูง)                     | `controlSize`                            | ชน `size` ของ `<input>` | ข้อเสนอ  |
 
-(ก) `calendar`, `checkbox`, `input-group`, `input-otp`, `radio-group`, `toggle`, `drawer`, `hover-card`, `popover`, `sheet`, `tooltip`, `command`, `context-menu`, `dropdown-menu`, `menubar`, `resizable`, `accordion`, `card`, `collapsible`, `empty`, `kbd`, `marker`, `progress`, `spinner`, `table`, `bubble`, `message`, `message-scroller`, `questionnaire`, `trace` (ข) `drawer`, `hover-card`, `popover`, `sheet`, `tooltip`, `command`, `context-menu`, `dropdown-menu`, `menubar` (ค) overlay และเมนูเกือบทุกตัว รวม `combobox`, `select`, `navigation-menu` (ง) `accordion`, `collapsible`, `empty`, `resizable`, `table`, `message-scroller`, `questionnaire`, `trace` (จ) `alert`, `empty`, `table`, `chart` (`ChartTooltipContent`), `tabs` (`TabsTrigger`), `bubble`, `message`, `marker`, `trace`, `questionnaire` (ฉ) `input`, `input-otp`, `ComboboxInput`
+(ก) `calendar`, `checkbox`, `input-group`, `input-otp`, `radio-group`, `toggle`, `drawer`, `hover-card`, `popover`, `sheet`, `tooltip`, `command`, `context-menu`, `dropdown-menu`, `menubar`, `resizable`, `accordion`, `card`, `collapsible`, `empty`, `kbd`, `marker`, `progress`, `spinner`, `table`, `bubble`, `message`, `message-scroller`, `questionnaire`, `trace` (ข) `drawer`, `hover-card`, `popover`, `sheet`, `tooltip`, `command`, `context-menu`, `dropdown-menu`, `menubar`; ชื่อ `spacing` ตัดสินแล้วใน P4 ที่เขียนว่าใช้กับ overlay ทุกตัว สิ่งที่ยังเปิดคือค่าของ `sm` ต่อตัว และ `menubar` ที่ `size` เดิมเปลี่ยนความสูงของ trigger (ข้อ 11) (ค) overlay และเมนูเกือบทุกตัว รวม `combobox`, `select`, `navigation-menu` (ง) `accordion`, `collapsible`, `empty`, `resizable`, `table`, `message-scroller`, `questionnaire`, `trace` (จ) `alert`, `empty`, `table`, `chart` (`ChartTooltipContent`), `tabs` (`TabsTrigger`), `bubble`, `message`, `marker`, `trace`, `questionnaire` (ฉ) `input`, `input-otp`, `ComboboxInput`
 
 **form**
 
@@ -122,45 +122,45 @@
 
 **overlay, menu, layout**
 
-| Component         | ของเดิม                                           | แทนด้วย                              | เหตุผล                | สถานะ   |
-| ----------------- | ------------------------------------------------ | ----------------------------------- | -------------------- | ------- |
-| `drawer`          | `DrawerClose` ค่าเริ่มต้น Button outline             | ปุ่มของ shadcn                        | D3, P7               | ตามกติกา |
-| `drawer`          | `showCloseButton` ค่าเริ่มต้น `true`                 | `false`                             | shadcn ไม่มีปุ่มปิดในตัว   | ข้อเสนอ  |
-| `sheet`           | `SheetClose` ค่าเริ่มต้น Button outline              | ปุ่มของ shadcn                        | D3, P7               | ตามกติกา |
-| `toast`           | `closeLabel` "Dismiss notification"              | "Close toast"                       | D3                   | ตามกติกา |
-| `toast`           | `swipeDirection="right"`                         | ค่าของ Base UI                       | D3                   | ตามกติกา |
-| `tooltip`         | `TooltipProvider` ไม่ตั้ง `delay`                   | `delay` 0 ของ shadcn                | D3                   | ตามกติกา |
-| `command`         | `CommandDialog` `titleLabel`, `descriptionLabel` | `title`, `description`              | D3                   | ตามกติกา |
-| `command`         | `CommandDialog` `showCloseButton` เริ่มที่ `true`    | `false`                             | D3                   | ตามกติกา |
-| `command`         | `CommandInput` `className` ลงที่ group             | `groupClassName`                    | `className` ลง input | ข้อเสนอ  |
-| `command`         | `CommandInput` `inputClassName`                  | `className`                         | D3                   | ตามกติกา |
-| `command`         | `label` "Search commands", "Matching commands"   | ค่าของ cmdk                          | D3                   | ตามกติกา |
-| `command`         | `CommandShortcut` เป็น `<kbd>`                    | `<span>`                            | D3                   | ตามกติกา |
-| `context-menu`    | `data-slot` `dropdown-menu-*` ของ part ย่อย       | `context-menu-*`                    | D3                   | ตามกติกา |
-| `context-menu`    | `side="inline-end"`                              | `side="right"`                      | D3                   | ตามกติกา |
-| `dropdown-menu`   | `DropdownMenuSubContent` `side="inline-end"`     | `side="right"`                      | D3                   | ตามกติกา |
-| `dropdown-menu`   | `data-inset` เฉพาะเมื่อ `true`                     | ตั้งทุกค่า                              | D3                   | ตามกติกา |
-| `menubar`         | `data-slot` `dropdown-menu-*` ของ part ย่อย       | `menubar-*`                         | D3                   | ตามกติกา |
-| `navigation-menu` | `NavigationMenuIndicator` (chevron)              | ลูกศรชี้ trigger ของ shadcn            | D3                   | ตามกติกา |
-| `navigation-menu` | `navigationMenuTriggerStyle` เป็นฟังก์ชัน            | `cva`                               | D3                   | ตามกติกา |
-| `navigation-menu` | `NavigationMenuLink` `closeOnClick` เริ่มที่ `true`  | `false`                             | D3                   | ตามกติกา |
-| `aspect-ratio`    | `ratio` ไม่บังคับ ค่าเริ่มต้น 1, `--aspect-ratio`       | `ratio` บังคับ, `--ratio`             | D3                   | รอตัดสิน  |
-| `breadcrumb`      | `aria-label` "Breadcrumb"                        | "breadcrumb"                        | D3                   | ตามกติกา |
-| `breadcrumb`      | `BreadcrumbPage` ไม่มี `role`                      | `role="link"` ของ shadcn            | D3                   | ตามกติกา |
-| `breadcrumb`      | `moreLabel` ค่าเริ่มต้น "More pages"                 | "More"                              | D3                   | ตามกติกา |
-| `resizable`       | `style` ที่ตัด `height`, `width`                    | ส่งต่อตามเดิม                          | D3                   | ตามกติกา |
-| `scroll-area`     | `orientation` ค่าเริ่มต้น `vertical`                 | ไม่ส่ง = แบบ shadcn                   | D3                   | ข้อเสนอ  |
-| `scroll-area`     | `label`                                          | `regionLabel`                       | รูป `xxxLabel`        | ข้อเสนอ  |
-| `sidebar`         | `SidebarMenuSubButton` `size="default"`          | `md`                                | D3                   | ตามกติกา |
-| `sidebar`         | `--sidebar-icon-width`                           | `--sidebar-width-icon`              | D3                   | ตามกติกา |
-| `sidebar`         | `SidebarTrigger` `size` เริ่มที่ `icon`              | `icon-sm`                           | D3                   | ตามกติกา |
-| `sidebar`         | ชื่อ "Open/Close/Toggle navigation"                | "Toggle Sidebar" (ค่าเริ่มต้นของ label) | D3                   | ตามกติกา |
-| `sidebar`         | คีย์ลัดที่กันช่องกรอกและ Shift/Alt                      | คีย์ลัดของ shadcn                      | D3                   | ตามกติกา |
-| `sidebar`         | `className` ของ `Sidebar` ลงที่ `<aside>`          | ลงที่ `sidebar-container`             | D3                   | ตามกติกา |
-| `sidebar`         | `SidebarMenuButton` `tooltip` เฉพาะตอนยุบ         | ห่อเสมอแบบ shadcn                    | D3                   | ตามกติกา |
-| `sidebar`         | `collapsible="none"` เป็น `<aside>` มีชื่อ           | `<div>`                             | D3                   | ตามกติกา |
-| `sidebar`         | `data-mobile=""`                                 | `"true"`                            | D3                   | ตามกติกา |
-| `sidebar`         | `SidebarMenuSkeleton` กว้าง `w-2/3`               | สุ่ม 50–90%                           | D3                   | ตามกติกา |
+| Component         | ของเดิม                                           | แทนด้วย                              | เหตุผล                   | สถานะ   |
+| ----------------- | ------------------------------------------------ | ----------------------------------- | ----------------------- | ------- |
+| `drawer`          | `DrawerClose` ค่าเริ่มต้น Button outline             | ปุ่มของ shadcn                        | D3; แบบ pilot (ขยาย P7) | ตามกติกา |
+| `drawer`          | `showCloseButton` ค่าเริ่มต้น `true`                 | `false`                             | shadcn ไม่มีปุ่มปิดในตัว      | ข้อเสนอ  |
+| `sheet`           | `SheetClose` ค่าเริ่มต้น Button outline              | ปุ่มของ shadcn                        | D3; แบบ pilot (ขยาย P7) | ตามกติกา |
+| `toast`           | `closeLabel` "Dismiss notification"              | "Close toast"                       | D3                      | ตามกติกา |
+| `toast`           | `swipeDirection="right"`                         | ค่าของ Base UI                       | D3                      | ตามกติกา |
+| `tooltip`         | `TooltipProvider` ไม่ตั้ง `delay`                   | `delay` 0 ของ shadcn                | D3                      | ตามกติกา |
+| `command`         | `CommandDialog` `titleLabel`, `descriptionLabel` | `title`, `description`              | D3                      | ตามกติกา |
+| `command`         | `CommandDialog` `showCloseButton` เริ่มที่ `true`    | `false`                             | D3                      | ตามกติกา |
+| `command`         | `CommandInput` `className` ลงที่ group             | `groupClassName`                    | `className` ลง input    | ข้อเสนอ  |
+| `command`         | `CommandInput` `inputClassName`                  | `className`                         | D3                      | ตามกติกา |
+| `command`         | `label` "Search commands", "Matching commands"   | ค่าของ cmdk                          | D3                      | ตามกติกา |
+| `command`         | `CommandShortcut` เป็น `<kbd>`                    | `<span>`                            | D3                      | ตามกติกา |
+| `context-menu`    | `data-slot` `dropdown-menu-*` ของ part ย่อย       | `context-menu-*`                    | D3                      | ตามกติกา |
+| `context-menu`    | `side="inline-end"`                              | `side="right"`                      | D3                      | ตามกติกา |
+| `dropdown-menu`   | `DropdownMenuSubContent` `side="inline-end"`     | `side="right"`                      | D3                      | ตามกติกา |
+| `dropdown-menu`   | `data-inset` เฉพาะเมื่อ `true`                     | ตั้งทุกค่า                              | D3                      | ตามกติกา |
+| `menubar`         | `data-slot` `dropdown-menu-*` ของ part ย่อย       | `menubar-*`                         | D3                      | ตามกติกา |
+| `navigation-menu` | `NavigationMenuIndicator` (chevron)              | ลูกศรชี้ trigger ของ shadcn            | D3                      | ตามกติกา |
+| `navigation-menu` | `navigationMenuTriggerStyle` เป็นฟังก์ชัน            | `cva`                               | D3                      | ตามกติกา |
+| `navigation-menu` | `NavigationMenuLink` `closeOnClick` เริ่มที่ `true`  | `false`                             | D3                      | ตามกติกา |
+| `aspect-ratio`    | `ratio` ไม่บังคับ ค่าเริ่มต้น 1, `--aspect-ratio`       | `ratio` บังคับ, `--ratio`             | D3                      | รอตัดสิน  |
+| `breadcrumb`      | `aria-label` "Breadcrumb"                        | "breadcrumb"                        | D3                      | ตามกติกา |
+| `breadcrumb`      | `BreadcrumbPage` ไม่มี `role`                      | `role="link"` ของ shadcn            | D3                      | ตามกติกา |
+| `breadcrumb`      | `moreLabel` ค่าเริ่มต้น "More pages"                 | "More"                              | D3                      | ตามกติกา |
+| `resizable`       | `style` ที่ตัด `height`, `width`                    | ส่งต่อตามเดิม                          | D3                      | ตามกติกา |
+| `scroll-area`     | `orientation` ค่าเริ่มต้น `vertical`                 | ไม่ส่ง = แบบ shadcn                   | D3                      | ข้อเสนอ  |
+| `scroll-area`     | `label`                                          | `regionLabel`                       | รูป `xxxLabel`           | ข้อเสนอ  |
+| `sidebar`         | `SidebarMenuSubButton` `size="default"`          | `md`                                | D3                      | ตามกติกา |
+| `sidebar`         | `--sidebar-icon-width`                           | `--sidebar-width-icon`              | D3                      | ตามกติกา |
+| `sidebar`         | `SidebarTrigger` `size` เริ่มที่ `icon`              | `icon-sm`                           | D3                      | ตามกติกา |
+| `sidebar`         | ชื่อ "Open/Close/Toggle navigation"                | "Toggle Sidebar" (ค่าเริ่มต้นของ label) | D3                      | ตามกติกา |
+| `sidebar`         | คีย์ลัดที่กันช่องกรอกและ Shift/Alt                      | คีย์ลัดของ shadcn                      | D3                      | ตามกติกา |
+| `sidebar`         | `className` ของ `Sidebar` ลงที่ `<aside>`          | ลงที่ `sidebar-container`             | D3                      | ตามกติกา |
+| `sidebar`         | `SidebarMenuButton` `tooltip` เฉพาะตอนยุบ         | ห่อเสมอแบบ shadcn                    | D3                      | ตามกติกา |
+| `sidebar`         | `collapsible="none"` เป็น `<aside>` มีชื่อ           | `<div>`                             | D3                      | ตามกติกา |
+| `sidebar`         | `data-mobile=""`                                 | `"true"`                            | D3                      | ตามกติกา |
+| `sidebar`         | `SidebarMenuSkeleton` กว้าง `w-2/3`               | สุ่ม 50–90%                           | D3                      | ตามกติกา |
 
 **data display, chat/AI**
 
@@ -280,7 +280,7 @@
 
 เอกสารนี้ประเมินงานที่เหลือของ M2 หลัง pilot 4 ตัว (Button, Badge, AlertDialog, Dialog) ว่า component อีก 60 ตัวต้องเพิ่มอะไรกลับบนโค้ดของต้นทาง เพื่อให้ผู้ดูแลใช้ขนาดงานและจัดลำดับแผนถัดไป แบ่งเป็นกลุ่ม หนึ่งหัวข้อระดับ 2 ต่อกลุ่ม แล้วหนึ่งหัวข้อระดับ 3 ต่อ component ที่มี 11 บรรทัดเท่ากันทุกตัว ไม่มีการแก้โค้ด
 
-ทุกบรรทัดมาจากการอ่านไฟล์หรือรันคำสั่ง ไม่ได้มาจากความจำ: "legacy" คือ `packages/ui/legacy/components/<name>.tsx`, "src" คือ `packages/ui/src/components/<name>.tsx` (เท่ากับต้นทาง), จำนวนบรรทัดมาจาก `wc -l`, story นับจาก `export const` และ play นับจากบรรทัดที่เป็น property `play:` (`grep -cE '^\s+play:'`) ในไฟล์ `<name>.stories.tsx` ของ legacy (story ที่เขียนเป็น `{ ...Themed }` ไม่มี `play:` ของตัวเองจึงไม่นับเป็น play; `grep -c 'play:'` แบบเดิมนับชื่ออื่นที่ลงท้าย `play:` เช่น `unitDisplay:` ด้วย นับใหม่ครบ 59 ไฟล์แล้ว ต่างเฉพาะ progress ซึ่งนับถูกตั้งแต่แรก), directive อ่านจากบรรทัดแรกของไฟล์ src, ผู้ใช้ใน src มาจากการ grep import ใน `src/components` และ `src/examples` (example เขียนโดยตัดท้าย `-example`) และชื่อ `cn-*` ที่คาดตั้งตามแบบของ pilot คือ `cn-<component>-<prop>-<value>` งาน S, M, L เทียบกับ pilot: Badge เป็น S, Button และ AlertDialog เป็น M, Dialog เป็น L จำนวนชื่อ `cn-*` ที่คาดนับเฉพาะกฎที่หน้าตาต่างกันตาม style (ตามกติกา class ที่เหมือนกันทุก style อยู่ใน component ไม่นับ) และมีหมายเหตุที่ชื่อซึ่งอาจย้ายไปอยู่ใน component ข้อสังเกตที่ใช้กับหลาย component: ขนาดของต้นทางแน่นกว่าของเดิมหนึ่งขั้นในหลายตัว (เช่น `h-8` ของ input ต้นทางเท่ากับ `sm` ของเดิม และ `size-4` ของ checkbox กับ radio เท่ากับ `sm` ของเดิม) ค่าของ `size` ที่จะเปิดจึงต้องตัดสินใจว่าจะแมปค่าเดิมไปที่ไหน ชื่อ `controlSize` ที่เสนอในบางรายการไม่ใช่ชื่อที่ pilot ตกลงไว้ ค่า `default` นับเป็นกฎ `cn-*` ใหม่เฉพาะ component ที่ต้นทางไม่มี `size` เช่น input, checkbox, radio-group, input-group และ chips ของ combobox มีกฎเดียวที่เท่ากับ `sm` ของเดิม จึงทั้ง `default` และ `lg` ใหญ่กว่าและต้องมีกฎใหม่ ส่วน native-select, select และ switch ต้นทางมี `size` `sm`/`default` พร้อมกฎของตัวเองอยู่แล้ว จึงใหม่เฉพาะ `lg` ที่ไม่แน่ใจเขียนว่า `ไม่แน่ใจ:` พร้อมเหตุผลบนบรรทัดนั้น
+ทุกบรรทัดมาจากการอ่านไฟล์หรือรันคำสั่ง ไม่ได้มาจากความจำ: "legacy" คือ `packages/ui/legacy/components/<name>.tsx`, "src" คือ `packages/ui/src/components/<name>.tsx` (เท่ากับต้นทาง), จำนวนบรรทัดมาจาก `wc -l`, story นับจาก `export const` และ play นับจากบรรทัดที่เป็น property `play:` (`grep -cE '^\s+play:'`) ในไฟล์ `<name>.stories.tsx` ของ legacy (story ที่เขียนเป็น `{ ...Themed }` ไม่มี `play:` ของตัวเองจึงไม่นับเป็น play; รอบแรกของกลุ่ม form และ overlay นับด้วย `grep -c 'play:'` ซึ่งนับชื่ออื่นที่ลงท้ายด้วย `play:` ไปด้วย จึงนับใหม่ทั้ง 59 ไฟล์ด้วย pattern ข้างต้น มีไฟล์เดียวที่สอง pattern ได้เลขต่างกันคือ `progress.stories.tsx` (12 กับ 11 เพราะมี `unitDisplay:`) และรายการ progress ใช้ 11 อยู่แล้ว จึงไม่มีเลขในรายการเปลี่ยน), directive อ่านจากบรรทัดแรกของไฟล์ src, ผู้ใช้ใน src มาจากการ grep import ใน `src/components` และ `src/examples` (example เขียนโดยตัดท้าย `-example`) และชื่อ `cn-*` ที่คาดตั้งตามแบบของ pilot คือ `cn-<component>-<prop>-<value>` งาน S, M, L เทียบกับ pilot: Badge เป็น S, Button และ AlertDialog เป็น M, Dialog เป็น L จำนวนชื่อ `cn-*` ที่คาดนับเฉพาะกฎที่หน้าตาต่างกันตาม style (ตามกติกา class ที่เหมือนกันทุก style อยู่ใน component ไม่นับ) และมีหมายเหตุที่ชื่อซึ่งอาจย้ายไปอยู่ใน component ข้อสังเกตที่ใช้กับหลาย component: ขนาดของต้นทางแน่นกว่าของเดิมหนึ่งขั้นในหลายตัว (เช่น `h-8` ของ input ต้นทางเท่ากับ `sm` ของเดิม และ `size-4` ของ checkbox กับ radio เท่ากับ `sm` ของเดิม) ค่าของ `size` ที่จะเปิดจึงต้องตัดสินใจว่าจะแมปค่าเดิมไปที่ไหน ชื่อ `controlSize` ที่เสนอในบางรายการไม่ใช่ชื่อที่ pilot ตกลงไว้ ค่า `default` นับเป็นกฎ `cn-*` ใหม่เฉพาะ component ที่ต้นทางไม่มี `size` เช่น input, checkbox, radio-group, input-group และ chips ของ combobox มีกฎเดียวที่เท่ากับ `sm` ของเดิม จึงทั้ง `default` และ `lg` ใหญ่กว่าและต้องมีกฎใหม่ ส่วน native-select, select และ switch ต้นทางมี `size` `sm`/`default` พร้อมกฎของตัวเองอยู่แล้ว จึงใหม่เฉพาะ `lg` ที่ไม่แน่ใจเขียนว่า `ไม่แน่ใจ:` พร้อมเหตุผลบนบรรทัดนั้น
 
 ## form
 
@@ -850,7 +850,7 @@
 - lib และ hook ที่ใช้: `useId`, `useState`, `useEffect`, `useCallback`, `useContext`, `IntersectionObserver`, `matchMedia`, `Button` จาก `components/button` (`focusableWhenDisabled`); `useEmblaCarousel` มีใน ต้นทางอยู่แล้ว
 - directive: ต้นทาง มี `"use client"` · สิ่งที่เราเพิ่มต้องใช้ hook: ใช่ · ต้องมี `carousel-client.tsx`: ไม่ (P14 บังคับเฉพาะไฟล์ที่ต้นทางไม่มี directive และไฟล์นี้มีอยู่แล้ว)
 - ผู้ใช้ใน src: component ไม่มี · example carousel
-- story ที่ไม่ย้าย: Themed, SoftTheme, EditorialTheme (ธีม และ `--control-*`); Keyboard, Vertical, Translated ที่ assert ความสูงปุ่ม 36/32, ความกว้าง 224, การกดลูกศรบนปุ่ม (ต้นทางจับที่ region) ต้องเขียนใหม่; Empty (assert `aria-disabled` กับ opacity); SlideNamesAndApi ย้ายได้เมื่อมี `carouselRoleLabel`, `slidePositionLabel`, `setApi`
+- story ที่ไม่ย้าย: ไม่ย้าย 3: Themed, SoftTheme, EditorialTheme (ธีม และ `--control-*`) · ย้ายเมื่อเขียนใหม่ 4: Keyboard (ความสูงปุ่ม 36 เป็นของเดิม ต้นทาง `icon-sm` คือ `size-7` ใน nova; `aria-disabled` ของปุ่ม previous และ "ปุ่ม next ยังถือ focus ที่สไลด์สุดท้าย" ต้องเปลี่ยนเพราะต้นทางใช้ `disabled` ซึ่งไม่รับ focus; assertion เรื่อง `inert` คงไว้ได้เมื่อ story ส่ง prop opt-in หรือข้อ 3 ให้เป็นค่าเริ่มต้น; ลูกศรซ้ายขวาบนปุ่ม next ยังผ่านเพราะต้นทางจับที่ region; ความกว้าง 224 มาจาก `w-56` ของ story), Vertical (`ArrowDown`/`ArrowUp` ต้องเป็น `ArrowRight`/`ArrowLeft` เพราะ `handleKeyDown` ของต้นทางอ่านแค่ซ้ายขวาไม่ว่าแนวไหน การรับลูกศรขึ้นลงเป็นพฤติกรรมของเดิมตามข้อ 3; `flex-direction: column` ต้นทางมี และ `carousel-track` เป็น slot ที่เราเพิ่ม), Translated (ความสูง 32 เป็นของเดิม ต้นทาง `icon-sm` 28 ใน nova; Tab สองครั้งถึงปุ่ม next เพราะปุ่ม previous ที่ `aria-disabled` ยังรับ focus ต้นทางใช้ `disabled` จึงเหลือ Tab ครั้งเดียว; ArrowLeft เป็นถัดไปใน RTL มาจาก `dir` ที่เราเพิ่ม), Empty (`aria-disabled` เป็น `toBeDisabled()`; opacity .5 ได้จาก `disabled:opacity-50` ของ Button ต้นทาง; `CarouselStatus` ว่าง) · รอการตัดสิน 1: SlideNamesAndApi (ข้อ 3: ชื่อ region "Slides" และ `aria-controls` ที่ของเดิมตั้งโดยไม่มี prop, และลูกศรที่กด Ctrl ค้างซึ่งต้นทางไม่ตรวจ modifier จึงเลื่อนสไลด์; ส่วน `slidePositionLabel`, `aria-roledescription`, `setApi` ครั้งเดียว และ `preventDefault` ในปุ่ม previous ย้ายได้ [ข้อสุดท้ายผ่านในต้นทางเพราะ `onClick` ของผู้ใช้ทับ `scrollPrev` ทั้งตัว ไม่ใช่เพราะตรวจ `defaultPrevented`])
 
 ### chart
 
@@ -864,7 +864,7 @@
 - lib และ hook ที่ใช้: `warnOnce` จาก `lib/warn`; `createContext`, `useContext`; `ResponsiveContainer` จาก recharts; ต้นทางใช้ `useId`, `useMemo` อยู่แล้ว
 - directive: ต้นทาง มี `"use client"` · สิ่งที่เราเพิ่มต้องใช้ hook: ไม่ (ไม่เพิ่ม hook ที่ต้นทางไม่มี) · ต้องมี `chart-client.tsx`: ไม่ (P14 บังคับเฉพาะไฟล์ที่ต้นทางไม่มี directive)
 - ผู้ใช้ใน src: component ไม่มี · example chart
-- story ที่ไม่ย้าย: Themed, SoftTheme, EditorialTheme (ธีม, `--popup-shadow`); Keyboard ที่ assert padding 16px และ CustomFormatting ที่ assert 24px, `dl/dt/dd` เป็นหน้าตาและ DOM ของเดิม; ThaiSeriesKey ที่ assert สี `rgb(4, 94, 138)` ต้องคิดใหม่เพราะต้นทางตั้งสีผ่าน `<style>` ไม่ใช่ inline; InvalidSeriesKey ที่ assert ไม่มีตัวแปรบน `style` ใช้ไม่ได้ถ้าใช้ `<style>` ของต้นทาง; LoadingAndEmpty ย้ายได้
+- story ที่ไม่ย้าย: ไม่ย้าย 4: Themed, SoftTheme, EditorialTheme (ธีม, `--popup-shadow`); InvalidSeriesKey (assert ตัวแปร `--color-*` บน `style` ของ container ซึ่งเป็นกลไกสีของเดิม ต้นทางตั้งสีใน `<style>` ของ `ChartStyle` ตามบรรทัดชื่อซ้ำ ถ้าคง `warnOnce` ของ key ที่ไม่ใช่ CSS identifier ต้องเขียน story ใหม่ที่ assert แค่คำเตือน) · ย้ายได้ทั้งเรื่อง 2: LoadingAndEmpty (`loading`, `empty` และ `<output>` เป็นของที่เราเพิ่มทั้งหมด padding 16 มาจากกฎของ `<output>` ที่เราเพิ่ม), ThaiSeriesKey (assert สีที่คำนวณแล้วของ bar ไม่ได้อ่าน inline style; `<style>` ของต้นทางตั้ง `--color-ยอดขาย` ใต้ `[data-chart=…]` จึงควรได้สีเดียวกัน ไม่แน่ใจ: ยังไม่ได้รัน รันกับต้นทางครั้งเดียวก็รู้) · รอการตัดสิน 2: Keyboard (ข้อ 3: tooltip หาด้วย role `status` ที่ของเดิมตั้งเมื่อ recharts ส่ง `accessibilityLayer` มา ซึ่งเป็นค่าเริ่มต้น และ legend หาด้วย role `list` ของ `<ul>`; ที่ต้องเขียนใหม่: padding 16 ของ tooltip และ `flex-wrap` ของ legend ที่ต้นทางไม่มี), CustomFormatting (ข้อ 3: role `term`/`definition` ของ `dl/dt/dd`; ที่ต้องเขียนใหม่: padding 24 และข้อความ "1200 orders pcs" เพราะของเดิมอ่านผลของ `formatter` เป็นคู่ค่ากับชื่อ ส่วนต้นทาง render ผลของ `formatter` ตรง ๆ)
 
 ### collapsible
 
