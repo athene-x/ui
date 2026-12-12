@@ -5,7 +5,11 @@ import { test } from "node:test"
 
 import { toRegistryImports, toRegistryTarget } from "../src/lib/registry.ts"
 import { parseCss } from "./parse-css.ts"
-import { loadRegistryItems, mergeItems } from "./registry-items.ts"
+import {
+  loadRegistryItems,
+  mergeItems,
+  missingInternalDependencies,
+} from "./registry-items.ts"
 
 test("parseCss reads nested blocks and declarations", () => {
   const css = parseCss(`
@@ -211,4 +215,35 @@ test("loadRegistryItems declares cn for every item that imports it", async () =>
     const count = (item.dependencies ?? []).filter((d) => d === "cn").length
     assert.ok(count <= 1, `${item.name} lists cn twice`)
   }
+})
+
+test("missingInternalDependencies finds the items a file imports", () => {
+  const ownerOf = new Map([
+    ["lib/warn", "warn"],
+    ["components/button", "button"],
+    ["components/card", "card"],
+  ])
+  const source = [
+    'import { warnOnce } from "@athene-x/ui/lib/warn"',
+    'import { Button } from "@athene-x/ui/components/button"',
+    'import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"',
+    'import { Card } from "@athene-x/ui/components/card"',
+    'import { Card as Again } from "@athene-x/ui/components/card"',
+  ].join("\n")
+  assert.deepEqual(
+    missingInternalDependencies(
+      { name: "dialog", type: "registry:ui", registryDependencies: ["button"] },
+      [source],
+      ownerOf
+    ),
+    ["warn", "card"]
+  )
+  assert.deepEqual(
+    missingInternalDependencies(
+      { name: "warn", type: "registry:lib" },
+      ['import { x } from "@athene-x/ui/lib/warn"'],
+      ownerOf
+    ),
+    []
+  )
 })

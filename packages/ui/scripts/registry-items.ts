@@ -78,6 +78,63 @@ async function withCnDependency(item: RegistryItem): Promise<RegistryItem> {
   return { ...item, dependencies: [...dependencies, "cn"] }
 }
 
+// `from "..."`, a bare `import "..."` and `import("...")`, with or without a
+// .ts/.tsx extension. `internal/*` is build-time only and never matches.
+const packageImport =
+  /(?:\bfrom|\bimport)\s*\(?\s*["']@athene-x\/ui\/((?:components|lib|hooks)\/[\w-]+)(?:\.tsx?)?["']/g
+
+/**
+ * Names of the items whose files these sources import
+ * (`@athene-x/ui/components|lib|hooks/<name>`) that are not yet in the item's
+ * registryDependencies. Skips the item itself and `@athene-x/ui/internal/*`.
+ * Throws when an import points at a file no item owns.
+ */
+export function missingInternalDependencies(
+  item: RegistryItem,
+  sources: string[],
+  ownerOf: ReadonlyMap<string, string>
+): string[] {
+  const missing = new Set<string>()
+  for (const source of sources) {
+    for (const [, target] of source.matchAll(packageImport)) {
+      const owner = ownerOf.get(target!)
+      if (owner === undefined) {
+        throw new Error(
+          `${item.name} imports @athene-x/ui/${target}, which no registry item owns`
+        )
+      }
+      if (owner !== item.name && !item.registryDependencies?.includes(owner)) {
+        missing.add(owner)
+      }
+    }
+  }
+  return [...missing]
+}
+
+async function readSources(item: RegistryItem): Promise<string[]> {
+  return Promise.all(
+    (item.files ?? []).map((file) =>
+      readFile(path.join(packageDir, file.path), "utf8")
+    )
+  )
+}
+
+async function withInternalDependencies(
+  item: RegistryItem,
+  ownerOf: ReadonlyMap<string, string>
+): Promise<RegistryItem> {
+  const missing = missingInternalDependencies(
+    item,
+    await readSources(item),
+    ownerOf
+  )
+  if (missing.length === 0) return item
+  return {
+    ...item,
+    registryDependencies: [...(item.registryDependencies ?? []), ...missing],
+  }
+}
+
 export async function loadRegistryItems(): Promise<RegistryItem[]> {
   const ours = (
     JSON.parse(
@@ -89,7 +146,19 @@ export async function loadRegistryItems(): Promise<RegistryItem[]> {
   const upstream = [...ui, ...hooks, ...lib].map((item) =>
     fromUpstream(item as RegistryItem)
   )
+  const merged = mergeItems(upstream, ours)
+  // "lib/warn" -> "warn": the item that owns the file behind an import.
+  const ownerOf = new Map(
+    merged.flatMap((item) =>
+      (item.files ?? []).map((file): [string, string] => [
+        file.path.replace(/^src\//, "").replace(/\.tsx?$/, ""),
+        item.name,
+      ])
+    )
+  )
   return Promise.all(
-    mergeItems(upstream, ours).map((item) => withCnDependency(item))
+    merged.map(async (item) =>
+      withCnDependency(await withInternalDependencies(item, ownerOf))
+    )
   )
 }
