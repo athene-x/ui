@@ -119,11 +119,13 @@ function ButtonClient({
     ref as React.Ref<HTMLElement>
   )
 
-  // A link (`<a>`, or an element with `href` such as Next's `<Link>`) navigates,
-  // so it keeps link semantics and skips the button primitive entirely.
+  // A link (an element with `href`, such as `<a href>` or Next's `<Link>`)
+  // navigates, so it keeps link semantics and skips the button primitive
+  // entirely. An `<a>` without `href` is not a link: it goes through the
+  // primitive, as upstream's does.
   const isLink =
     React.isValidElement<{ href?: unknown }>(render) &&
-    (render.type === "a" || render.props.href !== undefined)
+    render.props.href !== undefined
   // Any other tag acts as a button but isn't a native one. A component or a
   // render function may render a <button>, so those keep upstream's default.
   const rendersOtherTag =

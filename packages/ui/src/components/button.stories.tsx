@@ -1,10 +1,11 @@
+import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconArrowRight, IconDeviceFloppy } from "@tabler/icons-react"
 import { useState } from "react"
 import type * as React from "react"
 import { expect, fn, spyOn, userEvent, waitFor } from "storybook/test"
 
-import { Button } from "@athene-x/ui/components/button"
+import { Button, buttonVariants } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
 
 import { inDark, referencePlay } from "../internal/story"
@@ -371,6 +372,86 @@ export const AsDiv: Story = {
     await expect(args.onClick).toHaveBeenCalledOnce()
     await expectNoConsoleOutput()
   }),
+}
+
+const upstreamClick = fn()
+const oursClick = fn()
+const inferredClick = fn()
+const lazyClick = fn()
+
+/**
+ * An `<a>` without `href` is not a link: like upstream's, it goes through the
+ * button primitive (role, tabindex, keys). The reference is rendered the way
+ * upstream's button.tsx renders it. Without `nativeButton`, ours infers
+ * `false` for the `<a>`, also when it comes from a server component. Runs in
+ * every style, since the DOM must not depend on the style.
+ */
+export const AnchorWithoutHrefMatchesUpstream: Story = {
+  beforeEach: () => {
+    for (const click of [upstreamClick, oursClick, inferredClick, lazyClick]) {
+      click.mockClear()
+    }
+    return spyOnConsole()
+  },
+  render: () => (
+    <div className="flex gap-2">
+      <ButtonPrimitive
+        data-slot="button"
+        className={buttonVariants()}
+        nativeButton={false}
+        // oxlint-disable-next-line jsx-a11y/anchor-has-content
+        render={<a />}
+        onClick={upstreamClick}
+      >
+        Upstream
+      </ButtonPrimitive>
+      <Button
+        nativeButton={false}
+        // oxlint-disable-next-line jsx-a11y/anchor-has-content
+        render={<a />}
+        onClick={oursClick}
+      >
+        Ours
+      </Button>
+      {/* oxlint-disable-next-line jsx-a11y/anchor-has-content */}
+      <Button render={<a />} onClick={inferredClick}>
+        Inferred
+      </Button>
+      {/* oxlint-disable-next-line jsx-a11y/anchor-has-content */}
+      <Button render={fromServerComponent(<a />)} onClick={lazyClick}>
+        From server
+      </Button>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const upstream = canvas.getByText("Upstream")
+    const semantics = (element: HTMLElement) => ({
+      tag: element.tagName,
+      role: element.getAttribute("role"),
+      tabindex: element.getAttribute("tabindex"),
+      href: element.getAttribute("href"),
+    })
+    await expect(semantics(upstream)).toEqual({
+      tag: "A",
+      role: "button",
+      tabindex: "0",
+      href: null,
+    })
+    for (const [name, click] of [
+      ["Upstream", upstreamClick],
+      ["Ours", oursClick],
+      ["Inferred", inferredClick],
+      ["From server", lazyClick],
+    ] as const) {
+      const element = canvas.getByText(name)
+      await expect(semantics(element)).toEqual(semantics(upstream))
+      await userEvent.tab()
+      await expect(element).toHaveFocus()
+      await userEvent.keyboard("{Enter}")
+      await expect(click).toHaveBeenCalledOnce()
+    }
+    await expectNoConsoleOutput()
+  },
 }
 
 export const IconWithoutName: Story = {
