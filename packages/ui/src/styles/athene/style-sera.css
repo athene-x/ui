@@ -80,6 +80,12 @@
     @apply h-11;
   }
 
+  /* MARK: InputOTP */
+  /* The slots as high (and wide) as cn-button-size-lg, one step over the style's cn-input-otp-slot */
+  .cn-input-otp-control-size-lg {
+    @apply **:data-[slot=input-otp-slot]:size-11;
+  }
+
   /* MARK: Textarea */
   /* Taller than the textarea's own min-h-16; cn-textarea's px-0 stays */
   .cn-textarea-size-lg {

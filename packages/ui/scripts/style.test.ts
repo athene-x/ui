@@ -292,6 +292,13 @@ const SIZE_RULES: readonly SizeRule[] = [
   { ours: "cn-toggle-size-icon", same: "cn-toggle-size-default" },
   { ours: "cn-toggle-size-icon-sm", same: "cn-toggle-size-sm" },
   { ours: "cn-toggle-size-icon-lg", same: "cn-toggle-size-lg" },
+  // InputOTP `controlSize="lg"`: each slot is as high as `Button size="lg"`;
+  // the name is on the container and sets the slot's size by selector.
+  {
+    ours: "cn-input-otp-control-size-lg",
+    oursVariant: "**:data-[slot=input-otp-slot]:",
+    same: "cn-button-size-lg",
+  },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */
