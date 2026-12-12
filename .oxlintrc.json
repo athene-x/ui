@@ -77,6 +77,7 @@
         "packages/ui/src/components/input-group.tsx",
         "packages/ui/src/components/input-otp.tsx",
         "packages/ui/src/components/label.tsx",
+        "packages/ui/src/components/native-select.tsx",
         "packages/ui/src/components/separator.tsx",
         "packages/ui/src/components/textarea.tsx",
         "packages/ui/src/components/toggle.tsx"

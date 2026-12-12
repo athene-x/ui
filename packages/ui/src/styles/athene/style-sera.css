@@ -128,4 +128,10 @@
   .cn-input-group-size-lg {
     @apply h-11 [&>input]:h-11;
   }
+
+  /* MARK: NativeSelect */
+  /* As high as cn-button-size-lg. Plain h-11, not under data-[size=lg]:, so a caller's h-* wins by tailwind-merge; upstream's heights apply only to default and sm */
+  .cn-native-select-size-lg {
+    @apply h-11;
+  }
 }
