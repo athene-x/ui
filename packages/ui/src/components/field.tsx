@@ -154,8 +154,10 @@ function Field({
   }
   // Ours: with any of Base UI's props the element goes through Field.Root,
   // which links the parts and the control. Its invalid and disabled states
-  // become the "true" that upstream's rules read (Base UI writes ""); the
-  // caller's own data-invalid and data-disabled, spread last, win.
+  // become the "true" that upstream's rules read (Base UI writes ""). A value
+  // the caller sets for data-invalid or data-disabled wins; an undefined one
+  // (such as `error || undefined`) leaves the state's value.
+  const own = props as { "data-invalid"?: unknown; "data-disabled"?: unknown }
   const field = (
     baseProps?: React.HTMLAttributes<HTMLDivElement>,
     state?: FieldPrimitive.Root.State
@@ -167,11 +169,13 @@ function Field({
       data-slot="field"
       data-orientation={orientation}
       className={cn(fieldVariants({ orientation }), className)}
-      {...(state && {
-        "data-invalid": state.valid === false ? "true" : undefined,
-        "data-disabled": state.disabled ? "true" : undefined,
-      })}
       {...props}
+      {...(state && {
+        "data-invalid":
+          own["data-invalid"] ?? (state.valid === false ? "true" : undefined),
+        "data-disabled":
+          own["data-disabled"] ?? (state.disabled ? "true" : undefined),
+      })}
     />
   )
   const connected = Object.values(rootProps).some(
@@ -199,14 +203,21 @@ function Field({
 
 /**
  * Ours: one choice of a CheckboxGroup or RadioGroup in a connected Field
- * (Base UI's Field.Item), so that its FieldLabel names that choice.
+ * (Base UI's Field.Item), so that its FieldLabel names that choice. Outside a
+ * connected Field it is the same <div>, without Base UI (whose Field.Item
+ * throws outside a Field.Root).
  */
 function FieldItem({
   className,
+  disabled,
   ...props
-}: Omit<FieldPrimitive.Item.Props, "className"> & { className?: string }) {
-  return (
-    <FieldPrimitive.Item
+}: React.ComponentProps<"div"> & {
+  /** In a connected Field: disables this choice (Base UI's Field.Item). */
+  disabled?: FieldPrimitive.Item.Props["disabled"]
+}) {
+  const connected = useContext(FieldConnectedContext) !== null
+  const item = (
+    <div
       data-slot="field-item"
       className={cn(
         "cn-field-item flex flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
@@ -215,6 +226,8 @@ function FieldItem({
       {...props}
     />
   )
+  if (!connected) return item
+  return <FieldPrimitive.Item disabled={disabled} render={item} />
 }
 
 function FieldContent({

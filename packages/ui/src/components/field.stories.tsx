@@ -427,6 +427,15 @@ export const ConnectedState: Story = {
         <FieldLabel>Caller wins</FieldLabel>
         <Input />
       </Field>
+      <Field
+        invalid
+        disabled
+        data-invalid={undefined}
+        data-disabled={undefined}
+      >
+        <FieldLabel>Undefined</FieldLabel>
+        <Input />
+      </Field>
       <Field invalid={false}>
         <FieldLabel>Valid</FieldLabel>
         <Input />
@@ -473,6 +482,40 @@ export const ConnectedState: Story = {
     await expect(color("Kept")).toBe(color("Invalid"))
     await expect(field("Caller wins")).toHaveAttribute("data-invalid", "false")
     await expect(color("Caller wins")).toBe(color("Valid"))
+    // A caller's undefined (such as `serverError || undefined`) does not
+    // erase the state's value.
+    await expect(field("Undefined")).toHaveAttribute("data-invalid", "true")
+    await expect(field("Undefined")).toHaveAttribute("data-disabled", "true")
+    await expect(color("Undefined")).toBe(color("Invalid"))
+  }),
+}
+
+/**
+ * FieldItem outside a connected Field (here in upstream's plain Field) is a
+ * plain <div> with the same slot and classes, as the other parts fall back to
+ * upstream's markup; Base UI's Field.Item would throw there.
+ */
+export const PlainFieldItem: Story = {
+  render: () => (
+    <Field className="w-64">
+      <FieldItem>
+        <Checkbox id="plain-item" />
+        <FieldLabel htmlFor="plain-item">Remember me</FieldLabel>
+      </FieldItem>
+    </Field>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const checkbox = canvas.getByRole("checkbox", { name: "Remember me" })
+    const item = checkbox.parentElement!
+    await expect(item.tagName).toBe("DIV")
+    await expect(item).toHaveAttribute("data-slot", "field-item")
+    await expect(new Set(item.getAttributeNames())).toEqual(
+      new Set(["data-slot", "class"])
+    )
+    // nova: cn-field-item has cn-field's gap-2, and the row is centred.
+    await expect(getComputedStyle(item).flexDirection).toBe("row")
+    await expect(getComputedStyle(item).columnGap).toBe("8px")
+    await expect(getComputedStyle(item).alignItems).toBe("center")
   }),
 }
 
