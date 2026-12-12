@@ -4,11 +4,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconCircleCheck } from "@tabler/icons-react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
-import { expect, spyOn, userEvent } from "storybook/test"
+import { expect, userEvent, waitFor } from "storybook/test"
 
 import { Badge, badgeVariants } from "@athene-x/ui/components/badge"
 
-import { inDark, referencePlay } from "../internal/story"
+import {
+  expectSameSnapshot,
+  inDark,
+  parkPointer,
+  referencePlay,
+  releasePointer,
+  silenceWarnings,
+  snapshot,
+} from "../internal/story"
 
 const meta = {
   title: "Components/Badge",
@@ -18,12 +26,6 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-
-// For a story that triggers a warning on purpose: it is asserted, not shown.
-function silenceWarnings() {
-  const warn = spyOn(console, "warn").mockImplementation(() => {})
-  return () => warn.mockRestore()
-}
 
 const appearances = ["soft", "solid", "outline"] as const
 const colours = ["brand", "success", "warning", "destructive"] as const
@@ -261,6 +263,70 @@ export const UpstreamVariantsAreUntouched: Story = {
   },
 }
 
+// Each upstream variant but `destructive` (its rule fails color-contrast in
+// light mode, as above; a hidden copy would have no boxes to compare), as a
+// span and as a link.
+const upstreamCases = (
+  ["default", "secondary", "outline", "ghost", "link"] as const
+).flatMap((variant) => [
+  { variant, render: undefined },
+  // Badge supplies the link text as children, so the empty <a> is fine.
+  // oxlint-disable-next-line jsx-a11y/anchor-has-content, jsx-a11y/control-has-associated-label
+  { variant, render: <a href={`#badge-${variant}`} /> },
+])
+
+/**
+ * Runs in every style. With upstream's props only, Badge renders as
+ * upstream's: the same element with the same class and attributes, and the
+ * same computed style and box for it and everything inside it.
+ */
+export const BadgeMatchesUpstream: Story = {
+  render: () => (
+    <div className="flex flex-col gap-2">
+      {upstreamCases.map(({ variant, render }, index) => {
+        // Both copies start on a whole pixel, so the sub-pixel position of
+        // what they render, and so its rounded box, is the same.
+        return (
+          <div
+            key={index}
+            className="grid grid-cols-[10rem_10rem] items-start gap-2"
+          >
+            <div data-testid={`ours-${index}`} className="flex">
+              <Badge variant={variant} render={render}>
+                <IconCircleCheck data-icon="inline-start" aria-hidden="true" />
+                {variant}
+              </Badge>
+            </div>
+            <div data-testid={`upstream-${index}`} className="flex">
+              <UpstreamBadge variant={variant} render={render}>
+                <IconCircleCheck data-icon="inline-start" aria-hidden="true" />
+                {variant}
+              </UpstreamBadge>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const [index, { variant, render }] of upstreamCases.entries()) {
+      const link = render !== undefined
+      const ours = canvas.getByTestId(`ours-${index}`)
+      const theirs = canvas.getByTestId(`upstream-${index}`)
+      const name = `${variant}${link ? " link" : ""}`
+      await expect(ours.childNodes, name).toHaveLength(1)
+      const badge = ours.firstElementChild!
+      const upstream = theirs.firstElementChild!
+      await expect(badge.tagName, name).toBe(link ? "A" : "SPAN")
+      await expect(badge.className, name).toBe(upstream.className)
+      await expect(new Set(badge.getAttributeNames()), name).toEqual(
+        new Set(upstream.getAttributeNames())
+      )
+      await expectSameSnapshot(snapshot(ours), snapshot(theirs))
+    }
+  },
+}
+
 export const AttributesAreNamedApart: Story = {
   render: () => (
     <div className="flex gap-2">
@@ -322,12 +388,90 @@ export const VariantsFunctionCarriesTheDefaults: Story = {
     await expect(badgeVariants({ variant: "secondary" })).toBe(
       badgeVariants({ variant: "secondary", appearance: "solid" })
     )
+    // cva's `class` key, as upstream's function takes it, is kept.
+    const upstreamStyle: { class: string } = { class: "uppercase" }
+    await expect(badgeVariants({ ...upstreamStyle }).split(" ")).toContain(
+      "uppercase"
+    )
+    await expect(badgeVariants({ class: "uppercase" })).toBe(
+      badgeVariants({ className: "uppercase" })
+    )
   },
 }
+
+// Runs in every style. A coloured badge with an icon keeps padding on the
+// icon's side, a little less than on the text's side, as upstream's own
+// badge does where it has padding (sera's has none, so ours sets it).
+export const ColourWithIconIsPadded: Story = {
+  render: () => (
+    <div className="flex gap-2">
+      {appearances.map((appearance) => (
+        <Badge key={appearance} variant="success" appearance={appearance}>
+          <IconCircleCheck data-icon="inline-start" aria-hidden="true" />
+          {appearance} active
+        </Badge>
+      ))}
+      <Badge variant="brand">
+        New
+        <IconCircleCheck data-icon="inline-end" aria-hidden="true" />
+      </Badge>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const appearance of appearances) {
+      const style = getComputedStyle(canvas.getByText(`${appearance} active`))
+      const icon = Number.parseFloat(style.paddingLeft)
+      const text = Number.parseFloat(style.paddingRight)
+      await expect(icon, `${appearance}: icon side`).toBeGreaterThan(0)
+      await expect(icon, `${appearance}: icon side`).toBeLessThan(text)
+    }
+    const end = getComputedStyle(canvas.getByText("New"))
+    await expect(Number.parseFloat(end.paddingRight)).toBeGreaterThan(0)
+    await expect(Number.parseFloat(end.paddingRight)).toBeLessThan(
+      Number.parseFloat(end.paddingLeft)
+    )
+  },
+}
+
+// Runs in every style, light and dark. The real pointer stays on the link,
+// so axe checks the hovered colours. Solid `destructive` is the link that
+// failed when hovered before the M2a fix wave (4.1:1 in light mode); after
+// it, every hovered link measures at least 5.7:1 (soft destructive) in every
+// style. Testing-library's hover does not set :hover, so the story checks
+// that the background really changed.
+export const HoveredSolidLink: Story = {
+  beforeEach: () => releasePointer,
+  render: () => (
+    <Badge
+      variant="destructive"
+      appearance="solid"
+      render={<a href="#billing">Payment overdue</a>}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: "Payment overdue" })
+    const resting = getComputedStyle(link).backgroundColor
+    if (!(await parkPointer(link))) return
+    await waitFor(() =>
+      expect(getComputedStyle(link).backgroundColor).not.toBe(resting)
+    )
+    await Promise.all(link.getAnimations().map((motion) => motion.finished))
+  },
+}
+
+export const HoveredSolidLinkDark = inDark(HoveredSolidLink)
 
 export const Matrix: Story = {
   render: () => (
     <div className="grid gap-2">
+      <div className="flex items-center gap-2">
+        {appearances.map((appearance) => (
+          <Badge key={appearance} variant="brand" appearance={appearance}>
+            <IconCircleCheck data-icon="inline-start" aria-hidden="true" />
+            {appearance} with icon
+          </Badge>
+        ))}
+      </div>
       {colours.flatMap((variant) =>
         appearances.map((appearance) => (
           <div

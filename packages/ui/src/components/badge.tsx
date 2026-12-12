@@ -40,7 +40,14 @@ const baseBadgeVariants = cva(
   }
 )
 
-type ClassProp = NonNullable<Parameters<typeof baseBadgeVariants>[0]>
+type CvaProps = NonNullable<Parameters<typeof baseBadgeVariants>[0]>
+
+/** cva's own `class` or `className` (one of them, as cva allows). */
+type ClassProp = CvaProps extends infer Props
+  ? Props extends unknown
+    ? Pick<Props, Extract<keyof Props, "class" | "className">>
+    : never
+  : never
 
 type BadgeVariant =
   | "default"
@@ -76,12 +83,14 @@ function resolveAppearance(
   return undefined
 }
 
+// Takes `class` as well as `className`, as upstream's cva function does, so
+// a spread of upstream-style props keeps its class.
 function badgeVariants({
   variant = "default",
   appearance,
   size,
-  className,
-}: BadgeVariantProps & { className?: ClassProp["className"] } = {}) {
+  ...classProp
+}: BadgeVariantProps & ClassProp = {}) {
   const resolved = variant ?? "default"
   const effective = resolveAppearance(resolved, appearance)
   return baseBadgeVariants({
@@ -91,7 +100,7 @@ function badgeVariants({
         : resolved,
     appearance: effective,
     size,
-    className,
+    ...classProp,
   })
 }
 

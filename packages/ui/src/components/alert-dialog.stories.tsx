@@ -1,6 +1,9 @@
+import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconTrash } from "@tabler/icons-react"
+import { cn } from "cn"
 import { useRef, useState } from "react"
+import type * as React from "react"
 import {
   expect,
   fn,
@@ -25,7 +28,15 @@ import {
 } from "@athene-x/ui/components/alert-dialog"
 import { Button } from "@athene-x/ui/components/button"
 
-import { inDark, referencePlay } from "../internal/story"
+import {
+  expectClosed,
+  expectSameSnapshot,
+  inDark,
+  referencePlay,
+  snapshot,
+  spyOnConsole,
+  wait,
+} from "../internal/story"
 
 const meta = {
   title: "Components/AlertDialog",
@@ -50,20 +61,6 @@ async function findAlert(): Promise<HTMLElement> {
     dialog.getAnimations().map((animation) => animation.finished)
   )
   return dialog
-}
-
-async function expectClosed() {
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
-}
-
-function wait(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-// For a story that triggers a warning on purpose: it is asserted, not shown.
-function silenceWarnings() {
-  const warn = spyOn(console, "warn").mockImplementation(() => {})
-  return () => warn.mockRestore()
 }
 
 const onDiscard = fn()
@@ -117,7 +114,7 @@ export const Default: Story = {
     await expect(screen.getByRole("alertdialog")).toBeInTheDocument()
 
     await userEvent.click(cancel)
-    await expectClosed()
+    await expectClosed("alertdialog")
   }),
 }
 
@@ -173,7 +170,7 @@ export const Destructive: Story = {
     muted.remove()
 
     await userEvent.keyboard("{Escape}")
-    await expectClosed()
+    await expectClosed("alertdialog")
   }),
 }
 
@@ -256,7 +253,7 @@ export const AsyncAction: Story = {
     await userEvent.keyboard("{Escape}")
     await expect(screen.getByRole("alertdialog")).toBeInTheDocument()
 
-    await expectClosed()
+    await expectClosed("alertdialog")
   }),
 }
 
@@ -316,11 +313,12 @@ export const ActionFails: Story = {
     )
 
     await userEvent.keyboard("{Escape}")
-    await expectClosed()
+    await expectClosed("alertdialog")
   }),
 }
 
 const onOpenChange = fn()
+const onSignOut = fn()
 
 function SignOut() {
   const [open, setOpen] = useState(true)
@@ -342,9 +340,7 @@ function SignOut() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Stay signed in</AlertDialogCancel>
-          <AlertDialogAction onClick={(event) => event.preventDefault()}>
-            Sign out
-          </AlertDialogAction>
+          <AlertDialogAction onClick={onSignOut}>Sign out</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -352,7 +348,10 @@ function SignOut() {
 }
 
 export const Controlled: Story = {
-  beforeEach: () => onOpenChange.mockClear(),
+  beforeEach: () => {
+    onOpenChange.mockClear()
+    onSignOut.mockClear()
+  },
   render: () => <SignOut />,
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     const trigger = canvas.getByRole("button", {
@@ -375,13 +374,15 @@ export const Controlled: Story = {
     await userEvent.tab({ shift: true })
     await expect(cancel).toHaveFocus()
 
-    // A handler that prevents the default keeps the dialog open.
+    // A handler that returns nothing leaves a controlled dialog to its
+    // parent, as upstream's does: it stays open and is not asked to close.
     await userEvent.click(action)
+    await expect(onSignOut).toHaveBeenCalledOnce()
     await expect(screen.getByRole("alertdialog")).toBeInTheDocument()
     await expect(onOpenChange).not.toHaveBeenCalled()
 
     await userEvent.click(cancel)
-    await expectClosed()
+    await expectClosed("alertdialog")
     await expect(onOpenChange.mock.calls).toEqual([[false]])
     await waitFor(() => expect(trigger).toHaveFocus())
   }),
@@ -482,7 +483,7 @@ export const ActionRejects: Story = {
 
     // The dialog is usable again: Escape closes it.
     await userEvent.keyboard("{Escape}")
-    await expectClosed()
+    await expectClosed("alertdialog")
   }),
 }
 
@@ -526,15 +527,6 @@ function Unmounting({ rejects }: { rejects?: boolean }) {
       )}
     </>
   )
-}
-
-function spyOnConsole() {
-  const error = spyOn(console, "error")
-  const warn = spyOn(console, "warn")
-  return () => {
-    error.mockRestore()
-    warn.mockRestore()
-  }
 }
 
 async function deleteThenUnmount(canvas: ReturnType<typeof within>) {
@@ -585,8 +577,11 @@ export const RejectedAfterUnmount: Story = {
   }),
 }
 
-// The parent closes the dialog while the action runs; the action is gone when
-// the request ends, and the dialog it left behind is not stuck.
+// The parent closes the dialog while the action runs and opens it again
+// before the request ends. The action that started it is gone when it ends,
+// so its resolve does not close the new opening, and the dialog is not stuck.
+const PARENT_REQUEST_MS = 1000
+
 function ParentCloses() {
   const [open, setOpen] = useState(true)
   return (
@@ -623,7 +618,7 @@ function ParentCloses() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => wait(300)}>
+            <AlertDialogAction onClick={() => wait(PARENT_REQUEST_MS)}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -645,16 +640,25 @@ export const ClosedByParentWhilePending: Story = {
       within(dialog).getByRole("button", { name: "Delete" })
     )
     canvas.getByTestId("close").click()
-    await expectClosed()
-    await wait(400)
-    // The finished request did not ask the closed dialog to close again.
+    await expectClosed("alertdialog")
+
+    // Opened again while the request still runs: the new action shows it.
+    canvas.getByTestId("reopen").click()
+    const reopened = await findAlert()
+    const action = within(reopened).getByRole("button", { name: "Delete" })
+    await expect(action).toHaveAttribute("aria-busy", "true")
+    await waitFor(() => expect(action).not.toHaveAttribute("aria-busy"), {
+      timeout: PARENT_REQUEST_MS + 1000,
+    })
+    // The request ended: the new opening stays open, and nobody asked the
+    // dialog to close.
+    await wait(100)
+    await expect(screen.getByRole("alertdialog")).toBe(reopened)
     await expect(onUnmountedOpenChange).not.toHaveBeenCalled()
 
-    // Pending was reset, so Escape is not blocked on the next opening.
-    canvas.getByTestId("reopen").click()
-    await findAlert()
+    // Pending was reset, so Escape is not blocked.
     await userEvent.keyboard("{Escape}")
-    await expectClosed()
+    await expectClosed("alertdialog")
     await expect(onUnmountedOpenChange.mock.calls).toEqual([[false]])
     await expect(console.error).not.toHaveBeenCalled()
   }),
@@ -678,8 +682,7 @@ export const CancelWithRef: Story = {
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:flex-row-reverse sm:justify-start">
             <AlertDialogAction
-              onClick={(event) => {
-                event.preventDefault()
+              onClick={() => {
                 setText(cancel.current?.textContent ?? "no ref")
               }}
             >
@@ -806,6 +809,237 @@ export const MouseOpenWithoutCancel: Story = {
 
 // Without a surrounding <AlertDialog> the parts do what upstream's do; ours
 // add no check of their own. Not rendered: it would throw in Base UI.
+
+// Upstream's alert dialog parts, copied from its alert-dialog.tsx
+// (scripts/replicas.test.ts keeps the copy equal), to compare with.
+// upstream-replica: alert-dialog AlertDialog AlertDialogPortal AlertDialogOverlay AlertDialogContent AlertDialogHeader AlertDialogFooter AlertDialogTitle AlertDialogDescription AlertDialogAction AlertDialogCancel
+function UpstreamAlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
+  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+}
+
+function UpstreamAlertDialogPortal({
+  ...props
+}: AlertDialogPrimitive.Portal.Props) {
+  return (
+    <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
+  )
+}
+
+function UpstreamAlertDialogOverlay({
+  className,
+  ...props
+}: AlertDialogPrimitive.Backdrop.Props) {
+  return (
+    <AlertDialogPrimitive.Backdrop
+      data-slot="alert-dialog-overlay"
+      className={cn(
+        "cn-alert-dialog-overlay fixed inset-0 isolate z-50",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function UpstreamAlertDialogContent({
+  className,
+  size = "default",
+  ...props
+}: AlertDialogPrimitive.Popup.Props & {
+  size?: "default" | "sm"
+}) {
+  return (
+    <UpstreamAlertDialogPortal>
+      <UpstreamAlertDialogOverlay />
+      <AlertDialogPrimitive.Popup
+        data-slot="alert-dialog-content"
+        data-size={size}
+        className={cn(
+          "cn-alert-dialog-content group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 outline-none",
+          className
+        )}
+        {...props}
+      />
+    </UpstreamAlertDialogPortal>
+  )
+}
+
+function UpstreamAlertDialogHeader({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-dialog-header"
+      className={cn("cn-alert-dialog-header", className)}
+      {...props}
+    />
+  )
+}
+
+function UpstreamAlertDialogFooter({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-dialog-footer"
+      className={cn(
+        "cn-alert-dialog-footer flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function UpstreamAlertDialogTitle({
+  className,
+  ...props
+}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+  return (
+    <AlertDialogPrimitive.Title
+      data-slot="alert-dialog-title"
+      className={cn("cn-alert-dialog-title cn-font-heading", className)}
+      {...props}
+    />
+  )
+}
+
+function UpstreamAlertDialogDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+  return (
+    <AlertDialogPrimitive.Description
+      data-slot="alert-dialog-description"
+      className={cn("cn-alert-dialog-description", className)}
+      {...props}
+    />
+  )
+}
+
+function UpstreamAlertDialogAction({
+  className,
+  ...props
+}: React.ComponentProps<typeof Button>) {
+  return (
+    <Button
+      data-slot="alert-dialog-action"
+      className={cn("cn-alert-dialog-action", className)}
+      {...props}
+    />
+  )
+}
+
+function UpstreamAlertDialogCancel({
+  className,
+  variant = "outline",
+  size = "default",
+  ...props
+}: AlertDialogPrimitive.Close.Props &
+  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  return (
+    <AlertDialogPrimitive.Close
+      data-slot="alert-dialog-cancel"
+      className={cn("cn-alert-dialog-cancel", className)}
+      render={<Button variant={variant} size={size} />}
+      {...props}
+    />
+  )
+}
+// end upstream-replica
+
+function OursAndUpstream() {
+  const [which, setWhich] = useState(0)
+  return (
+    <>
+      {/* Drives the story from its play function; nobody sees or presses it. */}
+      <button
+        type="button"
+        hidden
+        data-testid="show-upstream"
+        onClick={() => setWhich(1)}
+      >
+        Upstream
+      </button>
+      <AlertDialog open={which === 0}>
+        <AlertDialogContent data-testid="ours">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard this draft?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your changes since the last save will be lost.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction>Discard</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <UpstreamAlertDialog open={which === 1}>
+        <UpstreamAlertDialogContent data-testid="upstream">
+          <UpstreamAlertDialogHeader>
+            <UpstreamAlertDialogTitle>
+              Discard this draft?
+            </UpstreamAlertDialogTitle>
+            <UpstreamAlertDialogDescription>
+              Your changes since the last save will be lost.
+            </UpstreamAlertDialogDescription>
+          </UpstreamAlertDialogHeader>
+          <UpstreamAlertDialogFooter>
+            <UpstreamAlertDialogCancel>Keep editing</UpstreamAlertDialogCancel>
+            <UpstreamAlertDialogAction>Discard</UpstreamAlertDialogAction>
+          </UpstreamAlertDialogFooter>
+        </UpstreamAlertDialogContent>
+      </UpstreamAlertDialog>
+    </>
+  )
+}
+
+/** Waits for the first focus inside the dialog and the transitions it starts. */
+async function focused(dialog: HTMLElement) {
+  await waitFor(() =>
+    expect(dialog).toContainElement(document.activeElement as HTMLElement)
+  )
+  await Promise.all(
+    dialog
+      .getAnimations({ subtree: true })
+      .map((animation) => animation.finished)
+  )
+}
+
+// Runs in every style. With upstream's props only, the alert dialog renders
+// as upstream's: the same attributes on the content plus `data-spacing`, the
+// same element focused first, and the same computed style and box for the
+// content and every part inside it. (AlertDialogMedia is left out: its
+// aria-hidden is an a11y fix, see MediaIsDecoration.)
+export const AlertDialogMatchesUpstream: Story = {
+  render: () => <OursAndUpstream />,
+  play: async ({ canvas }) => {
+    const ours = await findAlert()
+    await expect(ours).toHaveAttribute("data-testid", "ours")
+    await focused(ours)
+    const oursNames = ours.getAttributeNames()
+    const oursFocus = document.activeElement?.textContent
+    const oursSnapshot = snapshot(ours)
+
+    canvas.getByTestId("show-upstream").click()
+    await waitFor(() =>
+      expect(screen.getByRole("alertdialog")).toHaveAttribute(
+        "data-testid",
+        "upstream"
+      )
+    )
+    const upstream = await findAlert()
+    await focused(upstream)
+    await expect(new Set(oursNames)).toEqual(
+      new Set([...upstream.getAttributeNames(), "data-spacing"])
+    )
+    await expect(oursFocus).toBe(document.activeElement?.textContent)
+    await expectSameSnapshot(oursSnapshot, snapshot(upstream))
+  },
+}
 
 const spacingCases = [
   { name: "default", spacing: "default", size: "default" },

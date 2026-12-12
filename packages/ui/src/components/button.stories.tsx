@@ -1,14 +1,25 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconArrowRight, IconDeviceFloppy } from "@tabler/icons-react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 import { useState } from "react"
 import type * as React from "react"
-import { expect, fn, spyOn, userEvent, waitFor } from "storybook/test"
+import { expect, fn, userEvent, waitFor } from "storybook/test"
 
 import { Button, buttonVariants } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
 
-import { inDark, referencePlay } from "../internal/story"
+import {
+  expectSameSnapshot,
+  inDark,
+  parkPointer,
+  referencePlay,
+  releasePointer,
+  silenceWarnings,
+  snapshot,
+  spyOnConsole,
+} from "../internal/story"
 
 const meta = {
   title: "Components/Button",
@@ -18,22 +29,6 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-
-// Base UI reports misuse (e.g. a wrong `nativeButton`) through the console.
-function spyOnConsole() {
-  const error = spyOn(console, "error")
-  const warn = spyOn(console, "warn")
-  return () => {
-    error.mockRestore()
-    warn.mockRestore()
-  }
-}
-
-// For a story that triggers a warning on purpose: it is asserted, not shown.
-function silenceWarnings() {
-  const warn = spyOn(console, "warn").mockImplementation(() => {})
-  return () => warn.mockRestore()
-}
 
 async function expectNoConsoleOutput() {
   await expect(console.error).not.toHaveBeenCalled()
@@ -647,7 +642,10 @@ export const LoadingIsAnnouncedFromACleanStart: Story = {
       [...record.addedNodes].includes(region)
     )
     await expect(added).toBeGreaterThanOrEqual(0)
-    // Nothing was in it when it was added: its text comes from a later change.
+    // Nothing was in it when it was added: its text arrives in a later
+    // record, as a node added to the region. Had the region been added with
+    // its text, the text would be part of the added subtree and no later
+    // record would add it.
     const filled = records.findIndex(
       (record, index) =>
         index > added &&
@@ -655,33 +653,147 @@ export const LoadingIsAnnouncedFromACleanStart: Story = {
         [...record.addedNodes].some((node) => node.textContent === "Saving")
     )
     await expect(filled).toBeGreaterThan(added)
-    await expect(
-      [...records[added]!.addedNodes]
-        .filter((node) => node === region)
-        .every((node) => node.textContent === "" || filled > added)
-    ).toBe(true)
   }),
 }
 
+// Upstream's button, copied from its button.tsx (scripts/replicas.test.ts
+// keeps the copy equal), to compare with.
+// upstream-replica: button buttonVariants Button
+const upstreamButtonVariants = cva(
+  "cn-button group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        default: "cn-button-variant-default",
+        outline: "cn-button-variant-outline",
+        secondary: "cn-button-variant-secondary",
+        ghost: "cn-button-variant-ghost",
+        destructive: "cn-button-variant-destructive",
+        link: "cn-button-variant-link",
+      },
+      size: {
+        default: "cn-button-size-default",
+        xs: "cn-button-size-xs",
+        sm: "cn-button-size-sm",
+        lg: "cn-button-size-lg",
+        icon: "cn-button-size-icon",
+        "icon-xs": "cn-button-size-icon-xs",
+        "icon-sm": "cn-button-size-icon-sm",
+        "icon-lg": "cn-button-size-icon-lg",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+)
+
+function UpstreamButton({
+  className,
+  variant = "default",
+  size = "default",
+  ...props
+}: ButtonPrimitive.Props & VariantProps<typeof upstreamButtonVariants>) {
+  return (
+    <ButtonPrimitive
+      data-slot="button"
+      className={cn(upstreamButtonVariants({ variant, size, className }))}
+      {...props}
+    />
+  )
+}
+// end upstream-replica
+
+// Each upstream variant at the default size, and each size of the default
+// variant. Upstream's `destructive` is left out: its rule fails
+// color-contrast (see `variants`), and a hidden copy would have no boxes to
+// compare.
+const upstreamCases = [
+  ...(["default", "outline", "secondary", "ghost", "link"] as const).map(
+    (variant) => ({ variant, size: "default" as const })
+  ),
+  ...sizes.map((size) => ({ variant: "default" as const, size })),
+]
+
+function ComparedCase({
+  index,
+  ...props
+}: React.ComponentProps<typeof UpstreamButton> & { index: number }) {
+  const icon = props.size?.startsWith("icon")
+  const content = icon ? <IconDeviceFloppy /> : "Save"
+  const label = icon ? `Save ${index}` : undefined
+  // Both copies start on a whole pixel, so the sub-pixel position of what
+  // they render, and so its rounded box, is the same.
+  return (
+    <div className="grid grid-cols-[12rem_12rem] items-start gap-2">
+      <div data-testid={`ours-${index}`} className="flex">
+        <Button {...props} aria-label={label}>
+          {content}
+        </Button>
+      </div>
+      <div data-testid={`upstream-${index}`} className="flex">
+        <UpstreamButton {...props} aria-label={label}>
+          {content}
+        </UpstreamButton>
+      </div>
+    </div>
+  )
+}
+
 /**
- * P9, P10: with upstream's props only, the DOM is upstream's. Runs in every
- * style, since the DOM must not depend on the style.
+ * Runs in every style. With upstream's props only, Button renders as
+ * upstream's: the same element with the same class and attributes, no
+ * sibling (no live region), and the same computed style and box for it and
+ * everything inside it.
  */
 export const PlainButtonMatchesUpstream: Story = {
   render: () => (
-    <Button variant="ghost" size="sm">
-      Save
-    </Button>
+    <div className="flex flex-col gap-2">
+      {upstreamCases.map((props, index) => (
+        <ComparedCase key={index} index={index} {...props} />
+      ))}
+    </div>
   ),
   play: async ({ canvas }) => {
-    const button = canvas.getByRole("button", { name: "Save" })
-    await expect(button.childNodes).toHaveLength(1)
-    await expect(button.firstChild!.nodeType).toBe(Node.TEXT_NODE)
-    await expect(
-      button.getAttributeNames().filter((name) => name.startsWith("data-"))
-    ).toEqual(["data-slot"])
+    for (const [index, { variant, size }] of upstreamCases.entries()) {
+      const ours = canvas.getByTestId(`ours-${index}`)
+      const theirs = canvas.getByTestId(`upstream-${index}`)
+      const name = `${variant} ${size}`
+      await expect(ours.childNodes, name).toHaveLength(1)
+      await expect(theirs.childNodes, name).toHaveLength(1)
+      const button = ours.firstElementChild!
+      const upstream = theirs.firstElementChild!
+      await expect(button.className, name).toBe(upstream.className)
+      await expect(new Set(button.getAttributeNames()), name).toEqual(
+        new Set(upstream.getAttributeNames())
+      )
+      await expectSameSnapshot(snapshot(ours), snapshot(theirs))
+    }
   },
 }
+
+// Runs in every style, light and dark. The real pointer stays on the button,
+// so axe checks the hovered colours. `success` is the colour that failed
+// when hovered before the M2a fix wave (3.9:1 in light mode); after it,
+// light-mode hover measures brand 4.98, success 5.03 and warning 5.26:1 in
+// every style. Testing-library's hover does not set :hover, so the story
+// checks that the background really changed.
+export const HoveredSuccess: Story = {
+  beforeEach: () => releasePointer,
+  render: () => <Button variant="success">Save changes</Button>,
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Save changes" })
+    const resting = getComputedStyle(button).backgroundColor
+    if (!(await parkPointer(button))) return
+    await waitFor(() =>
+      expect(getComputedStyle(button).backgroundColor).not.toBe(resting)
+    )
+    await Promise.all(button.getAnimations().map((motion) => motion.finished))
+  },
+}
+
+export const HoveredSuccessDark = inDark(HoveredSuccess)
 
 /**
  * Every variant but upstream's `destructive` (its rule fails color-contrast,

@@ -91,6 +91,10 @@ function resolveRender(
   return render
 }
 
+/**
+ * Internal to button.tsx, which passes it the class from buttonVariants: use
+ * `Button`. Exported only because it lives in its own "use client" file.
+ */
 function ButtonClient({
   className,
   size,
@@ -247,7 +251,12 @@ function ButtonClient({
 
   // The region exists whenever the button takes part in loading, not only
   // while loading, and is never there for a button that is passed no
-  // `loading`. The button keeps its place in the tree when it appears.
+  // `loading`. The button keeps its place in the tree when it appears. The
+  // region has no data-slot on purpose: upstream's ButtonGroup squares every
+  // child with a data-slot and rounds the last one again
+  // (`[&>[data-slot]:not(:has(~[data-slot]))]`), so a region with a slot,
+  // the sibling after the button, would take the rounded corners from a
+  // loading button at the end of a group.
   return (
     <>
       {button}

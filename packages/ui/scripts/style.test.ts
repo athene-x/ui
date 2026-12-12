@@ -145,7 +145,27 @@ const DERIVED_RULES: readonly DerivedRule[] = [
 const DERIVED_EXCEPTIONS: Record<
   string,
   { drop: string[]; add: string[]; why: string }
-> = {}
+> = {
+  "cn-button-variant-brand": {
+    drop: ["hover:bg-brand/80"],
+    add: ["hover:bg-brand/90"],
+    why: "brand/80 over a white page leaves the text at 4.0:1 (measured in the browser, M2a fix wave); /90 is 5.0:1",
+  },
+  "cn-button-variant-success": {
+    drop: [],
+    add: [
+      "hover:text-[color:color-mix(in_oklab,var(--success)_85%,var(--foreground))]",
+    ],
+    why: "success text on the hovered success/20 tint is 3.9:1; mixed 15% toward the foreground it is 5.0:1 (light) and 5.9:1 (dark)",
+  },
+  "cn-button-variant-warning": {
+    drop: [],
+    add: [
+      "hover:text-[color:color-mix(in_oklab,var(--warning)_85%,var(--foreground))]",
+    ],
+    why: "warning text on the hovered warning/20 tint is 4.1:1; mixed 15% toward the foreground it is 5.3:1 (light) and 6.2:1 (dark)",
+  },
+}
 
 function classSet(classes: string | undefined): string[] {
   // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array

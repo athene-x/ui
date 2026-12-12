@@ -29,7 +29,16 @@ import { Input } from "@athene-x/ui/components/input"
 import { Label } from "@athene-x/ui/components/label"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-import { inDark, referencePlay } from "../internal/story"
+import {
+  expectClosed,
+  expectSameSnapshot,
+  inDark,
+  referencePlay,
+  resetWarnings,
+  silenceWarnings,
+  snapshot,
+  wait,
+} from "../internal/story"
 
 const meta = {
   title: "Components/Dialog",
@@ -72,10 +81,6 @@ async function openDialog(
 ): Promise<HTMLElement> {
   await userEvent.click(canvas.getByRole("button", { name }))
   return findDialog()
-}
-
-async function expectClosed() {
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
 }
 
 const px = (value: string) => Number.parseFloat(value)
@@ -473,13 +478,18 @@ export const FooterSpansTheContent: Story = {
 }
 
 // Runs in every style. The X stays in the corner: no further from it than
-// the padding, and clear of the title. A close button of the caller's in the
-// footer is not moved.
+// the padding, and clear of the title. Upstream's header leaves no room for
+// the X, so the long title here sits in a header that leaves it (as a caller
+// with a long title would); the title then wraps right up to that room, and
+// moving the X under spacing="sm" must not put it over the text. A close
+// button of the caller's in the footer is not moved.
 export const CloseButtonStaysInTheCorner: Story = {
   render: () => (
     <SpacingCases>
-      <DialogHeader>
-        <DialogTitle>Leave this page?</DialogTitle>
+      <DialogHeader className="pr-10">
+        <DialogTitle>
+          Leave this page without saving the changes you made to the report?
+        </DialogTitle>
       </DialogHeader>
       <DialogFooter>
         <DialogClose render={<Button variant="outline" />}>Stay</DialogClose>
@@ -564,6 +574,98 @@ export const LongContent: Story = {
   }),
 }
 
+function GrowingBody() {
+  const [count, setCount] = useState(2)
+  const [tall, setTall] = useState(false)
+  return (
+    <>
+      {/* Drive the story from its play function; nobody sees or presses them. */}
+      <div hidden>
+        <button
+          type="button"
+          data-testid="add-many"
+          onClick={() => setCount((current) => current + 30)}
+        >
+          Add many
+        </button>
+        <button
+          type="button"
+          data-testid="add-one"
+          onClick={() => setCount((current) => current + 1)}
+        >
+          Add one
+        </button>
+        <button type="button" data-testid="grow" onClick={() => setTall(true)}>
+          Grow
+        </button>
+      </div>
+      <Dialog defaultOpen>
+        <DialogTrigger render={<Button variant="outline" />}>
+          Activity
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Activity</DialogTitle>
+            <DialogDescription>
+              New entries arrive while open.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="flex flex-col gap-3">
+            {Array.from({ length: count }, (_, index) => (
+              <p key={index}>{index + 1}. A new entry was added to the log.</p>
+            ))}
+            {/* A flex item shrinks back to its text, so grow the minimum. */}
+            <p style={tall ? { minHeight: 256 } : undefined}>End of the log.</p>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+// Content that arrives after the dialog opens: the body starts short (no
+// overflow attributes, not focusable), then the overflow attributes follow
+// each change. Once the body is at its cap and scrolled to the end, its own
+// box no longer changes, so a paragraph appended there is seen only through
+// the MutationObserver, and a paragraph that grows only through the
+// ResizeObserver on the body's children.
+export const BodyGrowsAfterOpen: Story = {
+  render: () => <GrowingBody />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const dialog = await findDialog()
+    const body = dialog.querySelector<HTMLElement>("[data-slot=dialog-body]")!
+    const toEnd = async () => {
+      body.scrollTop = body.scrollHeight
+      await waitFor(() =>
+        expect(body).not.toHaveAttribute("data-overflow-bottom")
+      )
+      await expect(body).toHaveAttribute("data-overflow-top")
+    }
+
+    await expect(body.scrollHeight).toBe(body.clientHeight)
+    await expect(body).not.toHaveAttribute("data-overflow-top")
+    await expect(body).not.toHaveAttribute("data-overflow-bottom")
+    await expect(body).not.toHaveAttribute("tabindex")
+
+    canvas.getByTestId("add-many").click()
+    await waitFor(() => expect(body).toHaveAttribute("data-overflow-bottom"))
+    await expect(body).not.toHaveAttribute("data-overflow-top")
+    await expect(body).toHaveAttribute("tabindex", "0")
+    await toEnd()
+
+    const height = body.clientHeight
+    canvas.getByTestId("add-one").click()
+    await waitFor(() => expect(body).toHaveAttribute("data-overflow-bottom"))
+    await expect(body.clientHeight).toBe(height)
+    await toEnd()
+
+    canvas.getByTestId("grow").click()
+    await waitFor(() => expect(body).toHaveAttribute("data-overflow-bottom"))
+    await expect(body.clientHeight).toBe(height)
+    await toEnd()
+  }),
+}
+
 function BodyCases() {
   const [index, setIndex] = useState(0)
   return (
@@ -620,10 +722,6 @@ export const BodyReachesTheEdges: Story = {
       ).toBeLessThanOrEqual(closeX.getBoundingClientRect().left)
     })
   },
-}
-
-function wait(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 function PendingDialog() {
@@ -929,10 +1027,7 @@ export const FormAroundBodyAtEdge: Story = {
 // <body>, so a hidden container can't keep it from axe: the dialog starts
 // closed, only play opens it (in nova), and play closes it again.
 export const MissingTitle: Story = {
-  beforeEach: () => {
-    const warn = spyOn(console, "warn").mockImplementation(() => {})
-    return () => warn.mockRestore()
-  },
+  beforeEach: silenceWarnings,
   render: function Untitled() {
     const [note, setNote] = useState("")
     return (
@@ -959,6 +1054,10 @@ export const MissingTitle: Story = {
         expect.stringContaining("add a <DialogTitle>")
       )
     )
+    // The check runs when the popup is attached, not on every render: with
+    // warnOnce's memory cleared, typing (a render per key) must not warn
+    // again.
+    resetWarnings()
     await userEvent.type(screen.getByRole("textbox", { name: "Note" }), "abc")
     await new Promise((resolve) => requestAnimationFrame(resolve))
     await expect(console.warn).toHaveBeenCalledTimes(1)
@@ -1243,23 +1342,6 @@ async function focused(dialog: HTMLElement) {
   await settle(dialog)
 }
 
-/** Every computed property of a dialog and its parts, by part. */
-function snapshot(dialog: HTMLElement) {
-  const parts = [dialog, ...dialog.querySelectorAll<HTMLElement>("*")]
-  return parts.map((part) => {
-    const style = getComputedStyle(part)
-    const values: Record<string, string> = {}
-    for (const name of style) values[name] = style.getPropertyValue(name)
-    const box = part.getBoundingClientRect()
-    return {
-      tag: part.tagName,
-      slot: part.dataset.slot,
-      box: [box.x, box.y, box.width, box.height].map(Math.round),
-      values,
-    }
-  })
-}
-
 // Runs in every style. Without a prop or part of ours, the content renders as
 // upstream's: the same attributes plus `data-width` and `data-spacing`, and
 // the same computed style and box for the content and every part inside it.
@@ -1284,21 +1366,7 @@ export const WithoutBodyMatchesUpstream: Story = {
     await expect(new Set(oursNames)).toEqual(
       new Set([...upstream.getAttributeNames(), "data-width", "data-spacing"])
     )
-    const theirs = snapshot(upstream)
-    await expect(oursStyle.map(({ tag, slot }) => [tag, slot])).toEqual(
-      theirs.map(({ tag, slot }) => [tag, slot])
-    )
-    const differences = oursStyle.flatMap((part, index) => {
-      const other = theirs[index]!
-      const found = Object.keys({ ...part.values, ...other.values })
-        .filter((name) => part.values[name] !== other.values[name])
-        .map((name) => `${name}: ${part.values[name]} vs ${other.values[name]}`)
-      if (part.box.join() !== other.box.join()) {
-        found.push(`box: ${part.box.join()} vs ${other.box.join()}`)
-      }
-      return found.map((text) => `${index} ${part.slot ?? part.tag}: ${text}`)
-    })
-    await expect(differences).toEqual([])
+    await expectSameSnapshot(oursStyle, snapshot(upstream))
   },
 }
 

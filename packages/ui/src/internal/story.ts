@@ -1,3 +1,5 @@
+import { expect, screen, spyOn, waitFor } from "storybook/test"
+
 import type { StyleName } from "../../scripts/styles"
 
 /** The style whose DOM-level checks run; the other styles only render. */
@@ -16,4 +18,145 @@ export function inDark<S extends { globals?: Record<string, unknown> }>(
   story: S
 ): S {
   return { ...story, globals: { ...story.globals, theme: "dark" } }
+}
+
+export function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/**
+ * Forgets the messages `warnOnce` has logged, so a story that expects a
+ * warning sees it whatever ran before, and again when it runs twice. The set
+ * lives under a global symbol (src/lib/warn.ts) rather than an export, so
+ * the shipped `warn` item has nothing a client could call by accident.
+ */
+export function resetWarnings() {
+  ;(globalThis as { [key: symbol]: Set<string> | undefined })[
+    Symbol.for("athene-x.warn-once")
+  ]?.clear()
+}
+
+/**
+ * For a story that triggers a warning on purpose: it is asserted, not shown.
+ * Use as `beforeEach`; it returns the cleanup.
+ */
+export function silenceWarnings() {
+  resetWarnings()
+  const warn = spyOn(console, "warn").mockImplementation(() => {})
+  return () => warn.mockRestore()
+}
+
+/**
+ * Watches console.error and console.warn (Base UI reports misuse there)
+ * without hiding them. Use as `beforeEach`; it returns the cleanup.
+ */
+export function spyOnConsole() {
+  const error = spyOn(console, "error")
+  const warn = spyOn(console, "warn")
+  return () => {
+    error.mockRestore()
+    warn.mockRestore()
+  }
+}
+
+/** Waits until no element with `role` is left on the page. */
+export async function expectClosed(role: "dialog" | "alertdialog" = "dialog") {
+  await waitFor(() => expect(screen.queryByRole(role)).toBeNull())
+}
+
+export type Snapshot = {
+  tag: string
+  slot: string | undefined
+  /** x, y, width and height, relative to the root's box, rounded. */
+  box: number[]
+  values: Record<string, string>
+}[]
+
+/**
+ * Every computed property and the box of an element and each element inside
+ * it, in document order. Boxes are relative to the element, so two copies
+ * side by side compare equal.
+ */
+export function snapshot(root: HTMLElement): Snapshot {
+  const origin = root.getBoundingClientRect()
+  const parts = [root, ...root.querySelectorAll<HTMLElement>("*")]
+  return parts.map((part) => {
+    const style = getComputedStyle(part)
+    const values: Record<string, string> = {}
+    for (const name of style) values[name] = style.getPropertyValue(name)
+    const box = part.getBoundingClientRect()
+    return {
+      tag: part.tagName,
+      slot: part.dataset.slot,
+      box: [box.x - origin.x, box.y - origin.y, box.width, box.height].map(
+        Math.round
+      ),
+      values,
+    }
+  })
+}
+
+/**
+ * Asserts that two snapshots have the same parts (tag and slot, in order),
+ * the same computed properties and the same boxes; a failure lists every
+ * difference by part.
+ */
+export async function expectSameSnapshot(ours: Snapshot, theirs: Snapshot) {
+  await expect(ours.map(({ tag, slot }) => [tag, slot])).toEqual(
+    theirs.map(({ tag, slot }) => [tag, slot])
+  )
+  const differences = ours.flatMap((part, index) => {
+    const other = theirs[index]!
+    const found = Object.keys({ ...part.values, ...other.values })
+      .filter((name) => part.values[name] !== other.values[name])
+      .map((name) => `${name}: ${part.values[name]} vs ${other.values[name]}`)
+    if (part.box.join() !== other.box.join()) {
+      found.push(`box: ${part.box.join()} vs ${other.box.join()}`)
+    }
+    return found.map((text) => `${index} ${part.slot ?? part.tag}: ${text}`)
+  })
+  await expect(differences).toEqual([])
+}
+
+type PointerEvents = {
+  hover: (
+    element: Element,
+    options?: { position?: { x: number; y: number } }
+  ) => Promise<void>
+}
+
+// Testing-library's hover only dispatches events; `:hover` needs the real
+// pointer, which Vitest's browser mode moves. Elsewhere (Storybook's UI) the
+// import throws and there is no real pointer to move.
+async function pointer(): Promise<PointerEvents | undefined> {
+  try {
+    return (await import("vitest/browser")).userEvent as PointerEvents
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Moves the real pointer over `element` and leaves it there, so axe, which
+ * runs after `play`, checks the hovered colours. Returns false where there is
+ * no real pointer. Pair it with `releasePointer` as the story's cleanup, so
+ * the next story does not start under a parked pointer.
+ */
+export async function parkPointer(element: Element): Promise<boolean> {
+  const events = await pointer()
+  if (!events) return false
+  await events.hover(element)
+  return true
+}
+
+/** Moves the real pointer off the page's content, if there is one. */
+export async function releasePointer() {
+  // Not `unhover`: it moves the pointer to the centre of <body>, which is
+  // over the next story's content, and once left an upstream example's hover
+  // colour for axe to check. The page's top-left corner holds no content.
+  await (
+    await pointer()
+  )?.hover(document.documentElement, {
+    position: { x: 0, y: 0 },
+  })
 }

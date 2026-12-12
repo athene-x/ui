@@ -250,20 +250,25 @@ function AlertDialogDescription({
   )
 }
 
+type ButtonClickEvent = Parameters<
+  NonNullable<React.ComponentProps<typeof Button>["onClick"]>
+>[0]
+
 type AlertDialogActionProps = Omit<
   React.ComponentProps<typeof Button>,
   "onClick"
 > & {
   /**
    * Return a promise to keep the dialog open, with the button loading, until
-   * it settles. The dialog closes when it resolves and stays open when it
-   * rejects (the rejection is handled here: catch it in `onClick` to show
-   * it) or when `event.preventDefault()` was called. A handler that returns
-   * nothing leaves the dialog alone, as in upstream.
+   * it settles. The dialog closes when it resolves, unless
+   * `event.preventDefault()` was called. When it rejects, the dialog stays
+   * open and usable and the same error is thrown on, so it surfaces as an
+   * unhandled rejection, as from an async `onClick` on upstream's button:
+   * catch it in `onClick` to show it. A handler that returns nothing leaves
+   * the dialog alone, as in upstream. The event is Base UI's, as on
+   * upstream's button.
    */
-  onClick?: (
-    event: React.MouseEvent<HTMLButtonElement>
-  ) => void | Promise<unknown>
+  onClick?: (event: ButtonClickEvent) => void | Promise<unknown>
 }
 
 function isPromiseLike(value: unknown): value is PromiseLike<unknown> {

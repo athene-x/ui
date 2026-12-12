@@ -216,7 +216,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
   }
   assert.deepEqual(problems, [])
   // The pilots each have one; a component converted later adds its own.
-  for (const name of ["badge", "dialog"]) {
+  for (const name of ["alert-dialog", "badge", "button", "dialog"]) {
     assert.ok(covered.has(name), `a replica of upstream's ${name}`)
   }
 })

@@ -1,15 +1,18 @@
 .style-lyra {
   /* MARK: Button */
+  /* Upstream's default with brand for primary, but hovered at /90, not /80: at /80 the text is 4.0:1 in light mode */
   .cn-button-variant-brand {
-    @apply bg-brand text-brand-foreground hover:bg-brand/80;
+    @apply bg-brand text-brand-foreground hover:bg-brand/90;
   }
 
+  /* Upstream's destructive with success for destructive, plus hover text mixed toward the foreground: the colour alone is 3.9:1 to 4.1:1 on the hovered tint in light mode */
   .cn-button-variant-success {
-    @apply bg-success/10 text-success hover:bg-success/20 focus-visible:border-success/40 focus-visible:ring-success/20 dark:bg-success/20 dark:hover:bg-success/30 dark:focus-visible:ring-success/40;
+    @apply bg-success/10 text-success hover:bg-success/20 hover:text-[color:color-mix(in_oklab,var(--success)_85%,var(--foreground))] focus-visible:border-success/40 focus-visible:ring-success/20 dark:bg-success/20 dark:hover:bg-success/30 dark:focus-visible:ring-success/40;
   }
 
+  /* Upstream's destructive with warning for destructive, plus hover text mixed toward the foreground: the colour alone is 3.9:1 to 4.1:1 on the hovered tint in light mode */
   .cn-button-variant-warning {
-    @apply bg-warning/10 text-warning hover:bg-warning/20 focus-visible:border-warning/40 focus-visible:ring-warning/20 dark:bg-warning/20 dark:hover:bg-warning/30 dark:focus-visible:ring-warning/40;
+    @apply bg-warning/10 text-warning hover:bg-warning/20 hover:text-[color:color-mix(in_oklab,var(--warning)_85%,var(--foreground))] focus-visible:border-warning/40 focus-visible:ring-warning/20 dark:bg-warning/20 dark:hover:bg-warning/30 dark:focus-visible:ring-warning/40;
   }
 
   /* MARK: Badge */
@@ -35,8 +38,9 @@
     @apply border-transparent bg-(--badge-color)/12 text-[color:color-mix(in_oklab,var(--badge-color)_70%,var(--foreground))] [a]:hover:bg-(--badge-color)/20;
   }
 
+  /* As a link, the hover mixes the colour toward the foreground rather than fading it: faded to /80, the text drops to 3.4:1 to 4.1:1 in light mode */
   .cn-badge-appearance-solid {
-    @apply border-transparent bg-(--badge-color) text-(--badge-foreground) [a]:hover:bg-(--badge-color)/80;
+    @apply border-transparent bg-(--badge-color) text-(--badge-foreground) [a]:hover:bg-[color-mix(in_oklab,var(--badge-color)_90%,var(--foreground))];
   }
 
   .cn-badge-appearance-outline {
