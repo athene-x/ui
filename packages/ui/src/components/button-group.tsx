@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 import { Separator } from "@athene-x/ui/components/separator"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
 const buttonGroupVariants = cva(
   "cn-button-group flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
@@ -25,17 +26,21 @@ const buttonGroupVariants = cva(
 function ButtonGroup({
   className,
   orientation,
+  render,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof buttonGroupVariants>) {
-  return (
-    <div
-      role="group"
-      data-slot="button-group"
-      data-orientation={orientation}
-      className={cn(buttonGroupVariants({ orientation }), className)}
-      {...props}
-    />
-  )
+}: React.ComponentProps<"div"> &
+  VariantProps<typeof buttonGroupVariants> &
+  RenderProp) {
+  // Ours: `render` goes through renderElement (no hook, as this file has no
+  // "use client"), so the element's own props win and class names merge.
+  // Without it this is upstream's <div>.
+  return renderElement(render, "div", {
+    role: "group",
+    "data-slot": "button-group",
+    "data-orientation": orientation,
+    className: cn(buttonGroupVariants({ orientation }), className),
+    ...props,
+  })
 }
 
 function ButtonGroupText({
