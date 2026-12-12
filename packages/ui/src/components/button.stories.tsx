@@ -774,26 +774,37 @@ export const PlainButtonMatchesUpstream: Story = {
 }
 
 // Runs in every style, light and dark. The real pointer stays on the button,
-// so axe checks the hovered colours. `success` is the colour that failed
-// when hovered before the M2a fix wave (3.9:1 in light mode); after it,
-// light-mode hover measures brand 4.98, success 5.03 and warning 5.26:1 in
-// every style. Testing-library's hover does not set :hover, so the story
-// checks that the background really changed.
-export const HoveredSuccess: Story = {
-  beforeEach: () => releasePointer,
-  render: () => <Button variant="success">Save changes</Button>,
-  play: async ({ canvas }) => {
-    const button = canvas.getByRole("button", { name: "Save changes" })
-    const resting = getComputedStyle(button).backgroundColor
-    if (!(await parkPointer(button))) return
-    await waitFor(() =>
-      expect(getComputedStyle(button).backgroundColor).not.toBe(resting)
-    )
-    await Promise.all(button.getAnimations().map((motion) => motion.finished))
-  },
+// so axe checks the hovered colours. Before the M2a fix wave, light-mode
+// hover failed for brand (4.00:1), success (3.93:1) and warning (4.13:1);
+// after it, it measures brand 4.98, success 5.03 and warning 5.26:1 in every
+// style, so `success` (the lowest before) and `brand` (the lowest now) each
+// have a story. Testing-library's hover does not set :hover, so the story
+// checks that the background really changed. Under Vitest `parkPointer`
+// throws when there is no real pointer; in Storybook's UI it returns false
+// and the story ends there.
+function hovered(variant: "success" | "brand"): Story {
+  return {
+    beforeEach: () => releasePointer,
+    render: () => <Button variant={variant}>Save changes</Button>,
+    play: async ({ canvas }) => {
+      const button = canvas.getByRole("button", { name: "Save changes" })
+      const resting = getComputedStyle(button).backgroundColor
+      if (!(await parkPointer(button))) return
+      await waitFor(() =>
+        expect(getComputedStyle(button).backgroundColor).not.toBe(resting)
+      )
+      await Promise.all(button.getAnimations().map((motion) => motion.finished))
+    },
+  }
 }
 
+export const HoveredSuccess: Story = hovered("success")
+
 export const HoveredSuccessDark = inDark(HoveredSuccess)
+
+export const HoveredBrand: Story = hovered("brand")
+
+export const HoveredBrandDark = inDark(HoveredBrand)
 
 /**
  * Every variant but upstream's `destructive` (its rule fails color-contrast,

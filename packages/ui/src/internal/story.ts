@@ -125,6 +125,14 @@ type PointerEvents = {
   ) => Promise<void>
 }
 
+/**
+ * Whether the story runs in Vitest's browser mode, which sets this flag on
+ * the page before any test file loads. Storybook's UI does not.
+ */
+export function underVitest(): boolean {
+  return Reflect.get(globalThis, "__vitest_browser__") === true
+}
+
 // Testing-library's hover only dispatches events; `:hover` needs the real
 // pointer, which Vitest's browser mode moves. Elsewhere (Storybook's UI) the
 // import throws and there is no real pointer to move.
@@ -139,12 +147,24 @@ async function pointer(): Promise<PointerEvents | undefined> {
 /**
  * Moves the real pointer over `element` and leaves it there, so axe, which
  * runs after `play`, checks the hovered colours. Returns false where there is
- * no real pointer. Pair it with `releasePointer` as the story's cleanup, so
- * the next story does not start under a parked pointer.
+ * no real pointer (Storybook's UI); under Vitest it throws instead, so that a
+ * hover story cannot pass on the resting colours. Pair it with
+ * `releasePointer` as the story's cleanup, so the next story does not start
+ * under a parked pointer. `load` is for the helper's own story.
  */
-export async function parkPointer(element: Element): Promise<boolean> {
-  const events = await pointer()
-  if (!events) return false
+export async function parkPointer(
+  element: Element,
+  load: () => Promise<PointerEvents | undefined> = pointer
+): Promise<boolean> {
+  const events = await load()
+  if (!events) {
+    if (underVitest()) {
+      throw new Error(
+        "parkPointer: no real pointer under Vitest (vitest/browser's userEvent did not load), so :hover cannot be set"
+      )
+    }
+    return false
+  }
   await events.hover(element)
   return true
 }

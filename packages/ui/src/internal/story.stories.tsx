@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, waitFor } from "storybook/test"
 
-import { inDark, REFERENCE_STYLE, referencePlay } from "./story"
+import {
+  inDark,
+  parkPointer,
+  REFERENCE_STYLE,
+  referencePlay,
+  releasePointer,
+  underVitest,
+} from "./story"
 
 const meta = {
   title: "Internal/Story",
@@ -38,6 +45,31 @@ export const RemoteHostsAreBlocked: Story = {
     if (!image) throw new Error("image not rendered")
     await waitFor(() => expect(image.complete).toBe(true))
     await expect(image.naturalWidth).toBe(0)
+  },
+}
+
+const noPointer = async () => undefined
+
+/**
+ * A hover story checks the hovered colours only if `parkPointer` moved the
+ * real pointer. Under Vitest it must, so without a pointer it throws rather
+ * than let the story pass on the resting colours; in Storybook's UI, opened
+ * by hand, there is none and it returns false.
+ */
+export const ParkPointerNeedsAPointerUnderVitest: Story = {
+  beforeEach: () => releasePointer,
+  render: () => <button type="button">Target</button>,
+  play: async ({ canvas }) => {
+    const target = canvas.getByRole("button", { name: "Target" })
+    // The flag and the real pointer go together: a pointer only under Vitest.
+    await expect(underVitest()).toBe(await parkPointer(target))
+    if (underVitest()) {
+      await expect(parkPointer(target, noPointer)).rejects.toThrow(
+        /no real pointer under Vitest/
+      )
+    } else {
+      await expect(parkPointer(target, noPointer)).resolves.toBe(false)
+    }
   },
 }
 
