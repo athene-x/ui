@@ -88,7 +88,8 @@
         "packages/ui/src/components/slider.tsx",
         "packages/ui/src/components/switch.tsx",
         "packages/ui/src/components/textarea.tsx",
-        "packages/ui/src/components/toggle.tsx"
+        "packages/ui/src/components/toggle.tsx",
+        "packages/ui/src/components/tooltip.tsx"
       ],
       "rules": {
         "jsx-a11y/anchor-is-valid": "error",

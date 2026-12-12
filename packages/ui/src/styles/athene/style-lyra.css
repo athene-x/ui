@@ -201,4 +201,10 @@
   .cn-hover-card-content-spacing-sm {
     @apply p-2;
   }
+
+  /* MARK: Tooltip */
+  /* One step under upstream's px-3 py-1.5. */
+  .cn-tooltip-content-spacing-sm {
+    @apply px-2 py-1;
+  }
 }

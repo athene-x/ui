@@ -1,7 +1,19 @@
 "use client"
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
+
+// Our name goes through cva because the style transform only resolves a cn-*
+// name that is a plain string.
+const tooltipContentVariants = cva("", {
+  variants: {
+    spacing: {
+      default: "",
+      sm: "cn-tooltip-content-spacing-sm",
+    },
+  },
+})
 
 function TooltipProvider({
   delay = 0,
@@ -30,16 +42,32 @@ function TooltipContent({
   sideOffset = 4,
   align = "center",
   alignOffset = 0,
+  anchor,
+  collisionPadding,
+  container,
+  keepMounted,
+  spacing,
   children,
   ...props
 }: TooltipPrimitive.Popup.Props &
   Pick<
     TooltipPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
+    | "align"
+    | "alignOffset"
+    | "side"
+    | "sideOffset"
+    | "anchor"
+    | "collisionPadding"
+  > &
+  Pick<TooltipPrimitive.Portal.Props, "container" | "keepMounted"> & {
+    /** Padding inside the tooltip: `sm` is one step under upstream's. */
+    spacing?: "default" | "sm"
+  }) {
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={container} keepMounted={keepMounted}>
       <TooltipPrimitive.Positioner
+        anchor={anchor}
+        collisionPadding={collisionPadding}
         align={align}
         alignOffset={alignOffset}
         side={side}
@@ -48,8 +76,10 @@ function TooltipContent({
       >
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
+          data-spacing={spacing}
           className={cn(
             "cn-tooltip-content cn-tooltip-content-logical z-50 w-fit max-w-xs origin-(--transform-origin) bg-foreground text-background",
+            tooltipContentVariants({ spacing }),
             className
           )}
           {...props}

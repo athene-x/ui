@@ -702,6 +702,11 @@ const SPACING_ROWS: readonly SpacingRow[] = [
     upstream: "cn-hover-card-content",
     map: (classes) => stepped(classes, "p"),
   },
+  {
+    rule: "cn-tooltip-content-spacing-sm",
+    upstream: "cn-tooltip-content",
+    map: (classes) => stepped(classes, "p", "px", "py"),
+  },
 ]
 
 async function loadStyleMaps(style: StyleName) {
