@@ -46,4 +46,15 @@
   .cn-badge-size-sm {
     @apply h-4 px-1.5 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1;
   }
+
+  /* MARK: AlertDialog */
+  /* One step under upstream's p-4. */
+  .cn-alert-dialog-content-spacing-sm {
+    @apply p-3;
+  }
+
+  /* The colour mixes toward the foreground so the icon reads on its own tint */
+  .cn-alert-dialog-media-variant-destructive {
+    @apply bg-destructive/10 text-[color:color-mix(in_oklab,var(--destructive)_70%,var(--foreground))] dark:bg-destructive/20;
+  }
 }

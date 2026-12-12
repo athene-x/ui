@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readdir } from "node:fs/promises"
+import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
 
@@ -120,4 +120,51 @@ test("our badge names exist in every style", async () => {
     }
   }
   assert.deepEqual(empty, [])
+})
+
+const SPACING_STEPS = [2, 3, 4, 6, 8]
+
+function stepBelow(n: number): number {
+  const index = SPACING_STEPS.indexOf(n)
+  assert.ok(index > 0, `${n} has no step below it in ${SPACING_STEPS}`)
+  return SPACING_STEPS[index - 1]!
+}
+
+test("alert dialog spacing is one step under upstream's padding", async () => {
+  const problems: string[] = []
+  for (const style of STYLES) {
+    const upstreamMap = buildStyleMap(
+      await readFile(
+        path.resolve(
+          import.meta.dirname,
+          `../upstream/styles/style-${style}.css`
+        ),
+        "utf8"
+      )
+    )
+    const map = await loadStyleMap(style)
+    const spacing = map["cn-alert-dialog-content-spacing-sm"] ?? ""
+    const padding = /(?:^|\s)p-(\d+)(?=\s|$)/.exec(
+      upstreamMap["cn-alert-dialog-content"] ?? ""
+    )
+    if (!padding) {
+      problems.push(`${style}: upstream's content rule has no p-<n>`)
+      continue
+    }
+    const m = stepBelow(Number(padding[1]))
+    const classes = spacing.split(/\s+/)
+    if (!classes.includes(`p-${m}`)) problems.push(`${style}: p-${m} missing`)
+
+    const footer = upstreamMap["cn-alert-dialog-footer"] ?? ""
+    for (const [, utility, n] of footer.matchAll(
+      /(?:^|\s)(-mx|-mb|p)-(\d+)(?=\s|$)/g
+    )) {
+      const want = `**:data-[slot=alert-dialog-footer]:${utility}-${stepBelow(Number(n))}`
+      if (!classes.includes(want)) problems.push(`${style}: ${want} missing`)
+    }
+    if (!map["cn-alert-dialog-media-variant-destructive"]?.trim()) {
+      problems.push(`${style}: cn-alert-dialog-media-variant-destructive`)
+    }
+  }
+  assert.deepEqual(problems, [])
 })

@@ -65,6 +65,7 @@
     },
     {
       "files": [
+        "packages/ui/src/components/alert-dialog.tsx",
         "packages/ui/src/components/badge.tsx",
         "packages/ui/src/components/button.tsx",
         "packages/ui/src/components/button-client.tsx"
