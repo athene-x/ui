@@ -56,7 +56,16 @@ export default defineConfig({
         browser: {
           enabled: true,
           headless: true,
-          provider: playwright(),
+          // Only localhost resolves, so a remote image or font fails to load
+          // the same way on every machine and the axe results of the stories
+          // do not depend on the network.
+          provider: playwright({
+            launchOptions: {
+              args: [
+                "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
+              ],
+            },
+          }),
           instances: [{ browser: "chromium" }],
         },
       },

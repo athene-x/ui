@@ -294,10 +294,9 @@ export const a11yExceptions: Record<string, readonly A11yException[]> = {
   TooltipLight: [{ rule: "button-name", styles: ALL_STYLES }],
   // button-name (all styles): button[data-slot="tooltip-trigger"]
   TooltipDark: [{ rule: "button-name", styles: ALL_STYLES }],
+  // color-contrast (all styles): span[data-slot="avatar-fallback"]
   // color-contrast (maia): .truncate.text-xs.text-muted-foreground
-  // color-contrast (all styles, timing-dependent): span[data-slot="avatar-fallback"]
-  // shows while the remote https://github.com/*.png avatar has not loaded,
-  // seen in luma, rhea and mira on different runs
+  // The avatar image is blocked in tests, so the fallback always shows.
   DropdownMenuLight: [{ rule: "color-contrast", styles: ALL_STYLES }],
   // color-contrast (maia): button[data-slot="button"], button[data-slot="drawer-trigger"]
   MarkerLight: [{ rule: "color-contrast", styles: ["maia"] }],
