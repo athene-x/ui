@@ -111,10 +111,10 @@ script adds files but never deletes any), for example
    in `scripts/build-registry.ts`, each checked against that JSON.
 
    `upstream:compare` (needs network) compares every built item with what
-   shadcn publishes for the same style and exits 1 on a difference that is
-   not listed under Patches. Find the cause of a difference in the build or
-   in the normalization in `scripts/compare-upstream.ts`; do not add a file to
-   Patches to silence it.
+   shadcn publishes for the same style and exits 1 on a difference in an item
+   that has no file under Patches. A difference in an item with no file under
+   Patches is a bug in the build or in the normalization in
+   `scripts/compare-upstream.ts`.
 
 8. Update the pinned commit at the top of this file.
 
@@ -133,7 +133,11 @@ files it ships with the same config.
 
 ## Patches
 
-Files in `src/` that differ from upstream, with the reason.
+Files in `src/` that differ from upstream, with the reason. `scripts/patches.test.ts`
+checks this list: it must match the files that really differ from upstream
+exactly, and an upstream example is never patched because of our API (only
+for the typecheck reasons below). If an example breaks, the component
+stopped behaving like upstream.
 
 - `src/examples/chart-example.tsx`: `radialChartData[0]!.visitors` (noUncheckedIndexedAccess).
 - `src/examples/field-example.tsx`: `temperature[0]!` and `temperature[1]!` in the range label (noUncheckedIndexedAccess).

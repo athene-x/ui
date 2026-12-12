@@ -100,8 +100,11 @@ export async function compareItem(
   patches: ReadonlySet<string>
 ): Promise<{ equal: boolean; differences: Difference[] }> {
   const differences: Difference[] = []
-  const report = (what: string, known = false) =>
-    differences.push({ item: name, what, known })
+  // An item with a file under Patches is one we changed on purpose, so every
+  // difference of it is known: its dependencies move with its files.
+  const changed = (ours.files ?? []).some((file) => patches.has(file.path))
+  const report = (what: string) =>
+    differences.push({ item: name, what, known: changed })
 
   if (!sameList(sorted(ours.dependencies), sorted(theirs.dependencies))) {
     report(
@@ -137,7 +140,7 @@ export async function compareItem(
       normalizeItemSource(their.content ?? "", style),
     ])
     if (a !== b) {
-      report(`content of ${base} differs`, patches.has(our.path))
+      report(`content of ${base} differs`)
     }
   }
   return {

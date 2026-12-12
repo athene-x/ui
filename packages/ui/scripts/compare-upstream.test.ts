@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { normalizeItemSource } from "./compare-upstream.ts"
+import { compareItem, normalizeItemSource } from "./compare-upstream.ts"
 
 const theirs = 'import { Button } from "@/registry/base-nova/ui/button"'
 const ours = 'import { Button } from "@/components/athene-x/button"'
@@ -36,4 +36,39 @@ test("normalizeItemSource formats the way the repo does", async () => {
 test("normalizeItemSource leaves imports it does not know", async () => {
   const source = 'import { cn } from "cn"\n'
   assert.equal(await normalizeItemSource(source, "nova"), source)
+})
+
+const FILE = "src/components/thing.tsx"
+
+test("differences of an item we changed are known", async () => {
+  const ourItem = {
+    registryDependencies: ["button", "badge"],
+    dependencies: ["lucide-react"],
+    files: [{ path: FILE, content: "export const a = 1\n" }],
+  }
+  const theirItem = {
+    registryDependencies: ["button"],
+    dependencies: [],
+    files: [{ path: FILE, content: "export const a = 2\n" }],
+  }
+  const changed = await compareItem(
+    "thing",
+    ourItem,
+    theirItem,
+    "nova",
+    new Set([FILE])
+  )
+  assert.equal(changed.equal, false)
+  assert.equal(changed.differences.length, 3)
+  assert.ok(changed.differences.every((difference) => difference.known))
+
+  const unlisted = await compareItem(
+    "thing",
+    ourItem,
+    theirItem,
+    "nova",
+    new Set()
+  )
+  assert.equal(unlisted.differences.length, 3)
+  assert.ok(unlisted.differences.every((difference) => !difference.known))
 })
