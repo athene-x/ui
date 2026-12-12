@@ -392,17 +392,48 @@ const failingRequest = fn(async () => {
   throw new Error("Request failed")
 })
 
+// A rejection the caller does not handle reaches the window, as it does from
+// an async onClick on upstream's plain button. The story takes it over so the
+// test run stays clean, and keeps it to assert on.
+function captureRejections() {
+  const rejections: PromiseRejectionEvent[] = []
+  const record = (event: PromiseRejectionEvent) => {
+    event.preventDefault()
+    rejections.push(event)
+  }
+  window.addEventListener("unhandledrejection", record)
+  return {
+    rejections,
+    stop: () => window.removeEventListener("unhandledrejection", record),
+  }
+}
+
+// Storybook's preview logs a rejection that reaches the window with
+// console.error, the event as its only argument. Anything else logged would
+// be ours (or React's).
+async function expectOnlyTheRejectionLogged() {
+  const calls = (console.error as unknown as { mock: { calls: unknown[][] } })
+    .mock.calls
+  await expect(
+    calls.every(
+      ([first, ...rest]) =>
+        first instanceof PromiseRejectionEvent && rest.length === 0
+    )
+  ).toBe(true)
+}
+
+let captured: ReturnType<typeof captureRejections> | undefined
+
 export const ActionRejects: Story = {
   beforeEach: () => {
     failingRequest.mockClear()
-    const rejections: PromiseRejectionEvent[] = []
-    const record = (event: PromiseRejectionEvent) => rejections.push(event)
-    window.addEventListener("unhandledrejection", record, true)
-    ;(window as unknown as { __rejections: unknown }).__rejections = rejections
-    const restoreWarnings = silenceWarnings()
+    captured = captureRejections()
+    const error = spyOn(console, "error")
+    const warn = spyOn(console, "warn")
     return () => {
-      window.removeEventListener("unhandledrejection", record, true)
-      restoreWarnings()
+      captured?.stop()
+      error.mockRestore()
+      warn.mockRestore()
     }
   },
   render: () => (
@@ -426,7 +457,6 @@ export const ActionRejects: Story = {
   play: referencePlay<Story["play"]>(async () => {
     const dialog = await findAlert()
     const cancel = within(dialog).getByRole("button", { name: "Cancel" })
-
     const action = within(dialog).getByRole("button", { name: "Archive" })
 
     await userEvent.click(action)
@@ -441,16 +471,14 @@ export const ActionRejects: Story = {
     await expect(cancel).toBeEnabled()
     // The button is usable again, and keeps focus.
     await expect(action).toHaveFocus()
-    // The rejection was handled: it is reported as a warning, not left
-    // unhandled.
-    await wait(50)
-    await expect(
-      (window as unknown as { __rejections: unknown[] }).__rejections
-    ).toHaveLength(0)
-    await expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining("AlertDialogAction"),
-      expect.any(Error)
+
+    // The caller's error surfaced once, untouched, and we logged nothing.
+    await waitFor(() => expect(captured!.rejections).toHaveLength(1))
+    await expect(captured!.rejections[0]!.reason).toEqual(
+      new Error("Request failed")
     )
+    await expect(console.warn).not.toHaveBeenCalled()
+    await expectOnlyTheRejectionLogged()
 
     // The dialog is usable again: Escape closes it.
     await userEvent.keyboard("{Escape}")
@@ -458,7 +486,9 @@ export const ActionRejects: Story = {
   }),
 }
 
-function Unmounting() {
+const onUnmountedOpenChange = fn()
+
+function Unmounting({ rejects }: { rejects?: boolean }) {
   const [shown, setShown] = useState(true)
   return (
     <>
@@ -472,7 +502,7 @@ function Unmounting() {
         Unmount
       </button>
       {shown && (
-        <AlertDialog defaultOpen>
+        <AlertDialog defaultOpen onOpenChange={onUnmountedOpenChange}>
           <AlertDialogTrigger render={<Button variant="outline" />}>
             Delete file
           </AlertDialogTrigger>
@@ -482,7 +512,12 @@ function Unmounting() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={() => wait(300)}>
+              <AlertDialogAction
+                onClick={async () => {
+                  await wait(300)
+                  if (rejects) throw new Error("Delete failed")
+                }}
+              >
                 Delete
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -493,27 +528,135 @@ function Unmounting() {
   )
 }
 
+function spyOnConsole() {
+  const error = spyOn(console, "error")
+  const warn = spyOn(console, "warn")
+  return () => {
+    error.mockRestore()
+    warn.mockRestore()
+  }
+}
+
+async function deleteThenUnmount(canvas: ReturnType<typeof within>) {
+  const dialog = await findAlert()
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }))
+  canvas.getByTestId("unmount").click()
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
+  // Let the request finish after the dialog is gone.
+  await wait(400)
+}
+
 export const UnmountedWhilePending: Story = {
   beforeEach: () => {
-    const error = spyOn(console, "error")
-    const warn = spyOn(console, "warn")
-    return () => {
-      error.mockRestore()
-      warn.mockRestore()
-    }
+    onUnmountedOpenChange.mockClear()
+    return spyOnConsole()
   },
   render: () => <Unmounting />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    await deleteThenUnmount(canvas)
+    // Nothing runs on the dialog that is gone: it is not asked to close.
+    await expect(onUnmountedOpenChange).not.toHaveBeenCalled()
+    await expect(console.error).not.toHaveBeenCalled()
+    await expect(console.warn).not.toHaveBeenCalled()
+  }),
+}
+
+export const RejectedAfterUnmount: Story = {
+  beforeEach: () => {
+    onUnmountedOpenChange.mockClear()
+    captured = captureRejections()
+    const restore = spyOnConsole()
+    return () => {
+      captured?.stop()
+      restore()
+    }
+  },
+  render: () => <Unmounting rejects />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    await deleteThenUnmount(canvas)
+    // The caller's error still surfaces, once, and we add nothing to it.
+    await expect(captured!.rejections).toHaveLength(1)
+    await expect(captured!.rejections[0]!.reason).toEqual(
+      new Error("Delete failed")
+    )
+    await expect(onUnmountedOpenChange).not.toHaveBeenCalled()
+    await expectOnlyTheRejectionLogged()
+    await expect(console.warn).not.toHaveBeenCalled()
+  }),
+}
+
+// The parent closes the dialog while the action runs; the action is gone when
+// the request ends, and the dialog it left behind is not stuck.
+function ParentCloses() {
+  const [open, setOpen] = useState(true)
+  return (
+    <>
+      <div hidden>
+        <button
+          type="button"
+          data-testid="close"
+          onClick={() => setOpen(false)}
+        >
+          Close
+        </button>
+        <button
+          type="button"
+          data-testid="reopen"
+          onClick={() => setOpen(true)}
+        >
+          Reopen
+        </button>
+      </div>
+      <AlertDialog
+        open={open}
+        onOpenChange={(next) => {
+          onUnmountedOpenChange(next)
+          setOpen(next)
+        }}
+      >
+        <AlertDialogTrigger render={<Button variant="outline" />}>
+          Delete file
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this file?</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => wait(300)}>
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}
+
+export const ClosedByParentWhilePending: Story = {
+  beforeEach: () => {
+    onUnmountedOpenChange.mockClear()
+    return spyOnConsole()
+  },
+  render: () => <ParentCloses />,
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     const dialog = await findAlert()
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Delete" })
     )
-    canvas.getByTestId("unmount").click()
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull())
-    // Let the request finish after the dialog is gone.
+    canvas.getByTestId("close").click()
+    await expectClosed()
     await wait(400)
+    // The finished request did not ask the closed dialog to close again.
+    await expect(onUnmountedOpenChange).not.toHaveBeenCalled()
+
+    // Pending was reset, so Escape is not blocked on the next opening.
+    canvas.getByTestId("reopen").click()
+    await findAlert()
+    await userEvent.keyboard("{Escape}")
+    await expectClosed()
+    await expect(onUnmountedOpenChange.mock.calls).toEqual([[false]])
     await expect(console.error).not.toHaveBeenCalled()
-    await expect(console.warn).not.toHaveBeenCalled()
   }),
 }
 
@@ -590,6 +733,72 @@ export const OwnInitialFocusWins: Story = {
     await waitFor(() =>
       expect(
         within(dialog).getByRole("button", { name: "Reset" })
+      ).toHaveFocus()
+    )
+  }),
+}
+
+// A touch open, as Base UI sees one: a pointerdown and a click whose
+// pointerType is "touch", sent to the trigger.
+function openByTouch(trigger: HTMLElement) {
+  const init = { bubbles: true, pointerType: "touch", isPrimary: true }
+  trigger.dispatchEvent(new PointerEvent("pointerdown", init))
+  trigger.dispatchEvent(
+    new PointerEvent("click", { ...init, detail: 1, button: 0 })
+  )
+}
+
+function TouchDialog({ cancel }: { cancel: boolean }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="outline" />}>
+        Open
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Leave this page?</AlertDialogTitle>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          {cancel && <AlertDialogCancel>Stay</AlertDialogCancel>}
+          <AlertDialogAction>Leave</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+// Cancel's first focus is not for a touch open: as in upstream the popup
+// takes focus, so the keyboard does not open.
+export const TouchOpenWithoutCancel: Story = {
+  render: () => <TouchDialog cancel={false} />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    openByTouch(canvas.getByRole("button", { name: "Open" }))
+    const dialog = await findAlert()
+    await waitFor(() => expect(dialog).toHaveFocus())
+  }),
+}
+
+export const TouchOpenWithCancel: Story = {
+  render: () => <TouchDialog cancel />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    openByTouch(canvas.getByRole("button", { name: "Open" }))
+    const dialog = await findAlert()
+    await waitFor(() => expect(dialog).toHaveFocus())
+    await expect(
+      within(dialog).getByRole("button", { name: "Stay" })
+    ).not.toHaveFocus()
+  }),
+}
+
+// With a mouse and no Cancel, upstream's default: the first tabbable element.
+export const MouseOpenWithoutCancel: Story = {
+  render: () => <TouchDialog cancel={false} />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open" }))
+    const dialog = await findAlert()
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Leave" })
       ).toHaveFocus()
     )
   }),

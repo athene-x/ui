@@ -7,7 +7,6 @@ import * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { useMergedRefs } from "@athene-x/ui/lib/refs"
-import { warnOnce } from "@athene-x/ui/lib/warn"
 
 // Our names go through cva because the style transform only resolves a cn-*
 // name that is a plain string, not one behind a condition.
@@ -134,6 +133,7 @@ function AlertDialogContent({
   className,
   size = "default",
   spacing = "default",
+  ref,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
@@ -141,6 +141,11 @@ function AlertDialogContent({
   spacing?: "default" | "sm"
 }) {
   const cancelRef = React.use(AlertDialogContext)?.cancelRef
+  const popupRef = React.useRef<HTMLElement | null>(null)
+  const mergedRef = useMergedRefs<HTMLDivElement>(
+    popupRef as React.Ref<HTMLDivElement>,
+    ref as React.Ref<HTMLDivElement>
+  )
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -148,9 +153,17 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         data-spacing={spacing}
+        ref={mergedRef}
         // a11y: Cancel is the safe choice, so it gets focus first, whatever
-        // its place in the DOM. An initialFocus of the caller's wins.
-        initialFocus={() => cancelRef?.current ?? true}
+        // its place in the DOM, unless the dialog was opened by touch, where
+        // Base UI focuses the popup so the keyboard does not open. Without a
+        // Cancel it is Base UI's own default. An initialFocus of the caller's
+        // wins.
+        initialFocus={(interactionType) =>
+          interactionType === "touch"
+            ? popupRef.current
+            : (cancelRef?.current ?? true)
+        }
         className={cn(
           "cn-alert-dialog-content group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 outline-none",
           alertDialogSpacingVariants({ spacing }),
@@ -292,11 +305,11 @@ function AlertDialogAction({
             if (alive && closes) context.close()
           },
           (error: unknown) => {
+            // The dialog stays open and usable. The error is the caller's:
+            // it surfaces as an unhandled rejection, as it does from an
+            // async onClick on upstream's plain button.
             context.setPending(false)
-            warnOnce(
-              "AlertDialogAction: the promise returned by onClick rejected, so the dialog stays open. Catch the error in onClick to show it.",
-              error
-            )
+            throw error
           }
         )
       }}
