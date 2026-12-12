@@ -639,3 +639,190 @@ test("the dialog body's focus ring is each style's button ring", async () => {
   }
   assert.deepEqual(problems, [])
 })
+
+/**
+ * The step each padding takes under `spacing="sm"` (plan M2c, decision C1).
+ * A lookup, not a ladder: 3 and 2.5 both go to 2.
+ */
+const STEP_DOWN: Readonly<Record<string, string>> = {
+  "8": "6",
+  "6": "4",
+  "4": "3",
+  "3": "2",
+  "2.5": "2",
+  "2": "1.5",
+  "1.5": "1",
+  "1": "0.5",
+}
+
+/**
+ * Each of `utilities` (`p`, `px`, `py`) that `classes` sets without a variant,
+ * one step down: `stepped("px-3 py-1.5", "px", "py")` is `px-2`, `py-1`.
+ */
+function stepped(classes: string, ...utilities: string[]): string[] {
+  const names = classes.split(/\s+/)
+  return utilities.flatMap((utility) =>
+    names.flatMap((name) => {
+      const value = new RegExp(`^${utility}-(\\d+(?:\\.\\d+)?)$`).exec(
+        name
+      )?.[1]
+      if (value === undefined) return []
+      const down = STEP_DOWN[value]
+      assert.ok(down, `no step below ${name} in STEP_DOWN`)
+      return [`${utility}-${down}`]
+    })
+  )
+}
+
+type SpacingRow = {
+  /** Our rule, such as `cn-popover-content-spacing-sm`. */
+  rule: string
+  /** The upstream rule its values come from, such as `cn-popover-content`. */
+  upstream: string
+  /**
+   * The classes our rule must contain, from upstream's classes in the same
+   * style; none where upstream has no such value.
+   */
+  map: (upstreamClasses: string) => string[]
+}
+
+/**
+ * Each component task that adds a `-spacing-sm` rule adds its row (plan M2c,
+ * decision C1). Overlays whose footer and body follow use
+ * overlaySpacingProblems instead.
+ */
+const SPACING_ROWS: readonly SpacingRow[] = []
+
+async function loadStyleMaps(style: StyleName) {
+  return {
+    ours: await loadStyleMap(style),
+    upstream: await loadUpstreamStyleMap(style),
+  }
+}
+
+/** Where a style's rule lacks a class its row asks for. */
+async function spacingRuleProblems(
+  rows: readonly SpacingRow[],
+  load: typeof loadStyleMaps = loadStyleMaps
+): Promise<string[]> {
+  const problems: string[] = []
+  const asked = new Set<SpacingRow>()
+  const unread = new Set<SpacingRow>()
+  for (const style of STYLES) {
+    const sheets = await load(style)
+    for (const row of rows) {
+      const from = sheets.upstream[row.upstream]
+      if (from === undefined) {
+        unread.add(row)
+        problems.push(`${style}: upstream has no ${row.upstream}`)
+        continue
+      }
+      const have = new Set((sheets.ours[row.rule] ?? "").split(/\s+/))
+      const want = row.map(from)
+      if (want.length > 0) asked.add(row)
+      for (const name of want) {
+        if (!have.has(name)) {
+          problems.push(`${style}: ${row.rule}: ${name} missing`)
+        }
+      }
+    }
+  }
+  // A row that asks nothing anywhere would pass whatever our rule says.
+  for (const row of rows) {
+    if (!asked.has(row) && !unread.has(row)) {
+      problems.push(
+        `${row.rule}: map returns no class for ${row.upstream} in any style`
+      )
+    }
+  }
+  return problems
+}
+
+/** Fixture maps: the same two rules in every style unless `over` names one. */
+function fixtureMaps(
+  ourMap: Record<string, string>,
+  upstreamMap: Record<string, string>,
+  over: Partial<Record<StyleName, Record<string, string>>> = {}
+) {
+  return async (style: StyleName) => ({
+    ours: ourMap,
+    upstream: over[style] ?? upstreamMap,
+  })
+}
+
+test("stepped lowers unprefixed utilities by the step table", () => {
+  const classes =
+    "min-h-7 px-3 py-1.5 data-inset:pl-8 has-data-[slot=kbd]:pr-1.5 dark:p-4"
+  assert.deepEqual(stepped(classes, "px", "py"), ["px-2", "py-1"])
+  assert.deepEqual(stepped("p-2.5 text-sm", "p"), ["p-2"])
+  // Absent upstream, or only under a variant: nothing to require.
+  assert.deepEqual(stepped(classes, "p", "pl", "pr"), [])
+  assert.throws(() => stepped("p-5", "p"), /no step below p-5/)
+  assert.deepEqual(
+    [4, 2.5, 6, 8, 3, 2, 1.5, 1].map((n) => stepped(`p-${n}`, "p")[0]),
+    ["p-3", "p-2", "p-4", "p-6", "p-2", "p-1.5", "p-1", "p-0.5"]
+  )
+})
+
+const SPACING_FIXTURE_ROWS: readonly SpacingRow[] = [
+  {
+    rule: "cn-row-spacing-sm",
+    upstream: "cn-row",
+    map: (classes) => [
+      ...stepped(classes, "p", "px", "py"),
+      // min-h is not a step of the table: a row says what it becomes.
+      ...(classes.split(/\s+/).includes("min-h-7") ? ["min-h-6"] : []),
+    ],
+  },
+]
+
+test("spacingRuleProblems passes rules that contain what map returns", async () => {
+  assert.deepEqual(
+    await spacingRuleProblems(
+      SPACING_FIXTURE_ROWS,
+      fixtureMaps(
+        { "cn-row-spacing-sm": "min-h-6 px-2 py-1 gap-1" },
+        { "cn-row": "min-h-7 px-3 py-1.5" },
+        // A style without the value asks for nothing.
+        { nova: { "cn-row": "text-sm" } }
+      )
+    ),
+    []
+  )
+})
+
+test("spacingRuleProblems reports a missing class in its style", async () => {
+  assert.deepEqual(
+    await spacingRuleProblems(
+      SPACING_FIXTURE_ROWS,
+      fixtureMaps(
+        { "cn-row-spacing-sm": "p-2 data-inset:p-3" },
+        { "cn-row": "p-2.5" },
+        { luma: { "cn-row": "p-4" } }
+      )
+    ),
+    ["luma: cn-row-spacing-sm: p-3 missing"]
+  )
+})
+
+test("spacingRuleProblems reports a row that checks nothing", async () => {
+  const small = { "cn-row-spacing-sm": "p-2" }
+  assert.deepEqual(
+    await spacingRuleProblems(
+      SPACING_FIXTURE_ROWS,
+      fixtureMaps(small, { "cn-row": "text-sm" })
+    ),
+    ["cn-row-spacing-sm: map returns no class for cn-row in any style"]
+  )
+  assert.deepEqual(
+    await spacingRuleProblems(
+      SPACING_FIXTURE_ROWS,
+      fixtureMaps(small, { "cn-row": "p-2.5" }, { sera: {} })
+    ),
+    ["sera: upstream has no cn-row"]
+  )
+})
+
+test("our spacing rules are what SPACING_ROWS gives them", async () => {
+  assert.deepEqual(await spacingRuleProblems(SPACING_ROWS), [])
+})

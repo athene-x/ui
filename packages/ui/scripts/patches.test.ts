@@ -1071,22 +1071,60 @@ function afterTypeArguments(code: string, open: number): number {
 }
 
 /**
+ * The names a source's imports bind, and among them those that are React
+ * itself (its default or namespace import). Base UI's namespace objects are
+ * named imports (`Toast as ToastPrimitive`), so every binding counts.
+ */
+function importedNames(code: string) {
+  const all = new Set<string>()
+  const react = new Set(["React"])
+  for (const [, clause, from] of code.matchAll(
+    /^\s*import\s+(?!type\s)([^"';]+?)\s+from\s*["']([^"']+)["']/gm
+  )) {
+    const outside = clause!.replace(/\{[^}]*\}/, "")
+    for (const [, name] of outside.matchAll(
+      /(?:\*\s*as\s+)?([A-Za-z_$][\w$]*)/g
+    )) {
+      all.add(name!)
+      if (from === "react") react.add(name!)
+    }
+    for (const entry of /\{([^}]*)\}/.exec(clause!)?.[1]?.split(",") ?? []) {
+      const name = entry.trim().split(/\s+/).at(-1)
+      if (name && !entry.trim().startsWith("type ")) all.add(name)
+    }
+  }
+  return { all, react }
+}
+
+/**
  * The hooks a source calls, such as `useRender`, `React.useState` or
- * `useState<Set<string>>`.
+ * `useState<Set<string>>`, by name without the qualifier. A qualified call
+ * counts when the qualifier is React or an imported name, so that
+ * `props.useLabel()` does not. React 19's `use` counts bare or on React.
  */
 function hookCalls(source: string): Set<string> {
   const code = withoutComments(source)
+  const { all, react } = importedNames(code)
   const found = new Set<string>()
   for (const match of code.matchAll(
-    /(?<![\w$.])(?:React\.)?(use[A-Z][\w$]*)\s*/g
+    /(?<![\w$.])(?:([A-Za-z_$][\w$]*)\.)?(use(?:[A-Z][\w$]*)?)(?![\w$])(\s*)/g
   )) {
-    let index = match.index + match[0].length
+    const [text, qualifier, name, space] = match
+    if (qualifier !== undefined) {
+      if (!react.has(qualifier) && (name === "use" || !all.has(qualifier))) {
+        continue
+      }
+    } else if (name === "use" && space !== "") {
+      // "how to use (…)" in a text is not a call.
+      continue
+    }
+    let index = match.index + text.length
     if (code[index] === "<") {
       index = afterTypeArguments(code, index)
       if (index === -1) continue
       while (/\s/.test(code[index] ?? "")) index++
     }
-    if (code[index] === "(") found.add(match[1]!)
+    if (code[index] === "(") found.add(name!)
   }
   return found
 }
@@ -1132,6 +1170,61 @@ test("addedHooks sees a hook whose type arguments nest", () => {
   // A comparison with a hook-like name is not a call.
   assert.deepEqual(
     addedHooks(`if (useCount < limit) run()\n${theirs}`, theirs),
+    []
+  )
+})
+
+test("addedHooks sees a hook called through an imported binding", () => {
+  const theirs = 'return useRender({ defaultTagName: "span" })'
+  const ours = (imports: string, call: string) =>
+    addedHooks(`${imports}\n${call}\n${theirs}`, theirs)
+  assert.deepEqual(
+    ours('import * as R from "react"', "const [open] = R.useState(false)"),
+    ["useState"]
+  )
+  assert.deepEqual(
+    ours('import * as R from "react"', "const ref = R.useRef<Set<string>>(a)"),
+    ["useRef"]
+  )
+  assert.deepEqual(
+    ours('import * as FieldPrimitive from "x"', "FieldPrimitive.useX()"),
+    ["useX"]
+  )
+  // Base UI's namespace objects are named imports.
+  assert.deepEqual(
+    ours(
+      'import { Toast as ToastPrimitive, type ToastObject } from "x"',
+      "const { toasts } = ToastPrimitive.useToastManager()"
+    ),
+    ["useToastManager"]
+  )
+  assert.deepEqual(ours('import Store, { a } from "x"', "Store.useStore()"), [
+    "useStore",
+  ])
+  // A property of a value that is not imported is not a call of a hook.
+  assert.deepEqual(
+    ours('import * as R from "react"', "props.useLabel()\na.R.useState()"),
+    []
+  )
+})
+
+test("addedHooks sees React 19's use", () => {
+  const theirs = 'return useRender({ defaultTagName: "span" })'
+  const ours = (imports: string, call: string) =>
+    addedHooks(`${imports}\n${call}\n${theirs}`, theirs)
+  assert.deepEqual(ours('import { use } from "react"', "use(Context)"), ["use"])
+  assert.deepEqual(ours("", "const value = React.use(Context)"), ["use"])
+  assert.deepEqual(ours("", "const value = use<string>(promise)"), ["use"])
+  assert.deepEqual(
+    ours('import * as R from "react"', "const value = R.use(Context)"),
+    ["use"]
+  )
+  // `use` on anything but React, and a word in a text, are not React's.
+  assert.deepEqual(
+    ours(
+      'import { plugins } from "x"',
+      'plugins.use(y)\nprops.use(z)\nconst text = "how to use (or not)"\nuser(1)'
+    ),
     []
   )
 })
