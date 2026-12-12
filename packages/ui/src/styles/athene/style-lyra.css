@@ -150,4 +150,10 @@
   .cn-checkbox-size-lg {
     @apply size-5 **:data-[slot=checkbox-indicator]:[&>svg]:size-4;
   }
+
+  /* MARK: RadioGroup */
+  /* One step over cn-radio-group-item's size-4; the dot half a step over cn-radio-group-indicator-icon's size-2, reached through the indicator's slot */
+  .cn-radio-group-item-size-lg {
+    @apply size-5 [&_[data-slot=radio-group-indicator]>span]:size-2.5;
+  }
 }
