@@ -195,4 +195,10 @@
   .cn-popover-close {
     @apply absolute end-2 top-2;
   }
+
+  /* MARK: Hover card */
+  /* One step under upstream's p-4. */
+  .cn-hover-card-content-spacing-sm {
+    @apply p-3;
+  }
 }
