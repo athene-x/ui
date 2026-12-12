@@ -281,6 +281,12 @@
 
 สิ่งที่ final fix wave ของ M2a ไม่ได้ทำ และแผนที่ควรรับไป
 
+- งานแรกของแผนถัดไป (guard ใน `packages/ui/scripts` ที่ re-review ของ fix wave พบว่ายังเปิดอยู่ ต้องปิดก่อนย้าย component ตัวแรก):
+  - `hookCalls` ใน `patches.test.ts` ไม่เห็น hook ที่มี type argument ซ้อน เช่น `useState<Set<string>>(…)` จึงยังไม่กัน hook ในไฟล์ที่ต้นทางไม่มี `"use client"` ได้ครบ ให้รับ type argument ซ้อนหนึ่งชั้น และเพิ่มกรณีทดสอบ
+  - `addedReactiveAttributes` ใน `patches.test.ts` รายงาน attribute ของต้นทางเองว่าเป็นของที่เพิ่ม เมื่อ JSX ของ part นั้นย้ายไปอยู่ใน `<name>-client.tsx` (เช่น `data-orientation` ของ `Field`) ให้เทียบ `<X>Client` กับ `<X>` ของต้นทาง หรือเขียนในสูตรว่า attribute ที่ selector ของต้นทางอ่านต้องตั้งใน `<name>.tsx` ห้ามแก้ด้วยการเพิ่มชื่อใน `ALLOWED_REACTIVE_ATTRIBUTES`
+  - `compareItem` ใน `compare-upstream.ts` รายงาน "ours lacks" เมื่อ dependency ของต้นทางย้ายไปอยู่ใน item `<name>-client` ให้นับ dependency ของ `<name>-client` ของเราก่อนเทียบ และเพิ่มกรณีทดสอบ
+  - guard ของ attribute ไม่อ่าน selector แบบ `group-…/<name>` และ `peer-…` ของต้นทาง (เช่น `group-data-[size]/card`, `group-data-vertical/tabs`) เพราะต้องรู้ว่า element ไหนถือ `group/<name>` ต้องตัดสินว่าจะตรวจอย่างไรก่อนย้าย `card`, `tabs`, `field`, `message`
+  - story ที่ตรวจ contrast ตอน hover ยังไม่ครอบ Button `brand` (4.98:1 ต่ำสุดหลังแก้) และ story กลุ่มนี้ต้อง fail เมื่อรันใน Vitest แล้วไม่มี pointer จริง
 - แผน form: `radio-group` ยังเขียนว่าตั้ง `data-orientation` (ข้อ 7) ต้องแก้ตามคำตอบของข้อ 7 ก่อนย้าย
 - แผน data display: รัน story `ThaiSeriesKey` ของ `chart` กับ `<style>` ของต้นทางหนึ่งครั้งตอนเขียนแผน เพื่อเปลี่ยน `ไม่แน่ใจ` ในรายการเป็นคำตัดสิน
 - M3: ขยาย guard ของ attribute ใน `scripts/patches.test.ts` ให้ตรวจ component ของเราเองด้วย ไม่ใช่เฉพาะ part ที่เทียบกับต้นทาง
