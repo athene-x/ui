@@ -11,4 +11,39 @@
   .cn-button-variant-warning {
     @apply bg-warning/10 text-warning hover:bg-warning/20 focus-visible:border-warning/40 focus-visible:ring-warning/20 dark:bg-warning/20 dark:hover:bg-warning/30 dark:focus-visible:ring-warning/40;
   }
+
+  /* MARK: Badge */
+  .cn-badge-color-brand {
+    @apply [--badge-color:var(--brand)] [--badge-foreground:var(--brand-foreground)];
+  }
+
+  .cn-badge-color-success {
+    @apply [--badge-color:var(--success)] [--badge-foreground:var(--success-foreground)];
+  }
+
+  .cn-badge-color-warning {
+    @apply [--badge-color:var(--warning)] [--badge-foreground:var(--warning-foreground)];
+  }
+
+  /* destructive has no -foreground token; the page background reads on it in both modes */
+  .cn-badge-color-destructive {
+    @apply [--badge-color:var(--destructive)] [--badge-foreground:var(--background)];
+  }
+
+  /* The soft and outline text mixes the colour toward the foreground: the colour alone, such as destructive, is below 4.5:1 on its own tint */
+  .cn-badge-appearance-soft {
+    @apply border-transparent bg-(--badge-color)/12 text-[color:color-mix(in_oklab,var(--badge-color)_70%,var(--foreground))] [a]:hover:bg-(--badge-color)/20;
+  }
+
+  .cn-badge-appearance-solid {
+    @apply border-transparent bg-(--badge-color) text-(--badge-foreground) [a]:hover:bg-(--badge-color)/80;
+  }
+
+  .cn-badge-appearance-outline {
+    @apply border-(--badge-color)/45 bg-transparent text-[color:color-mix(in_oklab,var(--badge-color)_70%,var(--foreground))] [a]:hover:bg-(--badge-color)/10;
+  }
+
+  .cn-badge-size-sm {
+    @apply h-4 px-1.5 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1;
+  }
 }

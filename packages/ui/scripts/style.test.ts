@@ -101,3 +101,23 @@ test("our button variants exist in every style", async () => {
   }
   assert.deepEqual(empty, [])
 })
+
+test("our badge names exist in every style", async () => {
+  const empty: string[] = []
+  for (const style of STYLES) {
+    const map = await loadStyleMap(style)
+    for (const name of [
+      "cn-badge-color-brand",
+      "cn-badge-color-success",
+      "cn-badge-color-warning",
+      "cn-badge-color-destructive",
+      "cn-badge-appearance-soft",
+      "cn-badge-appearance-solid",
+      "cn-badge-appearance-outline",
+      "cn-badge-size-sm",
+    ]) {
+      if (!map[name]?.trim()) empty.push(`${style}: ${name}`)
+    }
+  }
+  assert.deepEqual(empty, [])
+})
