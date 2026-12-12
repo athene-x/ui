@@ -78,7 +78,10 @@ function fakeServer() {
   const sent: unknown[] = []
   return {
     sent,
-    server: { ws: { send: (message: unknown) => sent.push(message) } },
+    server: {
+      moduleGraph: { invalidateAll: () => sent.push("invalidateAll") },
+      ws: { send: (message: unknown) => sent.push(message) },
+    },
   }
 }
 
@@ -98,7 +101,13 @@ test("a changed sheet of its own style reloads the dev page", () => {
 
   watchChange.call({}, sheet("upstream/styles/style-nova.css"))
   watchChange.call({}, sheet("src/styles/athene/style-nova.css"))
-  assert.deepEqual(sent, [{ type: "full-reload" }, { type: "full-reload" }])
+  // Vite must drop its cached transforms before the page asks for them again.
+  assert.deepEqual(sent, [
+    "invalidateAll",
+    { type: "full-reload" },
+    "invalidateAll",
+    { type: "full-reload" },
+  ])
 })
 
 test("both sheets of its style are watched, though the athene sheet does not exist", () => {
@@ -111,4 +120,34 @@ test("both sheets of its style are watched, though the athene sheet does not exi
     sheet("upstream/styles/style-nova.css"),
     sheet("src/styles/athene/style-nova.css"),
   ])
+})
+
+test("a transform that started before a sheet change leaves nothing in the cache", async () => {
+  let release!: (map: Record<string, string>) => void
+  let loads = 0
+  const plugin = atheneStyle({
+    style: "nova",
+    loadMap: () =>
+      loads++ === 0
+        ? new Promise((resolve) => (release = resolve))
+        : Promise.resolve({ "cn-x": "new" }),
+  })
+  const transform = plugin.transform as (
+    code: string,
+    id: string
+  ) => Promise<{ code: string } | null>
+  const file = path.resolve(import.meta.dirname, "../src/button.tsx")
+  const source = 'export const x = <i className="cn-x" />'
+
+  const stale = transform.call({}, source, file)
+  // The transform now waits for the old map; the sheet changes meanwhile.
+  ;(plugin.watchChange as (id: string) => void).call(
+    {},
+    sheet("src/styles/athene/style-nova.css")
+  )
+  release({ "cn-x": "old" })
+  assert.match((await stale)?.code ?? "", /"old"/)
+
+  const fresh = await transform.call({}, source, file)
+  assert.match(fresh?.code ?? "", /"new"/)
 })

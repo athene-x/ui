@@ -59,6 +59,9 @@ export function atheneStyle(options: {
     path.join(packageRoot, "src/styles/athene", `style-${options.style}.css`),
   ]
   let server: ViteDevServer | undefined
+  // Bumped when a sheet changes, so a transform that already holds the old map
+  // does not put its result into the freshly cleared cache.
+  let generation = 0
 
   return {
     name: "athene-style",
@@ -75,8 +78,12 @@ export function atheneStyle(options: {
     },
     watchChange(id) {
       if (!sheets.includes(id)) return
+      generation++
       styleMap = undefined
       cache.clear()
+      // Vite serves a module's last transform result before any plugin runs,
+      // and no module imports the sheets, so none is invalidated for us.
+      server?.moduleGraph.invalidateAll()
       // The classes are baked into preview.css and every transformed module,
       // so a partial HMR update would leave stale styles behind.
       server?.ws.send({ type: "full-reload" })
@@ -100,8 +107,9 @@ export function atheneStyle(options: {
       const key = createHash("sha256").update(code).digest("hex")
       let result = cache.get(key)
       if (result === undefined) {
+        const started = generation
         result = await styleSource(code, await getStyleMap())
-        cache.set(key, result)
+        if (started === generation) cache.set(key, result)
       }
       return { code: result, map: null }
     },
