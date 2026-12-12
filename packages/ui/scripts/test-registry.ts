@@ -131,6 +131,8 @@ interface Client {
   css: string
   items: string[]
   files: FileCheck[]
+  /** Files under src/lib/athene-x the items must bring along. */
+  lib?: string[]
   /** --primary and --background in the browser, light and with .dark set. */
   colors: (tokens: Tokens) => { light: string[]; dark: string[] }
 }
@@ -322,6 +324,16 @@ async function checkClient(
     `${label} no IconPlaceholder or cn-* names in ${written.length} installed files`
   )
   check(
+    contents.every((source) => !source.includes("@athene-x/ui/")),
+    `${label} no installed file imports @athene-x/ui/`
+  )
+  for (const file of client.lib ?? []) {
+    check(
+      (await installed(`lib/athene-x/${file}`)) !== "",
+      `${label} src/lib/athene-x/${file} is installed`
+    )
+  }
+  check(
     (await installed("lib/utils.ts")) === ownUtils,
     `${label} the project's own lib/utils.ts is untouched`
   )
@@ -443,8 +455,15 @@ try {
           has: ["ml-auto", 'from "lucide-react"'],
           lacks: [invertedMenu],
         },
-        { file: "button", has: ["rounded-lg"] },
+        {
+          file: "button",
+          has: [
+            "rounded-lg",
+            /import \{[^}]*\bLoader2Icon\b[^}]*\} from "lucide-react"/,
+          ],
+        },
       ],
+      lib: ["warn.ts", "refs.ts"],
       colors: defaults,
     },
     server.url,
@@ -493,8 +512,15 @@ try {
           has: ["ms-auto", 'from "@tabler/icons-react"', invertedMenu],
           lacks: ["ml-auto"],
         },
-        { file: "button", has: ["rounded-none"] },
+        {
+          file: "button",
+          has: [
+            "rounded-none",
+            /import \{[^}]*\bIconLoader\b[^}]*\} from "@tabler\/icons-react"/,
+          ],
+        },
       ],
+      lib: ["warn.ts", "refs.ts"],
       // Its un-layered :root sets --primary for light and dark alike.
       colors: (defaultTokens) => ({
         light: ["red", defaultTokens.light["--background"]!],

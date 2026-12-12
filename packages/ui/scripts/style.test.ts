@@ -6,6 +6,7 @@ import { test } from "node:test"
 import {
   buildStyleMap,
   findUnruledNames,
+  loadStyleMap,
   STYLES,
   styleSource,
   type StyleName,
@@ -84,4 +85,19 @@ test("findUnruledNames ignores the names the CLI resolves", () => {
     }),
     []
   )
+})
+
+test("our button variants exist in every style", async () => {
+  const empty: string[] = []
+  for (const style of STYLES) {
+    const map = await loadStyleMap(style)
+    for (const name of [
+      "cn-button-variant-brand",
+      "cn-button-variant-success",
+      "cn-button-variant-warning",
+    ]) {
+      if (!map[name]?.trim()) empty.push(`${style}: ${name}`)
+    }
+  }
+  assert.deepEqual(empty, [])
 })

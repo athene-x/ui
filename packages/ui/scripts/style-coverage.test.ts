@@ -4,6 +4,7 @@ import path from "node:path"
 import { test } from "node:test"
 
 import {
+  buildStyleMap,
   findUnruledNames,
   loadStyleMap,
   STYLES,
@@ -71,4 +72,67 @@ test("every IconPlaceholder names an icon for all five libraries", async () => {
       }
     }
   }
+})
+
+const ICON_LIBRARIES = [
+  "lucide",
+  "tabler",
+  "hugeicons",
+  "phosphor",
+  "remixicon",
+] as const
+
+/** The five library names of every <IconPlaceholder> tag, one key per tag. */
+function iconSets(source: string): string[] {
+  return [...source.matchAll(/<IconPlaceholder\b[\s\S]*?\/?>/g)].map(([tag]) =>
+    ICON_LIBRARIES.map(
+      (lib) => new RegExp(`\\b${lib}="([^"]*)"`).exec(tag)?.[1] ?? ""
+    ).join(" ")
+  )
+}
+
+test("every IconPlaceholder uses a set of names that upstream uses", async () => {
+  const upstream = new Set(
+    (await readDir("upstream/base/ui")).flatMap(([, source]) =>
+      iconSets(source)
+    )
+  )
+  assert.ok(upstream.size > 0, "the scan found upstream's icons")
+  const unknown = (await readDir("src/components")).flatMap(([file, source]) =>
+    iconSets(source)
+      .filter((set) => !upstream.has(set))
+      .map((set) => `${file}: ${set}`)
+  )
+  assert.deepEqual(unknown, [])
+})
+
+test("every rule that replaces an upstream name says why", async () => {
+  const silent: string[] = []
+  for (const style of STYLES) {
+    const ours = await readFile(
+      path.join(packageDir, `src/styles/athene/style-${style}.css`),
+      "utf8"
+    ).catch(() => "")
+    const upstream = buildStyleMap(
+      await readFile(
+        path.join(packageDir, `upstream/styles/style-${style}.css`),
+        "utf8"
+      )
+    )
+    const lines = ours.split("\n")
+    lines.forEach((line, index) => {
+      const name = /^\s*\.(cn-[a-z0-9-]+)\s*\{/.exec(line)?.[1]
+      if (name === undefined || !(name in upstream)) return
+      const above = lines[index - 1] ?? ""
+      // A section marker names the component; it does not say why.
+      if (!/\*\/\s*$/.test(above) || /MARK:/.test(above)) {
+        silent.push(`style-${style}.css:${index + 1}: .${name}`)
+      }
+    })
+  }
+  assert.deepEqual(
+    silent,
+    [],
+    "a rule that replaces an upstream name needs a /* why */ comment on the line above"
+  )
 })

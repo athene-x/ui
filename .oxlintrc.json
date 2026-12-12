@@ -62,6 +62,18 @@
         "react/set-state-in-effect": "off",
         "unicorn/consistent-function-scoping": "off"
       }
+    },
+    {
+      "files": ["packages/ui/src/components/button.tsx"],
+      "rules": {
+        "jsx-a11y/anchor-is-valid": "error",
+        "jsx-a11y/click-events-have-key-events": "error",
+        "jsx-a11y/control-has-associated-label": "error",
+        "jsx-a11y/img-redundant-alt": "error",
+        "jsx-a11y/no-noninteractive-element-interactions": "error",
+        "jsx-a11y/no-noninteractive-tabindex": "error",
+        "jsx-a11y/prefer-tag-over-role": "error"
+      }
     }
   ]
 }

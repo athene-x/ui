@@ -37,10 +37,14 @@ const A11Y_RULES_FOR_OUR_CODE: readonly string[] = [
 ]
 
 /**
- * Attributes a file adds on purpose although an upstream ancestor selector
- * reacts to them, by `src/` path. Empty: nothing needs it yet.
+ * Attributes (full names, such as `data-icon`) a file adds on purpose although
+ * an upstream ancestor selector reacts to them, by `src/` path.
  */
-const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {}
+const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
+  // The startIcon/endIcon wrappers, so that upstream's own icon padding
+  // (has-data-[icon=inline-start]) applies to them.
+  "src/components/button.tsx": ["data-icon"],
+}
 
 let tempDir = ""
 let treeDir = ""
@@ -167,7 +171,11 @@ test("we add no attribute that an upstream ancestor selector reacts to", async (
     )
     const allowed = ALLOWED_REACTIVE_ATTRIBUTES[file] ?? []
     for (const name of ours) {
-      if (!theirs.has(name) && reactive.has(name) && !allowed.includes(name)) {
+      if (
+        !theirs.has(name) &&
+        reactive.has(name) &&
+        !allowed.includes(`data-${name}`)
+      ) {
         added.push(`${file}: data-${name}`)
       }
     }

@@ -139,6 +139,7 @@ exactly, and an upstream example is never patched because of our API (only
 for the typecheck reasons below). If an example breaks, the component
 stopped behaving like upstream.
 
+- `src/components/button.tsx`: adds the `brand`, `success` and `warning` variants, `startIcon`/`endIcon`, `loading`/`loadingLabel` and the unnamed icon button warning; keeps link semantics for a `render` link and infers `nativeButton` for another tag (a11y fixes). `"use client"` because of the hooks. Upstream's props render upstream's DOM.
 - `src/examples/chart-example.tsx`: `radialChartData[0]!.visitors` (noUncheckedIndexedAccess).
 - `src/examples/field-example.tsx`: `temperature[0]!` and `temperature[1]!` in the range label (noUncheckedIndexedAccess).
 - `src/examples/sidebar-icon-example.tsx`: `useState(data.teams[0]!)` (noUncheckedIndexedAccess).
