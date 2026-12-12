@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import {
   IconCalendar,
   IconCopy,
+  IconCurrencyBaht,
   IconCurrencyDollar,
   IconMail,
   IconNote,
@@ -189,7 +190,7 @@ export const RenderProp: Story = {
   render: () => (
     <InputGroup render={<fieldset aria-label="Price" className="w-56" />}>
       <InputGroupAddon render={<span className="font-mono" />}>
-        ฿
+        <IconCurrencyBaht aria-hidden="true" />
       </InputGroupAddon>
       <InputGroupInput aria-label="Price in baht" inputMode="decimal" />
       <InputGroupAddon align="inline-end">
@@ -201,9 +202,10 @@ export const RenderProp: Story = {
     const group = canvas.getByRole("group", { name: "Price" })
     await expect(group.tagName).toBe("FIELDSET")
     await expect(group).toHaveAttribute("data-slot", "input-group")
-    await expect(group).not.toHaveAttribute("data-size")
     await expect(group.getBoundingClientRect().width).toBe(224)
-    const currency = canvas.getByText("฿")
+    const currency = group.querySelector<HTMLElement>(
+      "[data-align=inline-start]"
+    )!
     await expect(currency.tagName).toBe("SPAN")
     await expect(currency).toHaveAttribute("data-slot", "input-group-addon")
     await expect(currency).toHaveAttribute("data-align", "inline-start")
@@ -610,7 +612,7 @@ const newButtonSizes = ["default", "lg", "icon", "icon-lg"] as const
  * Runs in every style. An `lg` group is as high as the style's
  * `Button size="lg"` and its input follows it; with a block add-on or a
  * textarea it still grows; no prop is upstream's height; the caller's
- * className wins over `lg`. The sizes InputGroupButton adds are Button's
+ * className on the group wins over `lg`, and on the input it loses. The sizes InputGroupButton adds are Button's
  * own, and `lg` buttons fit an `lg` group.
  */
 export const InputGroupSizeInEveryStyle: Story = {
@@ -648,6 +650,9 @@ export const InputGroupSizeInEveryStyle: Story = {
       <InputGroup size="lg" className="h-12" aria-label="caller">
         <InputGroupInput aria-label="caller input" />
       </InputGroup>
+      <InputGroup size="lg" aria-label="caller on input">
+        <InputGroupInput className="h-12" aria-label="caller class on input" />
+      </InputGroup>
       {newButtonSizes.map((size) => {
         // Icon buttons are named by aria-label, the others by their text.
         const icon = size.startsWith("icon")
@@ -684,6 +689,7 @@ export const InputGroupSizeInEveryStyle: Story = {
       box(canvas.getByRole("button", { name: "Save" })).height
     )
     await expect(height("lg")).toBeGreaterThan(height("default"))
+    await expect(group("lg")).not.toHaveAttribute("data-size")
     // The control follows the group, as upstream's input is as high as
     // upstream's group.
     await expect(inputHeight("default input")).toBe(height("default"))
@@ -703,7 +709,11 @@ export const InputGroupSizeInEveryStyle: Story = {
       inputHeight("upstream input")
     )
 
+    // The caller's height class wins on the group. Inside an `lg` group the
+    // input's height comes from the group, so on InputGroupInput it loses.
     await expect(height("caller")).toBe(48)
+    await expect(height("caller on input")).toBe(height("lg"))
+    await expect(inputHeight("caller class on input")).toBe(height("lg"))
 
     for (const size of newButtonSizes) {
       const ours = canvas.getByRole("button", { name: `ours ${size}` })
@@ -786,7 +796,9 @@ export const Matrix: Story = {
         </React.Fragment>
       ))}
       <InputGroup render={<fieldset aria-label="Price" />}>
-        <InputGroupAddon render={<span />}>฿</InputGroupAddon>
+        <InputGroupAddon render={<span />}>
+          <IconCurrencyBaht aria-hidden="true" />
+        </InputGroupAddon>
         <InputGroupInput aria-label="Price in baht" />
       </InputGroup>
     </div>
