@@ -173,4 +173,15 @@
   .cn-slider-size-lg {
     @apply [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:data-horizontal:h-1.5 [&_[data-slot=slider-track]]:data-vertical:w-1.5;
   }
+
+  /* MARK: Combobox */
+  /* As high as cn-button-size-lg (a minimum, as cn-combobox-chips' min-h-* is) */
+  .cn-combobox-chips-size-lg {
+    @apply min-h-9;
+  }
+
+  /* cn-combobox-empty's classes without its hiding: Base UI's status must stay displayed, so it is flex, and its vertical padding applies only while it has content */
+  .cn-combobox-status {
+    @apply flex w-full justify-center text-center text-sm text-muted-foreground not-empty:py-2;
+  }
 }

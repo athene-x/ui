@@ -72,6 +72,7 @@
         "packages/ui/src/components/button-group.tsx",
         "packages/ui/src/components/calendar.tsx",
         "packages/ui/src/components/checkbox.tsx",
+        "packages/ui/src/components/combobox.tsx",
         "packages/ui/src/components/dialog.tsx",
         "packages/ui/src/components/field.tsx",
         "packages/ui/src/components/input.tsx",

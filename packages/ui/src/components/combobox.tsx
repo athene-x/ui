@@ -1,6 +1,7 @@
 "use client"
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
@@ -22,12 +23,17 @@ function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
 function ComboboxTrigger({
   className,
   children,
+  openLabel,
   ...props
-}: ComboboxPrimitive.Trigger.Props) {
+}: ComboboxPrimitive.Trigger.Props & {
+  /** Accessible name of the trigger (its `aria-label`). */
+  openLabel?: string
+}) {
   return (
     <ComboboxPrimitive.Trigger
       data-slot="combobox-trigger"
       className={cn("cn-combobox-trigger", className)}
+      aria-label={openLabel}
       {...props}
     >
       {children}
@@ -43,12 +49,20 @@ function ComboboxTrigger({
   )
 }
 
-function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
+function ComboboxClear({
+  className,
+  clearLabel,
+  ...props
+}: ComboboxPrimitive.Clear.Props & {
+  /** Accessible name of the clear button (its `aria-label`). */
+  clearLabel?: string
+}) {
   return (
     <ComboboxPrimitive.Clear
       data-slot="combobox-clear"
       render={<InputGroupButton variant="ghost" size="icon-xs" />}
       className={cn("cn-combobox-clear", className)}
+      aria-label={clearLabel}
       {...props}
     >
       <IconPlaceholder
@@ -69,15 +83,33 @@ function ComboboxInput({
   disabled = false,
   showTrigger = true,
   showClear = false,
+  controlSize = "default",
+  inputClassName,
+  openLabel,
+  clearLabel,
   ...props
 }: ComboboxPrimitive.Input.Props & {
   showTrigger?: boolean
   showClear?: boolean
+  /** Height, as `InputGroup`'s `size`. `lg` is as high as a `Button` of size `lg`. */
+  controlSize?: "default" | "lg"
+  /** Class name of the `<input>`. `className` styles the whole group. */
+  inputClassName?: string
+  /** Accessible name of the trigger button. */
+  openLabel?: string
+  /** Accessible name of the clear button. */
+  clearLabel?: string
 }) {
+  // Ours: `controlSize` is the group's height; upstream's `size` stays the
+  // HTML attribute (character width) and still reaches the <input>.
   return (
-    <InputGroup className={cn("cn-combobox-input w-auto", className)}>
+    <InputGroup
+      className={cn("cn-combobox-input w-auto", className)}
+      size={controlSize}
+    >
       <ComboboxPrimitive.Input
         render={<InputGroupInput disabled={disabled} />}
+        className={inputClassName}
         {...props}
       />
       <InputGroupAddon align="inline-end">
@@ -85,13 +117,15 @@ function ComboboxInput({
           <InputGroupButton
             size="icon-xs"
             variant="ghost"
-            render={<ComboboxTrigger />}
+            render={<ComboboxTrigger openLabel={openLabel} />}
             data-slot="input-group-button"
             className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
             disabled={disabled}
           />
         )}
-        {showClear && <ComboboxClear disabled={disabled} />}
+        {showClear && (
+          <ComboboxClear disabled={disabled} clearLabel={clearLabel} />
+        )}
       </InputGroupAddon>
       {children}
     </InputGroup>
@@ -105,20 +139,33 @@ function ComboboxContent({
   align = "start",
   alignOffset = 0,
   anchor,
+  collisionPadding,
+  positionMethod,
+  container,
+  keepMounted,
   ...props
 }: ComboboxPrimitive.Popup.Props &
   Pick<
     ComboboxPrimitive.Positioner.Props,
     "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
-  >) {
+  > &
+  Pick<
+    ComboboxPrimitive.Positioner.Props,
+    "collisionPadding" | "positionMethod"
+  > &
+  Pick<ComboboxPrimitive.Portal.Props, "container" | "keepMounted">) {
+  // Ours: collisionPadding, positionMethod, container and keepMounted pass
+  // on with Base UI's defaults.
   return (
-    <ComboboxPrimitive.Portal>
+    <ComboboxPrimitive.Portal container={container} keepMounted={keepMounted}>
       <ComboboxPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         anchor={anchor}
+        collisionPadding={collisionPadding}
+        positionMethod={positionMethod}
         className="isolate z-50"
       >
         <ComboboxPrimitive.Popup
@@ -135,7 +182,14 @@ function ComboboxContent({
   )
 }
 
-function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
+function ComboboxList({
+  className,
+  listLabel,
+  ...props
+}: ComboboxPrimitive.List.Props & {
+  /** Accessible name of the list (its `aria-label`). */
+  listLabel?: string
+}) {
   return (
     <ComboboxPrimitive.List
       data-slot="combobox-list"
@@ -143,6 +197,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
         "cn-combobox-list overflow-y-auto overscroll-contain",
         className
       )}
+      aria-label={listLabel}
       {...props}
     />
   )
@@ -208,13 +263,48 @@ function ComboboxCollection({ ...props }: ComboboxPrimitive.Collection.Props) {
   )
 }
 
-function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
+function ComboboxEmpty({
+  className,
+  children,
+  emptyLabel,
+  ...props
+}: ComboboxPrimitive.Empty.Props & {
+  /** Text when there are no children; `null` children show nothing. */
+  emptyLabel?: string
+}) {
   return (
     <ComboboxPrimitive.Empty
       data-slot="combobox-empty"
       className={cn("cn-combobox-empty", className)}
       {...props}
-    />
+    >
+      {children === undefined ? emptyLabel : children}
+    </ComboboxPrimitive.Empty>
+  )
+}
+
+// Ours: Base UI's live region for a list that loads. It stays rendered (a
+// live region must not be display: none); its rule takes no room while empty.
+function ComboboxStatus({
+  className,
+  children,
+  loading = false,
+  loadingLabel,
+  ...props
+}: ComboboxPrimitive.Status.Props & {
+  /** Shows `loadingLabel` in place of the children. */
+  loading?: boolean
+  /** Text while `loading`. */
+  loadingLabel?: string
+}) {
+  return (
+    <ComboboxPrimitive.Status
+      data-slot="combobox-status"
+      className={cn("cn-combobox-status", className)}
+      {...props}
+    >
+      {loading ? loadingLabel : children}
+    </ComboboxPrimitive.Status>
   )
 }
 
@@ -231,15 +321,35 @@ function ComboboxSeparator({
   )
 }
 
+// Ours: the height goes through cva because the style transform only resolves
+// a cn-* name that is a plain string, not one behind a condition. It comes
+// after upstream's classes and before the caller's className.
+const comboboxChipsVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "cn-combobox-chips-size-lg",
+    },
+  },
+})
+
 function ComboboxChips({
   className,
+  size = "default",
   ...props
 }: React.ComponentPropsWithRef<typeof ComboboxPrimitive.Chips> &
-  ComboboxPrimitive.Chips.Props) {
+  ComboboxPrimitive.Chips.Props & {
+    /** Minimum height. `lg` is as high as a `Button` of size `lg`. */
+    size?: "default" | "lg"
+  }) {
   return (
     <ComboboxPrimitive.Chips
       data-slot="combobox-chips"
-      className={cn("cn-combobox-chips", className)}
+      className={cn(
+        "cn-combobox-chips",
+        comboboxChipsVariants({ size }),
+        className
+      )}
       {...props}
     />
   )
@@ -249,9 +359,12 @@ function ComboboxChip({
   className,
   children,
   showRemove = true,
+  removeLabel,
   ...props
 }: ComboboxPrimitive.Chip.Props & {
   showRemove?: boolean
+  /** Accessible name of the remove button (its `aria-label`). */
+  removeLabel?: string
 }) {
   return (
     <ComboboxPrimitive.Chip
@@ -268,6 +381,7 @@ function ComboboxChip({
           render={<Button variant="ghost" size="icon-xs" />}
           className="cn-combobox-chip-remove"
           data-slot="combobox-chip-remove"
+          aria-label={removeLabel}
         >
           <IconPlaceholder
             lucide="XIcon"
@@ -320,4 +434,6 @@ export {
   ComboboxTrigger,
   ComboboxValue,
   useComboboxAnchor,
+  ComboboxClear,
+  ComboboxStatus,
 }

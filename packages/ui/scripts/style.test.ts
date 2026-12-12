@@ -327,6 +327,8 @@ const SIZE_RULES: readonly SizeRule[] = [
     upstreamVariant: "data-horizontal:",
     plus: 0.5,
   },
+  // ComboboxChips `size="lg"`: a minimum height as high as `Button size="lg"`.
+  { ours: "cn-combobox-chips-size-lg", same: "cn-button-size-lg" },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */
