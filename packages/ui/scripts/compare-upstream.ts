@@ -81,6 +81,17 @@ function names(dependencies: string[] | undefined): string[] {
   )
 }
 
+/** Package names without a version: `@base-ui/react@^1` is `@base-ui/react`. */
+function packageNames(dependencies: string[] | undefined): string[] {
+  return sorted([
+    ...new Set(
+      (dependencies ?? []).map((dependency) =>
+        dependency.replace(/(?<=.)@.*$/, "")
+      )
+    ),
+  ])
+}
+
 function sorted(values: string[] | undefined): string[] {
   // oxlint-disable-next-line unicorn/no-array-sort -- a copy; lib lacks toSorted
   return [...(values ?? [])].sort()
@@ -100,27 +111,43 @@ export async function compareItem(
   patches: ReadonlySet<string>
 ): Promise<{ equal: boolean; differences: Difference[] }> {
   const differences: Difference[] = []
-  // An item with a file under Patches is one we changed on purpose, so every
-  // difference of it is known: its dependencies move with its files.
+  // An item with a file under Patches is one we changed on purpose, so a
+  // difference in its content is known, and so is a dependency it adds. A
+  // dependency of upstream's that ours lacks is not: what we change only
+  // adds, so the client would miss something upstream's code needs.
   const changed = (ours.files ?? []).some((file) => patches.has(file.path))
-  const report = (what: string) =>
-    differences.push({ item: name, what, known: changed })
+  const report = (what: string, known = changed) =>
+    differences.push({ item: name, what, known })
 
-  if (!sameList(sorted(ours.dependencies), sorted(theirs.dependencies))) {
-    report(
-      `dependencies: ours [${sorted(ours.dependencies)}] vs shadcn [${sorted(theirs.dependencies)}]`
+  const reportList = (
+    kind: string,
+    our: string[],
+    their: string[],
+    // Names without versions, for what ours lacks.
+    ourNames: string[] = our,
+    theirNames: string[] = their
+  ) => {
+    if (sameList(our, their)) return
+    report(`${kind}: ours [${our}] vs shadcn [${their}]`)
+    const dropped = theirNames.filter(
+      (dependency) => !ourNames.includes(dependency)
     )
+    if (changed && dropped.length > 0) {
+      report(`${kind}: ours lacks [${dropped}]`, false)
+    }
   }
-  if (
-    !sameList(
-      names(ours.registryDependencies),
-      names(theirs.registryDependencies)
-    )
-  ) {
-    report(
-      `registryDependencies: ours [${names(ours.registryDependencies)}] vs shadcn [${names(theirs.registryDependencies)}]`
-    )
-  }
+  reportList(
+    "dependencies",
+    sorted(ours.dependencies),
+    sorted(theirs.dependencies),
+    packageNames(ours.dependencies),
+    packageNames(theirs.dependencies)
+  )
+  reportList(
+    "registryDependencies",
+    names(ours.registryDependencies),
+    names(theirs.registryDependencies)
+  )
 
   const theirFiles = new Map(
     (theirs.files ?? []).map((file) => [path.basename(file.path), file])

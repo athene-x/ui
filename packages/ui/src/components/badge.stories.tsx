@@ -2,6 +2,8 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconCircleCheck } from "@tabler/icons-react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 import { expect, spyOn, userEvent } from "storybook/test"
 
 import { Badge, badgeVariants } from "@athene-x/ui/components/badge"
@@ -124,23 +126,51 @@ export const Narrow: Story = {
   }),
 }
 
-// Upstream's badge, as its badge.tsx renders it, to compare attributes with.
+// Upstream's badge, copied from its badge.tsx (scripts/replicas.test.ts keeps
+// the copy equal), to compare with.
+// upstream-replica: badge badgeVariants Badge
+const upstreamBadgeVariants = cva(
+  "cn-badge group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none",
+  {
+    variants: {
+      variant: {
+        default: "cn-badge-variant-default",
+        secondary: "cn-badge-variant-secondary",
+        destructive: "cn-badge-variant-destructive",
+        outline: "cn-badge-variant-outline",
+        ghost: "cn-badge-variant-ghost",
+        link: "cn-badge-variant-link",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
+
 function UpstreamBadge({
   className,
   variant = "default",
   render,
   ...props
-}: useRender.ComponentProps<"span"> & { variant?: "default" }) {
+}: useRender.ComponentProps<"span"> &
+  VariantProps<typeof upstreamBadgeVariants>) {
   return useRender({
     defaultTagName: "span",
     props: mergeProps<"span">(
-      { className: badgeVariants({ variant, className }) },
+      {
+        className: cn(upstreamBadgeVariants({ variant }), className),
+      },
       props
     ),
     render,
-    state: { slot: "badge", variant },
+    state: {
+      slot: "badge",
+      variant,
+    },
   })
 }
+// end upstream-replica
 
 export const Attributes: Story = {
   render: () => (

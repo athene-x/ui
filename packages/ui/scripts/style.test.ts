@@ -66,6 +66,23 @@ test("findUnruledNames reports a new name without a rule, with its style", () =>
   )
 })
 
+test("findUnruledNames reports a new name whose rule has no class", () => {
+  const empty = Object.fromEntries(
+    STYLES.map((s) => [
+      s,
+      { "cn-known": "p-1", "cn-new": s === "nova" ? "  " : "p-2" },
+    ])
+  ) as unknown as Record<StyleName, Record<string, string>>
+  assert.deepEqual(
+    findUnruledNames({
+      sources: ['cn("cn-known cn-new")'],
+      upstreamSources: [],
+      maps: empty,
+    }),
+    [{ style: "nova", name: "cn-new" }]
+  )
+})
+
 test("findUnruledNames ignores names that upstream sources already use", () => {
   assert.deepEqual(
     findUnruledNames({
@@ -88,39 +105,146 @@ test("findUnruledNames ignores the names the CLI resolves", () => {
   )
 })
 
-test("our button variants exist in every style", async () => {
-  const empty: string[] = []
-  for (const style of STYLES) {
-    const map = await loadStyleMap(style)
-    for (const name of [
-      "cn-button-variant-brand",
-      "cn-button-variant-success",
-      "cn-button-variant-warning",
-    ]) {
-      if (!map[name]?.trim()) empty.push(`${style}: ${name}`)
+type DerivedRule = {
+  /** Our rule, such as `cn-button-variant-brand`. */
+  ours: string
+  /** Upstream's rule it copies, such as `cn-button-variant-default`. */
+  from: string
+  /** The colour name in upstream's rule and the one ours uses instead. */
+  colour: [string, string]
+}
+
+/**
+ * Our colour variants that are upstream's rule with another colour. Badge's
+ * colour rules are not among them: they set custom properties that the
+ * appearance rules read, not a copy of an upstream variant.
+ */
+const DERIVED_RULES: readonly DerivedRule[] = [
+  {
+    ours: "cn-button-variant-brand",
+    from: "cn-button-variant-default",
+    colour: ["primary", "brand"],
+  },
+  {
+    ours: "cn-button-variant-success",
+    from: "cn-button-variant-destructive",
+    colour: ["destructive", "success"],
+  },
+  {
+    ours: "cn-button-variant-warning",
+    from: "cn-button-variant-destructive",
+    colour: ["destructive", "warning"],
+  },
+]
+
+/**
+ * Where a derived rule differs from upstream's on purpose, in every style:
+ * the classes it leaves out of upstream's (after the colour is substituted),
+ * the classes it adds, and why.
+ */
+const DERIVED_EXCEPTIONS: Record<
+  string,
+  { drop: string[]; add: string[]; why: string }
+> = {}
+
+function classSet(classes: string | undefined): string[] {
+  // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array
+  return (classes ?? "").split(/\s+/).filter(Boolean).sort()
+}
+
+/** How each derived rule differs from upstream's rule with its colour. */
+function derivedRuleProblems(
+  style: string,
+  ourMap: Record<string, string>,
+  upstreamMap: Record<string, string>,
+  rules: readonly DerivedRule[] = DERIVED_RULES,
+  exceptions: typeof DERIVED_EXCEPTIONS = DERIVED_EXCEPTIONS
+): string[] {
+  return rules.flatMap(({ ours: name, from, colour: [theirs, mine] }) => {
+    const exception: { drop: string[]; add: string[] } = exceptions[name] ?? {
+      drop: [],
+      add: [],
     }
+    const derived = classSet(
+      (upstreamMap[from] ?? "").replace(
+        new RegExp(`\\b${theirs}\\b`, "g"),
+        mine
+      )
+    )
+    const want = classSet(
+      [
+        ...derived.filter((c) => !exception.drop.includes(c)),
+        ...exception.add,
+      ].join(" ")
+    )
+    const have = classSet(ourMap[name])
+    if (derived.length === 0) return [`${style}: upstream has no ${from}`]
+    return [
+      ...want.filter((c) => !have.includes(c)).map((c) => `missing ${c}`),
+      ...have.filter((c) => !want.includes(c)).map((c) => `extra ${c}`),
+    ].map((text) => `${style}: ${name}: ${text}`)
+  })
+}
+
+test("derivedRuleProblems reports a class upstream's rule changed", () => {
+  const rules = [DERIVED_RULES[0]!]
+  const defaultRule = {
+    "cn-button-variant-default": "bg-primary hover:bg-primary/80",
   }
-  assert.deepEqual(empty, [])
+  assert.deepEqual(
+    derivedRuleProblems(
+      "x",
+      { "cn-button-variant-brand": "hover:bg-brand/80 bg-brand" },
+      defaultRule,
+      rules,
+      {}
+    ),
+    []
+  )
+  assert.deepEqual(
+    derivedRuleProblems(
+      "x",
+      { "cn-button-variant-brand": "bg-brand hover:bg-brand/80" },
+      { "cn-button-variant-default": "bg-primary hover:bg-primary/90" },
+      rules,
+      {}
+    ),
+    [
+      "x: cn-button-variant-brand: missing hover:bg-brand/90",
+      "x: cn-button-variant-brand: extra hover:bg-brand/80",
+    ]
+  )
+  // A named exception is the only difference allowed.
+  assert.deepEqual(
+    derivedRuleProblems(
+      "x",
+      { "cn-button-variant-brand": "bg-brand hover:bg-brand/90" },
+      defaultRule,
+      rules,
+      {
+        "cn-button-variant-brand": {
+          drop: ["hover:bg-brand/80"],
+          add: ["hover:bg-brand/90"],
+          why: "test",
+        },
+      }
+    ),
+    []
+  )
 })
 
-test("our badge names exist in every style", async () => {
-  const empty: string[] = []
+test("our derived colour variants are upstream's rule with the colour changed", async () => {
+  const problems: string[] = []
   for (const style of STYLES) {
-    const map = await loadStyleMap(style)
-    for (const name of [
-      "cn-badge-color-brand",
-      "cn-badge-color-success",
-      "cn-badge-color-warning",
-      "cn-badge-color-destructive",
-      "cn-badge-appearance-soft",
-      "cn-badge-appearance-solid",
-      "cn-badge-appearance-outline",
-      "cn-badge-size-sm",
-    ]) {
-      if (!map[name]?.trim()) empty.push(`${style}: ${name}`)
-    }
+    problems.push(
+      ...derivedRuleProblems(
+        style,
+        await loadStyleMap(style),
+        await loadUpstreamStyleMap(style)
+      )
+    )
   }
-  assert.deepEqual(empty, [])
+  assert.deepEqual(problems, [])
 })
 
 const SPACING_STEPS = [2, 3, 4, 6, 8]
@@ -192,18 +316,12 @@ async function overlaySpacingProblems(
 }
 
 test("alert dialog spacing is one step under upstream's padding", async () => {
-  const problems = await overlaySpacingProblems(
-    {
-      content: "cn-alert-dialog-content",
-      footer: "cn-alert-dialog-footer",
-      spacing: "cn-alert-dialog-content-spacing-sm",
-      footerSlot: "alert-dialog-footer",
-    },
-    ({ style, map }) =>
-      map["cn-alert-dialog-media-variant-destructive"]?.trim()
-        ? []
-        : [`${style}: cn-alert-dialog-media-variant-destructive`]
-  )
+  const problems = await overlaySpacingProblems({
+    content: "cn-alert-dialog-content",
+    footer: "cn-alert-dialog-footer",
+    spacing: "cn-alert-dialog-content-spacing-sm",
+    footerSlot: "alert-dialog-footer",
+  })
   assert.deepEqual(problems, [])
 })
 

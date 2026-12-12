@@ -72,3 +72,36 @@ test("differences of an item we changed are known", async () => {
   assert.equal(unlisted.differences.length, 3)
   assert.ok(unlisted.differences.every((difference) => !difference.known))
 })
+
+test("a dependency upstream's item has and ours lacks is not known", async () => {
+  const theirItem = {
+    registryDependencies: ["button", "badge"],
+    dependencies: ["@base-ui/react", "lucide-react"],
+    files: [{ path: FILE, content: "export const a = 2\n" }],
+  }
+  const result = await compareItem(
+    "thing",
+    {
+      registryDependencies: ["button"],
+      dependencies: ["@base-ui/react@^1.9.0"],
+      files: [{ path: FILE, content: "export const a = 1\n" }],
+    },
+    theirItem,
+    "nova",
+    new Set([FILE])
+  )
+  assert.deepEqual(
+    result.differences
+      .filter((difference) => !difference.known)
+      .map((difference) => difference.what),
+    [
+      "dependencies: ours lacks [lucide-react]",
+      "registryDependencies: ours lacks [badge]",
+    ]
+  )
+  // The content and the lists themselves still differ on purpose.
+  assert.equal(
+    result.differences.filter((difference) => difference.known).length,
+    3
+  )
+})

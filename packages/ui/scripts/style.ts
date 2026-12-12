@@ -93,9 +93,11 @@ export function findUnruledNames(input: {
   const ours = [...namesIn(input.sources)].filter(
     (name) => !upstream.has(name) && !CLI_NAMES.has(name)
   )
+  // A rule must give the name classes: a key with an empty rule styles
+  // nothing.
   return STYLES.flatMap((style) =>
     ours
-      .filter((name) => !(name in input.maps[style]))
+      .filter((name) => !input.maps[style][name]?.trim())
       .map((name) => ({ style, name }))
   )
 }

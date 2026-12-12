@@ -1129,18 +1129,37 @@ export const BodyFocusRing: Story = {
 
 export const BodyFocusRingDark: Story = inDark(BodyFocusRing)
 
-// Upstream's DialogContent, as its dialog.tsx renders it, to compare with.
+// Upstream's DialogContent and the parts it renders, copied from its
+// dialog.tsx (scripts/replicas.test.ts keeps the copy equal), to compare with.
+// upstream-replica: dialog DialogPortal DialogOverlay DialogContent
+function UpstreamDialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
+}
+
+function UpstreamDialogOverlay({
+  className,
+  ...props
+}: DialogPrimitive.Backdrop.Props) {
+  return (
+    <DialogPrimitive.Backdrop
+      data-slot="dialog-overlay"
+      className={cn("cn-dialog-overlay fixed inset-0 isolate z-50", className)}
+      {...props}
+    />
+  )
+}
+
 function UpstreamDialogContent({
   className,
   children,
+  showCloseButton = true,
   ...props
-}: DialogPrimitive.Popup.Props) {
+}: DialogPrimitive.Popup.Props & {
+  showCloseButton?: boolean
+}) {
   return (
-    <DialogPrimitive.Portal data-slot="dialog-portal">
-      <DialogPrimitive.Backdrop
-        data-slot="dialog-overlay"
-        className="cn-dialog-overlay fixed inset-0 isolate z-50"
-      />
+    <UpstreamDialogPortal>
+      <UpstreamDialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
@@ -1150,29 +1169,32 @@ function UpstreamDialogContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close
-          data-slot="dialog-close"
-          render={
-            <Button
-              variant="ghost"
-              className="cn-dialog-close"
-              size="icon-sm"
+        {showCloseButton && (
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            render={
+              <Button
+                variant="ghost"
+                className="cn-dialog-close"
+                size="icon-sm"
+              />
+            }
+          >
+            <IconPlaceholder
+              lucide="XIcon"
+              tabler="IconX"
+              hugeicons="Cancel01Icon"
+              phosphor="XIcon"
+              remixicon="RiCloseLine"
             />
-          }
-        >
-          <IconPlaceholder
-            lucide="XIcon"
-            tabler="IconX"
-            hugeicons="Cancel01Icon"
-            phosphor="XIcon"
-            remixicon="RiCloseLine"
-          />
-          <span className="sr-only">Close</span>
-        </DialogPrimitive.Close>
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Popup>
-    </DialogPrimitive.Portal>
+    </UpstreamDialogPortal>
   )
 }
+// end upstream-replica
 
 function ProfileParts() {
   return (
