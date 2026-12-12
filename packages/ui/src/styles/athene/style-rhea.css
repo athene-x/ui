@@ -156,4 +156,15 @@
   .cn-radio-group-item-size-lg {
     @apply size-5 [&_[data-slot=radio-group-indicator]>span]:size-2.5 dark:[&_[data-slot=radio-group-indicator]>span]:size-3;
   }
+
+  /* MARK: Switch */
+  /* As much over the default as upstream's default is over sm: data-[size=default]:h-5 w-8 over sm's h-4 w-6 */
+  .cn-switch-size-lg {
+    @apply data-[size=lg]:h-6 data-[size=lg]:w-10;
+  }
+
+  /* The thumb as much over the default (size-4) as the default is over sm (size-3); upstream's travel is the same for every size. It is physical and the CLI adds its rtl: twin only on install, so ours carries the twin for lg itself (in the CLI's form) for dir="rtl". */
+  .cn-switch-thumb-size-lg {
+    @apply group-data-[size=lg]/switch:size-5 rtl:group-data-[size=lg]/switch:data-checked:-translate-x-[calc(100%-4px)];
+  }
 }

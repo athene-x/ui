@@ -233,6 +233,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "radio-group",
     "select",
     "separator",
+    "switch",
     "textarea",
     "toggle",
     "toggle-group",
