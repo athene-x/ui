@@ -1,16 +1,30 @@
 "use client"
 
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 import {
   DayPicker,
   getDefaultClassNames,
+  type DateRange,
   type DayButton,
   type Locale,
 } from "react-day-picker"
 
 import { Button, buttonVariants } from "@athene-x/ui/components/button"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+
+// Ours: the size goes through cva because the style transform only resolves a
+// cn-* name that is a plain string, not one behind a condition. It comes
+// after upstream's classes and before the caller's className.
+const calendarVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "cn-calendar-size-lg",
+    },
+  },
+})
 
 function Calendar({
   className,
@@ -21,9 +35,19 @@ function Calendar({
   locale,
   formatters,
   components,
+  size = "default",
+  previousMonthLabel,
+  nextMonthLabel,
+  labels,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
+  /** Size of the day cells. `lg` is two steps larger than upstream's. */
+  size?: "default" | "lg"
+  /** Accessible name of the previous month button; `labels.labelPrevious` wins. */
+  previousMonthLabel?: string
+  /** Accessible name of the next month button; `labels.labelNext` wins. */
+  nextMonthLabel?: string
 }) {
   const defaultClassNames = getDefaultClassNames()
 
@@ -34,10 +58,20 @@ function Calendar({
         "cn-calendar group/calendar bg-background in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
+        calendarVariants({ size }),
         className
       )}
       captionLayout={captionLayout}
       locale={locale}
+      labels={{
+        ...(previousMonthLabel !== undefined && {
+          labelPrevious: () => previousMonthLabel,
+        }),
+        ...(nextMonthLabel !== undefined && {
+          labelNext: () => nextMonthLabel,
+        }),
+        ...labels,
+      }}
       formatters={{
         formatMonthDropdown: (date) =>
           date.toLocaleString(locale?.code, { month: "short" }),
@@ -243,3 +277,4 @@ function CalendarDayButton({
 }
 
 export { Calendar, CalendarDayButton }
+export type { DateRange }

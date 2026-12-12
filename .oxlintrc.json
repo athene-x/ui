@@ -70,6 +70,7 @@
         "packages/ui/src/components/button.tsx",
         "packages/ui/src/components/button-client.tsx",
         "packages/ui/src/components/button-group.tsx",
+        "packages/ui/src/components/calendar.tsx",
         "packages/ui/src/components/dialog.tsx",
         "packages/ui/src/components/field.tsx",
         "packages/ui/src/components/input.tsx",
