@@ -305,6 +305,8 @@ const SIZE_RULES: readonly SizeRule[] = [
   { ours: "cn-native-select-size-lg", same: "cn-button-size-lg" },
   // SelectTrigger `size="lg"`: as high as `Button size="lg"`.
   { ours: "cn-select-trigger-size-lg", same: "cn-button-size-lg" },
+  // Checkbox `size="lg"`: one step over upstream's box.
+  { ours: "cn-checkbox-size-lg", from: "cn-checkbox", plus: 1 },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */

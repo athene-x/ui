@@ -145,4 +145,10 @@
   .cn-select-empty {
     @apply w-full py-2 text-center text-sm text-muted-foreground;
   }
+
+  /* MARK: Checkbox */
+  /* One step over cn-checkbox's size-4.5; the icon half a step over cn-checkbox-indicator's size-3.5, reached through the indicator's slot */
+  .cn-checkbox-size-lg {
+    @apply size-5.5 **:data-[slot=checkbox-indicator]:[&>svg]:size-4;
+  }
 }
