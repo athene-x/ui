@@ -288,6 +288,10 @@ type SizeRule = {
 const SIZE_RULES: readonly SizeRule[] = [
   // Input `controlSize="lg"`: as high as the style's `Button size="lg"`.
   { ours: "cn-input-control-size-lg", same: "cn-button-size-lg" },
+  // Toggle's icon sizes: as high as the text size beside them.
+  { ours: "cn-toggle-size-icon", same: "cn-toggle-size-default" },
+  { ours: "cn-toggle-size-icon-sm", same: "cn-toggle-size-sm" },
+  { ours: "cn-toggle-size-icon-lg", same: "cn-toggle-size-lg" },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */

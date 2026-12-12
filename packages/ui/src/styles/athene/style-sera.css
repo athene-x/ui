@@ -96,4 +96,18 @@
   .cn-field-text {
     @apply text-left text-sm tracking-normal text-muted-foreground normal-case [[data-variant=legend]+&]:-mt-1.5;
   }
+
+  /* MARK: Toggle */
+  /* A square as high as the text button of the size beside it: cn-toggle-size-default, -sm and -lg, with no horizontal padding */
+  .cn-toggle-size-icon {
+    @apply size-10;
+  }
+
+  .cn-toggle-size-icon-sm {
+    @apply size-9;
+  }
+
+  .cn-toggle-size-icon-lg {
+    @apply size-11;
+  }
 }
