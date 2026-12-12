@@ -361,6 +361,7 @@ export const ContainerAndCollisionPadding: Story = {
     const list = await screen.findByRole("listbox")
     await expect(canvas.getByTestId("portal-target").contains(list)).toBe(true)
     await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
   }),
 }
 
@@ -842,6 +843,18 @@ export const EmptyOpen: Story = {
       </Select>
     </div>
   ),
+  // Runs in every style: axe checks the page after this, so the open popup
+  // and its option must be there first.
+  play: async () => {
+    const list = await screen.findByRole("listbox", { name: "Choices" })
+    await expect(list).toBeVisible()
+    const option = within(list).getByRole("option", {
+      name: "No options found",
+    })
+    await expect(option).toBeVisible()
+    await expect(option).toHaveAttribute("aria-disabled", "true")
+    await expect(option).toHaveAttribute("data-slot", "select-empty")
+  },
 }
 
 export const EmptyOpenDark = inDark(EmptyOpen)
