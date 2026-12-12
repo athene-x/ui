@@ -79,4 +79,10 @@
   .cn-input-control-size-lg {
     @apply h-11;
   }
+
+  /* MARK: Textarea */
+  /* Taller than the textarea's own min-h-16; cn-textarea's px-0 stays */
+  .cn-textarea-size-lg {
+    @apply min-h-20;
+  }
 }
