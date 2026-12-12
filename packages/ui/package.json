@@ -55,6 +55,7 @@
     "@vitest/browser": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "@workspace/typescript-config": "workspace:*",
+    "axe-core": "4.14.1",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "playwright": "catalog:",
