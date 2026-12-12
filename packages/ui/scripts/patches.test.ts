@@ -92,6 +92,36 @@ async function readOrUndefined(file: string): Promise<string | undefined> {
   return readFile(file, "utf8").catch(() => undefined)
 }
 
+/** Patched files directly in src/components, such as `src/components/button.tsx`. */
+async function patchedComponents(): Promise<string[]> {
+  return [...(await patches())].filter((file) =>
+    /^src\/components\/[^/]+\.tsx$/.test(file)
+  )
+}
+
+/**
+ * `src/components/<name>-client.tsx` for `src/components/<name>.tsx`: the
+ * part of a component we changed that needs the client (UPSTREAM.md). The
+ * guards below count it as part of `<name>.tsx`.
+ */
+function clientPartOf(file: string): string {
+  return file.replace(/\.tsx$/, "-client.tsx")
+}
+
+/** A component's source, followed by its client part's if it has one. */
+async function withClientPart(file: string): Promise<string | undefined> {
+  const own = await readOrUndefined(path.join(packageDir, file))
+  const client = await readOrUndefined(
+    path.join(packageDir, clientPartOf(file))
+  )
+  return client === undefined ? own : `${own ?? ""}\n${client}`
+}
+
+/** Whether the first statement is the "use client" directive. */
+function startsWithUseClient(source: string): boolean {
+  return /^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*["']use client["']/.test(source)
+}
+
 test("Patches lists exactly the files that differ from upstream", async () => {
   const differing = new Set<string>()
   for (const relative of await filesUnder(treeDir)) {
@@ -163,9 +193,8 @@ test("we add no attribute that an upstream ancestor selector reacts to", async (
   const added: string[] = []
   for (const file of await patches()) {
     if (!file.startsWith("src/components/")) continue
-    const ours = dataAttributes(
-      await readOrUndefined(path.join(packageDir, file))
-    )
+    // Upstream's one file against ours and its client part together.
+    const ours = dataAttributes(await withClientPart(file))
     const theirs = dataAttributes(
       await readOrUndefined(path.join(treeDir, file.slice("src/".length)))
     )
@@ -203,18 +232,72 @@ test("components we changed are linted for a11y", async () => {
       lastOff = index
     }
   })
-  const linted = config.overrides.flatMap((override, index) =>
-    index > lastOff &&
-    A11Y_RULES_FOR_OUR_CODE.every((rule) => override.rules?.[rule] === "error")
-      ? override.files
-      : []
+  const lintingOverrides = config.overrides.filter(
+    (override, index) =>
+      index > lastOff &&
+      A11Y_RULES_FOR_OUR_CODE.every(
+        (rule) => override.rules?.[rule] === "error"
+      )
   )
-  const missing = [...(await patches())]
-    .filter((file) => file.startsWith("src/components/"))
-    .filter((file) => !linted.includes(`packages/ui/${file}`))
+  const missing: string[] = []
+  for (const file of await patches()) {
+    if (!file.startsWith("src/components/")) continue
+    const own = lintingOverrides.filter((override) =>
+      override.files.includes(`packages/ui/${file}`)
+    )
+    if (own.length === 0) {
+      missing.push(file)
+      continue
+    }
+    // A client part is linted with its component, in the same override.
+    const client = clientPartOf(file)
+    if (
+      (await readOrUndefined(path.join(packageDir, client))) !== undefined &&
+      !own.some((override) => override.files.includes(`packages/ui/${client}`))
+    ) {
+      missing.push(client)
+    }
+  }
   assert.deepEqual(
     missing,
     [],
-    "add an override after the one that turns the rules off, setting all seven to error, with these files"
+    "add an override after the one that turns the rules off, setting all seven to error, with these files (a client part in its component's override)"
+  )
+})
+
+test("a changed component keeps upstream's directive", async () => {
+  const changed: string[] = []
+  for (const file of await patchedComponents()) {
+    const ours = await readOrUndefined(path.join(packageDir, file))
+    const theirs = await readOrUndefined(
+      path.join(treeDir, file.slice("src/".length))
+    )
+    if (ours === undefined || theirs === undefined) continue
+    if (startsWithUseClient(ours) !== startsWithUseClient(theirs)) {
+      changed.push(
+        `${file}: ${startsWithUseClient(ours) ? "adds" : "drops"} "use client"`
+      )
+    }
+  }
+  assert.deepEqual(
+    changed,
+    [],
+    "what upstream exports from a file without the directive must stay callable from a server component: move hooks into <name>-client.tsx (UPSTREAM.md)"
+  )
+})
+
+test("a client part exists only for a component we changed", async () => {
+  const listed = await patches()
+  const upstreamFiles = new Set(await filesUnder(treeDir))
+  const orphans = (await readdir(path.join(packageDir, "src/components")))
+    .filter((name) => name.endsWith("-client.tsx"))
+    // A file upstream ships under such a name is upstream's, not a client part.
+    .filter((name) => !upstreamFiles.has(`components/${name}`))
+    .map((name) => `src/components/${name}`)
+    .filter((file) => !listed.has(file.replace(/-client\.tsx$/, ".tsx")))
+  assert.deepEqual(
+    orphans,
+    [],
+    "a <name>-client.tsx needs <name>.tsx under Patches in UPSTREAM.md"
   )
 })

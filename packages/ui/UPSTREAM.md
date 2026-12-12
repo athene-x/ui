@@ -33,7 +33,8 @@ script adds files but never deletes any), for example
 
    The diff must list only the files under Patches. ("Only in src" files are
    ours alone: `lib/utils.ts`, `internal/icon-placeholder.tsx`,
-   `examples/a11y-exceptions.ts`, `styles/`, ...) Any other file is a hand edit
+   `examples/a11y-exceptions.ts`, `styles/`, `components/<name>-client.tsx`,
+   ...) Any other file is a hand edit
    that is not recorded: record it under Patches or undo it first.
 
 2. Change `UPSTREAM_COMMIT` in `scripts/upstream.ts`, then vendor the new
@@ -131,6 +132,21 @@ order and line breaks. Dependencies and registry dependencies are compared as
 sorted lists, leaving out `tokens`, which only we have. The build formats the
 files it ships with the same config.
 
+## Client parts
+
+A file upstream ships without `"use client"` stays without it, so what it
+exports stays callable from a server component (for example
+`buttonVariants()` in a server page). When our additions need hooks, effects
+or refs, that code goes in `src/components/<name>-client.tsx`, which starts
+with `"use client"` and is its own registry item `<name>-client`
+(`registry:ui`, in `registry.json`). `<name>.tsx` imports it as
+`@athene-x/ui/components/<name>-client`, so the build adds the registry
+dependency; the client part never imports `<name>.tsx`. These files are ours
+alone: upstream has no counterpart, so they are not listed under Patches, and
+a merge never touches them. `scripts/patches.test.ts` counts a client part as
+part of its `<name>.tsx`, which must be under Patches, and fails when a
+patched component's directive differs from upstream's.
+
 ## Patches
 
 Files in `src/` that differ from upstream, with the reason. `scripts/patches.test.ts`
@@ -139,7 +155,7 @@ exactly, and an upstream example is never patched because of our API (only
 for the typecheck reasons below). If an example breaks, the component
 stopped behaving like upstream.
 
-- `src/components/button.tsx`: adds the `brand`, `success` and `warning` variants, `startIcon`/`endIcon`, `loading`/`loadingLabel` and the unnamed icon button warning; keeps link semantics for a `render` link and infers `nativeButton` for another tag (a11y fixes). `"use client"` because of the hooks. Upstream's props render upstream's DOM.
+- `src/components/button.tsx`: adds the `brand`, `success` and `warning` variants and the `startIcon`/`endIcon`, `loading`/`loadingLabel` props, and renders `ButtonClient` from `button-client.tsx` instead of Base UI's `Button`, passing the class from `buttonVariants` and the size. Still no `"use client"`, so `buttonVariants` stays callable from a server component. `button-client.tsx` holds the icons, loading, the unnamed icon button warning and the a11y fixes (link semantics for a `render` link, `nativeButton` inferred for another tag), and renders Base UI's `Button`. Upstream's props render upstream's DOM.
 - `src/examples/chart-example.tsx`: `radialChartData[0]!.visitors` (noUncheckedIndexedAccess).
 - `src/examples/field-example.tsx`: `temperature[0]!` and `temperature[1]!` in the range label (noUncheckedIndexedAccess).
 - `src/examples/sidebar-icon-example.tsx`: `useState(data.teams[0]!)` (noUncheckedIndexedAccess).

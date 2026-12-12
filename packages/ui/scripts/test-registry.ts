@@ -143,6 +143,13 @@ type Tokens = { light: Record<string, string>; dark: Record<string, string> }
 /** menuColor "inverted" turns cn-menu-target into the class `dark`. */
 const invertedMenu = /[\s"]dark[\s"]/
 
+/**
+ * A file whose first statement is "use client". Upstream's button.tsx has
+ * none, so buttonVariants stays callable from a server component; the hooks
+ * live in button-client.tsx.
+ */
+const useClient = /^"use client"/
+
 /** Creates a client project that installs from the per-style registry. */
 async function createClient(dir: string, client: Client, registry: string) {
   await mkdir(path.join(dir, "src/app"), { recursive: true })
@@ -455,10 +462,11 @@ try {
           has: ["ml-auto", 'from "lucide-react"'],
           lacks: [invertedMenu],
         },
+        { file: "button", has: ["rounded-lg"], lacks: [useClient] },
         {
-          file: "button",
+          file: "button-client",
           has: [
-            "rounded-lg",
+            useClient,
             /import \{[^}]*\bLoader2Icon\b[^}]*\} from "lucide-react"/,
           ],
         },
@@ -512,10 +520,11 @@ try {
           has: ["ms-auto", 'from "@tabler/icons-react"', invertedMenu],
           lacks: ["ml-auto"],
         },
+        { file: "button", has: ["rounded-none"], lacks: [useClient] },
         {
-          file: "button",
+          file: "button-client",
           has: [
-            "rounded-none",
+            useClient,
             /import \{[^}]*\bIconLoader\b[^}]*\} from "@tabler\/icons-react"/,
           ],
         },
@@ -541,7 +550,13 @@ try {
       rtl: false,
       css: layeredCss,
       items,
-      files: [{ file: "button", has: ["rounded-md", "text-xs/relaxed"] }],
+      files: [
+        {
+          file: "button",
+          has: ["rounded-md", "text-xs/relaxed"],
+          lacks: [useClient],
+        },
+      ],
       // Its :root and .dark beat the :where() defaults in the same layer;
       // it sets no dark background, so its light one stays.
       colors: () => ({
@@ -572,7 +587,10 @@ try {
             "uppercase",
             "tracking-widest",
           ],
+          lacks: [useClient],
         },
+        // Installing button alone brings its client part.
+        { file: "button-client", has: [useClient] },
       ],
       colors: defaults,
     },

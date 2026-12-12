@@ -64,7 +64,10 @@
       }
     },
     {
-      "files": ["packages/ui/src/components/button.tsx"],
+      "files": [
+        "packages/ui/src/components/button.tsx",
+        "packages/ui/src/components/button-client.tsx"
+      ],
       "rules": {
         "jsx-a11y/anchor-is-valid": "error",
         "jsx-a11y/click-events-have-key-events": "error",
