@@ -1003,6 +1003,132 @@ export const BodyRefStaysAttached: Story = {
   }),
 }
 
+function OwnCloseCases() {
+  const [index, setIndex] = useState(0)
+  return (
+    <>
+      <Driver count={spacingCases.length} onCase={setIndex} />
+      <Dialog defaultOpen>
+        <DialogTrigger render={<Button variant="outline" />}>
+          Release notes
+        </DialogTrigger>
+        <DialogContent showCloseButton={false} spacing={spacingCases[index]}>
+          <DialogTitle className="sr-only">Release notes</DialogTitle>
+          <DialogBody className="flex flex-col gap-3">{paragraphs}</DialogBody>
+          <DialogClose
+            render={
+              <Button variant="outline" className="relative top-1 right-1" />
+            }
+          >
+            Done
+          </DialogClose>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+// Runs in every style. Without the X, a close button of the caller's as the
+// content's last child is not taken for it: the body keeps the gap and its
+// divider above the button, gets no room for an X, and the button keeps its
+// own position classes (sera moves the X under spacing="sm").
+export const OwnCloseButtonLast: Story = {
+  render: () => <OwnCloseCases />,
+  play: async ({ canvas }) => {
+    const dialog = await findDialog()
+    const body = dialog.querySelector<HTMLElement>("[data-slot=dialog-body]")!
+    const done = within(dialog).getByRole("button", { name: "Done" })
+    await eachSpacing(canvas, dialog, async (spacing) => {
+      const doneStyle = getComputedStyle(done)
+      await expect(doneStyle.top, `${spacing}: top`).toBe("4px")
+      await expect(doneStyle.right, `${spacing}: right`).toBe("4px")
+      // The button's place in the flow is 4px above where top-1 draws it.
+      // Away from an edge the body's -my-1 (room for focus rings) takes 4px
+      // off the content's gap; at an edge its margin would take the whole
+      // padding and the button would touch it.
+      const gap =
+        done.getBoundingClientRect().top -
+        4 -
+        body.getBoundingClientRect().bottom
+      await expect(
+        Math.abs(gap - (px(getComputedStyle(dialog).rowGap) - 4)),
+        `${spacing}: gap`
+      ).toBeLessThanOrEqual(1)
+      await waitFor(() => expect(body).toHaveAttribute("data-overflow-bottom"))
+      const own = getComputedStyle(body)
+      await expect(own.borderBottomWidth, `${spacing}: divider`).toBe("1px")
+      await expect(own.borderBottomColor, `${spacing}: divider`).not.toBe(
+        transparent
+      )
+      await expect(own.paddingRight, `${spacing}: no X`).toBe(own.paddingLeft)
+    })
+  },
+}
+
+function RingDialog() {
+  return (
+    <Dialog defaultOpen>
+      <DialogTrigger render={<Button variant="outline" />}>
+        Release notes
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle className="sr-only">Release notes</DialogTitle>
+        <DialogBody className="flex flex-col gap-3">{paragraphs}</DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>Done</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** The ring layers of a box-shadow: spread and colour of each visible one. */
+function rings(element: HTMLElement) {
+  const shadow = getComputedStyle(element).boxShadow
+  if (shadow === "none") return []
+  return [
+    ...shadow.matchAll(
+      /((?:rgba?|oklab|oklch)\([^)]*\)) (-?[\d.]+px) (-?[\d.]+px) (-?[\d.]+px) (-?[\d.]+px)/g
+    ),
+  ]
+    .map(([, color, , , , spread]) => ({ color: color!, spread: px(spread!) }))
+    .filter(({ color, spread }) => spread > 0 && !/\/ 0\)$|, 0\)$/.test(color))
+}
+
+/**
+ * Focuses an element as the keyboard would show it: after a key press, a
+ * focus from script matches :focus-visible.
+ */
+async function keyboardFocus(element: HTMLElement) {
+  element.focus()
+  await expect(element).toHaveFocus()
+  await expect(element.matches(":focus-visible")).toBe(true)
+  await settle(element)
+}
+
+// Runs in every style, light and dark. A scrolling body focused from the
+// keyboard shows the style's own ring: the one its buttons show.
+export const BodyFocusRing: Story = {
+  render: () => <RingDialog />,
+  play: async () => {
+    const dialog = await findDialog()
+    const body = dialog.querySelector<HTMLElement>("[data-slot=dialog-body]")!
+    await waitFor(() => expect(body).toHaveAttribute("tabindex", "0"))
+    // Base UI's first focus can land late; start from there.
+    await focused(dialog)
+    await userEvent.keyboard("{Shift}")
+    const done = within(dialog).getByRole("button", { name: "Done" })
+    await keyboardFocus(done)
+    const buttonRing = rings(done)
+    await keyboardFocus(body)
+    const bodyRing = rings(body)
+    await expect(bodyRing).toHaveLength(1)
+    await expect(bodyRing).toEqual(buttonRing)
+  },
+}
+
+export const BodyFocusRingDark: Story = inDark(BodyFocusRing)
+
 // Upstream's DialogContent, as its dialog.tsx renders it, to compare with.
 function UpstreamDialogContent({
   className,

@@ -62,11 +62,11 @@
   /* MARK: Dialog */
   /* One step under upstream's p-6, and a body's padding follows it. The X moves in to the new padding: upstream's top-5 right-5 would sit further from the corner than p-4. */
   .cn-dialog-content-spacing-sm {
-    @apply p-4 **:data-[slot=dialog-body]:[--dialog-body-padding:--spacing(4)] [&>[data-slot=dialog-close]:last-child]:top-4 [&>[data-slot=dialog-close]:last-child]:right-4;
+    @apply p-4 **:data-[slot=dialog-body]:[--dialog-body-padding:--spacing(4)] [&>[data-corner-close]]:top-4 [&>[data-corner-close]]:right-4;
   }
 
-  /* The content's padding (p-6), which the body reaches across to the edges */
+  /* The content's padding (p-6), which the body reaches across to the edges, and the focus ring of the style's button, for a body that scrolls */
   .cn-dialog-body {
-    @apply [--dialog-body-padding:--spacing(6)];
+    @apply [--dialog-body-padding:--spacing(6)] focus-visible:ring-2 focus-visible:ring-ring/30;
   }
 }

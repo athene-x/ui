@@ -64,8 +64,8 @@
     @apply p-3 **:data-[slot=dialog-body]:[--dialog-body-padding:--spacing(3)] **:data-[slot=dialog-footer]:-mx-3 **:data-[slot=dialog-footer]:-mb-3 **:data-[slot=dialog-footer]:p-3;
   }
 
-  /* The content's padding (p-4), which the body reaches across to the edges */
+  /* The content's padding (p-4), which the body reaches across to the edges, and the focus ring of the style's button, for a body that scrolls */
   .cn-dialog-body {
-    @apply [--dialog-body-padding:--spacing(4)];
+    @apply [--dialog-body-padding:--spacing(4)] focus-visible:ring-3 focus-visible:ring-ring/50;
   }
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readdir } from "node:fs/promises"
+import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
 
@@ -227,5 +227,47 @@ test("dialog spacing is one step under upstream's padding", async () => {
       return found
     }
   )
+  assert.deepEqual(problems, [])
+})
+
+/** The `focus-visible:ring-*` classes of a rule: width and colour. */
+function focusRing(classes: string): { width?: string; color?: string } {
+  const ring = classes
+    .split(/\s+/)
+    .filter((name) => name.startsWith("focus-visible:ring-"))
+    .map((name) => name.slice("focus-visible:ring-".length))
+    .filter((value) => value !== "inset")
+  return {
+    width: ring.find((value) => /^(\d+|\[\d+px\])$/.test(value)),
+    color: ring.find((value) => !/^(\d+|\[\d+px\])$/.test(value)),
+  }
+}
+
+test("the dialog body's focus ring is each style's button ring", async () => {
+  const problems: string[] = []
+  for (const style of STYLES) {
+    const button = focusRing(
+      (await loadUpstreamStyleMap(style))["cn-button"] ?? ""
+    )
+    const body = focusRing((await loadStyleMap(style))["cn-dialog-body"] ?? "")
+    if (!body.width || !body.color) {
+      problems.push(`${style}: cn-dialog-body has no ring width and colour`)
+    } else if (body.width !== button.width || body.color !== button.color) {
+      problems.push(
+        `${style}: ring ${body.width} ${body.color}, upstream's button ${button.width} ${button.color}`
+      )
+    }
+  }
+  // The width and colour differ by style, so the component sets neither.
+  const source = await readFile(
+    path.resolve(import.meta.dirname, "../src/components/dialog.tsx"),
+    "utf8"
+  )
+  const inComponent = Object.values(focusRing(source)).filter(Boolean)
+  if (inComponent.length > 0) {
+    problems.push(
+      `dialog.tsx sets focus-visible:ring-${inComponent.join(", ")}`
+    )
+  }
   assert.deepEqual(problems, [])
 })

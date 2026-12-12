@@ -124,6 +124,10 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
+            // Ours: marks the built-in X, so DialogBody and the style rules
+            // tell it apart from a DialogClose of the caller's, which has the
+            // same slot.
+            data-corner-close=""
             render={
               <Button
                 variant="ghost"
@@ -230,15 +234,15 @@ function DialogBody({
         // body spans the content's width; the vertical padding (offset by
         // the margin) leaves room for the focus rings of the first and last
         // fields.
-        "cn-dialog-body -mx-(--dialog-body-padding) -my-1 min-h-0 overflow-y-auto overscroll-contain border-y border-transparent px-(--dialog-body-padding) py-1 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset data-overflow-bottom:border-b-border data-overflow-top:border-t-border",
+        "cn-dialog-body -mx-(--dialog-body-padding) -my-1 min-h-0 overflow-y-auto overscroll-contain border-y border-transparent px-(--dialog-body-padding) py-1 transition-colors outline-none focus-visible:ring-inset data-overflow-bottom:border-b-border data-overflow-top:border-t-border",
         // First in the content (a hidden title placed first does not count;
         // a wrapper such as a <form className="contents"> is seen through):
         // reach the top edge, pad like the content and drop the divider.
         "[&:is([data-slot=dialog-content]>:first-child,[data-slot=dialog-content]>.sr-only:first-child+*,[data-slot=dialog-content]>:first-child>:first-child,[data-slot=dialog-content]>.sr-only:first-child+*>:first-child)]:-mt-(--dialog-body-padding) [&:is([data-slot=dialog-content]>:first-child,[data-slot=dialog-content]>.sr-only:first-child+*,[data-slot=dialog-content]>:first-child>:first-child,[data-slot=dialog-content]>.sr-only:first-child+*>:first-child)]:rounded-t-[inherit] [&:is([data-slot=dialog-content]>:first-child,[data-slot=dialog-content]>.sr-only:first-child+*,[data-slot=dialog-content]>:first-child>:first-child,[data-slot=dialog-content]>.sr-only:first-child+*>:first-child)]:border-t-0 [&:is([data-slot=dialog-content]>:first-child,[data-slot=dialog-content]>.sr-only:first-child+*,[data-slot=dialog-content]>:first-child>:first-child,[data-slot=dialog-content]>.sr-only:first-child+*>:first-child)]:pt-(--dialog-body-padding)",
-        // ...and keep clear of the X button, which comes last.
-        "[&:is([data-slot=dialog-content]:has(>[data-slot=dialog-close]:last-child)>:first-child,[data-slot=dialog-content]:has(>[data-slot=dialog-close]:last-child)>.sr-only:first-child+*,[data-slot=dialog-content]:has(>[data-slot=dialog-close]:last-child)>:first-child>:first-child,[data-slot=dialog-content]:has(>[data-slot=dialog-close]:last-child)>.sr-only:first-child+*>:first-child)]:pr-[calc(var(--dialog-body-padding)+2.5rem)]",
-        // Last in the content, or last before the X button: the bottom edge.
-        "[&:is([data-slot=dialog-content]>:last-child,[data-slot=dialog-content]>:has(+[data-slot=dialog-close]:last-child),[data-slot=dialog-content]>:last-child>:last-child,[data-slot=dialog-content]>:has(+[data-slot=dialog-close]:last-child)>:last-child)]:-mb-(--dialog-body-padding) [&:is([data-slot=dialog-content]>:last-child,[data-slot=dialog-content]>:has(+[data-slot=dialog-close]:last-child),[data-slot=dialog-content]>:last-child>:last-child,[data-slot=dialog-content]>:has(+[data-slot=dialog-close]:last-child)>:last-child)]:rounded-b-[inherit] [&:is([data-slot=dialog-content]>:last-child,[data-slot=dialog-content]>:has(+[data-slot=dialog-close]:last-child),[data-slot=dialog-content]>:last-child>:last-child,[data-slot=dialog-content]>:has(+[data-slot=dialog-close]:last-child)>:last-child)]:border-b-0 [&:is([data-slot=dialog-content]>:last-child,[data-slot=dialog-content]>:has(+[data-slot=dialog-close]:last-child),[data-slot=dialog-content]>:last-child>:last-child,[data-slot=dialog-content]>:has(+[data-slot=dialog-close]:last-child)>:last-child)]:pb-(--dialog-body-padding)",
+        // ...and keep clear of the built-in X, when there is one.
+        "[&:is([data-slot=dialog-content]:has(>[data-corner-close])>:first-child,[data-slot=dialog-content]:has(>[data-corner-close])>.sr-only:first-child+*,[data-slot=dialog-content]:has(>[data-corner-close])>:first-child>:first-child,[data-slot=dialog-content]:has(>[data-corner-close])>.sr-only:first-child+*>:first-child)]:pr-[calc(var(--dialog-body-padding)+2.5rem)]",
+        // Last in the content, or last before the built-in X: the bottom edge.
+        "[&:is([data-slot=dialog-content]>:last-child,[data-slot=dialog-content]>:has(+[data-corner-close]),[data-slot=dialog-content]>:last-child>:last-child,[data-slot=dialog-content]>:has(+[data-corner-close])>:last-child)]:-mb-(--dialog-body-padding) [&:is([data-slot=dialog-content]>:last-child,[data-slot=dialog-content]>:has(+[data-corner-close]),[data-slot=dialog-content]>:last-child>:last-child,[data-slot=dialog-content]>:has(+[data-corner-close])>:last-child)]:rounded-b-[inherit] [&:is([data-slot=dialog-content]>:last-child,[data-slot=dialog-content]>:has(+[data-corner-close]),[data-slot=dialog-content]>:last-child>:last-child,[data-slot=dialog-content]>:has(+[data-corner-close])>:last-child)]:border-b-0 [&:is([data-slot=dialog-content]>:last-child,[data-slot=dialog-content]>:has(+[data-corner-close]),[data-slot=dialog-content]>:last-child>:last-child,[data-slot=dialog-content]>:has(+[data-corner-close])>:last-child)]:pb-(--dialog-body-padding)",
         className
       )}
       {...props}
