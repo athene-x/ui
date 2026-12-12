@@ -1,6 +1,7 @@
 "use client"
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
@@ -28,13 +29,27 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   )
 }
 
+// Ours: `lg` goes through cva because the style transform only resolves a
+// cn-* name that is a plain string, not one behind a condition. It comes after
+// upstream's classes and before the caller's className.
+const selectTriggerVariants = cva("", {
+  variants: {
+    size: {
+      sm: "",
+      default: "",
+      lg: "cn-select-trigger-size-lg",
+    },
+  },
+})
+
 function SelectTrigger({
   className,
   size = "default",
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
-  size?: "sm" | "default"
+  /** Height. `lg` is as high as a `Button` of size `lg`. */
+  size?: "sm" | "default" | "lg"
 }) {
   return (
     <SelectPrimitive.Trigger
@@ -42,6 +57,7 @@ function SelectTrigger({
       data-size={size}
       className={cn(
         "cn-select-trigger flex w-fit items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        selectTriggerVariants({ size }),
         className
       )}
       {...props}
@@ -71,20 +87,36 @@ function SelectContent({
   align = "center",
   alignOffset = 0,
   alignItemWithTrigger = true,
+  collisionPadding,
+  container,
+  emptyLabel,
+  listLabel,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
     SelectPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
-  >) {
+    | "align"
+    | "alignOffset"
+    | "side"
+    | "sideOffset"
+    | "alignItemWithTrigger"
+    | "collisionPadding"
+  > &
+  Pick<SelectPrimitive.Portal.Props, "container"> & {
+    /** Text of a disabled option shown when there are no children. */
+    emptyLabel?: string
+    /** Accessible name of the list of options. */
+    listLabel?: string
+  }) {
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
+        collisionPadding={collisionPadding}
         className="isolate z-50"
       >
         <SelectPrimitive.Popup
@@ -97,7 +129,25 @@ function SelectContent({
           {...props}
         >
           <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
+          <SelectPrimitive.List aria-label={listLabel}>
+            {emptyLabel !== undefined &&
+            React.Children.toArray(children).length === 0 ? (
+              // Native option elements require a native select or datalist.
+              /* oxlint-disable jsx-a11y/prefer-tag-over-role */
+              <div
+                role="option"
+                aria-disabled="true"
+                aria-selected="false"
+                data-slot="select-empty"
+                className="cn-select-empty"
+              >
+                {emptyLabel}
+              </div>
+            ) : (
+              /* oxlint-enable jsx-a11y/prefer-tag-over-role */
+              children
+            )}
+          </SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>

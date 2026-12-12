@@ -133,4 +133,15 @@
   .cn-native-select-size-lg {
     @apply h-8;
   }
+
+  /* MARK: Select */
+  /* As high as cn-button-size-lg. Plain h-8, not under data-[size=lg]:, so a caller's h-* wins by tailwind-merge; upstream's heights apply only to default and sm */
+  .cn-select-trigger-size-lg {
+    @apply h-8;
+  }
+
+  /* The one disabled option of an empty list: upstream's unused cn-select-empty-aria without its hidden and group-data-empty switch */
+  .cn-select-empty {
+    @apply w-full py-2 text-center text-xs/relaxed text-muted-foreground;
+  }
 }

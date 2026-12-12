@@ -303,6 +303,8 @@ const SIZE_RULES: readonly SizeRule[] = [
   { ours: "cn-input-group-size-lg", same: "cn-button-size-lg" },
   // NativeSelect `size="lg"`: as high as `Button size="lg"`.
   { ours: "cn-native-select-size-lg", same: "cn-button-size-lg" },
+  // SelectTrigger `size="lg"`: as high as `Button size="lg"`.
+  { ours: "cn-select-trigger-size-lg", same: "cn-button-size-lg" },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */
