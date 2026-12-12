@@ -225,6 +225,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "dialog",
     "field",
     "input",
+    "input-group",
     "input-otp",
     "label",
     "separator",

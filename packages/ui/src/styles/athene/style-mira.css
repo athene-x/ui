@@ -121,4 +121,10 @@
   .cn-calendar-size-lg {
     @apply [--cell-size:--spacing(8)];
   }
+
+  /* MARK: InputGroup */
+  /* As high as cn-button-size-lg, with the input as high as the group (upstream's input is as high as cn-input-group). A bare h-* replaces cn-input-group's h-* and leaves its has-[…]:h-auto, so a block add-on or a textarea still sizes the group */
+  .cn-input-group-size-lg {
+    @apply h-8 [&>input]:h-8;
+  }
 }

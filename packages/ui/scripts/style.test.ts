@@ -299,6 +299,8 @@ const SIZE_RULES: readonly SizeRule[] = [
     oursVariant: "**:data-[slot=input-otp-slot]:",
     same: "cn-button-size-lg",
   },
+  // InputGroup `size="lg"`: as high as the style's `Button size="lg"`.
+  { ours: "cn-input-group-size-lg", same: "cn-button-size-lg" },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */

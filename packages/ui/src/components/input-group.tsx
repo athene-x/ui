@@ -7,19 +7,42 @@ import * as React from "react"
 import { Button } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
 import { Textarea } from "@athene-x/ui/components/textarea"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
-function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="input-group"
-      role="group"
-      className={cn(
-        "group/input-group cn-input-group relative flex w-full min-w-0 items-center outline-none has-[>textarea]:h-auto",
-        className
-      )}
-      {...props}
-    />
-  )
+// Ours: the height goes through cva because the style transform only resolves
+// a cn-* name that is a plain string, not one behind a condition. It comes
+// after upstream's classes and before the caller's className.
+const inputGroupVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "cn-input-group-size-lg",
+    },
+  },
+})
+
+function InputGroup({
+  className,
+  size = "default",
+  render,
+  ...props
+}: React.ComponentProps<"div"> &
+  RenderProp & {
+    /** Height. `lg` is as high as a `Button` of size `lg`; the input inside follows it. */
+    size?: "default" | "lg"
+  }) {
+  // Ours: `render` goes through renderElement (its own props win and class
+  // names merge). Without it this is upstream's <div role="group">.
+  return renderElement(render, "div", {
+    "data-slot": "input-group",
+    role: "group",
+    className: cn(
+      "group/input-group cn-input-group relative flex w-full min-w-0 items-center outline-none has-[>textarea]:h-auto",
+      inputGroupVariants({ size }),
+      className
+    ),
+    ...props,
+  })
 }
 
 const inputGroupAddonVariants = cva(
@@ -44,23 +67,37 @@ const inputGroupAddonVariants = cva(
 function InputGroupAddon({
   className,
   align = "inline-start",
+  htmlFor,
+  render,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) {
-  return (
-    <div
-      role="group"
-      data-slot="input-group-addon"
-      data-align={align}
-      className={cn(inputGroupAddonVariants({ align }), className)}
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest("button")) {
-          return
-        }
-        e.currentTarget.parentElement?.querySelector("input")?.focus()
-      }}
-      {...props}
-    />
-  )
+}: React.ComponentProps<"div"> &
+  VariantProps<typeof inputGroupAddonVariants> &
+  RenderProp & {
+    /** The control's id: the add-on becomes its <label>, which focuses it and names it. */
+    htmlFor?: string
+  }) {
+  // Ours: with `htmlFor` the add-on is a native <label> for the control (an
+  // input or a textarea), so it has no group role and no click handler.
+  // Without it this is upstream's <div>. `render` goes through renderElement
+  // (its own props win and class names merge).
+  const element = htmlFor
+    ? { htmlFor }
+    : {
+        role: "group",
+        onClick: (e: React.MouseEvent<HTMLElement>) => {
+          if ((e.target as HTMLElement).closest("button")) {
+            return
+          }
+          e.currentTarget.parentElement?.querySelector("input")?.focus()
+        },
+      }
+  return renderElement(render, htmlFor ? "label" : "div", {
+    ...element,
+    "data-slot": "input-group-addon",
+    "data-align": align,
+    className: cn(inputGroupAddonVariants({ align }), className),
+    ...props,
+  })
 }
 
 const inputGroupButtonVariants = cva(
@@ -72,6 +109,11 @@ const inputGroupButtonVariants = cva(
         sm: "cn-input-group-button-size-sm",
         "icon-xs": "cn-input-group-button-size-icon-xs",
         "icon-sm": "cn-input-group-button-size-icon-sm",
+        // Ours: these four are Button's own sizes, passed on to it.
+        default: "",
+        lg: "",
+        icon: "",
+        "icon-lg": "",
       },
     },
     defaultVariants: {
@@ -79,6 +121,8 @@ const inputGroupButtonVariants = cva(
     },
   }
 )
+
+const buttonSizes = new Set<string>(["default", "lg", "icon", "icon-lg"])
 
 function InputGroupButton({
   className,
@@ -95,6 +139,9 @@ function InputGroupButton({
       type={type}
       data-size={size}
       variant={variant}
+      // Ours: Button gets the sizes upstream lacks; upstream's four keep
+      // Button's default size with upstream's input group size rules over it.
+      size={size && buttonSizes.has(size) ? size : undefined}
       className={cn(inputGroupButtonVariants({ size }), className)}
       {...props}
     />
