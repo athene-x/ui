@@ -29,7 +29,7 @@ function Slider({
   getAriaValueText,
   ...props
 }: SliderPrimitive.Root.Props & {
-  /** Size of the thumb and the track. `lg` is one spacing step larger. */
+  /** Size of the thumb and the track. `lg` sets the thumb two spacing steps and the track half a step larger. */
   size?: "default" | "lg"
   /** Name of a single thumb; `<valueLabel> N` for each of three or more. */
   valueLabel?: string
@@ -42,8 +42,8 @@ function Slider({
   /** Text of each thumb's value, by value and index. */
   getAriaValueText?: SliderPrimitive.Thumb.Props["getAriaValueText"]
 }) {
-  // A number is one thumb (a11y fix: upstream makes two of it, from
-  // [min, max], and both read the one value).
+  // A number, or no value at all, is one thumb (a11y fix: upstream makes two
+  // of it, from [min, max], and both read the one value).
   const _values = Array.isArray(value)
     ? value
     : typeof value === "number"
@@ -52,7 +52,7 @@ function Slider({
         ? defaultValue
         : typeof defaultValue === "number"
           ? [defaultValue]
-          : [min, max]
+          : [min]
 
   const thumbLabel = (index: number): string | undefined => {
     if (getAriaLabel) return undefined

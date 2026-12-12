@@ -41,14 +41,24 @@ export const NumberValueRendersOneThumb: Story = {
     <div className="grid max-w-xs gap-6">
       <Slider defaultValue={50} valueLabel="Default value" />
       <Slider value={30} valueLabel="Value" />
+      <Field name="bare">
+        <FieldLabel>Bare</FieldLabel>
+        <Slider />
+      </Field>
+      <Slider valueLabel="Volume" />
       <Slider defaultValue={[20, 60]} minimumLabel="From" maximumLabel="To" />
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     const thumbs = canvas.getAllByRole("slider")
     await expect(thumbs.map((thumb) => thumb.getAttribute("aria-valuenow")))
-      // One thumb for each number, and the array's two as upstream's.
-      .toEqual(["50", "30", "20", "60"])
+      // One thumb for each number and for no value, and the array's two as
+      // upstream's.
+      .toEqual(["50", "30", "0", "0", "20", "60"])
+    await expect(canvas.getByRole("slider", { name: "Bare" })).toBeVisible()
+    await expect(canvas.getByRole("slider", { name: "Volume" })).toHaveValue(
+      "0"
+    )
     await expect(
       canvas.getByRole("slider", { name: "Default value" })
     ).toHaveValue("50")
@@ -382,9 +392,9 @@ export const SliderMatchesUpstream: Story = {
 
 /**
  * Runs in every style. `lg` makes the thumb two spacing steps (8px) and the
- * track half a step (2px) larger than the default, which is upstream's, and
- * does it in a vertical slider too. A size class on the root does not reach
- * the thumb (the size is a selector from the control: README). SIZE_RULES
+ * track half a step (2px) larger than the default, in a vertical slider too;
+ * the default is upstream's size. A class on the root reaches the root;
+ * without `lg`, a thumb selector class on the root sizes the thumb. SIZE_RULES
  * checks the classes in scripts/style.test.ts; the thumb of `luma` is not
  * square, so this story asserts the sizes the browser computes.
  */
@@ -404,6 +414,11 @@ export const SliderSizeInEveryStyle: Story = {
           size="lg"
           valueLabel="caller"
           className="max-w-32"
+        />
+        <Slider
+          defaultValue={[50]}
+          valueLabel="hatch"
+          className="[&_[data-slot=slider-thumb]]:size-10"
         />
       </div>
       <div className="flex gap-6">
@@ -446,6 +461,11 @@ export const SliderSizeInEveryStyle: Story = {
     await expect(thumb("vertical lg").width).toBe(thumb("vertical").width + 8)
     await expect(thumb("vertical lg").height).toBe(thumb("vertical").height + 8)
     await expect(track("vertical lg").width).toBe(track("vertical").width + 2)
+    // Without `lg`, a selector class on the root sizes the thumb. With `lg`
+    // it is a tie with the control's rule that the utility order decides
+    // (the caller won in seven styles and lost in luma), so it is not asserted.
+    await expect(thumb("hatch").width).toBe(40)
+    await expect(thumb("hatch").height).toBe(40)
     // A class on the root reaches the root; upstream's own
     // data-horizontal:w-full beats a plain w-*, so this one caps it.
     await expect(
