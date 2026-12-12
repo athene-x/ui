@@ -378,6 +378,66 @@ export const ToggleGroupMatchesUpstream: Story = {
   },
 }
 
+/**
+ * Runs in every style. Upstream's joined group (`spacing={0}`) gives each
+ * item horizontal padding in every style (sera's is px-6), so the icon sizes
+ * must drop it to stay square. The caller's className wins when it has the
+ * same variant (a plain `px-5` loses to upstream's own, as it does there).
+ */
+export const ToggleGroupIconSizesInEveryStyle: Story = {
+  render: () => (
+    <div className="grid gap-2">
+      {(["icon-sm", "icon", "icon-lg"] as const).map((size) => (
+        <ToggleGroup
+          key={size}
+          aria-label={size}
+          spacing={0}
+          variant="outline"
+          size={size}
+        >
+          <ToggleGroupItem value="a" aria-label={`${size} a`}>
+            <IconAlignLeft aria-hidden="true" />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="b" aria-label={`${size} b`}>
+            <IconAlignCenter aria-hidden="true" />
+          </ToggleGroupItem>
+        </ToggleGroup>
+      ))}
+      <ToggleGroup
+        aria-label="caller"
+        spacing={0}
+        variant="outline"
+        size="icon"
+      >
+        <ToggleGroupItem
+          value="a"
+          aria-label="caller a"
+          className="group-data-[spacing=0]/toggle-group:px-5"
+        >
+          <IconAlignLeft aria-hidden="true" />
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const box = (name: string) =>
+      canvas.getByRole("button", { name }).getBoundingClientRect()
+    for (const size of ["icon-sm", "icon", "icon-lg"]) {
+      for (const item of ["a", "b"]) {
+        await expect(box(`${size} ${item}`).width, size).toBe(
+          box(`${size} ${item}`).height
+        )
+      }
+    }
+    await expect(box("icon-sm a").height).toBeLessThan(box("icon a").height)
+    await expect(box("icon a").height).toBeLessThan(box("icon-lg a").height)
+    await expect(
+      getComputedStyle(canvas.getByRole("button", { name: "caller a" }))
+        .paddingLeft
+    ).toBe("20px")
+  },
+}
+
 export const Matrix: Story = {
   render: () => (
     <div className="grid gap-2">
