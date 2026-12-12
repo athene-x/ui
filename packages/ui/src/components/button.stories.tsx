@@ -574,6 +574,95 @@ export const LoadingStarts: Story = {
   }),
 }
 
+// Drives a Button's `loading` from play, through hidden buttons nobody sees
+// or presses. A DOM click on them does not move focus.
+function LoadingDriver({ steps }: { steps: readonly (boolean | undefined)[] }) {
+  const [loading, setLoading] = useState<boolean | undefined>(undefined)
+  return (
+    <div data-testid="host">
+      <Button data-testid="target" loading={loading} loadingLabel="Saving">
+        Save changes
+      </Button>
+      <div hidden>
+        {steps.map((step, index) => (
+          <button
+            key={index}
+            type="button"
+            data-testid={`step-${index}`}
+            onClick={() => setLoading(step)}
+          >
+            {index}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// The element is the same one when `loading` appears and goes away, so focus,
+// a caller's ref and hover or press state are not lost.
+export const LoadingKeepsTheSameElement: Story = {
+  render: () => <LoadingDriver steps={[true, undefined]} />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const button = canvas.getByTestId("target")
+    button.focus()
+    await expect(button).toHaveFocus()
+
+    canvas.getByTestId("step-0").click()
+    await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"))
+    await expect(canvas.getByTestId("target")).toBe(button)
+    await expect(button).toHaveFocus()
+
+    canvas.getByTestId("step-1").click()
+    await waitFor(() => expect(button).not.toHaveAttribute("aria-busy"))
+    await expect(canvas.getByTestId("target")).toBe(button)
+    await expect(button).toHaveFocus()
+  }),
+}
+
+// A live region only announces what changes after it is in the page. When
+// `loading` starts late the region is added empty and gets its text in a
+// later change; without `loading` there is no region.
+export const LoadingIsAnnouncedFromACleanStart: Story = {
+  render: () => <LoadingDriver steps={[true]} />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const host = canvas.getByTestId("host")
+    await expect(host.querySelector("[aria-live]")).toBeNull()
+
+    const records: MutationRecord[] = []
+    const observer = new MutationObserver((batch) => records.push(...batch))
+    observer.observe(host, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
+    canvas.getByTestId("step-0").click()
+    await waitFor(() =>
+      expect(host.querySelector("[aria-live]")).toHaveTextContent("Saving")
+    )
+    observer.disconnect()
+
+    const region = host.querySelector("[aria-live]")!
+    const added = records.findIndex((record) =>
+      [...record.addedNodes].includes(region)
+    )
+    await expect(added).toBeGreaterThanOrEqual(0)
+    // Nothing was in it when it was added: its text comes from a later change.
+    const filled = records.findIndex(
+      (record, index) =>
+        index > added &&
+        (record.target === region || region.contains(record.target)) &&
+        [...record.addedNodes].some((node) => node.textContent === "Saving")
+    )
+    await expect(filled).toBeGreaterThan(added)
+    await expect(
+      [...records[added]!.addedNodes]
+        .filter((node) => node === region)
+        .every((node) => node.textContent === "" || filled > added)
+    ).toBe(true)
+  }),
+}
+
 /**
  * P9, P10: with upstream's props only, the DOM is upstream's. Runs in every
  * style, since the DOM must not depend on the style.

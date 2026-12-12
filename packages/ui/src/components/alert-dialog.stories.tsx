@@ -231,16 +231,16 @@ export const AsyncAction: Story = {
   play: referencePlay<Story["play"]>(async () => {
     const dialog = await findAlert()
     const cancel = within(dialog).getByRole("button", { name: "Cancel" })
-    const before = within(dialog)
-      .getByRole("button", { name: "Delete" })
-      .getBoundingClientRect()
-
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Delete" })
-    )
-    await expect(deleteRequest).toHaveBeenCalledOnce()
-    // The button is not replaced while it loads: it keeps focus and size.
     const action = within(dialog).getByRole("button", { name: "Delete" })
+    const before = action.getBoundingClientRect()
+
+    await userEvent.click(action)
+    await expect(deleteRequest).toHaveBeenCalledOnce()
+    // The button is not replaced while it loads: the same element keeps
+    // focus and size.
+    await expect(within(dialog).getByRole("button", { name: "Delete" })).toBe(
+      action
+    )
     await expect(action).toHaveAttribute("aria-busy", "true")
     await expect(action).toHaveFocus()
     await expect(action.getBoundingClientRect().width).toBe(before.width)
@@ -427,24 +427,20 @@ export const ActionRejects: Story = {
     const dialog = await findAlert()
     const cancel = within(dialog).getByRole("button", { name: "Cancel" })
 
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Archive" })
-    )
-    await expect(
-      within(dialog).getByRole("button", { name: "Archive" })
-    ).toHaveAttribute("aria-busy", "true")
-    await waitFor(() =>
-      expect(
-        within(dialog).getByRole("button", { name: "Archive" })
-      ).not.toHaveAttribute("aria-busy")
+    const action = within(dialog).getByRole("button", { name: "Archive" })
+
+    await userEvent.click(action)
+    await expect(action).toHaveAttribute("aria-busy", "true")
+    await waitFor(() => expect(action).not.toHaveAttribute("aria-busy"))
+    // Still the element it was before, during and after the request.
+    await expect(within(dialog).getByRole("button", { name: "Archive" })).toBe(
+      action
     )
     await expect(failingRequest).toHaveBeenCalledOnce()
     await expect(screen.getByRole("alertdialog")).toBeInTheDocument()
     await expect(cancel).toBeEnabled()
     // The button is usable again, and keeps focus.
-    await expect(
-      within(dialog).getByRole("button", { name: "Archive" })
-    ).toHaveFocus()
+    await expect(action).toHaveFocus()
     // The rejection was handled: it is reported as a warning, not left
     // unhandled.
     await wait(50)

@@ -261,17 +261,10 @@ function AlertDialogAction({
   className,
   onClick,
   loading,
-  ref,
   ...props
 }: AlertDialogActionProps) {
   const context = React.use(AlertDialogContext)
-  const nodeRef = React.useRef<HTMLButtonElement | null>(null)
-  const mergedRef = useMergedRefs<HTMLButtonElement>(
-    nodeRef,
-    ref as React.Ref<HTMLButtonElement>
-  )
   const mountedRef = React.useRef(false)
-  const refocus = React.useRef(false)
   const pending = context?.pending ?? false
 
   React.useEffect(() => {
@@ -281,43 +274,24 @@ function AlertDialogAction({
     }
   }, [])
 
-  // `loading` swaps the button's wrapper, which makes React replace the
-  // element. Give focus back to it, so the keyboard user stays on it.
-  React.useLayoutEffect(() => {
-    if (refocus.current) {
-      refocus.current = false
-      nodeRef.current?.focus()
-    }
-  })
-
-  const rememberFocus = () => {
-    refocus.current = document.activeElement === nodeRef.current
-  }
-
   return (
     <Button
       data-slot="alert-dialog-action"
       className={cn("cn-alert-dialog-action", className)}
-      ref={mergedRef}
       // Only while an action runs: until then it is upstream's button.
       loading={pending ? true : loading}
       onClick={(event) => {
         if (context?.isPending()) return
         const result = onClick?.(event)
         if (!context || !isPromiseLike(result)) return
-        rememberFocus()
         context.setPending(true)
         return Promise.resolve(result).then(
           () => {
-            // Closing sends focus back to the trigger; only a dialog that
-            // stays open needs the button to keep it.
             const closes = mountedRef.current && !event.defaultPrevented
-            if (!closes) rememberFocus()
             const alive = context.setPending(false)
             if (alive && closes) context.close()
           },
           (error: unknown) => {
-            rememberFocus()
             context.setPending(false)
             warnOnce(
               "AlertDialogAction: the promise returned by onClick rejected, so the dialog stays open. Catch the error in onClick to show it.",

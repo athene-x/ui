@@ -137,6 +137,14 @@ function ButtonClient({
   // its children and has a live region, so starting to load changes no more
   // than the spinner and the announcement.
   const canLoad = loading !== undefined && !isLink
+  // A live region only announces changes made after it is in the page. When
+  // `loading` is there from the first render the region is too, so its text
+  // is set at once. When `loading` starts late the region is added empty and
+  // gets its text one commit later.
+  const [regionReady, setRegionReady] = React.useState(canLoad)
+  React.useEffect(() => {
+    setRegionReady(canLoad)
+  }, [canLoad])
   const showSpinner = Boolean(loading) && !isLink
   // Without a start icon, the label fades out (keeping its width) and the
   // spinner is centered on top of it.
@@ -237,18 +245,17 @@ function ButtonClient({
     </ButtonPrimitive>
   )
 
-  // A live region only announces changes made after it mounts, so it exists
-  // whenever the button takes part in loading, not only while loading.
-  if (!canLoad) {
-    return button
-  }
-
+  // The region exists whenever the button takes part in loading, not only
+  // while loading, and is never there for a button that is passed no
+  // `loading`. The button keeps its place in the tree when it appears.
   return (
     <>
       {button}
-      <span className="sr-only" aria-live="polite">
-        {loading ? loadingLabel : ""}
-      </span>
+      {canLoad && (
+        <span className="sr-only" aria-live="polite">
+          {loading && regionReady ? loadingLabel : ""}
+        </span>
+      )}
     </>
   )
 }
