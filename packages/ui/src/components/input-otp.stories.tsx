@@ -523,6 +523,14 @@ export const InputOTPSizeInEveryStyle: Story = {
         </InputOTP>
         <Button size="lg">Save</Button>
       </div>
+      <InputOTP
+        controlSize="lg"
+        containerClassName="**:data-[slot=input-otp-slot]:size-12"
+        aria-label="container class"
+        maxLength={4}
+      >
+        <FourSlots />
+      </InputOTP>
     </div>
   ),
   play: async ({ canvas }) => {
@@ -541,6 +549,9 @@ export const InputOTPSizeInEveryStyle: Story = {
     await expect(box("lg").height).toBeGreaterThan(box("default").height)
     await expect(box("default").height).toBe(box("upstream").height)
     await expect(box("default").width).toBe(box("upstream").width)
+    // A class on the container (the README's way) sizes the slots over `lg`.
+    await expect(box("container class").height).toBe(48)
+    await expect(box("container class").width).toBe(48)
   },
 }
 
@@ -566,7 +577,9 @@ export const HtmlSizeAttribute: Story = {
     await expect(postcode).not.toHaveAttribute("controlSize")
     await expect(postcode).not.toHaveAttribute("controlsize")
     // controlSize sets no data-size.
-    await expect(postcode).not.toHaveAttribute("data-size")
+    await expect(
+      postcode.closest("[data-input-otp-container]")
+    ).not.toHaveAttribute("data-size")
   },
 }
 

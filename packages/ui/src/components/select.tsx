@@ -130,8 +130,7 @@ function SelectContent({
         >
           <SelectScrollUpButton />
           <SelectPrimitive.List aria-label={listLabel}>
-            {emptyLabel !== undefined &&
-            React.Children.toArray(children).length === 0 ? (
+            {emptyLabel && React.Children.toArray(children).length === 0 ? (
               // Native option elements require a native select or datalist.
               /* oxlint-disable jsx-a11y/prefer-tag-over-role */
               <div

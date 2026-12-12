@@ -130,13 +130,13 @@
   }
 
   /* MARK: NativeSelect */
-  /* As high as cn-button-size-lg. Plain h-11, not under data-[size=lg]:, so a caller's h-* wins by tailwind-merge; upstream's heights apply only to default and sm */
+  /* As high as cn-button-size-lg. Plain h-11, not under data-[size=lg]:, so a caller's h-* wins by tailwind-merge; upstream's plain h-* is dropped by tailwind-merge, so this rule wins */
   .cn-native-select-size-lg {
     @apply h-11;
   }
 
   /* MARK: Select */
-  /* As high as cn-button-size-lg. Plain h-11, not under data-[size=lg]:, so a caller's h-* wins by tailwind-merge; upstream's heights apply only to default and sm */
+  /* As high as cn-button-size-lg. Plain h-11, not under data-[size=lg]:, so a caller's h-* wins by tailwind-merge; upstream's plain h-* is dropped by tailwind-merge, so this rule wins */
   .cn-select-trigger-size-lg {
     @apply h-11;
   }

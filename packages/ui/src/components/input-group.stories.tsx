@@ -176,6 +176,7 @@ export const InvalidAndDisabled: Story = {
     await userEvent.tab()
     await expect(amount).toHaveFocus()
     await expect(amount.parentElement!.offsetHeight).toBe(36)
+    await expect(amount.parentElement).not.toHaveAttribute("data-size")
     await expect(getComputedStyle(amount.parentElement!).borderTopColor).toBe(
       getComputedStyle(document.documentElement)
         .getPropertyValue("--destructive")

@@ -59,6 +59,7 @@ export const Decorative: Story = {
   play: referencePlay<Story["play"]>(async ({ canvas, canvasElement }) => {
     await expect(canvas.queryByRole("separator")).toBeNull()
     const separator = canvasElement.querySelector("[data-slot=separator]")!
+    await expect(separator).not.toHaveAttribute("role")
     await expect(separator.tagName).toBe("SPAN")
     await expect(separator).toHaveAttribute("aria-hidden", "true")
     await expect(separator).not.toHaveAttribute("aria-orientation")

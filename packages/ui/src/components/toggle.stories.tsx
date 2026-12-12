@@ -223,6 +223,9 @@ export const ToggleSizeInEveryStyle: Story = {
       <Toggle>default</Toggle>
       <UpstreamToggle>upstream</UpstreamToggle>
       <Toggle size="lg">lg</Toggle>
+      <Toggle size="sm" aria-label="sm with icon">
+        <IconLayoutRows aria-hidden="true" />
+      </Toggle>
       {(["icon-sm", "icon", "icon-lg"] as const).map((size) => (
         <Toggle key={size} size={size} aria-label={size}>
           <IconLayoutRows aria-hidden="true" />
@@ -248,6 +251,15 @@ export const ToggleSizeInEveryStyle: Story = {
       await expect(box(icon).width, icon).toBe(box(icon).height)
       await expect(box(icon).height, icon).toBe(box(text).height)
     }
+    // icon-sm has the rounding and icon size of the sm toggle beside it.
+    const look = (name: string) => {
+      const button = canvas.getByRole("button", { name })
+      return {
+        radius: getComputedStyle(button).borderTopLeftRadius,
+        icon: button.querySelector("svg")!.getBoundingClientRect().width,
+      }
+    }
+    await expect(look("icon-sm")).toEqual(look("sm with icon"))
     await expect(box("sm").height).toBeLessThan(box("default").height)
     await expect(box("default").height).toBeLessThan(box("lg").height)
     await expect(box("default").height).toBe(box("upstream").height)

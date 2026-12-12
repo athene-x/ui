@@ -269,6 +269,12 @@ export const EmptyAndListLabel: Story = {
         </SelectContent>
       </Select>
       <Select items={statuses} defaultValue="active">
+        <SelectTrigger aria-label="Blank label">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent emptyLabel="" />
+      </Select>
+      <Select items={statuses} defaultValue="active">
         <SelectTrigger aria-label="No label">
           <SelectValue />
         </SelectTrigger>
@@ -293,6 +299,13 @@ export const EmptyAndListLabel: Story = {
       within(filled).queryByText("Nothing here")
     ).not.toBeInTheDocument()
     await expect(within(filled).getAllByRole("option")).toHaveLength(1)
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
+
+    // An empty emptyLabel renders nothing, like no emptyLabel.
+    await userEvent.click(canvas.getByRole("combobox", { name: "Blank label" }))
+    await wait(100)
+    await expect(screen.queryByRole("option")).toBeNull()
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
 
