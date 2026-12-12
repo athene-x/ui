@@ -444,6 +444,14 @@ try {
 
   const tokens = await builtTokens(out)
   const items = ["button", "dialog", "dropdown-menu"]
+  // Components that stay callable from a server component: no "use client".
+  const serverSafe = [
+    "input",
+    "textarea",
+    "native-select",
+    "slider",
+    "button-group",
+  ]
 
   await checkClient(
     work,
@@ -513,7 +521,7 @@ try {
       rtl: true,
       menuColor: "inverted",
       css: ownThemeCss,
-      items,
+      items: [...items, ...serverSafe, "switch"],
       files: [
         {
           file: "dropdown-menu",
@@ -521,6 +529,18 @@ try {
           lacks: ["ml-auto"],
         },
         { file: "button", has: ["rounded-none"], lacks: [useClient] },
+        ...serverSafe.map((file) => ({ file, lacks: [useClient] })),
+        // The thumb's size and travel reach the installed file through cn()
+        // even with the CLI's rtl transform.
+        {
+          file: "switch",
+          has: [
+            useClient,
+            "size-5",
+            "rtl:data-checked:-translate-x-[calc(100%-2px)]",
+          ],
+          lacks: [/cn-switch/],
+        },
         {
           file: "button-client",
           has: [
