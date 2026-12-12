@@ -19,6 +19,7 @@ import {
   inDark,
   referencePlay,
   snapshot,
+  wait,
 } from "../internal/story"
 
 const meta = {
@@ -171,6 +172,7 @@ export const DisabledTrigger: Story = {
     <Tooltip disabled>
       <TooltipTrigger
         render={<Button variant="outline" disabled focusableWhenDisabled />}
+        delay={0}
       >
         Send report
       </TooltipTrigger>
@@ -183,6 +185,8 @@ export const DisabledTrigger: Story = {
     await expect(disabled).toHaveFocus()
     await expect(disabled).toHaveAttribute("aria-disabled", "true")
     await expect(disabled).toHaveAttribute("data-disabled")
+    // With no delay an enabled tooltip is open well within this.
+    await wait(100)
     await expect(
       document.body.querySelector('[data-slot="tooltip-content"]')
     ).toBeNull()
@@ -293,6 +297,36 @@ export const PassThrough: Story = {
     canvas.getByTestId("close").click()
     await waitFor(() => expect(popup).not.toBeVisible())
     await expect(popup).toBeInTheDocument()
+  }),
+}
+
+const tooltipHandle = TooltipPrimitive.createHandle<{ name: string }>()
+
+// The type of the payload reaches the root's render function: `payload.name`
+// does not typecheck unless `Tooltip` and `TooltipTrigger` pass it on.
+export const Payload: Story = {
+  render: () => (
+    <div className="flex h-60 items-start justify-center">
+      <TooltipTrigger
+        handle={tooltipHandle}
+        payload={{ name: "Mia" }}
+        delay={0}
+      >
+        Who
+      </TooltipTrigger>
+      <Tooltip handle={tooltipHandle}>
+        {({ payload }) => (
+          <TooltipContent>Member: {payload?.name}</TooltipContent>
+        )}
+      </Tooltip>
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Who" })
+    await userEvent.hover(trigger)
+    await screen.findByText("Member: Mia")
+    await userEvent.unhover(trigger)
+    await waitFor(() => expect(screen.queryByText("Member: Mia")).toBeNull())
   }),
 }
 

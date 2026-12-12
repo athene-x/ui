@@ -15,11 +15,15 @@ const hoverCardContentVariants = cva("", {
   },
 })
 
-function HoverCard({ ...props }: PreviewCardPrimitive.Root.Props) {
+function HoverCard<Payload = unknown>({
+  ...props
+}: PreviewCardPrimitive.Root.Props<Payload>) {
   return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />
 }
 
-function HoverCardTrigger({ ...props }: PreviewCardPrimitive.Trigger.Props) {
+function HoverCardTrigger<Payload = unknown>({
+  ...props
+}: PreviewCardPrimitive.Trigger.Props<Payload>) {
   return (
     <PreviewCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />
   )

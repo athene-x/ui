@@ -346,6 +346,38 @@ export const PassThrough: Story = {
   }),
 }
 
+const popoverHandle = PopoverPrimitive.createHandle<{ name: string }>()
+
+// The type of the payload reaches the root's render function: `payload.name`
+// does not typecheck unless `Popover` and `PopoverTrigger` pass it on.
+export const Payload: Story = {
+  render: () => (
+    <div className="flex h-60 items-start justify-center">
+      <PopoverTrigger
+        handle={popoverHandle}
+        payload={{ name: "Mia" }}
+        render={<Button variant="outline" />}
+      >
+        Who
+      </PopoverTrigger>
+      <Popover handle={popoverHandle}>
+        {({ payload }) => (
+          <PopoverContent aria-label="Member">
+            Member: {payload?.name}
+          </PopoverContent>
+        )}
+      </Popover>
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Who" })
+    await userEvent.click(trigger)
+    await screen.findByText("Member: Mia")
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(screen.queryByText("Member: Mia")).toBeNull())
+  }),
+}
+
 // Upstream's PopoverContent, copied from its popover.tsx
 // (scripts/replicas.test.ts keeps the copy equal), to compare with.
 // upstream-replica: popover PopoverContent

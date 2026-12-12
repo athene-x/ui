@@ -250,6 +250,38 @@ export const PassThrough: Story = {
   }),
 }
 
+const cardHandle = PreviewCardPrimitive.createHandle<{ name: string }>()
+
+// The type of the payload reaches the root's render function: `payload.name`
+// does not typecheck unless `HoverCard` and `HoverCardTrigger` pass it on.
+export const Payload: Story = {
+  render: () => (
+    <div className="flex h-60 items-start justify-center">
+      <HoverCardTrigger
+        handle={cardHandle}
+        payload={{ name: "Mia" }}
+        href="#member"
+        delay={0}
+        closeDelay={0}
+      >
+        Who
+      </HoverCardTrigger>
+      <HoverCard handle={cardHandle}>
+        {({ payload }) => (
+          <HoverCardContent>Member: {payload?.name}</HoverCardContent>
+        )}
+      </HoverCard>
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const trigger = canvas.getByRole("link", { name: "Who" })
+    await userEvent.hover(trigger)
+    await screen.findByText("Member: Mia")
+    await userEvent.unhover(trigger)
+    await waitFor(() => expect(screen.queryByText("Member: Mia")).toBeNull())
+  }),
+}
+
 // Upstream's HoverCardContent, copied from its hover-card.tsx
 // (scripts/replicas.test.ts keeps the copy equal), to compare with.
 // upstream-replica: hover-card HoverCardContent
