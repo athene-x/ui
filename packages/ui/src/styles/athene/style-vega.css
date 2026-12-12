@@ -158,13 +158,13 @@
   }
 
   /* MARK: Switch */
-  /* As much over the default as upstream's default is over sm: data-[size=default]:h-[18.4px] w-[32px] over sm's h-[14px] w-[24px] */
+  /* As much over the default as upstream's default is over sm: data-[size=default]:h-[18.4px] w-[32px] over sm's h-[14px] w-[24px]. Plain, as no upstream size rule matches data-size="lg", so a plain class of the caller's wins */
   .cn-switch-size-lg {
-    @apply data-[size=lg]:h-[22.8px] data-[size=lg]:w-[40px];
+    @apply h-[22.8px] w-[40px];
   }
 
-  /* The thumb as much over the default (size-4) as the default is over sm (size-3), with upstream's travel, which is set per size. Upstream's travel is physical and the CLI adds its rtl: twin only on install, so ours carries the twin itself (in the CLI's form) for dir="rtl". */
+  /* The thumb as much over the default (size-4) as the default is over sm (size-3), with upstream's travel, which upstream sets per size (so none of it reaches lg). Plain, as no upstream rule matches data-size="lg", so a plain class of the caller's wins. Upstream's travel is physical and the CLI adds its rtl: twin only on install, so ours carries the twin itself (in the CLI's form) for dir="rtl". */
   .cn-switch-thumb-size-lg {
-    @apply group-data-[size=lg]/switch:size-5 group-data-[size=lg]/switch:data-checked:translate-x-[calc(100%-2px)] rtl:group-data-[size=lg]/switch:data-checked:-translate-x-[calc(100%-2px)] group-data-[size=lg]/switch:data-unchecked:translate-x-0;
+    @apply size-5 data-checked:translate-x-[calc(100%-2px)] rtl:data-checked:-translate-x-[calc(100%-2px)] data-unchecked:translate-x-0;
   }
 }

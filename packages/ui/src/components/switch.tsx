@@ -7,8 +7,10 @@ import { cn } from "cn"
 // Ours: `lg` sets upstream's own data-size to "lg", and its two cn-* names go
 // through cva because the style transform only resolves a name that is a
 // plain string, not one behind a condition. They come after upstream's
-// classes (and, on the track, before the caller's className). Their rules
-// are written under data-[size=lg], as specific as upstream's sizes.
+// classes (and, on the track, before the caller's className). Their size
+// rules are plain, not under data-[size=lg] (no upstream size rule matches
+// "lg"), so a caller's plain class wins; only state variants and the rtl:
+// twins of the thumb's travel remain.
 const switchVariants = cva("", {
   variants: {
     size: {

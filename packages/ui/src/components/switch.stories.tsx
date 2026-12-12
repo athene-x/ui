@@ -503,9 +503,8 @@ function insets(control: HTMLElement) {
  * Runs in every style. `lg` is as far over upstream's default as the
  * default is over upstream's sm, in track and thumb, and its thumb rests on
  * and travels to the same insets as the default's; no prop is upstream's
- * default; the caller's className wins over `lg` when written under the same
- * `data-[size=lg]:` (a plain `h-8` loses to `lg`, as it does to upstream's
- * own `data-[size=default]:` sizes).
+ * default; a plain class of the caller's (such as `h-8 w-14`) wins over
+ * `lg`, whose rules are plain.
  */
 export const SwitchSizeInEveryStyle: Story = {
   render: () => (
@@ -520,11 +519,7 @@ export const SwitchSizeInEveryStyle: Story = {
         <UpstreamSwitch aria-label="upstream" />
         <UpstreamSwitch defaultChecked aria-label="upstream checked" />
       </div>
-      <Switch
-        size="lg"
-        className="data-[size=lg]:h-8 data-[size=lg]:w-16"
-        aria-label="caller"
-      />
+      <Switch size="lg" className="h-8 w-14" aria-label="caller" />
     </div>
   ),
   play: async ({ canvas }) => {
@@ -556,7 +551,7 @@ export const SwitchSizeInEveryStyle: Story = {
     )
 
     await expect(control("caller").getBoundingClientRect().height).toBe(32)
-    await expect(control("caller").getBoundingClientRect().width).toBe(64)
+    await expect(control("caller").getBoundingClientRect().width).toBe(56)
   },
 }
 
@@ -588,6 +583,7 @@ export const LargeRightToLeft: Story = {
     }
     // Off rests at the start edge; on reaches the end edge.
     await expect(at("ltr off").left).toBeLessThan(at("ltr off").right)
+    await expect(at("ltr on").right).toBeLessThan(at("ltr on").left)
     await expect(at("rtl off").right).toBeLessThan(at("rtl off").left)
     await expect(at("rtl off")).toEqual(mirrored("ltr off"))
     await expect(at("rtl on")).toEqual(mirrored("ltr on"))
