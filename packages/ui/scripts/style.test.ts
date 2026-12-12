@@ -284,8 +284,11 @@ type SizeRule = {
   upstreamVariant?: string
 } & ({ same: string } | { from: string; plus: number })
 
-/** Empty until a component task adds a size; each task adds its rows. */
-const SIZE_RULES: readonly SizeRule[] = []
+/** Each component task that adds a size adds its rows (plan M2b, size table). */
+const SIZE_RULES: readonly SizeRule[] = [
+  // Input `controlSize="lg"`: as high as the style's `Button size="lg"`.
+  { ours: "cn-input-control-size-lg", same: "cn-button-size-lg" },
+]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */
 function heightOf(

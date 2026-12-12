@@ -72,4 +72,10 @@
   .cn-dialog-body {
     @apply [--dialog-body-padding:--spacing(6)] focus-visible:ring-[3px] focus-visible:ring-ring/50;
   }
+
+  /* MARK: Input */
+  /* As high as cn-button-size-lg, with cn-input's px plus 0.5 */
+  .cn-input-control-size-lg {
+    @apply h-10 px-3.5;
+  }
 }
