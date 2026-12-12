@@ -98,7 +98,8 @@ scripts/                        vendor-upstream, build-registry, test-registry
 
 - นำเข้าจากไฟล์ดิบใน repo ของ shadcn ที่ commit ที่ระบุ ไม่ใช้ `shadcn add` เพราะผลของมันถูกแปลงเป็น style เดียวแล้ว
 - script `vendor-upstream` ดึงไฟล์ลง `upstream/` และเขียน `UPSTREAM.json`
-- อัปเดต: รัน script กับ commit ใหม่ แล้ว merge สามทางต่อไฟล์ (ต้นฉบับเก่า, ต้นฉบับใหม่, ไฟล์ของเรา) ไฟล์ style ของต้นทางถูกแทนทั้งไฟล์ ไม่ต้อง merge
+- อัปเดต: ทำตามขั้นตอนใน `UPSTREAM.md` รัน script กับ commit ใหม่ แล้ว merge สามทางต่อไฟล์ (ต้นฉบับเก่า, ต้นฉบับใหม่, ไฟล์ของเรา) ไฟล์ style ของต้นทางถูกแทนทั้งไฟล์ ไม่ต้อง merge
+- ฐานและปลายของการ merge สามทางคือ tree ที่ `vendor-upstream --write-src=<dir>` สร้างจากแต่ละ pin (import ที่เขียนใหม่และจัดรูปด้วย oxfmt แล้ว) ไม่ใช่ไฟล์ดิบใน `upstream/` และห้ามรัน `--write-src` ลง `src/` ตรง ๆ เพราะจะทับ patch ทั้งหมด ไฟล์ใน `src/` ที่ต่างจากต้นทางต้องอยู่ในรายการ Patches ของ `UPSTREAM.md` ซึ่งมี test (`scripts/patches.test.ts`) ตรวจว่ารายการตรงกับไฟล์ที่ต่างจริงทุกไฟล์
 - `diff upstream/base/ui/<name>.tsx src/components/<name>.tsx` คือคำตอบของคำถามว่า "ของเราต่างตรงไหน" จึงให้แก้เท่าที่กติกาหัวข้อ 6.4 ต้องการ ไม่จัดรูปหรือเปลี่ยนชื่อโดยไม่จำเป็น
 - pin เวอร์ชัน `shadcn` แบบตรงตัว เพราะ `createStyleMap`/`transformStyle` และรูปของต้นทางใน `apps/v4` ไม่ใช่ API ที่ shadcn รับประกัน
 
@@ -124,9 +125,13 @@ scripts/                        vendor-upstream, build-registry, test-registry
 - `render` แทน element และ prop ของ element ชนะ part ที่เป็น server ใช้ `renderPart`/`renderElement`
 - ข้อความทุกตัวที่เราเพิ่มมาจาก prop `xxxLabel` และข้อความที่ต้นทางเขียนตายตัวให้เปิดเป็น prop โดยค่าเริ่มต้นเท่ากับของต้นทาง
 - invalid ผ่าน `Field` หรือ `aria-invalid` มี prop `invalid` เฉพาะ NumberField, DatePicker, FileUpload
-- part ที่เราเพิ่มมี `data-slot` และ prop ที่เราเพิ่มออกเป็น attribute ชื่อใหม่ (`data-appearance`, `data-width`, `data-spacing`, `data-loading`) เราไม่เพิ่ม `data-variant` และ `data-size` บน component ที่ต้นทางไม่ได้ใส่ เพราะกฎของต้นทางมี selector ที่ติด attribute สองชื่อนี้ของลูก (เช่น `group-has-data-[variant=ghost]/message`, `has-data-[size=sm]`)
+- part ที่เราเพิ่มมี `data-slot` และ prop ที่เราเพิ่มออกเป็น attribute ชื่อใหม่ (`data-appearance`, `data-width`, `data-spacing`, `data-loading`, `data-corner-close`) เราไม่เพิ่ม `data-variant` และ `data-size` บน component ที่ต้นทางไม่ได้ใส่ เพราะกฎของต้นทางมี selector ที่ติด attribute สองชื่อนี้ของลูก (เช่น `group-has-data-[variant=ghost]/message`, `has-data-[size=sm]`)
 - คำเตือนตอน dev ผ่าน `warnOnce`
-- การแก้ a11y ที่ component ปัจจุบันมี
+- การแก้ a11y ที่ component ปัจจุบันมี ข้อที่ทำงานโดยไม่ต้องใช้ prop ของเราจึงเป็นข้อยกเว้นของกฎ "render เหมือนต้นทาง" มีเท่านี้ ทุกข้อต้องอยู่ในตาราง README:
+  - Button: `render` element ที่มี `href` คง semantics ของลิงก์ (ไม่ใส่ `role="button"`) ส่วน `<a>` ที่ไม่มี `href` ยังเป็นปุ่มเหมือนต้นทาง และ `render` ที่เป็น tag อื่นตั้ง `nativeButton={false}` เองถ้าไม่ได้ส่งมา
+  - AlertDialogCancel ได้ focus ก่อนเมื่อ dialog เปิด ยกเว้นเปิดด้วย touch ซึ่งคงพฤติกรรมของต้นทาง
+  - AlertDialogMedia เป็น `aria-hidden`
+- **directive ของต้นทาง:** ไฟล์ที่ต้นทางไม่มี `"use client"` ต้องไม่มีต่อไป และสิ่งที่ไฟล์นั้น export ต้องเรียกจาก server component ได้เหมือนเดิม (เช่น `buttonVariants()`) โค้ดที่ต้องใช้ hook, effect หรือ ref แยกไป `src/components/<name>-client.tsx` ซึ่งเป็น registry item `<name>-client` ของตัวเอง และไม่ import `<name>.tsx` ตัวอย่างคือ `button.tsx` กับ `button-client.tsx` และ `scripts/patches.test.ts` ตรวจกติกานี้
 
 **กติกาเมื่อชื่อซ้ำกับต้นทาง (ตาม D3):** ของต้นทางคงเดิม ของเราใช้ชื่อใหม่ สิ่งที่เราเพิ่มทุกจุดอยู่ในตาราง "Additions to shadcn" ของ README และชื่อของเดิมที่เปลี่ยนไปอยู่ในวิธีย้ายของ M4
 
@@ -134,11 +139,12 @@ scripts/                        vendor-upstream, build-registry, test-registry
 
 - ต่อ style: รวม map (6.3) แล้ว `transformStyle` ทุกไฟล์ เขียนเป็น `/r/base-<style>/<name>.json` รวม 8 ชุด
 - client ตั้ง `"@athene-x": "https://athene-x.github.io/ui/r/{style}/{name}.json"` โปรเจกต์ที่ไม่ได้ใช้ style ของ shadcn ระบุ style ตรง ๆ ใน URL ได้ เช่น `…/r/base-nova/{name}.json`
+- **ดัชนี:** ทุก folder `base-<style>` และ `radix-<style>` มี `registry.json` ของตัวเอง เพื่อให้ `shadcn search` และ `shadcn list` ใช้ได้
 - **ค้างไว้ให้ CLI แปลง:** `IconPlaceholder`, `cn-menu-*`, `cn-rtl-flip` และ class เชิงกายภาพ build ของเราไม่แตะ
 - **dependency ระหว่าง item:** ต้นทางเขียนชื่อเปล่า (`registryDependencies: ["button"]`) ซึ่งใน registry ภายนอกจะชี้ไป registry ของ shadcn build ต้องเขียนเป็น URL ของเราใน style เดียวกัน (ต่อยอดจาก `finalize` ปัจจุบัน)
 - **import:** ตอน fork ให้เปลี่ยน import ระหว่าง component ของต้นทาง (`@/registry/bases/base/...`) เป็นชื่อ package (`@athene-x/ui/...`) แล้ว build เขียนกลับเป็น alias ของ client ด้วย `toRegistryImports` เหมือนเดิม
 - **ที่ติดตั้ง:** ตาม D2
-- **item `tokens`:** โปรเจกต์ที่ไม่เคย `shadcn init` (เริ่มจาก `@import "tailwindcss"` เปล่า) ยังเป็นเป้าหมายที่รองรับเหมือนวันนี้ `tokens` จึงยังส่ง token มาตรฐานของ shadcn (ชุด neutral), `tw-animate-css` และ `shadcn/tailwind.css` พร้อมส่วนที่เราเพิ่ม (`--brand`, `--success`, `--warning` พร้อม foreground และ keyframes ของ loading) ทั้งหมดเป็นค่าเริ่มต้นใน `@layer base` ค่าของโปรเจกต์ชนะเสมอ ที่ตัดออกคือ `--control-*`, `--surface-*`, `--popup-shadow` และ `--theme-font-*` (ข้อเสนอของผู้ร่าง)
+- **item `tokens`:** โปรเจกต์ที่ไม่เคย `shadcn init` (เริ่มจาก `@import "tailwindcss"` เปล่า) ยังเป็นเป้าหมายที่รองรับเหมือนวันนี้ `tokens` จึงยังส่ง token มาตรฐานของ shadcn (ชุด neutral), `tw-animate-css` และ `shadcn/tailwind.css` พร้อมส่วนที่เราเพิ่ม (`--brand`, `--success`, `--warning` พร้อม foreground และ keyframes ของ loading) ทั้งหมดเป็นค่าเริ่มต้นใน `@layer base` ค่าของโปรเจกต์ชนะเสมอ ค่าเริ่มต้นอยู่ใต้ `:where(:root)` และ `:where(.dark)` เพื่อไม่ให้ CLI รวมเข้ากับกฎ `:root` และ `.dark` ของโปรเจกต์ (CLI จะแทน declaration ในกฎที่ selector ตรงกัน) และ item `tokens` ติด dependency `@base-ui/react`, `class-variance-authority`, `tw-animate-css` และ `shadcn` มาด้วย ที่ตัดออกคือ `--control-*`, `--surface-*`, `--popup-shadow` และ `--theme-font-*` (ข้อเสนอของผู้ร่าง)
 - **ถอดออกจาก registry ใหม่:** item `theme-editorial`, `theme-soft`, `theme-bold` ย้ายไปเป็นตัวอย่างการแต่งจากฝั่ง client ใน demo app
 - **style ที่เราไม่ได้ build:**
   - `radix-<style>`: ส่งชุดเดียวกับ `base-<style>` (engine เป็น Base UI ไม่ว่ากรณีใด) เป็นข้อเสนอของผู้ร่าง
@@ -154,10 +160,11 @@ scripts/                        vendor-upstream, build-registry, test-registry
 
 ### 6.7 การทดสอบ
 
-1. **ครบกฎ:** ทุกชื่อ `cn-*` ที่เราเพิ่มต้องมีกฎในทุก style ส่วนชื่อที่มีอยู่ใน source ของต้นทางอาจว่างได้ เพราะต้นทางเองมีราว 60 ชื่อที่ไม่มีกฎโดยตั้งใจ และผล build ต้องไม่มี `cn-*` เหลือนอกรายการชื่อที่ CLI แปลง อยู่ใน `pnpm check`
+1. **ครบกฎ:** ทุกชื่อ `cn-*` ที่เราเพิ่มต้องมีกฎในทุก style ส่วนชื่อที่มีอยู่ใน source ของต้นทางอาจว่างได้ เพราะต้นทางเองมีราว 60 ชื่อที่ไม่มีกฎโดยตั้งใจ และผล build ต้องไม่มี `cn-*` เหลือนอกรายการที่ยอมให้เหลือ (`LEFTOVER_NAMES` ใน `scripts/build-registry.ts`) ซึ่งคือชื่อที่ CLI แปลง กับ `cn-calendar-caption`, `cn-calendar-caption-label`, `cn-calendar-dropdown-root`, `cn-input-otp` และ `cn-toast` ที่ JSON ของ shadcn เองก็เหลือไว้ (อยู่นอก `className` และ `cva`) อยู่ใน `pnpm check`
 2. **ตรงต้นทาง:** ไฟล์ที่ยังไม่แก้ ผล build ของเราต้องตรงกับ JSON ที่ shadcn เผยแพร่ใน style เดียวกัน ใช้ยืนยัน M1 และหลังอัปเดตต้นทาง (ต้องใช้ network จึงไม่อยู่ใน `pnpm check`)
-3. **พฤติกรรม:** story ที่มี `play` รันใน style อ้างอิงหนึ่งตัว เสนอ `nova` ค่า pixel ใน story ผูกกับ style นี้
-4. **ทุก style:** ทุก story render ได้และผ่าน a11y ในทั้ง 8 style โดยไม่รัน `play` ตัดสินด้วย token ชุด neutral ของ item `tokens` ทั้ง light และ dark กฎของต้นทางที่ไม่ผ่านจัดการตาม D5: ถ้าเป็น (ก) ให้ปิดเฉพาะกฎ axe ข้อนั้นใน story นั้น และบันทึกในรายการข้อยกเว้นไฟล์เดียวที่รีวิวได้
+3. **พฤติกรรม:** story ที่มี `play` รันใน style อ้างอิงหนึ่งตัว คือ `nova` ผ่าน `referencePlay` (`src/internal/story.ts`) ที่คืน `play` เฉพาะใน style อ้างอิงและ `undefined` ใน style อื่น ค่า pixel ใน story ผูกกับ style นี้
+4. **ทุก style:** ทุก story render ได้และผ่าน a11y ในทั้ง 8 style โดยไม่รัน `play` ตัดสินด้วย token ชุด neutral ของ item `tokens` ทั้ง light และ dark dark ของสิ่งที่เราเพิ่มตรวจด้วย story `Matrix` (ทุกค่าของ prop ที่เพิ่ม) กับคู่ dark ที่สร้างด้วย `inDark` (เช่น `MatrixDark`) กฎของต้นทางที่ไม่ผ่านจัดการตาม D5: ถ้าเป็น (ก) ให้ปิดเฉพาะกฎ axe ข้อนั้นใน story นั้น และบันทึกในรายการข้อยกเว้นไฟล์เดียวที่รีวิวได้
+   **story ของเราทดสอบสิ่งที่เราเพิ่ม:** variant ของต้นทางที่กฎของต้นทางเองไม่ผ่าน axe (มีข้อยกเว้นบันทึกไว้สำหรับ example ของมัน) ไม่ render ใน story ที่มองเห็นของเรา พร้อม comment บอกเหตุผล (เช่น `destructive` ของ Button และ Badge) container ที่ `hidden` ใช้ได้เฉพาะข้อตรวจที่ไม่เกี่ยวกับหน้าตา หรือ markup ที่จงใจผิดเพื่อทดสอบคำเตือนตอน dev พร้อม comment และไม่ทับกฎของต้นทางเพื่อให้ผ่าน
 5. **ติดตั้งจริง:** `registry:test` สร้าง client อย่างน้อยสองแบบ (`base-nova` + lucide และ `base-lyra` + tabler + `rtl`) ตัวหนึ่งเริ่มจาก CSS เปล่า อีกตัวมี theme ของตัวเองแล้ว เหมือน test ปัจจุบัน) ติดตั้งจาก URL แบบ `{style}` แล้วตรวจว่าไม่มี `IconPlaceholder` และ `cn-*` เหลือ, typecheck ผ่าน และ CSS ของโปรเจกต์ไม่ถูกทับ
 
 ### 6.8 กติกาของ repo ที่เปลี่ยน
