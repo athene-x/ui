@@ -84,4 +84,15 @@
   .cn-textarea-size-lg {
     @apply min-h-20 px-3.5;
   }
+
+  /* MARK: Field */
+  /* A FieldItem is a row like a horizontal Field: cn-field's gap */
+  .cn-field-item {
+    @apply gap-3;
+  }
+
+  /* FieldText reads like FieldDescription: cn-field-description's classes */
+  .cn-field-text {
+    @apply text-left text-sm text-muted-foreground [[data-variant=legend]+&]:-mt-1.5;
+  }
 }

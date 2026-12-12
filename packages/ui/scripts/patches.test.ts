@@ -46,6 +46,12 @@ const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
   // The startIcon/endIcon wrappers (in button-client.tsx), so that upstream's
   // own icon padding (has-data-[icon=inline-start]) applies to them.
   "src/components/button.tsx": ["data-icon"],
+  // A connected Field's Base UI invalid and disabled states as "true", the
+  // value upstream's field-example.tsx sets by hand, so that upstream's
+  // data-[invalid=true] and group-data-[disabled=true]/field rules apply.
+  // data-disabled is the one the scan reports (the label's group selector);
+  // data-invalid is listed with it as the same mapping.
+  "src/components/field.tsx": ["data-invalid", "data-disabled"],
 }
 
 let tempDir = ""
