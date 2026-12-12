@@ -247,3 +247,61 @@ test("missingInternalDependencies finds the items a file imports", () => {
     []
   )
 })
+
+test("missingInternalDependencies throws for an import no item owns", () => {
+  assert.throws(
+    () =>
+      missingInternalDependencies(
+        { name: "dialog", type: "registry:ui" },
+        ['import x from "@athene-x/ui/lib/nope"'],
+        new Map([["lib/warn", "warn"]])
+      ),
+    /dialog imports @athene-x\/ui\/lib\/nope, which no registry item owns/
+  )
+})
+
+test("missingInternalDependencies reads every import form on its own", () => {
+  const forms: [owner: string, source: string][] = [
+    ["static", 'import { a } from "@athene-x/ui/components/static"'],
+    ["typed", 'import type { A } from "@athene-x/ui/components/typed"'],
+    ["reexport", 'export { b } from "@athene-x/ui/lib/reexport"'],
+    ["star", 'export * from "@athene-x/ui/lib/star"'],
+    [
+      "multiline",
+      'import {\n  c,\n  d,\n} from "@athene-x/ui/hooks/multiline"',
+    ],
+    ["dynamic", 'const m = await import("@athene-x/ui/hooks/dynamic")'],
+    ["bare", 'import "@athene-x/ui/lib/bare"'],
+    ["ext", 'import { e } from "@athene-x/ui/lib/ext.ts"'],
+    ["extx", 'import { f } from "@athene-x/ui/components/extx.tsx"'],
+    ["single", "import { g } from '@athene-x/ui/lib/single'"],
+  ]
+  const ownerOf = new Map(
+    forms.map(([owner, source]): [string, string] => [
+      /@athene-x\/ui\/([\w/-]+?)(?:\.tsx?)?["']/.exec(source)![1]!,
+      owner,
+    ])
+  )
+  for (const [owner, source] of forms) {
+    assert.deepEqual(
+      missingInternalDependencies(
+        { name: "item", type: "registry:ui" },
+        [source],
+        ownerOf
+      ),
+      [owner],
+      `${owner}: ${source}`
+    )
+  }
+  assert.deepEqual(
+    missingInternalDependencies(
+      { name: "item", type: "registry:ui" },
+      [
+        'import { x } from "@athene-x/ui/internal/example"',
+        'import { y } from "@athene-x/ui/internal/icon-placeholder"',
+      ],
+      ownerOf
+    ),
+    []
+  )
+})
