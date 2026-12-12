@@ -168,4 +168,10 @@
   .cn-switch-thumb-size-lg {
     @apply size-4.5 rtl:data-checked:-translate-x-[calc(100%+2px)] rtl:data-unchecked:-translate-x-0.25;
   }
+
+  /* MARK: Slider */
+  /* Two spacing steps above cn-slider-thumb, and half a step above cn-slider-track. They sit on the Control and reach the thumb and track by selector, which is one class more specific than upstream's own rules */
+  .cn-slider-size-lg {
+    @apply [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:data-horizontal:h-1 [&_[data-slot=slider-track]]:data-vertical:w-1;
+  }
 }

@@ -312,6 +312,21 @@ const SIZE_RULES: readonly SizeRule[] = [
   // No row for Switch `size="lg"`: upstream's track heights are bracket
   // values (`data-[size=default]:h-[18.4px]`), which heightOf cannot read.
   // SwitchSizeInEveryStyle checks the sizes in the browser instead.
+  // Slider `size="lg"`: the thumb is two steps and the track half a step more
+  // than upstream's, set on the Control and reaching them by selector.
+  {
+    ours: "cn-slider-size-lg",
+    oursVariant: "[&_[data-slot=slider-thumb]]:",
+    from: "cn-slider-thumb",
+    plus: 2,
+  },
+  {
+    ours: "cn-slider-size-lg",
+    oursVariant: "[&_[data-slot=slider-track]]:data-horizontal:",
+    from: "cn-slider-track",
+    upstreamVariant: "data-horizontal:",
+    plus: 0.5,
+  },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */
