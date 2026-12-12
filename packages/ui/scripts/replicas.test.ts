@@ -231,6 +231,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "input-otp",
     "label",
     "native-select",
+    "popover",
     "radio-group",
     "select",
     "separator",

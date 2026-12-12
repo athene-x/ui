@@ -184,4 +184,15 @@
   .cn-combobox-status {
     @apply flex w-full justify-center text-center text-sm text-muted-foreground not-empty:py-2;
   }
+
+  /* MARK: Popover */
+  /* One step under upstream's p-4. */
+  .cn-popover-content-spacing-sm {
+    @apply p-3;
+  }
+
+  /* The built-in X: in the end corner, inside the padding of both spacings; drawn as the style's dialog X. */
+  .cn-popover-close {
+    @apply absolute end-2 top-2;
+  }
 }

@@ -691,7 +691,13 @@ type SpacingRow = {
  * decision C1). Overlays whose footer and body follow use
  * overlaySpacingProblems instead.
  */
-const SPACING_ROWS: readonly SpacingRow[] = []
+const SPACING_ROWS: readonly SpacingRow[] = [
+  {
+    rule: "cn-popover-content-spacing-sm",
+    upstream: "cn-popover-content",
+    map: (classes) => stepped(classes, "p"),
+  },
+]
 
 async function loadStyleMaps(style: StyleName) {
   return {
