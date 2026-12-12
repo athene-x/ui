@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto"
 import path from "node:path"
 
-import type { Plugin } from "vite"
+import type { Plugin, ViteDevServer } from "vite"
 
 import { loadStyleMap, styleSource, type StyleName } from "./style.ts"
 
 const src = `${path.resolve(import.meta.dirname, "../src")}${path.sep}`
+const packageRoot = path.resolve(import.meta.dirname, "..")
 const previewCss = path.resolve(
   import.meta.dirname,
   "../.storybook/preview.css"
@@ -43,10 +44,21 @@ function styleClasses(styleMap: Record<string, string>): string {
 // transform the registry build applies, so dev output matches what clients
 // install. Each instance owns its cache: the 8 Vitest projects each get their
 // own style.
-export function atheneStyle(options: { style: StyleName }): Plugin {
+export function atheneStyle(options: {
+  style: StyleName
+  /** For tests only; the default is loadStyleMap. */
+  loadMap?: (style: StyleName) => Promise<Record<string, string>>
+}): Plugin {
+  const loadMap = options.loadMap ?? loadStyleMap
   const cache = new Map<string, string>()
   let styleMap: Promise<Record<string, string>> | undefined
-  const getStyleMap = () => (styleMap ??= loadStyleMap(options.style))
+  const getStyleMap = () => (styleMap ??= loadMap(options.style))
+  // The two sheets that make up this style. The second may not exist yet.
+  const sheets = [
+    path.join(packageRoot, "upstream/styles", `style-${options.style}.css`),
+    path.join(packageRoot, "src/styles/athene", `style-${options.style}.css`),
+  ]
+  let server: ViteDevServer | undefined
 
   return {
     name: "athene-style",
@@ -55,6 +67,20 @@ export function atheneStyle(options: { style: StyleName }): Plugin {
     config: () => ({
       define: { __ATHENE_STYLE__: JSON.stringify(options.style) },
     }),
+    configureServer(devServer) {
+      server = devServer
+    },
+    buildStart() {
+      for (const sheet of sheets) this.addWatchFile(sheet)
+    },
+    watchChange(id) {
+      if (!sheets.includes(id)) return
+      styleMap = undefined
+      cache.clear()
+      // The classes are baked into preview.css and every transformed module,
+      // so a partial HMR update would leave stale styles behind.
+      server?.ws.send({ type: "full-reload" })
+    },
     async transform(code, id) {
       const file = id.split("?", 1)[0] ?? id
       checkPreviewCss(file, code)

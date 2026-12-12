@@ -1,4 +1,8 @@
 @import "../src/styles/globals.css";
 
+/* Tailwind's automatic source detection scans the whole package. legacy/ (the old components, kept for reference) and upstream/ (shadcn's style sheets) would add classes no src component uses, which can hide a style class that is missing. Paths are relative to this file. */
+@source not "../legacy";
+@source not "../upstream";
+
 /* Tailwind reads no classes from .css files, so atheneStyle replaces this marker with @source inline(<the style's classes>). */
 /* athene-style: classes */
