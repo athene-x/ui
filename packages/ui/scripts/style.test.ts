@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readdir, readFile } from "node:fs/promises"
+import { readdir } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
 
@@ -7,6 +7,7 @@ import {
   buildStyleMap,
   findUnruledNames,
   loadStyleMap,
+  loadUpstreamStyleMap,
   STYLES,
   styleSource,
   type StyleName,
@@ -130,41 +131,101 @@ function stepBelow(n: number): number {
   return SPACING_STEPS[index - 1]!
 }
 
-test("alert dialog spacing is one step under upstream's padding", async () => {
+type OverlayNames = {
+  /** Upstream's rule for the content, such as `cn-dialog-content`. */
+  content: string
+  /** Upstream's rule for the footer, such as `cn-dialog-footer`. */
+  footer: string
+  /** Our rule for `spacing="sm"`, such as `cn-dialog-content-spacing-sm`. */
+  spacing: string
+  /** The footer's `data-slot`, such as `dialog-footer`. */
+  footerSlot: string
+}
+
+type SpacingStep = {
+  style: StyleName
+  /** Upstream's padding on the content, as in `p-<n>`. */
+  n: number
+  /** The step below it, which `spacing="sm"` uses. */
+  m: number
+  /** Our rule's classes, from the merged style map. */
+  classes: string[]
+  map: Record<string, string>
+}
+
+/**
+ * Checks that an overlay's `spacing="sm"` rule is one step under upstream's
+ * padding in every style: `p-<m>` on the content, and every `-mx`, `-mb` and
+ * `p` of upstream's footer rule set to `m` through the footer's slot. `extra`
+ * adds checks of a test's own for each style. Returns the problems found.
+ */
+async function overlaySpacingProblems(
+  names: OverlayNames,
+  extra?: (step: SpacingStep) => string[]
+): Promise<string[]> {
   const problems: string[] = []
   for (const style of STYLES) {
-    const upstreamMap = buildStyleMap(
-      await readFile(
-        path.resolve(
-          import.meta.dirname,
-          `../upstream/styles/style-${style}.css`
-        ),
-        "utf8"
-      )
-    )
+    const upstreamMap = await loadUpstreamStyleMap(style)
     const map = await loadStyleMap(style)
-    const spacing = map["cn-alert-dialog-content-spacing-sm"] ?? ""
     const padding = /(?:^|\s)p-(\d+)(?=\s|$)/.exec(
-      upstreamMap["cn-alert-dialog-content"] ?? ""
+      upstreamMap[names.content] ?? ""
     )
     if (!padding) {
-      problems.push(`${style}: upstream's content rule has no p-<n>`)
+      problems.push(`${style}: upstream's ${names.content} has no p-<n>`)
       continue
     }
-    const m = stepBelow(Number(padding[1]))
-    const classes = spacing.split(/\s+/)
+    const n = Number(padding[1])
+    const m = stepBelow(n)
+    const classes = (map[names.spacing] ?? "").split(/\s+/)
     if (!classes.includes(`p-${m}`)) problems.push(`${style}: p-${m} missing`)
 
-    const footer = upstreamMap["cn-alert-dialog-footer"] ?? ""
-    for (const [, utility, n] of footer.matchAll(
-      /(?:^|\s)(-mx|-mb|p)-(\d+)(?=\s|$)/g
+    const footer = upstreamMap[names.footer] ?? ""
+    for (const [, utility] of footer.matchAll(
+      /(?:^|\s)(-mx|-mb|p)-\d+(?=\s|$)/g
     )) {
-      const want = `**:data-[slot=alert-dialog-footer]:${utility}-${stepBelow(Number(n))}`
+      const want = `**:data-[slot=${names.footerSlot}]:${utility}-${m}`
       if (!classes.includes(want)) problems.push(`${style}: ${want} missing`)
     }
-    if (!map["cn-alert-dialog-media-variant-destructive"]?.trim()) {
-      problems.push(`${style}: cn-alert-dialog-media-variant-destructive`)
-    }
+    problems.push(...(extra?.({ style, n, m, classes, map }) ?? []))
   }
+  return problems
+}
+
+test("alert dialog spacing is one step under upstream's padding", async () => {
+  const problems = await overlaySpacingProblems(
+    {
+      content: "cn-alert-dialog-content",
+      footer: "cn-alert-dialog-footer",
+      spacing: "cn-alert-dialog-content-spacing-sm",
+      footerSlot: "alert-dialog-footer",
+    },
+    ({ style, map }) =>
+      map["cn-alert-dialog-media-variant-destructive"]?.trim()
+        ? []
+        : [`${style}: cn-alert-dialog-media-variant-destructive`]
+  )
+  assert.deepEqual(problems, [])
+})
+
+test("dialog spacing is one step under upstream's padding", async () => {
+  const problems = await overlaySpacingProblems(
+    {
+      content: "cn-dialog-content",
+      footer: "cn-dialog-footer",
+      spacing: "cn-dialog-content-spacing-sm",
+      footerSlot: "dialog-footer",
+    },
+    ({ style, n, m, classes, map }) => {
+      const found: string[] = []
+      // The body reaches the content's edges by the content's padding, and
+      // follows it under `spacing="sm"`.
+      const body = (map["cn-dialog-body"] ?? "").split(/\s+/)
+      const own = `[--dialog-body-padding:--spacing(${n})]`
+      if (!body.includes(own)) found.push(`${style}: cn-dialog-body ${own}`)
+      const small = `**:data-[slot=dialog-body]:[--dialog-body-padding:--spacing(${m})]`
+      if (!classes.includes(small)) found.push(`${style}: ${small} missing`)
+      return found
+    }
+  )
   assert.deepEqual(problems, [])
 })

@@ -58,4 +58,15 @@
   .cn-alert-dialog-media-variant-destructive {
     @apply bg-destructive/10 text-[color:color-mix(in_oklab,var(--destructive)_70%,var(--foreground))] dark:bg-destructive/20;
   }
+
+  /* MARK: Dialog */
+  /* One step under upstream's p-6, and a body's padding follows it. The X moves in to the new padding: upstream's top-5 right-5 would sit further from the corner than p-4. */
+  .cn-dialog-content-spacing-sm {
+    @apply p-4 **:data-[slot=dialog-body]:[--dialog-body-padding:--spacing(4)] [&>[data-slot=dialog-close]:last-child]:top-4 [&>[data-slot=dialog-close]:last-child]:right-4;
+  }
+
+  /* The content's padding (p-6), which the body reaches across to the edges */
+  .cn-dialog-body {
+    @apply [--dialog-body-padding:--spacing(6)];
+  }
 }

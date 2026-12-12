@@ -68,7 +68,8 @@
         "packages/ui/src/components/alert-dialog.tsx",
         "packages/ui/src/components/badge.tsx",
         "packages/ui/src/components/button.tsx",
-        "packages/ui/src/components/button-client.tsx"
+        "packages/ui/src/components/button-client.tsx",
+        "packages/ui/src/components/dialog.tsx"
       ],
       "rules": {
         "jsx-a11y/anchor-is-valid": "error",

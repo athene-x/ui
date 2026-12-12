@@ -57,4 +57,15 @@
   .cn-alert-dialog-media-variant-destructive {
     @apply bg-destructive/10 text-[color:color-mix(in_oklab,var(--destructive)_70%,var(--foreground))] dark:bg-destructive/20;
   }
+
+  /* MARK: Dialog */
+  /* One step under upstream's p-4. The footer's own negative margins and padding follow it, so the footer still reaches the edges of the content, and so does a body's padding. */
+  .cn-dialog-content-spacing-sm {
+    @apply p-3 **:data-[slot=dialog-body]:[--dialog-body-padding:--spacing(3)] **:data-[slot=dialog-footer]:-mx-3 **:data-[slot=dialog-footer]:-mb-3 **:data-[slot=dialog-footer]:p-3;
+  }
+
+  /* The content's padding (p-4), which the body reaches across to the edges */
+  .cn-dialog-body {
+    @apply [--dialog-body-padding:--spacing(4)];
+  }
 }

@@ -41,13 +41,24 @@ async function readIfExists(file: string): Promise<string | undefined> {
   }
 }
 
-export async function loadStyleMap(
-  style: StyleName
-): Promise<Record<string, string>> {
-  const upstream = await readFile(
+function readUpstreamSheet(style: StyleName): Promise<string> {
+  return readFile(
     path.join(packageDir, `upstream/styles/style-${style}.css`),
     "utf8"
   )
+}
+
+/** Upstream's rules alone, before ours replace or add any. */
+export async function loadUpstreamStyleMap(
+  style: StyleName
+): Promise<Record<string, string>> {
+  return buildStyleMap(await readUpstreamSheet(style))
+}
+
+export async function loadStyleMap(
+  style: StyleName
+): Promise<Record<string, string>> {
+  const upstream = await readUpstreamSheet(style)
   const ours = await readIfExists(
     path.join(packageDir, `src/styles/athene/style-${style}.css`)
   )
