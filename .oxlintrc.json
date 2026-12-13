@@ -101,6 +101,7 @@
         "packages/ui/src/components/sidebar.tsx",
         "packages/ui/src/components/skeleton.tsx",
         "packages/ui/src/components/slider.tsx",
+        "packages/ui/src/components/spinner.tsx",
         "packages/ui/src/components/switch.tsx",
         "packages/ui/src/components/textarea.tsx",
         "packages/ui/src/components/toast.tsx",

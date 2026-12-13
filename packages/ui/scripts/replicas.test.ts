@@ -251,6 +251,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "sidebar",
     "skeleton",
     "slider",
+    "spinner",
     "switch",
     "textarea",
     "toast",
