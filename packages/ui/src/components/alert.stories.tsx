@@ -648,7 +648,19 @@ export const AlertVariantsInEveryStyle: Story = {
         <div key={variant} className="grid gap-2">
           <Alert variant={variant} data-testid={variant}>
             <AlertDescription data-testid={`${variant}-description`}>
-              {variant}
+              {variant}{" "}
+              <span
+                data-testid={`${variant}-nested`}
+                className="text-muted-foreground"
+              >
+                nested
+              </span>
+            </AlertDescription>
+            <AlertDescription
+              data-testid={`${variant}-muted-description`}
+              className="text-muted-foreground"
+            >
+              muted
             </AlertDescription>
           </Alert>
           <Alert
@@ -684,6 +696,12 @@ export const AlertVariantsInEveryStyle: Story = {
     for (const variant of COLOURS) {
       await expect(color(variant)).toBe(color(`${variant}-token`))
       await expect(color(`${variant}-description`)).toBe(
+        color(`${variant}-mixed`)
+      )
+      // The tint is set through `--muted-foreground`, so muted text nested in
+      // the description, or asked for on it, takes it too.
+      await expect(color(`${variant}-nested`)).toBe(color(`${variant}-mixed`))
+      await expect(color(`${variant}-muted-description`)).toBe(
         color(`${variant}-mixed`)
       )
       await expect(color(`${variant}-caller`)).toBe(foreground)

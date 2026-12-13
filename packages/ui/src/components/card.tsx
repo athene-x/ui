@@ -20,7 +20,7 @@ const cardVariants = cva("", {
 // what is inside), and the other controls are lifted above the cover. Under
 // :where() they add no specificity, so a class of the caller's wins.
 const clickableCard =
-  "[:where(&:has([data-slot=card-link]))]:relative [:where(&:has([data-slot=card-link]:focus-visible))]:outline-2 [:where(&:has([data-slot=card-link]:focus-visible))]:outline-ring [:where(&:has([data-slot=card-link])_:is(button,input,select,textarea,[tabindex],a:not([data-slot=card-link])))]:relative [:where(&:has([data-slot=card-link])_:is(button,input,select,textarea,[tabindex],a:not([data-slot=card-link])))]:z-1"
+  "[:where(&:has([data-slot=card-link]))]:relative [:where(&:has([data-slot=card-link]:focus-visible))]:outline-2 [:where(&:has([data-slot=card-link]:focus-visible))]:outline-ring [:where(&:has([data-slot=card-link])_:is(button,input,select,textarea,label,summary,[tabindex],a:not([data-slot=card-link])))]:relative [:where(&:has([data-slot=card-link])_:is(button,input,select,textarea,label,summary,[tabindex],a:not([data-slot=card-link])))]:z-1"
 
 // Ours: every part takes `render`, through renderElement (no hook, as this file
 // has no "use client"). Without our props each part is upstream's element.

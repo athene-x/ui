@@ -320,6 +320,44 @@ export const Clickable: Story = {
   }),
 }
 
+/** A label and a summary stay clickable above the card's link. */
+export const ClickableControls: Story = {
+  render: (args) => (
+    <Card {...args}>
+      <CardHeader>
+        <CardTitle>
+          <CardLink href="#report">Report</CardLink>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="grid justify-items-start gap-2">
+        <span className="flex gap-2">
+          <input id="card-pin" type="checkbox" />
+          <label htmlFor="card-pin">Pin to the top</label>
+        </span>
+        <details>
+          <summary>More</summary>
+          Updated 2 days ago
+        </details>
+      </CardContent>
+    </Card>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const hit = (element: Element) => {
+      const box = element.getBoundingClientRect()
+      return document.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2
+      )
+    }
+    const label = canvas.getByText("Pin to the top")
+    const summary = canvas.getByText("More")
+    await expect(hit(label)).toBe(label)
+    await expect(hit(summary)).toBe(summary)
+    await userEvent.click(label)
+    await expect(canvas.getByRole("checkbox")).toBeChecked()
+  }),
+}
+
 export const ClickableGrid: Story = {
   decorators: [
     (Story) => (
@@ -669,6 +707,7 @@ const reference = {
   "ring-40": "ring-1 ring-destructive/40",
   "ring-50": "ring-1 ring-destructive/50",
   "muted-reference": "bg-muted/50",
+  "ring-brand": "ring-1 ring-brand",
 }
 
 /**
@@ -695,16 +734,19 @@ export const CardVariantsInEveryStyle: Story = {
           </CardHeader>
         </Card>
       ))}
-      <Card
-        variant="destructive"
-        data-testid="caller"
-        className="ring-0 dark:ring-0"
-      >
+      <Card variant="destructive" data-testid="caller" className="ring-brand">
         <CardHeader>
           <CardTitle data-testid="caller-title" className="text-foreground">
             caller
           </CardTitle>
         </CardHeader>
+      </Card>
+      <Card
+        variant="destructive"
+        data-testid="caller-dark"
+        className="dark:ring-brand"
+      >
+        caller
       </Card>
       <Card variant="muted" data-testid="caller-muted" className="bg-card">
         caller
@@ -740,8 +782,11 @@ export const CardVariantsInEveryStyle: Story = {
       style("replica").backgroundColor
     )
     await expect(title("caller")).toBe(title("replica"))
-    await expect(style("caller").boxShadow).not.toBe(
-      style("destructive").boxShadow
+    // A dark ring of ours takes a `dark:` class to override, as upstream's does.
+    await expect(ring("ring-brand")).not.toBe(ring("destructive"))
+    await expect(ring("caller")).toBe(ring(own ? "destructive" : "ring-brand"))
+    await expect(ring("caller-dark")).toBe(
+      ring(dark ? "ring-brand" : "destructive")
     )
     await expect(style("caller-muted").backgroundColor).toBe(
       style("replica").backgroundColor
