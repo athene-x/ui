@@ -262,4 +262,15 @@
   .cn-kbd-size-lg {
     @apply h-6 min-w-6;
   }
+
+  /* MARK: Empty */
+  /* cn-empty sets the dashed style and the radius, but no border width. */
+  .cn-empty-appearance-outline {
+    @apply border;
+  }
+
+  /* One step under upstream's p-12. */
+  .cn-empty-spacing-sm {
+    @apply p-8;
+  }
 }

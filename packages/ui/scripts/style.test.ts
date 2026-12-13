@@ -827,6 +827,11 @@ const SPACING_ROWS: readonly SpacingRow[] = [
         ...classes.split(/\s+/).filter((name) => /^p[tb]-0$/.test(name)),
       ].map((name) => `**:data-[slot=drawer-${part}]:${name}`),
   })),
+  {
+    rule: "cn-empty-spacing-sm",
+    upstream: "cn-empty",
+    map: (classes) => stepped(classes, "p"),
+  },
   // Not a spacing rule: the body's own padding, the header's, which must win
   // over cn-dialog-body's (the content's padding of a dialog).
   {
