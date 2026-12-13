@@ -451,6 +451,10 @@ try {
     "native-select",
     "slider",
     "button-group",
+    "navigation-menu",
+    "breadcrumb",
+    "aspect-ratio",
+    "skeleton",
   ]
 
   await checkClient(

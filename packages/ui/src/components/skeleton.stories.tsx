@@ -187,6 +187,7 @@ export const Render: Story = {
         shape="text"
         title="from the part"
         className="block w-24"
+        style={{ letterSpacing: "2px", margin: 4 }}
         render={
           <span
             id="name-placeholder"
@@ -204,7 +205,9 @@ export const Render: Story = {
     await expect(placeholder).toHaveAttribute("id", "name-placeholder")
     await expect(placeholder).toHaveAttribute("title", "from render")
     await expect(placeholder).toHaveClass("bg-muted", "animate-pulse")
+    // Styles merge; the render element's wins where both set one.
     await expect(placeholder!.style.margin).toBe("0px")
+    await expect(placeholder!.style.letterSpacing).toBe("2px")
     // The render element's class wins over the shape's height.
     await expect(size(placeholder!)).toEqual([96, 24])
   }),

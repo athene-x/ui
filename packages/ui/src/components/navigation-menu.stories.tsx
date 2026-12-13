@@ -527,6 +527,19 @@ async function openPositioner(side: string) {
   return positioner
 }
 
+/** Where the positioner sits, measured from the trigger that opened it. */
+function offset(side: string, positioner: HTMLElement) {
+  const trigger = screen
+    .getByTestId(side)
+    .querySelector("[data-slot=navigation-menu-trigger]")!
+    .getBoundingClientRect()
+  const box = positioner.getBoundingClientRect()
+  return [
+    Math.round(box.top - trigger.bottom),
+    Math.round(box.left - trigger.left),
+  ]
+}
+
 /**
  * Runs in every style. With upstream's props only, the menu renders as
  * upstream's: the same elements, class and attribute names, computed style and
@@ -574,12 +587,16 @@ export const NavigationMenuMatchesUpstream: Story = {
     const oursPopup = await openPositioner("ours")
     const oursShape = shape(oursPopup)
     const oursSnapshot = snapshot(oursPopup)
+    const oursOffset = offset("ours", oursPopup)
+    // Upstream's `sideOffset` 8 and `align` start.
+    await expect(oursOffset).toEqual([8, 0])
 
     canvas.getByTestId("show-upstream").click()
     await waitFor(() => expect(screen.queryByTestId("content-ours")).toBeNull())
     const theirsPopup = await openPositioner("upstream")
     await expect(oursShape).toEqual(shape(theirsPopup))
     await expectSameSnapshot(oursSnapshot, snapshot(theirsPopup))
+    await expect(offset("upstream", theirsPopup)).toEqual(oursOffset)
     canvas.getByTestId("show-closed").click()
     await waitFor(() =>
       expect(screen.queryByTestId("content-upstream")).toBeNull()

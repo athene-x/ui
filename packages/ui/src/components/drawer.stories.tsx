@@ -620,7 +620,14 @@ export const DrawerMatchesUpstream: Story = {
   },
 }
 
-const spacedCases = ["replica", "default", "sm", "caller", "part"] as const
+const spacedCases = [
+  "replica",
+  "default",
+  "sm",
+  "caller",
+  "part",
+  "explicit",
+] as const
 
 function SpacedCases() {
   const [index, setIndex] = useState(0)
@@ -636,6 +643,7 @@ function SpacedCases() {
           {...((id === "sm" || id === "caller" || id === "part") && {
             spacing: "sm",
           })}
+          {...(id === "explicit" && { spacing: "default" })}
           className={cn(
             id === "caller" &&
               "**:data-[slot=drawer-footer]:p-10 **:data-[slot=drawer-header]:p-10"
@@ -707,6 +715,12 @@ export const DrawerSpacingInEveryStyle: Story = {
     const part = await paddings(4)
     await expect(part.header).toEqual(header("12px"))
     await expect(part.footer).toEqual(footer("12px"))
+
+    // `spacing="default"` is upstream's padding; only the attribute differs.
+    const explicit = await paddings(5)
+    await expect(explicit.header).toEqual(header("16px"))
+    await expect(explicit.footer).toEqual(footer("16px"))
+    await expect(explicit.panel).toHaveAttribute("data-spacing", "default")
   },
 }
 

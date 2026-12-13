@@ -215,9 +215,9 @@ export const Collapsed: Story = {
 
 export const RenderLink: Story = {
   render: () => (
-    <Breadcrumb>
-      <BreadcrumbList>
-        <BreadcrumbItem>
+    <Breadcrumb render={<div role="navigation" />}>
+      <BreadcrumbList render={<div role="list" />}>
+        <BreadcrumbItem render={<div role="listitem" />}>
           <BreadcrumbLink
             className="text-primary"
             // BreadcrumbLink supplies the link text as children.
@@ -228,7 +228,7 @@ export const RenderLink: Story = {
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />
-        <BreadcrumbItem>
+        <BreadcrumbItem render={<div role="listitem" />}>
           <BreadcrumbPage render={<strong className="text-base" />}>
             Website redesign
           </BreadcrumbPage>
@@ -237,6 +237,18 @@ export const RenderLink: Story = {
     </Breadcrumb>
   ),
   play: referencePlay(async ({ canvas }) => {
+    for (const [element, slot] of [
+      [canvas.getByRole("navigation", { name: "breadcrumb" }), "breadcrumb"],
+      [canvas.getByRole("list"), "breadcrumb-list"],
+      ...canvas
+        .getAllByRole("listitem")
+        .map((item) => [item, "breadcrumb-item"] as const),
+    ] as const) {
+      await expect(element.tagName).toBe("DIV")
+      await expect(element).toHaveAttribute("data-slot", slot)
+    }
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(2)
+
     const link = canvas.getByRole("link", { name: "Projects" })
     await expect(link).toHaveAttribute("data-router-link")
     await expect(link).toHaveAttribute("data-slot", "breadcrumb-link")

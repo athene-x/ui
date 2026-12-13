@@ -969,9 +969,9 @@ const A11Y_FIX_ATTRIBUTES = new Set(["aria-expanded", "aria-controls", "inert"])
 /**
  * Each element's attributes, without those of the two a11y fixes: the
  * trigger's `aria-expanded` and `aria-controls`, the panel's `id` it points
- * at, `inert` on the panel off screen, and the trigger's `aria-expanded:`
- * classes (the fix swaps upstream's for ones that keep its look, which the
- * snapshots check). Generated ids differ between two copies, so each id
+ * at, `inert` on the panel off screen, and the `aria-expanded:` classes
+ * (upstream's variants paint an expanded trigger as pressed; the fix drops
+ * them, and the snapshots check the look). Generated ids differ between two copies, so each id
  * becomes its place in the tree, where it is set and wherever it is
  * referenced. `data-testid` is the story's.
  */
@@ -1206,17 +1206,26 @@ export const TriggerKeepsItsLookExpanded: Story = {
  */
 export const TwoSidebars: Story = {
   render: function Example() {
+    const [left, setLeft] = React.useState(true)
     const [right, setRight] = React.useState(true)
     return (
       <Frame>
         <SidebarProvider className="min-h-0">
-          <Sidebar collapsible="icon">
-            <SidebarContent />
-          </Sidebar>
+          {left && (
+            <Sidebar collapsible="icon">
+              <SidebarContent />
+            </Sidebar>
+          )}
           <div className="flex-1 p-4">
             <SidebarTrigger />
             <button type="button" onClick={() => setRight(false)}>
               Remove right
+            </button>
+            <button type="button" onClick={() => setRight(true)}>
+              Add right
+            </button>
+            <button type="button" onClick={() => setLeft(false)}>
+              Remove left
             </button>
             <Sidebar collapsible="none" id="static-panel" className="h-20">
               <SidebarContent />
@@ -1254,6 +1263,18 @@ export const TwoSidebars: Story = {
       "id",
       trigger.getAttribute("aria-controls")!
     )
+    // The owner leaving lets the sidebar that remains claim the id.
+    await userEvent.click(canvas.getByRole("button", { name: "Add right" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Remove left" }))
+    await waitFor(async () => {
+      const remaining = canvasElement.querySelectorAll<HTMLElement>(
+        "[data-slot=sidebar-container]"
+      )
+      await expect(remaining).toHaveLength(1)
+      await expect(remaining[0]).toHaveAttribute("data-side", "right")
+      await expect(remaining[0]!.id).not.toBe("")
+      await expect(trigger).toHaveAttribute("aria-controls", remaining[0]!.id)
+    })
   }),
 }
 
