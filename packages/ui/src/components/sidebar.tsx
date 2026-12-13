@@ -7,7 +7,7 @@ import { cn } from "cn"
 import * as React from "react"
 import { createPortal } from "react-dom"
 
-import { Button } from "@athene-x/ui/components/button"
+import { Button, buttonVariants } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
 import { Separator } from "@athene-x/ui/components/separator"
 import {
@@ -53,12 +53,22 @@ type SidebarContextProps = {
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
 
-// Ours, not part of useSidebar: lets Sidebar hand the caller's `id` to the
-// trigger, and tells it whether `mobileWidth` was passed.
-const SidebarSetupContext = React.createContext<{
-  registerSidebarId: (id: string | undefined) => void
+// Ours, not part of useSidebar. The first collapsible Sidebar claims the
+// panel the trigger controls (upstream renders no id, so only one may carry
+// the shared one); `panelOwner` is its key, null while none has.
+type SidebarSetup = {
+  panelOwner: string | null
+  claimPanel: (owner: string, id: string | undefined) => void
+  releasePanel: (owner: string) => void
   customMobileWidth: boolean
-}>({ registerSidebarId: () => {}, customMobileWidth: false })
+}
+
+const SidebarSetupContext = React.createContext<SidebarSetup>({
+  panelOwner: null,
+  claimPanel: () => {},
+  releasePanel: () => {},
+  customMobileWidth: false,
+})
 
 // Ours: the panel's container while the sidebar is `offcanvas`, where a
 // SidebarRail renders itself, outside the part that turns inert.
@@ -126,15 +136,32 @@ function SidebarProvider({
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
   const generatedId = React.useId()
-  const [registeredId, registerSidebarId] = React.useState<string>()
-  const sidebarId = registeredId ?? generatedId
+  const [panel, setPanel] = React.useState<{
+    owner: string
+    id: string | undefined
+  } | null>(null)
+  const sidebarId = panel?.id ?? generatedId
   const mobileWidth = mobileWidthProp ?? SIDEBAR_WIDTH_MOBILE
-  const setup = React.useMemo(
+  const claimPanel = React.useCallback(
+    (owner: string, id: string | undefined) =>
+      setPanel((current) =>
+        current && current.owner !== owner ? current : { owner, id }
+      ),
+    []
+  )
+  const releasePanel = React.useCallback(
+    (owner: string) =>
+      setPanel((current) => (current?.owner === owner ? null : current)),
+    []
+  )
+  const setup = React.useMemo<SidebarSetup>(
     () => ({
-      registerSidebarId,
+      panelOwner: panel?.owner ?? null,
+      claimPanel,
+      releasePanel,
       customMobileWidth: mobileWidthProp !== undefined,
     }),
-    [mobileWidthProp]
+    [panel?.owner, claimPanel, releasePanel, mobileWidthProp]
   )
 
   // This is the internal state of the sidebar.
@@ -265,17 +292,23 @@ function Sidebar({
 }) {
   const { isMobile, state, openMobile, setOpenMobile, sidebarId, mobileWidth } =
     useSidebar()
-  const { registerSidebarId, customMobileWidth } =
+  const { panelOwner, claimPanel, releasePanel, customMobileWidth } =
     React.useContext(SidebarSetupContext)
-  // Ours: an `id` of the caller's is the one the trigger points at.
+  // Ours: a collapsible Sidebar claims the panel the trigger controls, unless
+  // another one has; a `none` one toggles with nothing, so it never does.
+  // Its own `id`, if any, is the one the trigger points at.
+  const owner = React.useId()
   const { id } = props
+  const mayClaim =
+    collapsible !== "none" && (panelOwner === null || panelOwner === owner)
   React.useEffect(() => {
-    if (id === undefined) {
+    if (!mayClaim) {
       return
     }
-    registerSidebarId(id)
-    return () => registerSidebarId(undefined)
-  }, [id, registerSidebarId])
+    claimPanel(owner, id)
+    return () => releasePanel(owner)
+  }, [mayClaim, owner, id, claimPanel, releasePanel])
+  const panelId = panelOwner === owner ? sidebarId : undefined
   const offcanvas = collapsible === "offcanvas"
   const [railHost, setRailHost] = React.useState<HTMLElement | null>(null)
   const railHostRef = React.useCallback(
@@ -309,7 +342,7 @@ function Sidebar({
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
           // a11y fix: what the trigger's aria-controls points at.
-          id={sidebarId}
+          id={panelId}
           dir={dir}
           data-sidebar="sidebar"
           data-slot="sidebar"
@@ -368,7 +401,7 @@ function Sidebar({
       <div
         {...landmark}
         // a11y fix: what the trigger's aria-controls points at.
-        id={sidebarId}
+        id={panelId}
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
@@ -400,6 +433,10 @@ function Sidebar({
   )
 }
 
+// Ours: the classes Button adds itself, whatever the variant; buttonVariants
+// starts with them.
+const buttonBase = buttonVariants({ variant: null, size: null })
+
 function SidebarTrigger({
   className,
   onClick,
@@ -420,11 +457,32 @@ function SidebarTrigger({
     sidebarId,
     keyboardShortcut,
   } = useSidebar()
+  const { panelOwner } = React.useContext(SidebarSetupContext)
+  // a11y fix: only with a collapsible Sidebar to point at.
+  const controls = panelOwner !== null
   const expanded = isMobile ? openMobile : open
   const shortcut =
     typeof keyboardShortcut === "string"
       ? keyboardShortcut.toUpperCase()
       : undefined
+  // a11y fix: upstream's button variants paint aria-expanded="true" as
+  // pressed (ghost, outline, secondary), a look upstream's trigger never
+  // shows. With aria-expanded set, the trigger takes the variant's classes
+  // without those (and without the base classes Button adds anyway) and
+  // renders Button with no variant of its own, so a caller's classes merge
+  // with them as with upstream's.
+  const variant = "variant" in props ? props.variant : "ghost"
+  const size = "size" in props ? props.size : "icon-sm"
+  const full = buttonVariants({
+    variant: variant === undefined ? "default" : variant,
+    size: size === undefined ? "default" : size,
+  })
+  const look = controls
+    ? (full.startsWith(buttonBase) ? full.slice(buttonBase.length) : full)
+        .split(" ")
+        .filter((name) => !name.includes("aria-expanded:"))
+        .join(" ")
+    : undefined
 
   return (
     <Button
@@ -433,23 +491,16 @@ function SidebarTrigger({
       variant="ghost"
       size="icon-sm"
       // a11y fix: whether the panel is open, and which one.
-      aria-expanded={expanded}
-      aria-controls={sidebarId}
+      aria-expanded={controls ? expanded : undefined}
+      aria-controls={controls ? sidebarId : undefined}
       aria-keyshortcuts={shortcut && `Meta+${shortcut} Control+${shortcut}`}
-      className={cn(
-        "cn-sidebar-trigger",
-        // a11y fix: upstream's ghost button looks pressed under
-        // aria-expanded="true"; these keep the trigger's resting and hover
-        // look (the same in every style). Another variant keeps its own.
-        (props.variant ?? "ghost") === "ghost" &&
-          "aria-expanded:bg-transparent aria-expanded:text-inherit aria-expanded:hover:bg-muted aria-expanded:hover:text-foreground dark:aria-expanded:hover:bg-muted/50",
-        className
-      )}
+      className={cn(look, "cn-sidebar-trigger", className)}
       onClick={(event) => {
         onClick?.(event)
         toggleSidebar()
       }}
       {...props}
+      {...(look !== undefined && { variant: null })}
     >
       <IconPlaceholder
         lucide="PanelLeftIcon"

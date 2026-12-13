@@ -796,12 +796,17 @@ export const RemembersState: Story = {
 
 export const Noncollapsible: Story = {
   beforeEach: phoneViewport,
-  render: () => <Shell sidebar={{ collapsible: "none" }} />,
+  render: () => <Shell sidebar={{ collapsible: "none", id: "pages" }} />,
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     // Stays in the page on a phone instead of moving into a sheet.
     const sidebar = canvas.getByRole("complementary", { name: "Workspace" })
     await expect(sidebar).toBeVisible()
     await expect(sidebar).toHaveAttribute("data-slot", "sidebar")
+    await expect(sidebar).toHaveAttribute("id", "pages")
+    // The trigger toggles nothing here, so it claims no panel.
+    const trigger = canvas.getByRole("button", { name: "Open navigation" })
+    await expect(trigger).not.toHaveAttribute("aria-expanded")
+    await expect(trigger).not.toHaveAttribute("aria-controls")
     await expect(sidebar).not.toHaveAttribute("data-collapsible")
     await expect(sidebar).not.toHaveAttribute("data-mobile")
     await expect(
@@ -1113,6 +1118,144 @@ export const SidebarMatchesUpstream: Story = {
 }
 
 export const SidebarMatchesUpstreamDark = inDark(SidebarMatchesUpstream)
+
+const callerLooks: {
+  name: string
+  props: Partial<React.ComponentProps<typeof SidebarTrigger>>
+}[] = [
+  {
+    name: "caller classes",
+    props: { className: "bg-primary text-primary-foreground hover:bg-accent" },
+  },
+  // Button's own default variant, as in shadcn.
+  { name: "variant undefined", props: { variant: undefined } },
+  { name: "outline", props: { variant: "outline" } },
+  { name: "secondary", props: { variant: "secondary" } },
+]
+
+/**
+ * Expanded, the trigger looks as shadcn's does, which sets no
+ * `aria-expanded`: a caller's classes and every variant keep their own
+ * colours, at rest and under the pointer.
+ */
+export const TriggerKeepsItsLookExpanded: Story = {
+  render: () => (
+    <div className="grid grid-cols-2 gap-4">
+      {callerLooks.flatMap(({ name, props }) =>
+        (
+          [
+            [SidebarProvider, Sidebar, SidebarTrigger, "ours"],
+            [
+              UpstreamSidebarProvider,
+              UpstreamSidebar,
+              UpstreamSidebarTrigger,
+              "theirs",
+            ],
+          ] as const
+        ).map(([Provider, Side, Trigger, id]) => (
+          <Frame
+            key={`${name}-${id}`}
+            data-testid={`${name}-${id}`}
+            className="relative h-24 transform-gpu"
+          >
+            <Provider className="min-h-0">
+              <Side collapsible="icon">
+                <SidebarContent />
+              </Side>
+              <div className="flex-1 p-4">
+                <Trigger {...props} />
+              </div>
+            </Provider>
+          </Frame>
+        ))
+      )}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const colours = (trigger: HTMLElement) => {
+      const { backgroundColor, color } = getComputedStyle(trigger)
+      return { backgroundColor, color }
+    }
+    for (const { name } of callerLooks) {
+      const [ours, theirs] = ["ours", "theirs"].map((id) =>
+        canvas
+          .getByTestId(`${name}-${id}`)
+          .querySelector<HTMLElement>("[data-slot=sidebar-trigger]")!
+      )
+      await expect(ours).toHaveAttribute("aria-expanded", "true")
+      await waitFor(() => expect(colours(ours!)).toEqual(colours(theirs!)))
+      if (name === "caller classes") {
+        await expect(colours(ours!).backgroundColor).not.toBe(
+          "rgba(0, 0, 0, 0)"
+        )
+      }
+      await parkPointer(ours!)
+      await wait(400)
+      const hovered = colours(ours!)
+      await parkPointer(theirs!)
+      await wait(400)
+      await expect(hovered).toEqual(colours(theirs!))
+      await releasePointer()
+    }
+  },
+}
+
+/**
+ * Upstream renders no `id`: one collapsible sidebar, the first, owns the
+ * provider's, and `aria-controls` names it. A `none` sidebar never does.
+ */
+export const TwoSidebars: Story = {
+  render: function Example() {
+    const [right, setRight] = React.useState(true)
+    return (
+      <Frame>
+        <SidebarProvider className="min-h-0">
+          <Sidebar collapsible="icon">
+            <SidebarContent />
+          </Sidebar>
+          <div className="flex-1 p-4">
+            <SidebarTrigger />
+            <button type="button" onClick={() => setRight(false)}>
+              Remove right
+            </button>
+            <Sidebar collapsible="none" id="static-panel" className="h-20">
+              <SidebarContent />
+            </Sidebar>
+          </div>
+          {right && (
+            <Sidebar side="right" collapsible="icon">
+              <SidebarContent />
+            </Sidebar>
+          )}
+        </SidebarProvider>
+      </Frame>
+    )
+  },
+  play: referencePlay<Story["play"]>(async ({ canvas, canvasElement }) => {
+    const trigger = canvasElement.querySelector<HTMLElement>(
+      "[data-slot=sidebar-trigger]"
+    )!
+    const [left, right] = canvasElement.querySelectorAll<HTMLElement>(
+      "[data-slot=sidebar-container]"
+    )
+    await waitFor(() => expect(left!.id).not.toBe(""))
+    await expect(trigger).toHaveAttribute("aria-controls", left!.id)
+    await expect(right).not.toHaveAttribute("id")
+    await expect(
+      canvasElement.querySelectorAll(`[id="${left!.id}"]`)
+    ).toHaveLength(1)
+    // Leaving, a sidebar that does not own the id leaves it alone.
+    await userEvent.click(canvas.getByRole("button", { name: "Remove right" }))
+    await expect(
+      canvasElement.querySelectorAll("[data-slot=sidebar-container]")
+    ).toHaveLength(1)
+    await expect(trigger).toHaveAttribute("aria-controls", left!.id)
+    await expect(left).toHaveAttribute(
+      "id",
+      trigger.getAttribute("aria-controls")!
+    )
+  }),
+}
 
 /** The open sheet on a phone, ours and then shadcn's. */
 export const MobileMatchesUpstream: Story = {
