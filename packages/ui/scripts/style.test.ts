@@ -485,6 +485,57 @@ test("sizeRuleProblems needs a height in both rules, under the variant given", (
   )
 })
 
+test("sizeRuleProblems reads heights under a variant and with decimals", () => {
+  const tabs = "group-data-horizontal/tabs:"
+  const upstreamMap = {
+    "cn-tabs-list": `p-[3px] ${tabs}h-8`,
+    "cn-track": "h-0.5 rounded-none",
+    "cn-kbd": "h-5.5 w-fit min-w-5.5",
+  }
+  const rules: SizeRule[] = [
+    {
+      ours: "cn-tabs-list-size-lg",
+      oursVariant: tabs,
+      upstreamVariant: tabs,
+      from: "cn-tabs-list",
+      plus: 1,
+    },
+    { ours: "cn-track-size-lg", from: "cn-track", plus: 1 },
+    { ours: "cn-kbd-size-lg", from: "cn-kbd", plus: 1 },
+  ]
+  assert.deepEqual(
+    sizeRuleProblems(
+      "x",
+      {
+        "cn-tabs-list-size-lg": `${tabs}h-9`,
+        "cn-track-size-lg": "h-1.5",
+        "cn-kbd-size-lg": "h-6.5 min-w-6.5",
+      },
+      upstreamMap,
+      rules
+    ),
+    []
+  )
+  assert.deepEqual(
+    sizeRuleProblems(
+      "x",
+      {
+        // Outside the variant, the height is not read.
+        "cn-tabs-list-size-lg": "h-9",
+        "cn-track-size-lg": "h-1",
+        "cn-kbd-size-lg": "h-6",
+      },
+      upstreamMap,
+      rules
+    ),
+    [
+      "x: cn-tabs-list-size-lg has no h-, size- or min-h- number",
+      "x: cn-track-size-lg: height 1, cn-track's 0.5 plus 1 is 1.5",
+      "x: cn-kbd-size-lg: height 6, cn-kbd's 5.5 plus 1 is 6.5",
+    ]
+  )
+})
+
 test("our sizes are the heights SIZE_RULES gives them", async () => {
   const problems: string[] = []
   for (const style of STYLES) {
@@ -643,13 +694,15 @@ test("the dialog body's focus ring is each style's button ring", async () => {
 })
 
 /**
- * The step each padding takes under `spacing="sm"` (plan M2c, decision C1).
- * A lookup, not a ladder: 3 and 2.5 both go to 2.
+ * The step each padding or gap takes under `spacing="sm"` (plan M2c, decision
+ * C1; plan M2d, decision D1). A lookup, not a ladder: 3 and 2.5 both go to 2.
  */
 const STEP_DOWN: Readonly<Record<string, string>> = {
+  "12": "8",
   "8": "6",
   "6": "4",
   "4": "3",
+  "3.5": "2.5",
   "3": "2",
   "2.5": "2",
   "2": "1.5",
@@ -658,7 +711,7 @@ const STEP_DOWN: Readonly<Record<string, string>> = {
 }
 
 /**
- * Each of `utilities` (`p`, `px`, `py`) that `classes` sets without a variant,
+ * Each of `utilities` (`p`, `px`, `py`, `gap`) that `classes` sets without a variant,
  * one step down: `stepped("px-3 py-1.5", "px", "py")` is `px-2`, `py-1`.
  */
 function stepped(classes: string, ...utilities: string[]): string[] {
@@ -849,6 +902,11 @@ test("stepped lowers unprefixed utilities by the step table", () => {
   // Absent upstream, or only under a variant: nothing to require.
   assert.deepEqual(stepped(classes, "p", "pl", "pr"), [])
   assert.throws(() => stepped("p-5", "p"), /no step below p-5/)
+  assert.deepEqual(stepped("p-12 px-3.5 gap-6", "p", "px", "gap"), [
+    "p-8",
+    "px-2.5",
+    "gap-4",
+  ])
   assert.deepEqual(
     [4, 2.5, 6, 8, 3, 2, 1.5, 1].map((n) => stepped(`p-${n}`, "p")[0]),
     ["p-3", "p-2", "p-4", "p-6", "p-2", "p-1.5", "p-1", "p-0.5"]
