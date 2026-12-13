@@ -119,6 +119,12 @@ export const EmptyMessage: Story = {
           <CommandEmpty data-testid="textless" />
         </CommandList>
       </Command>
+      <Command label="False child">
+        <CommandInput />
+        <CommandList>
+          <CommandEmpty emptyLabel="No matches here">{false}</CommandEmpty>
+        </CommandList>
+      </Command>
     </div>
   ),
   play: async ({ canvas }) => {
@@ -131,7 +137,36 @@ export const EmptyMessage: Story = {
     await expect(canvas.queryByText("Unused")).toBeNull()
     // Upstream's element when there is nothing to name.
     await expect(canvas.getByTestId("textless")).toBeEmptyDOMElement()
-    await expect(canvas.getAllByRole("option")).toHaveLength(2)
+    await expect(
+      canvas.getByRole("option", { name: "No matches here" })
+    ).toBeVisible()
+    await expect(canvas.getAllByRole("option")).toHaveLength(3)
+  },
+}
+
+/** Only text is wrapped: an action stays a button of its own. */
+export const EmptyWithAnAction: Story = {
+  render: () => (
+    // Hidden from axe: a listbox without an option fails it
+    // (aria-required-children), as upstream's does.
+    <div hidden>
+      <Command label="Actions">
+        <CommandList>
+          <CommandEmpty>
+            Nothing matches. <button type="button">Create it</button>
+          </CommandEmpty>
+        </CommandList>
+      </Command>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const button = await canvas.findByText("Create it")
+    await expect(button.closest("[aria-disabled], [role=option]")).toBeNull()
+    // Upstream's DOM: the children sit directly in the empty element.
+    await expect(button.parentElement).toHaveAttribute(
+      "data-slot",
+      "command-empty"
+    )
   },
 }
 

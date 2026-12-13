@@ -162,27 +162,28 @@ function CommandEmpty({
   /** The message when there are no children. */
   emptyLabel?: string
 }) {
-  const content = children ?? emptyLabel
+  // toArray drops null and booleans, so `{false}` falls back to the label.
+  const content = React.Children.toArray(children).length
+    ? children
+    : emptyLabel
+  const parts = React.Children.toArray(content)
   // a11y: a listbox that holds only text fails axe (aria-required-children),
-  // so the message is a disabled option, outside cmdk's selection. With
-  // `asChild` the children are the element itself and stay as they are.
-  const named =
-    !props.asChild && content != null && content !== false && content !== ""
+  // so text becomes a disabled option, outside cmdk's selection. An element
+  // stays as upstream has it: inside an option, a button or link would be
+  // lost to screen readers.
+  const textOnly =
+    parts.length > 0 &&
+    parts.every((part) => typeof part !== "object") &&
+    parts.join("") !== ""
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
       className={cn("cn-command-empty", className)}
       {...props}
     >
-      {named ? (
-        // `contents` keeps the caller's layout classes on Empty working.
-        <div
-          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <option> is only valid in a <select>
-          role="option"
-          aria-disabled="true"
-          aria-selected={false}
-          className="contents"
-        >
+      {textOnly ? (
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <option> is only valid in a <select>
+        <div role="option" aria-disabled="true" aria-selected={false}>
           {content}
         </div>
       ) : (
