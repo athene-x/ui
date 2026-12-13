@@ -324,10 +324,11 @@ function ChartLegendContent({
   payload,
   verticalAlign = "bottom",
   nameKey,
-  formatter,
+  itemFormatter,
 }: React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
+  itemFormatter?: RechartsPrimitive.DefaultLegendContentProps["formatter"]
 } & RechartsPrimitive.DefaultLegendContentProps) {
   const { config } = useChart()
 
@@ -366,7 +367,7 @@ function ChartLegendContent({
                   }}
                 />
               )}
-              {formatter?.(item.value, item, index) ?? itemConfig?.label}
+              {itemFormatter?.(item.value, item, index) ?? itemConfig?.label}
             </div>
           )
         })}

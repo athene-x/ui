@@ -178,7 +178,9 @@ export const CustomFormatting: Story = {
           />
           <ChartLegend
             content={
-              <ChartLegendContent formatter={(value) => `Channel: ${value}`} />
+              <ChartLegendContent
+                itemFormatter={(value) => `Channel: ${value}`}
+              />
             }
           />
           <Bar
@@ -201,10 +203,20 @@ export const CustomFormatting: Story = {
           />
         </BarChart>
       </ChartContainer>
+      <ChartContainer config={config} data-testid="no-formatter">
+        <BarChart data={sales} title="Orders by channel, unformatted">
+          <ChartLegend content={<ChartLegendContent />} />
+          <Bar
+            dataKey="online"
+            fill="var(--color-online)"
+            isAnimationActive={false}
+          />
+        </BarChart>
+      </ChartContainer>
       <ChartContainer config={config} data-testid="returns-nothing">
         <BarChart data={sales} title="Orders without a formatter result">
           <ChartLegend
-            content={<ChartLegendContent formatter={() => undefined} />}
+            content={<ChartLegendContent itemFormatter={() => undefined} />}
           />
           <Bar
             dataKey="online"
@@ -216,6 +228,15 @@ export const CustomFormatting: Story = {
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    // Upstream's legend does not read `formatter`: passed to ChartLegend, it
+    // changes nothing.
+    const plain = legendIn(canvas.getByTestId("no-formatter"))
+    await waitFor(() => expect(plain).toHaveTextContent("Online"))
+    await waitFor(() =>
+      expect(legendIn(canvas.getByTestId("on-legend")).innerHTML).toBe(
+        plain.innerHTML
+      )
+    )
     const first = canvas.getByTestId("on-content")
     await waitFor(() =>
       expect(within(first).getByText("Month: Nov")).toBeVisible()
@@ -226,11 +247,6 @@ export const CustomFormatting: Story = {
     ).toBe("10px")
     await waitFor(() =>
       expect(legendIn(first)).toHaveTextContent("Channel: online")
-    )
-    await waitFor(() =>
-      expect(legendIn(canvas.getByTestId("on-legend"))).toHaveTextContent(
-        "From recharts: online"
-      )
     )
     await waitFor(() =>
       expect(legendIn(canvas.getByTestId("returns-nothing"))).toHaveTextContent(
@@ -1051,7 +1067,7 @@ export const Matrix: Story = {
           )}
           <ChartLegendContent
             payload={entries}
-            formatter={(value) => `Channel: ${value}`}
+            itemFormatter={(value) => `Channel: ${value}`}
           />
         </div>
       </ChartContainer>
