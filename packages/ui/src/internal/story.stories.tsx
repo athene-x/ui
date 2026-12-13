@@ -8,6 +8,7 @@ import {
   referencePlay,
   releasePointer,
   underVitest,
+  wait,
 } from "./story"
 
 const meta = {
@@ -70,6 +71,39 @@ export const ParkPointerNeedsAPointerUnderVitest: Story = {
     } else {
       await expect(parkPointer(target, noPointer)).resolves.toBe(false)
     }
+  },
+}
+
+/** A block larger than any story's content, wherever the pointer was left. */
+const pointerTarget = () => (
+  <div data-testid="pointer-target" style={{ width: 300, height: 300 }} />
+)
+
+/**
+ * The first of a pair: it leaves the real pointer over its content, as a
+ * story that fails part way, or a real click, does.
+ */
+export const PointerLeftOverTheContent: Story = {
+  render: pointerTarget,
+  play: async ({ canvas }) => {
+    const target = canvas.getByTestId("pointer-target")
+    if (!(await parkPointer(target))) return
+    await expect(target.matches(":hover")).toBe(true)
+  },
+}
+
+/**
+ * The second of the pair, and it has to stay right after the first: a story
+ * starts with no element under the pointer, whatever ran before it, so
+ * `…MatchesUpstream` and axe read resting colours.
+ */
+export const NextStoryStartsUnhovered: Story = {
+  render: pointerTarget,
+  play: async ({ canvas }) => {
+    const target = canvas.getByTestId("pointer-target")
+    // Chromium applies :hover under a resting pointer after the next frame.
+    await wait(100)
+    await expect(target.matches(":hover")).toBe(false)
   },
 }
 

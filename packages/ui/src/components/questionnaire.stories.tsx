@@ -33,7 +33,6 @@ import {
   expectSameSnapshot,
   inDark,
   referencePlay,
-  releasePointer,
   snapshot,
   type Snapshot,
 } from "../internal/story"
@@ -41,10 +40,6 @@ import {
 const meta = {
   title: "Components/Questionnaire",
   component: Questionnaire,
-  // A pointer left over a choice by an earlier story would hover it: upstream's
-  // hover tint changes the snapshot and, in some styles, the contrast of a
-  // choice description. Start each story with the pointer off the content.
-  beforeEach: releasePointer,
 } satisfies Meta<typeof Questionnaire>
 
 export default meta

@@ -55,6 +55,12 @@ export default defineConfig({
         // Eight browsers run at once; under that load the first story (which
         // pulls in the transformed module graph) can pass the 15 s default.
         testTimeout: 60_000,
+        // The addon moves the real pointer off the page before every story,
+        // so no story inherits a :hover from an earlier one, in this file or
+        // another. It adds this file itself only when `browser.enabled` is
+        // set on the root config, not per project as here. Guarded by the
+        // pointer pair in src/internal/story.stories.tsx.
+        setupFiles: ["@storybook/addon-vitest/internal/setup-file.browser.4"],
         browser: {
           enabled: true,
           headless: true,

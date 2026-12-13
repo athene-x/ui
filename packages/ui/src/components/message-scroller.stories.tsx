@@ -265,16 +265,32 @@ export const JumpKeepsFocus: Story = {
 
 const jump = fn()
 
+/**
+ * An item that is laid out at once. With upstream's `content-visibility:auto`
+ * it holds an estimated 10rem until it is first rendered, so under load
+ * `atEnd` can pass at the end of the estimated log, and the scroll position
+ * read there changes a frame later without any jump.
+ */
+function RenderedItem(props: React.ComponentProps<typeof MessageScrollerItem>) {
+  return (
+    <MessageScrollerItem className="[content-visibility:visible]" {...props} />
+  )
+}
+
 export const CustomJumpButton: Story = {
   beforeEach: () => jump.mockClear(),
   render: () => (
     <MessageScrollerProvider defaultScrollPosition="end">
       <MessageScroller className="h-44 w-56">
         <MessageScrollerViewport>
-          <MessageScrollerContent>{messages(8)}</MessageScrollerContent>
+          <MessageScrollerContent>
+            {messages(8, RenderedItem)}
+          </MessageScrollerContent>
         </MessageScrollerViewport>
         <MessageScrollerButton
           direction="start"
+          // A jump that was not prevented has moved by the next assertion.
+          behavior="instant"
           aria-label="Load earlier messages"
           jumpLabel="Not used with children"
           variant="outline"
@@ -291,6 +307,8 @@ export const CustomJumpButton: Story = {
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     const viewport = canvas.getByRole("region", { name: "Messages" })
+    // The log at its real height, not the 10rem per item of the estimate.
+    await expect(viewport.scrollHeight).toBeLessThan(8 * 160)
     await atEnd(viewport)
     const button = canvas.getByRole("button", {
       name: "Load earlier messages",
