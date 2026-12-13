@@ -731,6 +731,37 @@ const SPACING_ROWS: readonly SpacingRow[] = [
   ...menuRows("cn-context-menu-content-spacing-sm", "context-menu"),
   // MenubarContent is a DropdownMenuContent with rows of its own slots.
   ...menuRows("cn-dropdown-menu-content-spacing-sm", "menubar"),
+  // A sheet's content has no padding: the rule reaches the header and footer
+  // by their slots, one step under their own padding, and the body, which
+  // pads as the header does.
+  ...(["header", "footer"] as const).map((part) => ({
+    rule: "cn-sheet-content-spacing-sm",
+    upstream: `cn-sheet-${part}`,
+    map: (classes: string) =>
+      stepped(classes, "p").map(
+        (name) => `**:data-[slot=sheet-${part}]:${name}`
+      ),
+  })),
+  {
+    rule: "cn-sheet-content-spacing-sm",
+    upstream: "cn-sheet-header",
+    map: (classes) =>
+      stepped(classes, "p").map(
+        (name) =>
+          `**:data-[slot=sheet-body]:[--dialog-body-padding:--spacing(${name.slice(2)})]`
+      ),
+  },
+  // Not a spacing rule: the body's own padding, the header's, which must win
+  // over cn-dialog-body's (the content's padding of a dialog).
+  {
+    rule: "cn-sheet-body",
+    upstream: "cn-sheet-header",
+    map: (classes) =>
+      classes
+        .split(/\s+/)
+        .flatMap((name) => /^p-(\d+)$/.exec(name)?.slice(1) ?? [])
+        .map((n) => `[--dialog-body-padding:--spacing(${n})]`),
+  },
 ]
 
 async function loadStyleMaps(style: StyleName) {

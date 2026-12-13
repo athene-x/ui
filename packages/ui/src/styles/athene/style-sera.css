@@ -74,6 +74,17 @@
     @apply [--dialog-body-padding:--spacing(6)] focus-visible:ring-2 focus-visible:ring-ring/30;
   }
 
+  /* MARK: Sheet */
+  /* One step under upstream's p-8 on the header and footer, and on the body, which pads as they do. The rule sits on the content and reaches the parts by their slots, so it is more specific than a class on a part */
+  .cn-sheet-content-spacing-sm {
+    @apply **:data-[slot=sheet-body]:[--dialog-body-padding:--spacing(6)] **:data-[slot=sheet-footer]:p-6 **:data-[slot=sheet-header]:p-6;
+  }
+
+  /* The padding of upstream's header and footer (p-8), for the body of a sheet, whose content has no padding. After cn-dialog-body, which the same element carries */
+  .cn-sheet-body {
+    @apply [--dialog-body-padding:--spacing(8)];
+  }
+
   /* MARK: Input */
   /* As high as cn-button-size-lg; cn-input's px-0 stays */
   .cn-input-control-size-lg {

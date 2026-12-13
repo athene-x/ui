@@ -1,11 +1,24 @@
 "use client"
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
+import { DialogBody } from "@athene-x/ui/components/dialog"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+
+// Our names go through cva because the style transform only resolves a cn-*
+// name that is a plain string, not one behind a condition.
+const sheetContentVariants = cva("", {
+  variants: {
+    spacing: {
+      default: "",
+      sm: "cn-sheet-content-spacing-sm",
+    },
+  },
+})
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -41,19 +54,36 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  spacing,
+  closeLabel = "Close",
+  showOverlay = true,
+  container,
+  keepMounted,
   ...props
-}: SheetPrimitive.Popup.Props & {
-  side?: "top" | "right" | "bottom" | "left"
-  showCloseButton?: boolean
-}) {
+}: SheetPrimitive.Popup.Props &
+  Pick<SheetPrimitive.Portal.Props, "container" | "keepMounted"> & {
+    side?: "top" | "right" | "bottom" | "left"
+    showCloseButton?: boolean
+    /** Padding of the header, body and footer: `sm` is one step under upstream's. */
+    spacing?: "default" | "sm"
+    /** Accessible name of the X button, for translated apps. */
+    closeLabel?: string
+    /** Set to `false` to leave the page uncovered, as for a non-modal sheet. */
+    showOverlay?: boolean
+  }) {
   return (
-    <SheetPortal>
-      <SheetOverlay />
+    <SheetPortal container={container} keepMounted={keepMounted}>
+      {showOverlay && <SheetOverlay />}
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         data-side={side}
+        data-spacing={spacing}
         className={cn(
           "cn-sheet-content data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem]",
+          // Only with a SheetBody: a sheet at the top or bottom stays on the
+          // screen and the body shrinks and scrolls.
+          "has-data-[slot=sheet-body]:max-h-full",
+          sheetContentVariants({ spacing }),
           className
         )}
         {...props}
@@ -62,6 +92,10 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close
             data-slot="sheet-close"
+            // Ours: marks the built-in X, so SheetBody (a DialogBody) keeps
+            // clear of it and tells it apart from a SheetClose of the
+            // caller's, which has the same slot.
+            data-corner-close=""
             render={
               <Button
                 variant="ghost"
@@ -77,7 +111,7 @@ function SheetContent({
               phosphor="XIcon"
               remixicon="RiCloseLine"
             />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{closeLabel}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>
@@ -90,6 +124,31 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sheet-header"
       className={cn("cn-sheet-header flex flex-col", className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * The part of a sheet that scrolls when its content is taller than the
+ * sheet, so the header and footer stay in view: a DialogBody, padded as the
+ * header and footer are. At the top or bottom of the sheet it pads itself to
+ * the edge, keeping clear of the built-in X.
+ */
+function SheetBody({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogBody>) {
+  return (
+    <DialogBody
+      data-slot="sheet-body"
+      className={cn(
+        // The sheet's content has no padding to reach across, and a long
+        // word wraps instead of scrolling the body sideways. The style's
+        // rule sets --dialog-body-padding to the header's padding.
+        "cn-sheet-body wrap-anywhere [--dialog-body-bleed:0px]",
+        className
+      )}
       {...props}
     />
   )
@@ -133,6 +192,7 @@ export {
   SheetTrigger,
   SheetClose,
   SheetContent,
+  SheetBody,
   SheetHeader,
   SheetFooter,
   SheetTitle,
