@@ -5,19 +5,25 @@ import { cn } from "cn"
 import * as React from "react"
 
 import { Separator } from "@athene-x/ui/components/separator"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
-function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      role="list"
-      data-slot="item-group"
-      className={cn(
-        "cn-item-group group/item-group flex w-full flex-col",
-        className
-      )}
-      {...props}
-    />
-  )
+// Ours: every part takes `render`, through renderElement (no hook, as this file
+// has no "use client"); upstream's Item has its own. Without our prop each part
+// is upstream's element.
+function ItemGroup({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(render, "div", {
+    role: "list",
+    "data-slot": "item-group",
+    className: cn(
+      "cn-item-group group/item-group flex w-full flex-col",
+      className
+    ),
+    ...props,
+  })
 }
 
 function ItemSeparator({
@@ -99,91 +105,104 @@ const itemMediaVariants = cva(
 function ItemMedia({
   className,
   variant = "default",
+  render,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof itemMediaVariants>) {
-  return (
-    <div
-      data-slot="item-media"
-      data-variant={variant}
-      className={cn(itemMediaVariants({ variant, className }))}
-      {...props}
-    />
-  )
+}: React.ComponentProps<"div"> &
+  RenderProp &
+  VariantProps<typeof itemMediaVariants>) {
+  return renderElement(render, "div", {
+    "data-slot": "item-media",
+    "data-variant": variant,
+    className: cn(itemMediaVariants({ variant, className })),
+    ...props,
+  })
 }
 
-function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="item-content"
-      className={cn(
-        "cn-item-content flex flex-1 flex-col [&+[data-slot=item-content]]:flex-none",
-        className
-      )}
-      {...props}
-    />
-  )
+function ItemContent({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(render, "div", {
+    "data-slot": "item-content",
+    className: cn(
+      "cn-item-content flex flex-1 flex-col [&+[data-slot=item-content]]:flex-none",
+      className
+    ),
+    ...props,
+  })
 }
 
-function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="item-title"
-      className={cn(
-        "cn-item-title line-clamp-1 flex w-fit items-center",
-        className
-      )}
-      {...props}
-    />
-  )
+function ItemTitle({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(render, "div", {
+    "data-slot": "item-title",
+    className: cn(
+      "cn-item-title line-clamp-1 flex w-fit items-center",
+      className
+    ),
+    ...props,
+  })
 }
 
-function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p
-      data-slot="item-description"
-      className={cn(
-        "cn-item-description line-clamp-2 font-normal [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
-        className
-      )}
-      {...props}
-    />
-  )
+function ItemDescription({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"p"> & RenderProp) {
+  return renderElement(render, "p", {
+    "data-slot": "item-description",
+    className: cn(
+      "cn-item-description line-clamp-2 font-normal [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+      className
+    ),
+    ...props,
+  })
 }
 
-function ItemActions({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="item-actions"
-      className={cn("cn-item-actions flex items-center", className)}
-      {...props}
-    />
-  )
+function ItemActions({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(render, "div", {
+    "data-slot": "item-actions",
+    className: cn("cn-item-actions flex items-center", className),
+    ...props,
+  })
 }
 
-function ItemHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="item-header"
-      className={cn(
-        "cn-item-header flex basis-full items-center justify-between",
-        className
-      )}
-      {...props}
-    />
-  )
+function ItemHeader({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(render, "div", {
+    "data-slot": "item-header",
+    className: cn(
+      "cn-item-header flex basis-full items-center justify-between",
+      className
+    ),
+    ...props,
+  })
 }
 
-function ItemFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="item-footer"
-      className={cn(
-        "cn-item-footer flex basis-full items-center justify-between",
-        className
-      )}
-      {...props}
-    />
-  )
+function ItemFooter({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(render, "div", {
+    "data-slot": "item-footer",
+    className: cn(
+      "cn-item-footer flex basis-full items-center justify-between",
+      className
+    ),
+    ...props,
+  })
 }
 
 export {
