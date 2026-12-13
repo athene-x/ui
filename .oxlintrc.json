@@ -65,6 +65,7 @@
     },
     {
       "files": [
+        "packages/ui/src/components/alert.tsx",
         "packages/ui/src/components/alert-dialog.tsx",
         "packages/ui/src/components/aspect-ratio.tsx",
         "packages/ui/src/components/badge.tsx",

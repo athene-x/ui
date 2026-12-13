@@ -273,4 +273,23 @@
   .cn-empty-spacing-sm {
     @apply p-4;
   }
+
+  /* MARK: Alert */
+  /* The shape of cn-alert-variant-destructive. The description is tinted through the variable its text-muted-foreground reads: a selector without specificity cannot beat that class, and one with it would beat the caller's. */
+  .cn-alert-variant-brand {
+    @apply bg-card text-brand [:where(&>[data-slot=alert-description])]:[--muted-foreground:color-mix(in_oklab,var(--brand)_90%,var(--foreground))];
+  }
+
+  .cn-alert-variant-success {
+    @apply bg-card text-success [:where(&>[data-slot=alert-description])]:[--muted-foreground:color-mix(in_oklab,var(--success)_90%,var(--foreground))];
+  }
+
+  .cn-alert-variant-warning {
+    @apply bg-card text-warning [:where(&>[data-slot=alert-description])]:[--muted-foreground:color-mix(in_oklab,var(--warning)_90%,var(--foreground))];
+  }
+
+  /* One step under upstream's px and py. */
+  .cn-alert-spacing-sm {
+    @apply px-2 py-1.5;
+  }
 }

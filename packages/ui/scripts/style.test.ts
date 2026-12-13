@@ -769,6 +769,11 @@ function menuRows(rule: string, slotPrefix: string): SpacingRow[] {
  */
 const SPACING_ROWS: readonly SpacingRow[] = [
   {
+    rule: "cn-alert-spacing-sm",
+    upstream: "cn-alert",
+    map: (classes) => stepped(classes, "px", "py"),
+  },
+  {
     rule: "cn-popover-content-spacing-sm",
     upstream: "cn-popover-content",
     map: (classes) => stepped(classes, "p"),
