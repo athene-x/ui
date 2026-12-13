@@ -123,7 +123,8 @@
         "packages/ui/src/components/textarea.tsx",
         "packages/ui/src/components/toast.tsx",
         "packages/ui/src/components/toggle.tsx",
-        "packages/ui/src/components/tooltip.tsx"
+        "packages/ui/src/components/tooltip.tsx",
+        "packages/ui/src/components/trace.tsx"
       ],
       "rules": {
         "jsx-a11y/anchor-is-valid": "error",

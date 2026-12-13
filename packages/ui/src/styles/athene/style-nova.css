@@ -382,4 +382,21 @@
   .cn-attachment-status {
     @apply text-xs group-data-[orientation=vertical]/attachment:px-1;
   }
+
+  /* MARK: Trace */
+  /* The border, radius and padding of cn-card; component reads the variable as p. */
+  .cn-trace-appearance-outline {
+    @apply rounded-xl border [--outline-padding:--spacing(4)];
+  }
+
+  /* One step under upstream's gap, and the sm card's padding for `outline`,
+     which this rule comes after. */
+  .cn-trace-spacing-sm {
+    @apply gap-1.5 [--outline-padding:--spacing(3)];
+  }
+
+  /* The size of cn-attachment-status. */
+  .cn-trace-status {
+    @apply text-xs;
+  }
 }

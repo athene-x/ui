@@ -1,3 +1,4 @@
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
@@ -8,12 +9,36 @@ import {
 } from "@athene-x/ui/components/collapsible"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-function Trace({ className, ...props }: React.ComponentProps<"div">) {
+// Ours: `plain` and `default` are upstream's look and have no rule. The outline
+// rule sets --outline-padding to the card's spacing in that style, and the
+// spacing rule, written after it in the style files, sets the `sm` card's.
+const traceVariants = cva("", {
+  variants: {
+    appearance: {
+      plain: "",
+      outline: "cn-trace-appearance-outline p-(--outline-padding)",
+    },
+    spacing: {
+      default: "",
+      sm: "cn-trace-spacing-sm",
+    },
+  },
+})
+
+function Trace({
+  className,
+  appearance,
+  spacing,
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof traceVariants>) {
   return (
     <div
       data-slot="trace"
+      data-appearance={appearance === "outline" ? appearance : undefined}
+      data-spacing={spacing}
       className={cn(
         "cn-trace flex w-full min-w-0 flex-col *:has-[>[data-slot=trace-line]]:flex *:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full *:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:text-left *:has-[>[data-slot=trace-line]]:outline-none",
+        traceVariants({ appearance, spacing }),
         className
       )}
       {...props}
@@ -21,13 +46,33 @@ function Trace({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Ours: `complete` and the status labels. The status text exists only when the
+// label of the current `status` is passed.
 function TraceLine({
   className,
   status,
+  runningLabel,
+  pendingLabel,
+  completeLabel,
+  errorLabel,
+  children,
   ...props
 }: React.ComponentProps<"span"> & {
-  status?: "running" | "error" | "pending"
+  status?: "running" | "error" | "pending" | "complete"
+  runningLabel?: string
+  pendingLabel?: string
+  completeLabel?: string
+  errorLabel?: string
 }) {
+  const statusLabel =
+    status &&
+    {
+      running: runningLabel,
+      pending: pendingLabel,
+      complete: completeLabel,
+      error: errorLabel,
+    }[status]
+
   return (
     <span
       data-slot="trace-line"
@@ -37,7 +82,21 @@ function TraceLine({
         className
       )}
       {...props}
-    />
+    >
+      {/* Upstream's `dangerouslySetInnerHTML` allows no children of ours. */}
+      {props.dangerouslySetInnerHTML ? (
+        children
+      ) : (
+        <>
+          {children}
+          {statusLabel !== undefined && (
+            <span data-slot="trace-status" className="cn-trace-status shrink-0">
+              {statusLabel}
+            </span>
+          )}
+        </>
+      )}
+    </span>
   )
 }
 

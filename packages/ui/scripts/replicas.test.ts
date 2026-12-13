@@ -275,6 +275,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "toggle",
     "toggle-group",
     "tooltip",
+    "trace",
   ]) {
     assert.ok(covered.has(name), `a replica of upstream's ${name}`)
   }
