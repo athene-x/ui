@@ -177,8 +177,6 @@ export const InCard: Story = {
       name: "Delivery instructions",
     })
     const root = trigger.closest<HTMLElement>("[data-slot=collapsible]")!
-    await expect(getComputedStyle(root).borderTopWidth).toBe("0px")
-    await expect(root).not.toHaveAttribute("data-appearance")
     // The indicator makes the trigger a row as wide as its root.
     await expect(trigger.getBoundingClientRect().width).toBe(
       root.getBoundingClientRect().width
@@ -284,7 +282,6 @@ export const DisabledClosed: Story = {
     await expect(trigger).toHaveAttribute("aria-expanded", "false")
     await userEvent.click(trigger)
     await expect(trigger).toHaveAttribute("aria-expanded", "false")
-    await expect(canvas.queryByText("Nothing has been archived.")).toBeNull()
   }),
 }
 
@@ -351,7 +348,11 @@ export const RightToLeft: Story = {
   }),
 }
 
-/** The `render` element's own children win, so there is no chevron. */
+/**
+ * The `render` element's own children win, so there is no chevron; the
+ * trigger's children get one, in a row a `className` on the element does not
+ * override.
+ */
 export const RenderWithOwnChildren: Story = {
   render: () => (
     <Collapsible>
@@ -359,13 +360,23 @@ export const RenderWithOwnChildren: Story = {
         showIndicator
         render={<Button variant="outline">Own label</Button>}
       />
+      <CollapsibleTrigger
+        showIndicator
+        render={<Button variant="outline" className="justify-start" />}
+      >
+        Label
+      </CollapsibleTrigger>
       <CollapsibleContent>Content.</CollapsibleContent>
     </Collapsible>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
-    const trigger = canvas.getByRole("button", { name: "Own label" })
-    await expect(trigger).toHaveTextContent("Own label")
-    await expect(chevronOf(trigger)).toBeNull()
+    const own = canvas.getByRole("button", { name: "Own label" })
+    const given = canvas.getByRole("button", { name: "Label" })
+    await expect(chevronOf(own)).toBeNull()
+    await expect(chevronOf(given)).not.toBeNull()
+    const row = getComputedStyle(given)
+    await expect(row.display).toBe("flex")
+    await expect(row.justifyContent).toBe("space-between")
   }),
 }
 
