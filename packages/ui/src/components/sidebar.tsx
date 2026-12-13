@@ -5,6 +5,7 @@ import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
+import { createPortal } from "react-dom"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
@@ -24,6 +25,7 @@ import {
 } from "@athene-x/ui/components/tooltip"
 import { useIsMobile } from "@athene-x/ui/hooks/use-mobile"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -35,14 +37,32 @@ const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
   open: boolean
-  setOpen: (open: boolean) => void
+  // Ours: the type now admits the updater that upstream's setOpen already runs.
+  setOpen: (open: boolean | ((open: boolean) => boolean)) => void
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  /** The `id` of the panel (or the sheet on a phone) the trigger controls. */
+  sidebarId: string
+  /** Ours: the sheet's width on a phone. */
+  mobileWidth: string
+  /** Ours: the provider's `keyboardShortcut`, as passed. */
+  keyboardShortcut: string | false | undefined
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
+
+// Ours, not part of useSidebar: lets Sidebar hand the caller's `id` to the
+// trigger, and tells it whether `mobileWidth` was passed.
+const SidebarSetupContext = React.createContext<{
+  registerSidebarId: (id: string | undefined) => void
+  customMobileWidth: boolean
+}>({ registerSidebarId: () => {}, customMobileWidth: false })
+
+// Ours: the panel's container while the sidebar is `offcanvas`, where a
+// SidebarRail renders itself, outside the part that turns inert.
+const SidebarRailHostContext = React.createContext<HTMLElement | null>(null)
 
 function useSidebar() {
   const context = React.useContext(SidebarContext)
@@ -53,10 +73,32 @@ function useSidebar() {
   return context
 }
 
+// Ours: with a key of the caller's, Control or Command plus that key, in
+// either case, outside text fields, not repeated and without Shift or Alt.
+function isGuardedShortcut(event: KeyboardEvent, key: string) {
+  const target = event.target
+  return (
+    (event.metaKey || event.ctrlKey) &&
+    !event.shiftKey &&
+    !event.altKey &&
+    !event.repeat &&
+    event.key.toLowerCase() === key.toLowerCase() &&
+    !(
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.matches("input, textarea, select"))
+    )
+  )
+}
+
 function SidebarProvider({
   defaultOpen = true,
   open: openProp,
   onOpenChange: setOpenProp,
+  width = SIDEBAR_WIDTH,
+  iconWidth = SIDEBAR_WIDTH_ICON,
+  mobileWidth: mobileWidthProp,
+  cookieName = SIDEBAR_COOKIE_NAME,
+  keyboardShortcut,
   className,
   style,
   children,
@@ -65,9 +107,35 @@ function SidebarProvider({
   defaultOpen?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Width of the panel on a desktop, as a CSS length. */
+  width?: string
+  /** Width of the panel collapsed to its icons (`collapsible="icon"`). */
+  iconWidth?: string
+  /** Width of the sheet on a phone. */
+  mobileWidth?: string
+  /** Name of the cookie that keeps the state; `false` keeps none. */
+  cookieName?: string | false
+  /**
+   * Without it, Control or Command plus "b" toggles the sidebar, as in
+   * shadcn. A key makes Control or Command plus that key toggle it, except
+   * in a text field, while held, or with Shift or Alt, and the trigger
+   * announces it with `aria-keyshortcuts`. `false` turns the shortcut off.
+   */
+  keyboardShortcut?: string | false
 }) {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
+  const generatedId = React.useId()
+  const [registeredId, registerSidebarId] = React.useState<string>()
+  const sidebarId = registeredId ?? generatedId
+  const mobileWidth = mobileWidthProp ?? SIDEBAR_WIDTH_MOBILE
+  const setup = React.useMemo(
+    () => ({
+      registerSidebarId,
+      customMobileWidth: mobileWidthProp !== undefined,
+    }),
+    [mobileWidthProp]
+  )
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -83,9 +151,11 @@ function SidebarProvider({
       }
 
       // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+      if (cookieName !== false) {
+        document.cookie = `${cookieName}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+      }
     },
-    [setOpenProp, open]
+    [setOpenProp, open, cookieName]
   )
 
   // Helper to toggle the sidebar.
@@ -95,10 +165,16 @@ function SidebarProvider({
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
+    if (keyboardShortcut === false) {
+      return
+    }
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
-        event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
+        keyboardShortcut === undefined
+          ? event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
+            (event.metaKey || event.ctrlKey)
+          : isGuardedShortcut(event, keyboardShortcut)
       ) {
         event.preventDefault()
         toggleSidebar()
@@ -107,7 +183,7 @@ function SidebarProvider({
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [toggleSidebar])
+  }, [toggleSidebar, keyboardShortcut])
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
@@ -122,8 +198,22 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      sidebarId,
+      mobileWidth,
+      keyboardShortcut,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      sidebarId,
+      mobileWidth,
+      keyboardShortcut,
+    ]
   )
 
   return (
@@ -132,8 +222,8 @@ function SidebarProvider({
         data-slot="sidebar-wrapper"
         style={
           {
-            "--sidebar-width": SIDEBAR_WIDTH,
-            "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
+            "--sidebar-width": width,
+            "--sidebar-width-icon": iconWidth,
             ...style,
           } as React.CSSProperties
         }
@@ -143,7 +233,9 @@ function SidebarProvider({
         )}
         {...props}
       >
-        {children}
+        <SidebarSetupContext.Provider value={setup}>
+          {children}
+        </SidebarSetupContext.Provider>
       </div>
     </SidebarContext.Provider>
   )
@@ -153,6 +245,8 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
+  sidebarLabel,
+  closeLabel,
   className,
   children,
   dir,
@@ -161,12 +255,43 @@ function Sidebar({
   side?: "left" | "right"
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
+  /**
+   * Makes the panel a `complementary` landmark with this name, and names the
+   * sheet on a phone (shadcn's title there is "Sidebar").
+   */
+  sidebarLabel?: string
+  /** Shows the sheet's close button on a phone, with this name. */
+  closeLabel?: string
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { isMobile, state, openMobile, setOpenMobile, sidebarId, mobileWidth } =
+    useSidebar()
+  const { registerSidebarId, customMobileWidth } =
+    React.useContext(SidebarSetupContext)
+  // Ours: an `id` of the caller's is the one the trigger points at.
+  const { id } = props
+  React.useEffect(() => {
+    if (id === undefined) {
+      return
+    }
+    registerSidebarId(id)
+    return () => registerSidebarId(undefined)
+  }, [id, registerSidebarId])
+  const offcanvas = collapsible === "offcanvas"
+  const [railHost, setRailHost] = React.useState<HTMLElement | null>(null)
+  const railHostRef = React.useCallback(
+    (inner: HTMLDivElement | null) => setRailHost(inner?.parentElement ?? null),
+    []
+  )
+  // Ours: the landmark, only with a label.
+  const landmark =
+    sidebarLabel === undefined
+      ? undefined
+      : { role: "complementary", "aria-label": sidebarLabel }
 
   if (collapsible === "none") {
     return (
       <div
+        {...landmark}
         data-slot="sidebar"
         className={cn(
           "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
@@ -183,20 +308,34 @@ function Sidebar({
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
+          // a11y fix: what the trigger's aria-controls points at.
+          id={sidebarId}
           dir={dir}
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          className={cn(
+            "w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground",
+            // Ours: closeLabel shows the X that shadcn hides.
+            closeLabel === undefined && "[&>button]:hidden"
+          )}
+          closeLabel={closeLabel}
           style={
             {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
+              "--sidebar-width": mobileWidth,
+              // Ours: the sheet's own width rule wins over
+              // w-(--sidebar-width), so a mobileWidth of the caller's is set
+              // here; without one the sheet is shadcn's.
+              ...(customMobileWidth && {
+                width: mobileWidth,
+                maxWidth: "none",
+              }),
             } as React.CSSProperties
           }
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
+            <SheetTitle>{sidebarLabel ?? "Sidebar"}</SheetTitle>
             <SheetDescription>Displays the mobile sidebar.</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
@@ -227,6 +366,9 @@ function Sidebar({
         )}
       />
       <div
+        {...landmark}
+        // a11y fix: what the trigger's aria-controls points at.
+        id={sidebarId}
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
@@ -243,8 +385,15 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
           className="cn-sidebar-inner flex size-full flex-col"
+          // a11y fix: off canvas, the panel is inert, so it leaves the tab
+          // order and the accessibility tree. A SidebarRail renders itself
+          // into the container instead (see SidebarRailHostContext).
+          inert={offcanvas && state === "collapsed" ? true : undefined}
+          ref={offcanvas ? railHostRef : undefined}
         >
-          {children}
+          <SidebarRailHostContext.Provider value={offcanvas ? railHost : null}>
+            {children}
+          </SidebarRailHostContext.Provider>
         </div>
       </div>
     </div>
@@ -254,9 +403,28 @@ function Sidebar({
 function SidebarTrigger({
   className,
   onClick,
+  expandLabel,
+  collapseLabel,
   ...props
-}: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar()
+}: React.ComponentProps<typeof Button> & {
+  /** Name while the sidebar is collapsed (or the sheet closed). */
+  expandLabel?: string
+  /** Name while the sidebar is expanded (or the sheet open). */
+  collapseLabel?: string
+}) {
+  const {
+    toggleSidebar,
+    isMobile,
+    open,
+    openMobile,
+    sidebarId,
+    keyboardShortcut,
+  } = useSidebar()
+  const expanded = isMobile ? openMobile : open
+  const shortcut =
+    typeof keyboardShortcut === "string"
+      ? keyboardShortcut.toUpperCase()
+      : undefined
 
   return (
     <Button
@@ -264,7 +432,19 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn("cn-sidebar-trigger", className)}
+      // a11y fix: whether the panel is open, and which one.
+      aria-expanded={expanded}
+      aria-controls={sidebarId}
+      aria-keyshortcuts={shortcut && `Meta+${shortcut} Control+${shortcut}`}
+      className={cn(
+        "cn-sidebar-trigger",
+        // a11y fix: upstream's ghost button looks pressed under
+        // aria-expanded="true"; these keep the trigger's resting and hover
+        // look (the same in every style). Another variant keeps its own.
+        (props.variant ?? "ghost") === "ghost" &&
+          "aria-expanded:bg-transparent aria-expanded:text-inherit aria-expanded:hover:bg-muted aria-expanded:hover:text-foreground dark:aria-expanded:hover:bg-muted/50",
+        className
+      )}
       onClick={(event) => {
         onClick?.(event)
         toggleSidebar()
@@ -279,22 +459,32 @@ function SidebarTrigger({
         remixicon="RiSideBarLine"
         className="cn-rtl-flip"
       />
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">
+        {(expanded ? collapseLabel : expandLabel) ?? "Toggle Sidebar"}
+      </span>
     </Button>
   )
 }
 
-function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
+function SidebarRail({
+  className,
+  railLabel = "Toggle Sidebar",
+  ...props
+}: React.ComponentProps<"button"> & {
+  /** Name and title of the rail. */
+  railLabel?: string
+}) {
   const { toggleSidebar } = useSidebar()
+  const railHost = React.useContext(SidebarRailHostContext)
 
-  return (
+  const rail = (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle Sidebar"
+      aria-label={railLabel}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      title={railLabel}
       className={cn(
         "cn-sidebar-rail absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
@@ -307,19 +497,27 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       {...props}
     />
   )
+
+  // a11y fix: off canvas, the rail sits in the panel's container, outside
+  // the inert part, so a pointer can still bring the panel back. The
+  // container is its containing block either way, so it stays in place.
+  return railHost ? createPortal(rail, railHost) : rail
 }
 
-function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
-  return (
-    <main
-      data-slot="sidebar-inset"
-      className={cn(
-        "cn-sidebar-inset relative flex w-full flex-1 flex-col",
-        className
-      )}
-      {...props}
-    />
-  )
+function SidebarInset({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"main"> & RenderProp) {
+  // Ours: `render` replaces the <main>; without it, upstream's element.
+  return renderElement(render, "main", {
+    "data-slot": "sidebar-inset",
+    className: cn(
+      "cn-sidebar-inset relative flex w-full flex-1 flex-col",
+      className
+    ),
+    ...props,
+  })
 }
 
 function SidebarInput({
@@ -702,6 +900,7 @@ function SidebarMenuSubButton({
 }
 
 export {
+  SIDEBAR_COOKIE_NAME,
   Sidebar,
   SidebarContent,
   SidebarFooter,

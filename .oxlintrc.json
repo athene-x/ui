@@ -97,6 +97,7 @@
         "packages/ui/src/components/select.tsx",
         "packages/ui/src/components/separator.tsx",
         "packages/ui/src/components/sheet.tsx",
+        "packages/ui/src/components/sidebar.tsx",
         "packages/ui/src/components/skeleton.tsx",
         "packages/ui/src/components/slider.tsx",
         "packages/ui/src/components/switch.tsx",

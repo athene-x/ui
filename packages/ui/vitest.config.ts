@@ -29,6 +29,8 @@ export default defineConfig({
       "next-themes",
       "react-day-picker",
       "react-day-picker/locale",
+      "react-dom",
+      "react-dom/client",
       "react-resizable-panels",
       "recharts",
       "shiki/core",
