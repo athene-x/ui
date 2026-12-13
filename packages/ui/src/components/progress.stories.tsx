@@ -48,7 +48,6 @@ export const Determinate: Story = {
     await expect(bar).toHaveAttribute("aria-valuenow", "15")
     await expect(canvas.getByText("25%")).toBeVisible()
     await expect(fillWidth(bar)).toBe(48)
-    await expect(bar).not.toHaveAttribute("data-size")
   }),
 }
 
@@ -282,6 +281,9 @@ export const RightToLeft: Story = {
   render: () => (
     <div dir="rtl" className="w-48">
       <Progress value={25} size="lg" variant="brand" aria-label="كبير" />
+      <span data-testid="brand" className="bg-brand">
+        x
+      </span>
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
@@ -290,7 +292,16 @@ export const RightToLeft: Story = {
     const fill = part(bar, "indicator").getBoundingClientRect()
     await expect(fill.right).toBe(track.right)
     await expect(fill.width).toBe(48)
-    await expect(fill.height).toBe(track.height)
+    await expect([track.height, fill.height]).toEqual([8, 8])
+    await expect(getComputedStyle(part(bar, "indicator")).backgroundColor).toBe(
+      getComputedStyle(canvas.getByTestId("brand")).backgroundColor
+    )
+    // Neither prop sets an attribute, on the root or on what it renders.
+    for (const element of [bar, part(bar, "track"), part(bar, "indicator")]) {
+      for (const name of ["data-size", "data-variant", "size", "variant"]) {
+        await expect(element).not.toHaveAttribute(name)
+      }
+    }
   }),
 }
 

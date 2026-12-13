@@ -13,7 +13,14 @@ import {
   AvatarImage,
 } from "@athene-x/ui/components/avatar"
 import { Button } from "@athene-x/ui/components/button"
+import { Card, CardFooter } from "@athene-x/ui/components/card"
 import { Empty, EmptyHeader, EmptyMedia } from "@athene-x/ui/components/empty"
+import {
+  Item,
+  ItemContent,
+  ItemMedia,
+  ItemTitle,
+} from "@athene-x/ui/components/item"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
 import { expectSameSnapshot, referencePlay, snapshot } from "../internal/story"
@@ -62,6 +69,7 @@ export const BrokenImage: Story = {
       />
       <AvatarFallback>JC</AvatarFallback>
       <AvatarBadge variant="warning" />
+      <AvatarBadge data-testid="hidden" aria-hidden="true" />
     </Avatar>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
@@ -72,6 +80,10 @@ export const BrokenImage: Story = {
     await expect(
       avatar.querySelector("[data-slot=avatar-badge]")
     ).not.toHaveAttribute("aria-hidden")
+    await expect(canvas.getByTestId("hidden")).toHaveAttribute(
+      "aria-hidden",
+      "true"
+    )
   }),
 }
 
@@ -140,6 +152,11 @@ export const DecorativeBesideName: Story = {
           <span className="sr-only">3 more members</span>
         </AvatarGroupCount>
       </AvatarGroup>
+      <AvatarGroup label="Team">
+        <Avatar label="Jenny Wilson" decorative>
+          <AvatarFallback>JW</AvatarFallback>
+        </Avatar>
+      </AvatarGroup>
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas, canvasElement }) => {
@@ -150,9 +167,10 @@ export const DecorativeBesideName: Story = {
     await expect(decorative).not.toHaveAttribute("aria-label")
     await expect(canvas.getAllByRole("img")).toHaveLength(1)
 
-    // An unlabelled group is not exposed as a group (Group is the positive
-    // control for the role).
-    await expect(canvas.queryByRole("group")).toBeNull()
+    // Only the labelled group is exposed as a group.
+    await expect(canvas.getAllByRole("group")).toEqual([
+      canvas.getByRole("group", { name: "Team" }),
+    ])
     const count = canvasElement.querySelector("[data-slot=avatar-group-count]")!
     await expect(count).toHaveTextContent("3 more members")
   }),
@@ -165,6 +183,9 @@ export const Labels: Story = {
     <div className="flex items-center gap-4">
       <Avatar data-testid="plain">
         <AvatarFallback>AB</AvatarFallback>
+      </Avatar>
+      <Avatar data-testid="labelled" label="Labelled">
+        <AvatarFallback>IJ</AvatarFallback>
       </Avatar>
       <Avatar label="From label" aria-label="From caller">
         <AvatarFallback>CD</AvatarFallback>
@@ -181,9 +202,12 @@ export const Labels: Story = {
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     const plain = canvas.getByTestId("plain")
-    for (const name of ["role", "aria-label", "aria-hidden"]) {
+    const labelled = canvas.getByTestId("labelled")
+    for (const name of ["role", "aria-label"]) {
       await expect(plain).not.toHaveAttribute(name)
+      await expect(labelled).toHaveAttribute(name)
     }
+    await expect(plain).not.toHaveAttribute("aria-hidden")
     canvas.getByRole("img", { name: "From caller" })
     canvas.getByRole("group", { name: "Group from caller" })
     await expect(canvas.getByTestId("hidden")).toHaveAttribute(
@@ -209,7 +233,11 @@ const matrix: Story = {
       {([undefined, "brand", "success", "warning"] as const).map((variant) => (
         <div key={variant ?? "default"} className="flex items-center gap-2">
           {(["sm", "default", "lg"] as const).map((size) => (
-            <Avatar key={size} size={size} label={`${variant} ${size}`}>
+            <Avatar
+              key={size}
+              size={size}
+              label={`${variant ?? "default"} ${size}`}
+            >
               <AvatarFallback>CN</AvatarFallback>
               <AvatarBadge variant={variant}>
                 <Check />
@@ -393,20 +421,66 @@ function Placements({ parts: P }: { parts: typeof OURS }) {
           </P.Group>
         </div>
       ))}
-      <Empty>
+      {/* The empty, card, dropdown menu and sidebar examples. */}
+      <Empty className="w-full flex-none border">
         <EmptyHeader>
           <EmptyMedia>
-            <P.Root size="lg">
-              <P.Fallback>CN</P.Fallback>
-            </P.Root>
+            <P.Group>
+              {["CN", "LR", "ER"].map((initials) => (
+                <P.Root key={initials} size="lg">
+                  <P.Image src={picture} alt="" className="grayscale" />
+                  <P.Fallback>{initials}</P.Fallback>
+                </P.Root>
+              ))}
+              <P.Count>
+                <Check />
+              </P.Count>
+            </P.Group>
           </EmptyMedia>
         </EmptyHeader>
       </Empty>
-      <Button variant="ghost" size="icon" aria-label="CN account">
+      <Card>
+        <CardFooter>
+          <P.Group>
+            <P.Root>
+              <P.Image src={picture} alt="" />
+              <P.Fallback>CN</P.Fallback>
+            </P.Root>
+            <P.Count>+8</P.Count>
+          </P.Group>
+        </CardFooter>
+      </Card>
+      <Button
+        variant="outline"
+        className="h-12 justify-start px-2 md:max-w-[200px]"
+      >
+        <P.Root>
+          <P.Image src={picture} alt="" />
+          <P.Fallback className="rounded-lg">CN</P.Fallback>
+        </P.Root>
+        <span className="truncate">shadcn</span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="rounded-full"
+        aria-label="CN account"
+      >
         <P.Root>
           <P.Fallback>CN</P.Fallback>
         </P.Root>
       </Button>
+      <Item size="xs">
+        <ItemMedia>
+          <P.Root>
+            <P.Image src={picture} alt="" />
+            <P.Fallback>CN</P.Fallback>
+          </P.Root>
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>shadcn</ItemTitle>
+        </ItemContent>
+      </Item>
     </>
   )
 }
@@ -416,23 +490,18 @@ export const AvatarMatchesUpstream: Story = {
   render: () => (
     // Both copies share one cell: the `sm` badge hides its svg, and a hidden
     // element's box is measured from the root, so the roots must coincide.
-    // The replica lies transparent under ours, out of axe's way.
     <div className="grid *:col-start-1 *:row-start-1">
-      <div className="opacity-0">
-        <div
-          data-testid="theirs"
-          className="relative grid w-96 justify-items-start gap-3"
-        >
-          <Placements parts={THEIRS} />
-        </div>
+      <div
+        data-testid="theirs"
+        className="relative grid w-96 justify-items-start gap-3"
+      >
+        <Placements parts={THEIRS} />
       </div>
-      <div>
-        <div
-          data-testid="ours"
-          className="relative grid w-96 justify-items-start gap-3"
-        >
-          <Placements parts={OURS} />
-        </div>
+      <div
+        data-testid="ours"
+        className="relative grid w-96 justify-items-start gap-3"
+      >
+        <Placements parts={OURS} />
       </div>
     </div>
   ),
@@ -443,7 +512,7 @@ export const AvatarMatchesUpstream: Story = {
       await waitFor(() =>
         expect(
           root.querySelectorAll("img[data-slot=avatar-image]")
-        ).toHaveLength(3)
+        ).toHaveLength(9)
       )
     }
     await expectSameSnapshot(snapshot(ours), snapshot(theirs))

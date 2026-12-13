@@ -29,6 +29,7 @@ import {
   expectSameSnapshot,
   inDark,
   referencePlay,
+  resetWarnings,
   snapshot,
   spyOnConsole,
 } from "../internal/story"
@@ -170,6 +171,11 @@ export const LabelsAndLinkProps: Story = {
           </PaginationLink>
         </PaginationItem>
         <PaginationItem>
+          <PaginationLink href="#page-3" isActive>
+            3
+          </PaginationLink>
+        </PaginationItem>
+        <PaginationItem>
           <PaginationEllipsis />
         </PaginationItem>
         <PaginationItem>
@@ -203,6 +209,9 @@ export const LabelsAndLinkProps: Story = {
     await expect(page).toHaveAttribute("rel", "noreferrer")
     await expect(page).not.toHaveAttribute("aria-current")
     await expect(page).not.toHaveAttribute("data-active")
+    const active = within(nav).getByRole("link", { name: "3" })
+    await expect(active).toHaveAttribute("aria-current", "page")
+    await expect(active).toHaveAttribute("data-active", "true")
 
     // Upstream hides the whole ellipsis, label included.
     const more = within(nav).getByText("More pages")
@@ -223,15 +232,16 @@ export const LabelsAndLinkProps: Story = {
 const onDisabled = fn()
 const onEnabled = fn()
 const onLoading = fn()
-let restoreConsole: (() => void) | undefined
 
 export const Disabled: Story = {
   beforeEach: () => {
     onDisabled.mockClear()
     onEnabled.mockClear()
     onLoading.mockClear()
-    restoreConsole = spyOnConsole()
-    return restoreConsole
+    // `warnOnce` logs a message once per page: forget them, so that a
+    // warning of this story's cannot be swallowed.
+    resetWarnings()
+    return spyOnConsole()
   },
   render: () => (
     <Pagination>
@@ -327,15 +337,6 @@ export const Variants: Story = {
               2
             </PaginationLink>
           </PaginationItem>
-          <PaginationItem>
-            <PaginationLink
-              href="#c"
-              size="default"
-              startIcon={<span data-testid="star">*</span>}
-            >
-              Starred
-            </PaginationLink>
-          </PaginationItem>
         </PaginationContent>
       </Pagination>
       <Button variant="secondary">swatch</Button>
@@ -351,11 +352,6 @@ export const Variants: Story = {
     )
     await expect(background(outline)).not.toBe(background(secondary))
     await expect(secondary).toHaveAttribute("aria-current", "page")
-    // `Button`'s icon props work too, on a link that is still a link.
-    const starred = canvas.getByRole("link", { name: /Starred/ })
-    await expect(canvas.getByTestId("star").parentElement!.parentElement).toBe(
-      starred.querySelector("[data-icon=inline-start]")
-    )
   }),
 }
 

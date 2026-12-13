@@ -52,8 +52,6 @@ type PaginationLinkProps = {
   | "variant"
   | "disabled"
   | "focusableWhenDisabled"
-  | "startIcon"
-  | "endIcon"
   | "loading"
   | "loadingLabel"
 > &
@@ -66,8 +64,6 @@ function PaginationLink({
   variant = isActive ? "outline" : "ghost",
   disabled,
   focusableWhenDisabled,
-  startIcon,
-  endIcon,
   loading,
   loadingLabel,
   href,
@@ -88,8 +84,6 @@ function PaginationLink({
       nativeButton={false}
       disabled={disabled}
       focusableWhenDisabled={focusableWhenDisabled}
-      startIcon={startIcon}
-      endIcon={endIcon}
       loading={loading}
       loadingLabel={loadingLabel}
       // On Button, so that it is not called while disabled or loading.
