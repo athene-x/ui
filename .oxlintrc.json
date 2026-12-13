@@ -88,6 +88,7 @@
         "packages/ui/src/components/label.tsx",
         "packages/ui/src/components/menubar.tsx",
         "packages/ui/src/components/native-select.tsx",
+        "packages/ui/src/components/navigation-menu.tsx",
         "packages/ui/src/components/popover.tsx",
         "packages/ui/src/components/radio-group.tsx",
         "packages/ui/src/components/select.tsx",
