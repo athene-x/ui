@@ -4,6 +4,8 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
+
 const markerVariants = cva(
   "cn-marker group/marker relative flex w-full items-center",
   {
@@ -50,14 +52,18 @@ function MarkerIcon({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
-function MarkerContent({ className, ...props }: React.ComponentProps<"span">) {
-  return (
-    <span
-      data-slot="marker-content"
-      className={cn("cn-marker-content min-w-0 wrap-break-word", className)}
-      {...props}
-    />
-  )
+function MarkerContent({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"span"> & RenderProp) {
+  // Ours: `render` goes through renderElement (no second hook, as this file has
+  // no "use client"). Without it this is upstream's <span>.
+  return renderElement(render, "span", {
+    "data-slot": "marker-content",
+    className: cn("cn-marker-content min-w-0 wrap-break-word", className),
+    ...props,
+  })
 }
 
 export { Marker, MarkerIcon, MarkerContent, markerVariants }
