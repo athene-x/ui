@@ -300,8 +300,16 @@ function CarouselItem({
   React.useLayoutEffect(() => {
     if (!node || !inertSlides) return
     let timer: ReturnType<typeof setTimeout> | undefined
-    const check = () =>
-      setHoldsFocus(node.contains(node.ownerDocument.activeElement))
+    // The node's own root: inside a shadow root, the document's
+    // activeElement is the shadow host.
+    const check = () => {
+      const root = node.getRootNode()
+      const active =
+        root instanceof Document || root instanceof ShadowRoot
+          ? root.activeElement
+          : null
+      setHoldsFocus(node.contains(active))
+    }
     const onFocusIn = () => {
       clearTimeout(timer)
       setHoldsFocus(true)
@@ -364,6 +372,9 @@ function CarouselPrevious({
   previousLabel?: string
 }) {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
+  // a11y fix only where the arrow decides: a caller's `disabled` (even
+  // `undefined`) replaces ours, as in upstream, and keeps its meaning.
+  const keepsFocus = !("disabled" in props) && !canScrollPrev
 
   return (
     <Button
@@ -375,14 +386,14 @@ function CarouselPrevious({
         orientation === "horizontal"
           ? "inset-y-0 -left-12 my-auto"
           : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
-        !canScrollPrev && DISABLED_LOOK,
+        keepsFocus && DISABLED_LOOK,
         className
       )}
       disabled={!canScrollPrev}
       // a11y fix: a disabled button holding focus would drop it to the page,
       // out of reach of the carousel's arrow keys. Only while disabled, so an
       // enabled arrow has upstream's DOM (no aria-disabled="false").
-      focusableWhenDisabled={!canScrollPrev}
+      focusableWhenDisabled={keepsFocus}
       onClick={scrollPrev}
       {...props}
     >
@@ -410,6 +421,9 @@ function CarouselNext({
   nextLabel?: string
 }) {
   const { orientation, scrollNext, canScrollNext } = useCarousel()
+  // a11y fix only where the arrow decides: a caller's `disabled` (even
+  // `undefined`) replaces ours, as in upstream, and keeps its meaning.
+  const keepsFocus = !("disabled" in props) && !canScrollNext
 
   return (
     <Button
@@ -421,14 +435,14 @@ function CarouselNext({
         orientation === "horizontal"
           ? "inset-y-0 -right-12 my-auto"
           : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
-        !canScrollNext && DISABLED_LOOK,
+        keepsFocus && DISABLED_LOOK,
         className
       )}
       disabled={!canScrollNext}
       // a11y fix: a disabled button holding focus would drop it to the page,
       // out of reach of the carousel's arrow keys. Only while disabled, so an
       // enabled arrow has upstream's DOM (no aria-disabled="false").
-      focusableWhenDisabled={!canScrollNext}
+      focusableWhenDisabled={keepsFocus}
       onClick={scrollNext}
       {...props}
     >

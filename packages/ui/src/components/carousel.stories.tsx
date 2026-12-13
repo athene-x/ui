@@ -1063,6 +1063,75 @@ function Placements({ parts, side }: { parts: typeof OURS; side: string }) {
 }
 
 /**
+ * A caller's `disabled` keeps upstream's meaning: `true` is natively
+ * disabled, and `false` or `undefined` passed is enabled with no
+ * aria-disabled, even where the arrow cannot scroll. Without it the arrow that cannot scroll is aria-disabled (the a11y
+ * fix), so a caller styles it with `aria-disabled:`, which wins over ours.
+ */
+export const ArrowCallerDisabled: Story = {
+  render: () => (
+    <div className="grid gap-16">
+      {(
+        [
+          ["default", {}],
+          ["disabled", { disabled: true }],
+          ["enabled", { disabled: false }],
+          ["undefined", { disabled: undefined }],
+          ["styled", { className: "aria-disabled:opacity-30" }],
+        ] as const
+      ).map(([name, arrow]) => (
+        <Carousel
+          key={name}
+          aria-label={name}
+          opts={{ duration: 0 }}
+          className="mx-12 w-56"
+        >
+          <CarouselContent>
+            <CarouselItem>One</CarouselItem>
+            <CarouselItem>Two</CarouselItem>
+          </CarouselContent>
+          <CarouselPrevious {...arrow} />
+          <CarouselNext />
+        </Carousel>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const previous = (name: string) =>
+      within(canvas.getByRole("region", { name })).getByRole("button", {
+        name: "Previous slide",
+      })
+    for (const name of [
+      "default",
+      "disabled",
+      "enabled",
+      "undefined",
+      "styled",
+    ]) {
+      await ready(canvas.getByRole("region", { name }))
+    }
+    // Without `disabled`: the a11y fix.
+    await expect(previous("default")).toHaveAttribute("aria-disabled", "true")
+    await expect(previous("default")).not.toHaveAttribute("disabled")
+    await waitFor(() =>
+      expect(getComputedStyle(previous("default")).opacity).toBe("0.5")
+    )
+    // `disabled`: natively disabled, as in upstream.
+    await expect(previous("disabled")).toHaveAttribute("disabled")
+    await expect(previous("disabled")).not.toHaveAttribute("aria-disabled")
+    // `disabled={false}`, or `undefined` passed: enabled, as in upstream.
+    for (const name of ["enabled", "undefined"]) {
+      await expect(previous(name)).not.toHaveAttribute("disabled")
+      await expect(previous(name)).not.toHaveAttribute("aria-disabled")
+    }
+    // A caller's aria-disabled: class wins over our disabled look.
+    await waitFor(() =>
+      expect(getComputedStyle(previous("styled")).opacity).toBe("0.3")
+    )
+  },
+}
+
+/**
  * Upstream's props only, in both orientations. The look is upstream's; the
  * DOM differs only by the a11y fix on the disabled arrows.
  */
