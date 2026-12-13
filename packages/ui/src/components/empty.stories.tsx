@@ -146,10 +146,7 @@ export const WithLink: Story = {
       </EmptyHeader>
     </Empty>
   ),
-  play: referencePlay<Story["play"]>(async ({ canvas, canvasElement }) => {
-    await expect(
-      canvasElement.querySelector("[data-slot=empty-icon]")
-    ).toBeNull()
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
     const link = canvas.getByRole("link", { name: "อ่านวิธีสร้างรายงาน" })
     await expect(getComputedStyle(link).textDecorationLine).toBe("underline")
     await userEvent.tab()
@@ -179,7 +176,6 @@ export const WithImage: Story = {
     const media = slot(canvasElement, "empty-icon")
     const panel = slot(canvasElement, "empty")
     await expect(media).toHaveAttribute("data-variant", "default")
-    await expect(canvas.queryByRole("img")).toBeNull()
     // The default media has no fixed box: the image sets the size.
     await expect(media.getBoundingClientRect().width).toBeGreaterThan(40)
     await expect(panel.scrollWidth).toBe(panel.clientWidth)

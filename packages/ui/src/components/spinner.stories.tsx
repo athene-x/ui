@@ -4,6 +4,12 @@ import type * as React from "react"
 import { expect } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
+import { Field, FieldLabel } from "@athene-x/ui/components/field"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@athene-x/ui/components/input-group"
 import { Spinner } from "@athene-x/ui/components/spinner"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
@@ -86,6 +92,7 @@ export const Decorative: Story = {
         Uploading
       </output>
       <Spinner loadingLabel="Announced" data-testid="announced" />
+      <Spinner role="progressbar" aria-label="Kept" data-testid="kept" />
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
@@ -99,7 +106,10 @@ export const Decorative: Story = {
       announced,
     ])
     // decorative wins over a role or aria-label the caller passes.
-    await expect(canvas.queryByRole("progressbar")).toBeNull()
+    // Hidden elements too; the same query finds the spinner that keeps it.
+    await expect(canvas.getAllByRole("progressbar", { hidden: true })).toEqual([
+      canvas.getByTestId("kept"),
+    ])
     for (const id of ["decorative", "overridden"]) {
       const spinner = canvas.getByTestId(id)
       await expect(spinner).toHaveAttribute("aria-hidden", "true")
@@ -165,6 +175,15 @@ export const SpinnerMatchesUpstream: Story = {
             <Loader data-icon="inline-start" />
             Saving
           </Button>
+          <Field>
+            <FieldLabel htmlFor={`search-${index}`}>Search</FieldLabel>
+            <InputGroup>
+              <InputGroupInput id={`search-${index}`} />
+              <InputGroupAddon>
+                <Loader />
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
         </div>
       ))}
     </div>
