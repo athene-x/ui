@@ -612,6 +612,30 @@ export const CardMatchesUpstream: Story = {
               </parts.Footer>
             </parts.Root>
           ))}
+          {/* Upstream's example also has these: no borders, a footer that
+              stacks, content to the edges and an image under `pt-0`. */}
+          <parts.Root>
+            <parts.Header>
+              <parts.Title>Plain</parts.Title>
+              <parts.Description>No border</parts.Description>
+            </parts.Header>
+            <parts.Content className="-mb-(--card-spacing) px-0">
+              To the edges
+            </parts.Content>
+            <parts.Footer className="flex-col gap-2">
+              <Button size="sm">One</Button>
+              <Button size="sm">Two</Button>
+            </parts.Footer>
+          </parts.Root>
+          <parts.Root className="relative pt-0">
+            <img alt="" src={image} className="w-full" />
+            <parts.Header>
+              <parts.Title>Under an image</parts.Title>
+            </parts.Header>
+            <parts.Footer>
+              <Button size="sm">Open</Button>
+            </parts.Footer>
+          </parts.Root>
           <parts.Root>
             <img alt="" src={image} className="w-full" />
             <parts.Content>Image first</parts.Content>

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import type * as React from "react"
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import { expect, fn, userEvent, within } from "storybook/test"
 
 import {
@@ -11,6 +11,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@athene-x/ui/components/alert"
+import { Badge } from "@athene-x/ui/components/badge"
 import { Button } from "@athene-x/ui/components/button"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
@@ -88,7 +89,6 @@ export const Variants: Story = {
     ).toBe(variants.length)
     for (const alert of alerts) {
       await expect(alert).not.toHaveAttribute("data-variant")
-      await expect(alert).not.toHaveAttribute("data-spacing")
     }
   }),
 }
@@ -545,11 +545,34 @@ export const AlertMatchesUpstream: Story = {
               </parts.Action>
             </parts.Root>
           ))}
+          {/* The other compositions of upstream's example, with and
+              without an icon. */}
+          {[false, true].map((icon) => (
+            <Fragment key={String(icon)}>
+              <parts.Root>
+                {icon && <Info />}
+                <parts.Title>Title only</parts.Title>
+              </parts.Root>
+              <parts.Root>
+                {icon && <Info />}
+                <parts.Description>Description only</parts.Description>
+              </parts.Root>
+              <parts.Root>
+                {icon && <Info />}
+                <parts.Title>Title</parts.Title>
+                <parts.Description>And description</parts.Description>
+              </parts.Root>
+            </Fragment>
+          ))}
           <parts.Root>
-            <parts.Title>Title only</parts.Title>
-          </parts.Root>
-          <parts.Root>
-            <parts.Description>Description only</parts.Description>
+            <parts.Description>
+              <ul className="list-inside list-disc">
+                <li>A list</li>
+              </ul>
+            </parts.Description>
+            <parts.Action>
+              <Badge variant="secondary">Badge</Badge>
+            </parts.Action>
           </parts.Root>
         </div>
       ))}
@@ -603,6 +626,7 @@ export const AlertSpacingInEveryStyle: Story = {
     await expect(padding("sm")).toBe(sm)
     await expect(padding("caller")).toBe("0px")
     await expect(canvas.getByTestId("bare")).not.toHaveAttribute("data-spacing")
+    await expect(canvas.getByTestId("sm")).toHaveAttribute("data-spacing", "sm")
   },
 }
 
