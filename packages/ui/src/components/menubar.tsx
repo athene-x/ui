@@ -2,6 +2,7 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { Menubar as MenubarPrimitive } from "@base-ui/react/menubar"
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
@@ -22,17 +23,42 @@ import {
 } from "@athene-x/ui/components/dropdown-menu"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-function Menubar({ className, ...props }: MenubarPrimitive.Props) {
+// Our name goes through cva because the style transform only resolves a cn-*
+// name that is a plain string. The rule sits on the bar and reaches the
+// triggers by their data-slot.
+const menubarVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "cn-menubar-size-lg",
+    },
+  },
+})
+
+function Menubar({
+  className,
+  size,
+  ...props
+}: MenubarPrimitive.Props & {
+  /** Height of the bar and its triggers: `lg` is one step over upstream's. */
+  size?: "default" | "lg"
+}) {
   return (
     <MenubarPrimitive
       data-slot="menubar"
-      className={cn("cn-menubar flex items-center", className)}
+      className={cn(
+        "cn-menubar flex items-center",
+        menubarVariants({ size }),
+        className
+      )}
       {...props}
     />
   )
 }
 
-function MenubarMenu({ ...props }: React.ComponentProps<typeof DropdownMenu>) {
+function MenubarMenu<Payload = unknown>({
+  ...props
+}: React.ComponentProps<typeof DropdownMenu<Payload>>) {
   return <DropdownMenu data-slot="menubar-menu" {...props} />
 }
 
@@ -48,10 +74,10 @@ function MenubarPortal({
   return <DropdownMenuPortal data-slot="menubar-portal" {...props} />
 }
 
-function MenubarTrigger({
+function MenubarTrigger<Payload = unknown>({
   className,
   ...props
-}: React.ComponentProps<typeof DropdownMenuTrigger>) {
+}: React.ComponentProps<typeof DropdownMenuTrigger<Payload>>) {
   return (
     <DropdownMenuTrigger
       data-slot="menubar-trigger"

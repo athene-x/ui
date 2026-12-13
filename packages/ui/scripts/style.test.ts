@@ -327,6 +327,8 @@ const SIZE_RULES: readonly SizeRule[] = [
     upstreamVariant: "data-horizontal:",
     plus: 0.5,
   },
+  // Menubar `size="lg"`: one step over upstream's bar.
+  { ours: "cn-menubar-size-lg", from: "cn-menubar", plus: 1 },
   // ComboboxChips `size="lg"`: a minimum height as high as `Button size="lg"`.
   { ours: "cn-combobox-chips-size-lg", same: "cn-button-size-lg" },
 ]
@@ -727,6 +729,8 @@ const SPACING_ROWS: readonly SpacingRow[] = [
   },
   ...menuRows("cn-dropdown-menu-content-spacing-sm", "dropdown-menu"),
   ...menuRows("cn-context-menu-content-spacing-sm", "context-menu"),
+  // MenubarContent is a DropdownMenuContent with rows of its own slots.
+  ...menuRows("cn-dropdown-menu-content-spacing-sm", "menubar"),
 ]
 
 async function loadStyleMaps(style: StyleName) {

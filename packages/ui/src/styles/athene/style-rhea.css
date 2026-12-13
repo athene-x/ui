@@ -211,12 +211,18 @@
   /* MARK: Dropdown menu */
   /* One step under upstream's py-1.5 and min-h-7 on each row. The name sits on the content and reaches the rows by selector, so it is more specific than a class on a row */
   .cn-dropdown-menu-content-spacing-sm {
-    @apply **:data-[slot=dropdown-menu-checkbox-item]:min-h-6 **:data-[slot=dropdown-menu-checkbox-item]:py-1 **:data-[slot=dropdown-menu-item]:min-h-6 **:data-[slot=dropdown-menu-item]:py-1 **:data-[slot=dropdown-menu-radio-item]:min-h-6 **:data-[slot=dropdown-menu-radio-item]:py-1 **:data-[slot=dropdown-menu-sub-trigger]:min-h-6 **:data-[slot=dropdown-menu-sub-trigger]:py-1;
+    @apply **:data-[slot=dropdown-menu-checkbox-item]:min-h-6 **:data-[slot=dropdown-menu-checkbox-item]:py-1 **:data-[slot=dropdown-menu-item]:min-h-6 **:data-[slot=dropdown-menu-item]:py-1 **:data-[slot=dropdown-menu-radio-item]:min-h-6 **:data-[slot=dropdown-menu-radio-item]:py-1 **:data-[slot=dropdown-menu-sub-trigger]:min-h-6 **:data-[slot=dropdown-menu-sub-trigger]:py-1 **:data-[slot=menubar-checkbox-item]:min-h-6 **:data-[slot=menubar-checkbox-item]:py-1 **:data-[slot=menubar-item]:min-h-6 **:data-[slot=menubar-item]:py-1 **:data-[slot=menubar-radio-item]:min-h-6 **:data-[slot=menubar-radio-item]:py-1 **:data-[slot=menubar-sub-trigger]:min-h-6 **:data-[slot=menubar-sub-trigger]:py-1;
   }
 
   /* MARK: Context menu */
   /* One step under upstream's py-1.5 and min-h-7 on each row. The name sits on the content and reaches the rows by selector, so it is more specific than a class on a row */
   .cn-context-menu-content-spacing-sm {
     @apply **:data-[slot=context-menu-checkbox-item]:min-h-6 **:data-[slot=context-menu-checkbox-item]:py-1 **:data-[slot=context-menu-item]:min-h-6 **:data-[slot=context-menu-item]:py-1 **:data-[slot=context-menu-radio-item]:min-h-6 **:data-[slot=context-menu-radio-item]:py-1 **:data-[slot=context-menu-sub-trigger]:min-h-6 **:data-[slot=context-menu-sub-trigger]:py-1;
+  }
+
+  /* MARK: Menubar */
+  /* One step above cn-menubar's height, and half a step more on each side of cn-menubar-trigger so that the trigger grows as much as the bar (h-8 and py-[2px] upstream). The triggers are reached by selector, which is more specific than a class on a trigger */
+  .cn-menubar-size-lg {
+    @apply h-9 **:data-[slot=menubar-trigger]:py-1;
   }
 }
