@@ -6,6 +6,7 @@ import {
   useMessageScrollerScrollable,
   useMessageScrollerVisibility,
 } from "@shadcn/react/message-scroller"
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
@@ -18,15 +19,29 @@ function MessageScrollerProvider(
   return <MessageScrollerPrimitive.Provider {...props} />
 }
 
+// Ours: `plain` is upstream's look and has no rule.
+const messageScrollerVariants = cva("", {
+  variants: {
+    appearance: {
+      plain: "",
+      outline: "cn-message-scroller-appearance-outline",
+    },
+  },
+})
+
 function MessageScroller({
   className,
+  appearance,
   ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Root>) {
+}: React.ComponentProps<typeof MessageScrollerPrimitive.Root> &
+  VariantProps<typeof messageScrollerVariants>) {
   return (
     <MessageScrollerPrimitive.Root
       data-slot="message-scroller"
+      data-appearance={appearance === "outline" ? appearance : undefined}
       className={cn(
         "cn-message-scroller group/message-scroller relative flex size-full min-h-0 flex-col overflow-hidden",
+        messageScrollerVariants({ appearance }),
         className
       )}
       {...props}
@@ -36,11 +51,15 @@ function MessageScroller({
 
 function MessageScrollerViewport({
   className,
+  viewportLabel,
   ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Viewport>) {
+}: React.ComponentProps<typeof MessageScrollerPrimitive.Viewport> & {
+  viewportLabel?: string
+}) {
   return (
     <MessageScrollerPrimitive.Viewport
       data-slot="message-scroller-viewport"
+      aria-label={viewportLabel}
       className={cn(
         "cn-message-scroller-viewport size-full min-h-0 min-w-0 scroll-fade-b scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain contain-content data-autoscrolling:scrollbar-thumb-transparent data-autoscrolling:scrollbar-track-transparent data-pending-scroll:invisible",
         className
@@ -50,19 +69,50 @@ function MessageScrollerViewport({
   )
 }
 
+// Ours: `logLabel`, and `empty` or `emptyLabel` while there are no children.
+// The empty element sits beside the log, over the viewport: the primitive
+// counts every element inside the content as a message, and one there would
+// use up `defaultScrollPosition` before the first message arrives.
 function MessageScrollerContent({
   className,
+  children,
+  logLabel,
+  empty,
+  emptyLabel,
   ...props
-}: React.ComponentProps<typeof MessageScrollerPrimitive.Content>) {
+}: React.ComponentProps<typeof MessageScrollerPrimitive.Content> & {
+  logLabel?: string
+  empty?: React.ReactNode
+  emptyLabel?: string
+}) {
+  // A boolean, as from `empty={items.length === 0}`, is no node.
+  const hasNode = empty != null && typeof empty !== "boolean"
+  const showEmpty =
+    (hasNode || emptyLabel !== undefined) &&
+    React.Children.toArray(children).length === 0
+  const Empty = hasNode ? "div" : "p"
   return (
-    <MessageScrollerPrimitive.Content
-      data-slot="message-scroller-content"
-      className={cn(
-        "cn-message-scroller-content flex h-max min-h-full flex-col",
-        className
+    <>
+      <MessageScrollerPrimitive.Content
+        data-slot="message-scroller-content"
+        aria-label={logLabel}
+        className={cn(
+          "cn-message-scroller-content flex h-max min-h-full flex-col",
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </MessageScrollerPrimitive.Content>
+      {showEmpty && (
+        <Empty
+          data-slot="message-scroller-empty"
+          className="cn-message-scroller-empty absolute inset-0 flex flex-col items-center justify-center-safe text-center wrap-anywhere text-muted-foreground"
+        >
+          {hasNode ? empty : emptyLabel}
+        </Empty>
       )}
-      {...props}
-    />
+    </>
   )
 }
 
@@ -91,9 +141,13 @@ function MessageScrollerButton({
   render,
   variant = "secondary",
   size = "icon-sm",
+  jumpLabel,
+  onClick,
   ...props
 }: React.ComponentProps<typeof MessageScrollerPrimitive.Button> &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  Pick<React.ComponentProps<typeof Button>, "variant" | "size"> & {
+    jumpLabel?: string
+  }) {
   return (
     <MessageScrollerPrimitive.Button
       data-slot="message-scroller-button"
@@ -106,6 +160,19 @@ function MessageScrollerButton({
         className
       )}
       render={render ?? <Button variant={variant} size={size} />}
+      // Ours (a11y fix): the primitive blurs the button before it scrolls,
+      // which would drop the focus to the page; the viewport takes it first.
+      onClick={(event) => {
+        onClick?.(event)
+        const button = event.currentTarget
+        if (event.defaultPrevented || !button.matches(":focus")) return
+        button
+          .closest('[data-slot="message-scroller"]')
+          ?.querySelector<HTMLElement>(
+            '[data-slot="message-scroller-viewport"]'
+          )
+          ?.focus({ preventScroll: true })
+      }}
       {...props}
     >
       {children ?? (
@@ -118,7 +185,8 @@ function MessageScrollerButton({
             remixicon="RiArrowDownLine"
           />
           <span className="sr-only">
-            {direction === "end" ? "Scroll to end" : "Scroll to start"}
+            {jumpLabel ??
+              (direction === "end" ? "Scroll to end" : "Scroll to start")}
           </span>
         </>
       )}

@@ -406,4 +406,14 @@
   .cn-code-block-copy-status {
     @apply text-xs text-[color:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))];
   }
+
+  /* MARK: MessageScroller */
+  .cn-message-scroller-appearance-outline {
+    @apply rounded-[min(var(--radius-4xl),24px)] border;
+  }
+
+  /* The style's empty description text and card padding. */
+  .cn-message-scroller-empty {
+    @apply p-5 text-sm/relaxed;
+  }
 }
