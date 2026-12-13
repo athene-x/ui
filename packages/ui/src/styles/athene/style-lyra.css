@@ -251,4 +251,9 @@
   .cn-command-spacing-sm {
     @apply **:data-[slot=command-item]:py-1.5;
   }
+
+  /* MARK: Resizable */
+  .cn-resizable-panel-group-appearance-outline {
+    @apply rounded-none border border-border;
+  }
 }

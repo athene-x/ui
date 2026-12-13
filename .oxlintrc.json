@@ -92,6 +92,7 @@
         "packages/ui/src/components/navigation-menu.tsx",
         "packages/ui/src/components/popover.tsx",
         "packages/ui/src/components/radio-group.tsx",
+        "packages/ui/src/components/resizable.tsx",
         "packages/ui/src/components/scroll-area.tsx",
         "packages/ui/src/components/select.tsx",
         "packages/ui/src/components/separator.tsx",

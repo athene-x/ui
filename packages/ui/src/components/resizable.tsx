@@ -1,17 +1,31 @@
 "use client"
 
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as ResizablePrimitive from "react-resizable-panels"
 
+const resizablePanelGroupVariants = cva("", {
+  variants: {
+    appearance: {
+      plain: "",
+      outline: "cn-resizable-panel-group-appearance-outline",
+    },
+  },
+})
+
 function ResizablePanelGroup({
   className,
+  appearance,
   ...props
-}: ResizablePrimitive.GroupProps) {
+}: ResizablePrimitive.GroupProps &
+  VariantProps<typeof resizablePanelGroupVariants>) {
   return (
     <ResizablePrimitive.Group
       data-slot="resizable-panel-group"
+      data-appearance={appearance ?? undefined}
       className={cn(
         "cn-resizable-panel-group flex h-full w-full aria-[orientation=vertical]:flex-col",
+        resizablePanelGroupVariants({ appearance }),
         className
       )}
       {...props}
@@ -25,14 +39,18 @@ function ResizablePanel({ ...props }: ResizablePrimitive.PanelProps) {
 
 function ResizableHandle({
   withHandle,
+  resizeLabel,
   className,
   ...props
 }: ResizablePrimitive.SeparatorProps & {
   withHandle?: boolean
+  /** The separator's accessible name; an `aria-label` you pass wins. */
+  resizeLabel?: string
 }) {
   return (
     <ResizablePrimitive.Separator
       data-slot="resizable-handle"
+      aria-label={resizeLabel}
       className={cn(
         "cn-resizable-handle relative flex w-px items-center justify-center bg-border ring-offset-background after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full aria-[orientation=horizontal]:after:left-0 aria-[orientation=horizontal]:after:h-1 aria-[orientation=horizontal]:after:w-full aria-[orientation=horizontal]:after:translate-x-0 aria-[orientation=horizontal]:after:-translate-y-1/2 [&[aria-orientation=horizontal]>div]:rotate-90",
         className
