@@ -247,6 +247,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "menubar",
     "native-select",
     "navigation-menu",
+    "pagination",
     "popover",
     "progress",
     "radio-group",
