@@ -225,6 +225,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "button",
     "button-group",
     "calendar",
+    "card",
     "checkbox",
     "combobox",
     "command",

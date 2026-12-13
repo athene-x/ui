@@ -293,4 +293,19 @@
   .cn-alert-spacing-sm {
     @apply px-3 py-2;
   }
+
+  /* MARK: Card */
+  /* cn-card's ring in the destructive colour. The title is tinted without specificity, so a caller's colour wins. */
+  .cn-card-variant-destructive {
+    @apply ring-destructive/40 [:where(&_[data-slot=card-title])]:text-destructive;
+  }
+
+  /* The background of cn-item-variant-muted. */
+  .cn-card-variant-muted {
+    @apply bg-muted/50;
+  }
+
+  .cn-card-link {
+    @apply [:where(&:hover)]:underline [:where(&:hover)]:underline-offset-4;
+  }
 }
