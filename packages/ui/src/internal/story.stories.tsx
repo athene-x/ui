@@ -108,6 +108,32 @@ export const NextStoryStartsUnhovered: Story = {
 }
 
 /**
+ * A hover story reads colours right after `parkPointer`, so the helper waits
+ * for the transitions the pointer started, however long a loaded machine
+ * takes over them.
+ */
+export const ParkPointerWaitsForTransitions: Story = {
+  beforeEach: () => releasePointer,
+  render: () => (
+    <button
+      type="button"
+      className="bg-white transition-colors duration-1000 hover:bg-black"
+    >
+      Slow
+    </button>
+  ),
+  play: async ({ canvas }) => {
+    const target = canvas.getByRole("button", { name: "Slow" })
+    const colour = () => getComputedStyle(target).backgroundColor
+    const resting = colour()
+    if (!(await parkPointer(target))) return
+    await expect(colour()).toBe("rgb(0, 0, 0)")
+    await releasePointer()
+    await expect(colour()).toBe(resting)
+  },
+}
+
+/**
  * Tailwind must not scan legacy/ or upstream/: a class only the old code uses
  * would be generated and could hide a missing style class. The class is
  * assembled at runtime so that this file does not spell it out for Tailwind.

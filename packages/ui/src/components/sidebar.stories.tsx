@@ -1010,8 +1010,6 @@ function attributesIn(root: HTMLElement, controlled?: string | null) {
 /** The trigger's computed look with the real pointer over it. */
 async function hoveredLook(trigger: HTMLElement) {
   await parkPointer(trigger)
-  // Upstream's button eases its colours; let the transition end.
-  await wait(400)
   return snapshot(trigger)
 }
 
@@ -1190,10 +1188,8 @@ export const TriggerKeepsItsLookExpanded: Story = {
         )
       }
       await parkPointer(ours!)
-      await wait(400)
       const hovered = colours(ours!)
       await parkPointer(theirs!)
-      await wait(400)
       await expect(hovered).toEqual(colours(theirs!))
       await releasePointer()
     }

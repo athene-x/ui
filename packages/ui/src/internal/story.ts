@@ -133,6 +133,20 @@ export function underVitest(): boolean {
   return Reflect.get(globalThis, "__vitest_browser__") === true
 }
 
+/**
+ * Waits for the CSS transitions running on the page, those of the element
+ * the pointer reached and of its ancestors and group. A fixed delay is too
+ * short on a loaded machine.
+ */
+async function transitionsEnd() {
+  await Promise.allSettled(
+    document
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSTransition)
+      .map((animation) => animation.finished)
+  )
+}
+
 // Testing-library's hover only dispatches events; `:hover` needs the real
 // pointer, which Vitest's browser mode moves. Elsewhere (Storybook's UI) the
 // import throws and there is no real pointer to move.
@@ -145,7 +159,8 @@ async function pointer(): Promise<PointerEvents | undefined> {
 }
 
 /**
- * Moves the real pointer over `element` and leaves it there, so axe, which
+ * Moves the real pointer over `element`, waits for the transitions that
+ * starts and leaves it there, so axe, which
  * runs after `play`, checks the hovered colours. Returns false where there is
  * no real pointer (Storybook's UI); under Vitest it throws instead, so that a
  * hover story cannot pass on the resting colours. Pair it with
@@ -166,6 +181,7 @@ export async function parkPointer(
     return false
   }
   await events.hover(element)
+  await transitionsEnd()
   return true
 }
 
@@ -179,4 +195,5 @@ export async function releasePointer() {
   )?.hover(document.documentElement, {
     position: { x: 0, y: 0 },
   })
+  await transitionsEnd()
 }
