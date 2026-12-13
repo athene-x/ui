@@ -1,10 +1,23 @@
 "use client"
 
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu"
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+
+// Our name goes through cva because the style transform only resolves a cn-*
+// name that is a plain string. The rule sits on the content and reaches the
+// rows by their data-slot.
+const contextMenuContentVariants = cva("", {
+  variants: {
+    spacing: {
+      default: "",
+      sm: "cn-context-menu-content-spacing-sm",
+    },
+  },
+})
 
 function ContextMenu({ ...props }: ContextMenuPrimitive.Root.Props) {
   return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
@@ -35,15 +48,23 @@ function ContextMenuContent({
   alignOffset = 4,
   side = "right",
   sideOffset = 0,
+  collisionPadding,
+  container,
+  spacing,
   ...props
 }: ContextMenuPrimitive.Popup.Props &
   Pick<
     ContextMenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
+    "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding"
+  > &
+  Pick<ContextMenuPrimitive.Portal.Props, "container"> & {
+    /** Padding of the rows: `sm` is one step under upstream's. */
+    spacing?: "default" | "sm"
+  }) {
   return (
-    <ContextMenuPrimitive.Portal>
+    <ContextMenuPrimitive.Portal container={container}>
       <ContextMenuPrimitive.Positioner
+        collisionPadding={collisionPadding}
         className="isolate z-50 outline-none"
         align={align}
         alignOffset={alignOffset}
@@ -52,8 +73,10 @@ function ContextMenuContent({
       >
         <ContextMenuPrimitive.Popup
           data-slot="context-menu-content"
+          data-spacing={spacing}
           className={cn(
             "cn-context-menu-content cn-context-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none",
+            contextMenuContentVariants({ spacing }),
             className
           )}
           {...props}

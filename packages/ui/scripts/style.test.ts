@@ -726,6 +726,7 @@ const SPACING_ROWS: readonly SpacingRow[] = [
     map: (classes) => stepped(classes, "p", "px", "py"),
   },
   ...menuRows("cn-dropdown-menu-content-spacing-sm", "dropdown-menu"),
+  ...menuRows("cn-context-menu-content-spacing-sm", "context-menu"),
 ]
 
 async function loadStyleMaps(style: StyleName) {
