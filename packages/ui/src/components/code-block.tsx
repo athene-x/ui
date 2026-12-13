@@ -82,24 +82,79 @@ function CodeBlockActions({
   )
 }
 
+type CopyStatus = "copying" | "copied" | "error"
+
+// Ours: the labels and the `copying` and `error` states, which exist only when
+// their label is passed; "Copied" also belongs to the text that was copied.
 function CodeBlockCopyButton({
   value,
   variant = "ghost",
   size = "icon-xs",
   className,
   onClick,
+  copyLabel = "Copy",
+  copiedLabel = "Copied",
+  copyingLabel,
+  errorLabel,
   ...props
-}: React.ComponentProps<typeof Button> & { value: string }) {
-  const [copied, setCopied] = React.useState(false)
+}: React.ComponentProps<typeof Button> & {
+  value: string
+  copyLabel?: string
+  copiedLabel?: string
+  copyingLabel?: string
+  errorLabel?: string
+}) {
+  const request = React.useRef(0)
+  const [result, setResult] = React.useState<{
+    value: string
+    status: CopyStatus
+  }>()
+  const status = result?.value === value ? result?.status : undefined
+  const copied = status === "copied"
+  const copying = status === "copying"
 
   React.useEffect(() => {
-    if (!copied) {
+    if (!result || result.status === "copying") {
       return
     }
 
-    const timeout = setTimeout(() => setCopied(false), 2000)
+    const timeout = setTimeout(() => setResult(undefined), 2000)
     return () => clearTimeout(timeout)
-  }, [copied])
+  }, [result])
+
+  function copy() {
+    const current = ++request.current
+    // An unchanged result is kept, so that its timeout is not restarted.
+    const show = (next: CopyStatus) => {
+      if (current === request.current) {
+        setResult((last) =>
+          last?.value === value && last.status === next
+            ? last
+            : { value, status: next }
+        )
+      }
+    }
+
+    if (copyingLabel !== undefined) {
+      show("copying")
+    } else if (status === "error") {
+      setResult(undefined)
+    }
+
+    // In an executor, so a missing `navigator.clipboard` fails like a write.
+    new Promise<void>((resolve) =>
+      resolve(navigator.clipboard.writeText(value))
+    ).then(
+      () => show("copied"),
+      () => {
+        if (errorLabel !== undefined) {
+          show("error")
+        } else if (copyingLabel !== undefined && current === request.current) {
+          setResult(undefined)
+        }
+      }
+    )
+  }
 
   return (
     <>
@@ -108,16 +163,14 @@ function CodeBlockCopyButton({
         data-copied={copied || undefined}
         variant={variant}
         size={size}
-        aria-label={copied ? "Copied" : "Copy"}
+        aria-label={copied ? copiedLabel : copying ? copyingLabel : copyLabel}
         className={cn("cn-code-block-copy-button", className)}
         onClick={(event) => {
           onClick?.(event)
-          navigator.clipboard
-            .writeText(value)
-            .then(() => setCopied(true))
-            .catch(() => {})
+          copy()
         }}
         {...props}
+        {...(copying && { disabled: true, focusableWhenDisabled: true })}
       >
         {copied ? (
           <IconPlaceholder
@@ -138,8 +191,17 @@ function CodeBlockCopyButton({
         )}
       </Button>
       <span aria-live="polite" className="sr-only">
-        {copied ? "Copied" : ""}
+        {copied ? copiedLabel : ""}
       </span>
+      {errorLabel !== undefined && (
+        <span
+          data-slot="code-block-copy-status"
+          aria-live="polite"
+          className="cn-code-block-copy-status max-w-full min-w-0 wrap-anywhere empty:sr-only [:where([data-slot=code-block]>[data-slot=code-block-actions]>&)]:bg-background"
+        >
+          {status === "error" ? errorLabel : null}
+        </span>
+      )}
     </>
   )
 }
@@ -151,11 +213,13 @@ function CodeBlockContent({
   wrap = false,
   lineNumbers = false,
   startLine = 1,
+  codeLabel,
   ...props
 }: React.ComponentProps<"pre"> & {
   wrap?: boolean
   lineNumbers?: boolean
   startLine?: number
+  codeLabel?: string
 }) {
   return (
     <pre
@@ -163,7 +227,11 @@ function CodeBlockContent({
       data-wrap={wrap || undefined}
       data-numbered={lineNumbers || undefined}
       dir="ltr"
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- upstream
       tabIndex={0}
+      // Ours: a name needs a role, which a `pre` has none of.
+      role={codeLabel === undefined ? undefined : "region"}
+      aria-label={codeLabel}
       style={{ counterReset: `line ${startLine - 1}`, ...style }}
       className={cn(
         "cn-code-block-content min-h-0 min-w-0 scroll-fade-x scrollbar-thin overflow-auto text-start font-mono outline-none data-wrap:scroll-fade-y data-wrap:wrap-break-word data-wrap:whitespace-pre-wrap",

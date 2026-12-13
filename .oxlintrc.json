@@ -82,6 +82,7 @@
         "packages/ui/src/components/carousel.tsx",
         "packages/ui/src/components/chart.tsx",
         "packages/ui/src/components/checkbox.tsx",
+        "packages/ui/src/components/code-block.tsx",
         "packages/ui/src/components/collapsible.tsx",
         "packages/ui/src/components/combobox.tsx",
         "packages/ui/src/components/command.tsx",

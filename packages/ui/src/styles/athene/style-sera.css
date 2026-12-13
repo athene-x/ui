@@ -400,4 +400,11 @@
   .cn-trace-status {
     @apply text-xs;
   }
+
+  /* MARK: CodeBlock */
+  /* The size and error colour of cn-attachment-status: plain `destructive`
+     is under 4.5:1 on a muted block. */
+  .cn-code-block-copy-status {
+    @apply text-xs text-[color:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))];
+  }
 }

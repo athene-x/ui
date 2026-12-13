@@ -58,7 +58,8 @@ function replicasIn(file: string, source: string): Replica[] {
         text: open.lines.join("\n"),
       })
       open = undefined
-    } else if (open) {
+    } else if (open && line.trim() !== "// oxfmt-ignore") {
+      // The marker keeps a line that renaming made too long as upstream has it.
       open.lines.push(line)
     }
   }
@@ -233,6 +234,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "carousel",
     "chart",
     "checkbox",
+    "code-block",
     "collapsible",
     "combobox",
     "command",
