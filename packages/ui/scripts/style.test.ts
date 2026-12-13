@@ -751,6 +751,17 @@ const SPACING_ROWS: readonly SpacingRow[] = [
           `**:data-[slot=sheet-body]:[--dialog-body-padding:--spacing(${name.slice(2)})]`
       ),
   },
+  // The popup has no padding of its own: the rule reaches the header and the
+  // footer by their slots, restating the side upstream leaves at none.
+  ...(["header", "footer"] as const).map((part) => ({
+    rule: "cn-drawer-popup-spacing-sm",
+    upstream: `cn-drawer-${part}-base`,
+    map: (classes: string) =>
+      [
+        ...stepped(classes, "p"),
+        ...classes.split(/\s+/).filter((name) => /^p[tb]-0$/.test(name)),
+      ].map((name) => `**:data-[slot=drawer-${part}]:${name}`),
+  })),
   // Not a spacing rule: the body's own padding, the header's, which must win
   // over cn-dialog-body's (the content's padding of a dialog).
   {

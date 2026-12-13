@@ -1,8 +1,23 @@
 "use client"
 
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
+
+import { Button } from "@athene-x/ui/components/button"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+
+// Our names go through cva because the style transform only resolves a cn-*
+// name that is a plain string, not one behind a condition.
+const drawerContentVariants = cva("", {
+  variants: {
+    spacing: {
+      default: "",
+      sm: "cn-drawer-popup-spacing-sm",
+    },
+  },
+})
 
 type DrawerContextProps = {
   hasSnapPoints: boolean
@@ -23,13 +38,13 @@ function useDrawer() {
   return context
 }
 
-function Drawer({
+function Drawer<Payload = unknown>({
   modal = true,
   showSwipeHandle = false,
   snapPoints,
   swipeDirection = "down",
   ...props
-}: DrawerPrimitive.Root.Props & {
+}: DrawerPrimitive.Root.Props<Payload> & {
   showSwipeHandle?: boolean
 }) {
   const hasSnapPoints = snapPoints != null && snapPoints.length > 0
@@ -51,7 +66,9 @@ function Drawer({
   )
 }
 
-function DrawerTrigger({ ...props }: DrawerPrimitive.Trigger.Props) {
+function DrawerTrigger<Payload = unknown>({
+  ...props
+}: DrawerPrimitive.Trigger.Props<Payload>) {
   return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />
 }
 
@@ -99,14 +116,31 @@ function DrawerSwipeHandle({
 function DrawerContent({
   className,
   children,
+  spacing,
+  showCloseButton = false,
+  closeLabel = "Close",
+  container,
+  keepMounted,
   ...props
-}: DrawerPrimitive.Popup.Props) {
+}: DrawerPrimitive.Popup.Props &
+  Pick<DrawerPrimitive.Portal.Props, "container" | "keepMounted"> & {
+    /** Padding of the header and footer: `sm` is one step under upstream's. */
+    spacing?: "default" | "sm"
+    /** Adds an X button, besides swiping and Escape. */
+    showCloseButton?: boolean
+    /** Accessible name of the X button, for translated apps. */
+    closeLabel?: string
+  }) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer()
   const swipeAxis =
     swipeDirection === "down" || swipeDirection === "up" ? "y" : "x"
 
   return (
-    <DrawerPortal data-slot="drawer-portal">
+    <DrawerPortal
+      data-slot="drawer-portal"
+      container={container}
+      keepMounted={keepMounted}
+    >
       {modal === true && (
         <DrawerOverlay data-snap-points={hasSnapPoints ? "" : undefined} />
       )}
@@ -119,6 +153,7 @@ function DrawerContent({
           data-slot="drawer-popup"
           data-swipe-axis={swipeAxis}
           data-snap-points={hasSnapPoints ? "" : undefined}
+          data-spacing={spacing}
           className={cn(
             // Base.
             "cn-drawer-popup group/drawer-popup pointer-events-auto fixed z-50 m-(--drawer-inset,0px) flex h-(--drawer-content-height) max-h-(--drawer-content-max-height,none) min-h-0 w-(--drawer-content-width,auto) transform-[translate3d(var(--translate-x,0px),var(--translate-y,0px),0)_scale(var(--stack-scale))] flex-col transition-[transform,height,opacity,filter] duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform outline-none select-none [interpolate-size:allow-keywords]",
@@ -144,6 +179,7 @@ function DrawerContent({
             "data-[swipe-direction=left]:left-0 data-[swipe-direction=left]:origin-left data-[swipe-direction=left]:[--closed-transform:translate3d(calc(-100%-var(--drawer-inset,0px)-2px),0,0)] data-[swipe-direction=left]:[--translate-x:calc(var(--drawer-swipe-movement-x)+var(--stack-peek-offset)+(var(--stack-shrink)*100%))]",
             // Direction: right.
             "data-[swipe-direction=right]:right-0 data-[swipe-direction=right]:origin-right data-[swipe-direction=right]:[--closed-transform:translate3d(calc(100%+var(--drawer-inset,0px)+2px),0,0)] data-[swipe-direction=right]:[--translate-x:calc(var(--drawer-swipe-movement-x)-var(--stack-peek-offset)-(var(--stack-shrink)*100%))]",
+            drawerContentVariants({ spacing }),
             className
           )}
           {...props}
@@ -156,6 +192,32 @@ function DrawerContent({
             )}
           >
             {children}
+            {showCloseButton && (
+              <DrawerPrimitive.Close
+                data-slot="drawer-close"
+                // Ours: marks the built-in X, apart from a DrawerClose of the
+                // caller's, which has the same slot.
+                data-corner-close=""
+                // z-20: over the swipe handle (z-10), which a short drawer swiped up
+                // puts under the X and, being order-last, paints after it.
+                render={
+                  <Button
+                    variant="ghost"
+                    className="cn-drawer-close z-20"
+                    size="icon-sm"
+                  />
+                }
+              >
+                <IconPlaceholder
+                  lucide="XIcon"
+                  tabler="IconX"
+                  hugeicons="Cancel01Icon"
+                  phosphor="XIcon"
+                  remixicon="RiCloseLine"
+                />
+                <span className="sr-only">{closeLabel}</span>
+              </DrawerPrimitive.Close>
+            )}
           </DrawerPrimitive.Content>
         </DrawerPrimitive.Popup>
       </DrawerPrimitive.Viewport>

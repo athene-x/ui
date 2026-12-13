@@ -75,6 +75,7 @@
         "packages/ui/src/components/combobox.tsx",
         "packages/ui/src/components/context-menu.tsx",
         "packages/ui/src/components/dialog.tsx",
+        "packages/ui/src/components/drawer.tsx",
         "packages/ui/src/components/dropdown-menu.tsx",
         "packages/ui/src/components/field.tsx",
         "packages/ui/src/components/hover-card.tsx",

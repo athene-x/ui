@@ -73,6 +73,17 @@
     @apply [--dialog-body-padding:--spacing(4)] focus-visible:ring-1 focus-visible:ring-ring/50;
   }
 
+  /* MARK: Drawer */
+  /* One step under upstream's p-4 on the header and footer, keeping their pb-0 and pt-0. The rule sits on the popup and reaches the parts by their slots, so it is more specific than a class on a part */
+  .cn-drawer-popup-spacing-sm {
+    @apply **:data-[slot=drawer-footer]:p-3 **:data-[slot=drawer-footer]:pt-0 **:data-[slot=drawer-header]:p-3 **:data-[slot=drawer-header]:pb-0;
+  }
+
+  /* The built-in X, placed as this style's cn-sheet-close; upstream's drawer has none */
+  .cn-drawer-close {
+    @apply absolute end-3 top-3;
+  }
+
   /* MARK: Sheet */
   /* One step under upstream's p-4 on the header and footer, and on the body, which pads as they do. The rule sits on the content and reaches the parts by their slots, so it is more specific than a class on a part */
   .cn-sheet-content-spacing-sm {
