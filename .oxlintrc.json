@@ -76,6 +76,7 @@
         "packages/ui/src/components/command.tsx",
         "packages/ui/src/components/context-menu.tsx",
         "packages/ui/src/components/dialog.tsx",
+        "packages/ui/src/components/direction.tsx",
         "packages/ui/src/components/drawer.tsx",
         "packages/ui/src/components/dropdown-menu.tsx",
         "packages/ui/src/components/field.tsx",
