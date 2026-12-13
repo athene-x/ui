@@ -10,7 +10,8 @@ import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
 // Ours: `plain` and `default` are upstream's look and have no rule. The outline
 // rule sets --outline-padding to the card's spacing in that style, and the
-// spacing rule, written after it in the style files, sets the `sm` card's.
+// spacing rule sets the `sm` card's. The `sm` one wins because cva emits
+// `spacing` after `appearance` and `cn` merges the two [--outline-padding:…].
 const questionnaireVariants = cva("", {
   variants: {
     appearance: {

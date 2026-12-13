@@ -95,11 +95,13 @@ export const PointerLeftOverTheContent: Story = {
 /**
  * The second of the pair, and it has to stay right after the first: a story
  * starts with no element under the pointer, whatever ran before it, so
- * `…MatchesUpstream` and axe read resting colours.
+ * `…MatchesUpstream` and axe read resting colours. Only Vitest resets the
+ * pointer; in Storybook's UI the developer's mouse may rest on the block.
  */
 export const NextStoryStartsUnhovered: Story = {
   render: pointerTarget,
   play: async ({ canvas }) => {
+    if (!underVitest()) return
     const target = canvas.getByTestId("pointer-target")
     // Chromium applies :hover under a resting pointer after the next frame.
     await wait(100)

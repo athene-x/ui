@@ -79,7 +79,6 @@ import {
   referencePlay,
   releasePointer,
   snapshot,
-  wait,
 } from "../internal/story"
 
 const meta = {

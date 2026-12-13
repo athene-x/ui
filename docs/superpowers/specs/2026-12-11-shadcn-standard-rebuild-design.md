@@ -122,7 +122,7 @@ scripts/                        vendor-upstream, build-registry, test-registry
 - ค่า `variant` ที่เราเพิ่มเป็นสี (`brand`, `success`, `warning`) และ Badge มี `appearance` แยกสำหรับสีเหล่านั้น
 - ระยะห่างด้านในของ overlay คือ `spacing` และความกว้างของ Dialog คือ `width` ส่วน `size` คงความหมายของต้นทาง
 - ปุ่มปิดของ Dialog, Sheet, Drawer, Popover คงหน้าตาของต้นทาง ชื่อของปุ่มมาจาก prop `closeLabel`
-- `render` แทน element และ prop ของ element ชนะ part ที่เป็น server ใช้ `renderPart`/`renderElement`
+- `render` แทน element และ prop ของ element ชนะ part ที่เป็น server ใช้ `renderElement` (ส่ง element เป็น JSX เพื่อให้ CLI แปลง class แบบ rtl)
 - ข้อความทุกตัวที่เราเพิ่มมาจาก prop `xxxLabel` และข้อความที่ต้นทางเขียนตายตัวให้เปิดเป็น prop โดยค่าเริ่มต้นเท่ากับของต้นทาง
 - invalid ผ่าน `Field` หรือ `aria-invalid` มี prop `invalid` เฉพาะ NumberField, DatePicker, FileUpload
 - part ที่เราเพิ่มมี `data-slot` และ prop ที่เราเพิ่มออกเป็น attribute ชื่อใหม่ (`data-appearance`, `data-width`, `data-spacing`, `data-loading`, `data-corner-close`) เราไม่เพิ่ม `data-variant` และ `data-size` บน component ที่ต้นทางไม่ได้ใส่ เพราะกฎของต้นทางมี selector ที่ติด attribute สองชื่อนี้ของลูก (เช่น `group-has-data-[variant=ghost]/message`, `has-data-[size=sm]`)

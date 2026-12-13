@@ -134,9 +134,9 @@ export function underVitest(): boolean {
 }
 
 /**
- * Waits for the CSS transitions running on the page, those of the element
- * the pointer reached and of its ancestors and group. A fixed delay is too
- * short on a loaded machine.
+ * Waits for every CSS transition running in the document: those the pointer
+ * started are not only the reached element's, as its ancestors and group
+ * react too. A fixed delay is too short on a loaded machine.
  */
 async function transitionsEnd() {
   await Promise.allSettled(
@@ -159,9 +159,9 @@ async function pointer(): Promise<PointerEvents | undefined> {
 }
 
 /**
- * Moves the real pointer over `element`, waits for the transitions that
- * starts and leaves it there, so axe, which
- * runs after `play`, checks the hovered colours. Returns false where there is
+ * Moves the real pointer over `element`, waits for the transitions it starts
+ * and leaves it there, so axe, which runs after `play`, checks the hovered
+ * colours. Returns false where there is
  * no real pointer (Storybook's UI); under Vitest it throws instead, so that a
  * hover story cannot pass on the resting colours. Pair it with
  * `releasePointer` as the story's cleanup, so the next story does not start
