@@ -1,15 +1,34 @@
 "use client"
 
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
+
+// Ours: the colours are the same in every style, so they are plain classes,
+// not cn-* names. No variant keeps upstream's primary.
+const avatarBadgeVariants = cva("", {
+  variants: {
+    variant: {
+      brand: "bg-brand text-brand-foreground",
+      success: "bg-success text-success-foreground",
+      warning: "bg-warning text-warning-foreground",
+    },
+  },
+})
 
 function Avatar({
   className,
   size = "default",
+  label,
+  decorative = false,
   ...props
 }: AvatarPrimitive.Root.Props & {
   size?: "default" | "sm" | "lg"
+  /** Name of the avatar as an image; an `aria-label` you pass wins. */
+  label?: string
+  /** Hide the avatar from assistive technology, beside a visible name. */
+  decorative?: boolean
 }) {
   return (
     <AvatarPrimitive.Root
@@ -19,7 +38,13 @@ function Avatar({
         "cn-avatar group/avatar relative flex shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten",
         className
       )}
+      {...(label && { role: "img", "aria-label": label })}
       {...props}
+      {...(decorative && {
+        role: undefined,
+        "aria-label": undefined,
+        "aria-hidden": true,
+      })}
     />
   )
 }
@@ -53,7 +78,11 @@ function AvatarFallback({
   )
 }
 
-function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
+function AvatarBadge({
+  className,
+  variant,
+  ...props
+}: React.ComponentProps<"span"> & VariantProps<typeof avatarBadgeVariants>) {
   return (
     <span
       data-slot="avatar-badge"
@@ -62,6 +91,7 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
         "group-data-[size=sm]/avatar:size-2 group-data-[size=sm]/avatar:[&>svg]:hidden",
         "group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:size-2",
         "group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:size-2",
+        avatarBadgeVariants({ variant }),
         className
       )}
       {...props}
@@ -69,7 +99,14 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
-function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
+function AvatarGroup({
+  className,
+  label,
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Name of the avatars as a group; an `aria-label` you pass wins. */
+  label?: string
+}) {
   return (
     <div
       data-slot="avatar-group"
@@ -77,6 +114,7 @@ function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
         "cn-avatar-group group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background",
         className
       )}
+      {...(label && { role: "group", "aria-label": label })}
       {...props}
     />
   )

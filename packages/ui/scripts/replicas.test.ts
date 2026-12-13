@@ -220,6 +220,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "alert",
     "alert-dialog",
     "aspect-ratio",
+    "avatar",
     "badge",
     "breadcrumb",
     "button",
