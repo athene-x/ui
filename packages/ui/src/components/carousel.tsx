@@ -21,6 +21,26 @@ type CarouselProps = {
   setApi?: (api: CarouselApi) => void
 }
 
+// Ours: every prop is opt-in or defaults to upstream's text.
+type CarouselAddedProps = {
+  /** Accessible name of the region. A caller's `aria-label` wins. */
+  carouselLabel?: string
+  /** Role description of the region (upstream's `"carousel"`). */
+  carouselRoleLabel?: string
+  /** Role description of each slide (upstream's `"slide"`). */
+  slideRoleLabel?: string
+  /**
+   * Names each slide by its position. A slide's own `aria-label` or
+   * `aria-labelledby` wins.
+   */
+  slidePositionLabel?: (position: number, total: number) => string
+  /**
+   * Makes the slides outside the viewport `inert`, so Tab skips them. A slide
+   * holding focus stays reachable until focus leaves it.
+   */
+  inertSlides?: boolean
+}
+
 type CarouselContextProps = {
   carouselRef: ReturnType<typeof useEmblaCarousel>[0]
   api: ReturnType<typeof useEmblaCarousel>[1]
@@ -28,6 +48,9 @@ type CarouselContextProps = {
   scrollNext: () => void
   canScrollPrev: boolean
   canScrollNext: boolean
+  // Ours: the selected scroll position and the number of slides.
+  selectedIndex: number
+  slideCount: number
 } & CarouselProps
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null)
@@ -42,6 +65,28 @@ function useCarousel() {
   return context
 }
 
+// Ours, kept out of `useCarousel`'s value: what the slides and the status
+// read from the root.
+type CarouselSlidesContextProps = {
+  slides: HTMLElement[]
+  snapCount: number
+  slideRoleLabel: string
+  slidePositionLabel?: (position: number, total: number) => string
+  inertSlides: boolean
+  hiddenSlides?: ReadonlySet<Element>
+}
+
+const CarouselSlidesContext = React.createContext<CarouselSlidesContextProps>({
+  slides: [],
+  snapCount: 0,
+  slideRoleLabel: "slide",
+  inertSlides: false,
+})
+
+function carouselPosition(position: number, total: number) {
+  return `${position} of ${total}`
+}
+
 function Carousel({
   orientation = "horizontal",
   opts,
@@ -49,8 +94,13 @@ function Carousel({
   plugins,
   className,
   children,
+  carouselLabel,
+  carouselRoleLabel = "carousel",
+  slideRoleLabel = "slide",
+  slidePositionLabel,
+  inertSlides = false,
   ...props
-}: React.ComponentProps<"div"> & CarouselProps) {
+}: React.ComponentProps<"div"> & CarouselProps & CarouselAddedProps) {
   const [carouselRef, api] = useEmblaCarousel(
     {
       ...opts,
@@ -104,6 +154,53 @@ function Carousel({
     }
   }, [api, onSelect])
 
+  const [selectedIndex, setSelectedIndex] = React.useState(0)
+  const [slides, setSlides] = React.useState<HTMLElement[]>([])
+  const [snapCount, setSnapCount] = React.useState(0)
+
+  React.useEffect(() => {
+    if (!api) return
+    const update = () => {
+      setSelectedIndex(api.selectedScrollSnap())
+      setSlides(api.slideNodes())
+      setSnapCount(api.scrollSnapList().length)
+    }
+    update()
+    api.on("select", update).on("reInit", update)
+    return () => {
+      api.off("select", update).off("reInit", update)
+    }
+  }, [api])
+
+  const [hiddenSlides, setHiddenSlides] = React.useState<Set<Element>>()
+
+  React.useEffect(() => {
+    if (!api || !inertSlides) return
+    // Not Embla's slidesInView(): it counts a slide that only touches the
+    // viewport's edge (no visible area), which is where the next slide of a
+    // full-width carousel sits. A slide not reported yet is not hidden.
+    const minimumVisible = 0.01
+    const hidden = new Set<Element>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.intersectionRatio >= minimumVisible) {
+            hidden.delete(entry.target)
+          } else {
+            hidden.add(entry.target)
+          }
+        }
+        setHiddenSlides(new Set(hidden))
+      },
+      { root: api.rootNode(), threshold: minimumVisible }
+    )
+    for (const slide of slides) observer.observe(slide)
+    return () => {
+      observer.disconnect()
+      setHiddenSlides(undefined)
+    }
+  }, [api, inertSlides, slides])
+
   return (
     <CarouselContext.Provider
       value={{
@@ -116,18 +213,33 @@ function Carousel({
         scrollNext,
         canScrollPrev,
         canScrollNext,
+        selectedIndex,
+        slideCount: slides.length,
       }}
     >
-      <div
-        onKeyDownCapture={handleKeyDown}
-        className={cn("relative", className)}
-        role="region"
-        aria-roledescription="carousel"
-        data-slot="carousel"
-        {...props}
+      <CarouselSlidesContext.Provider
+        value={{
+          slides,
+          snapCount,
+          slideRoleLabel,
+          slidePositionLabel,
+          inertSlides,
+          hiddenSlides: inertSlides ? hiddenSlides : undefined,
+        }}
       >
-        {children}
-      </div>
+        <div
+          onKeyDownCapture={handleKeyDown}
+          className={cn("relative", className)}
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- upstream: a <section> would change its DOM
+          role="region"
+          aria-roledescription={carouselRoleLabel}
+          aria-label={carouselLabel}
+          data-slot="carousel"
+          {...props}
+        >
+          {children}
+        </div>
+      </CarouselSlidesContext.Provider>
     </CarouselContext.Provider>
   )
 }
@@ -153,13 +265,76 @@ function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
+function CarouselItem({
+  className,
+  ref,
+  inert,
+  ...props
+}: React.ComponentProps<"div">) {
   const { orientation } = useCarousel()
+  const {
+    slides,
+    slideRoleLabel,
+    slidePositionLabel,
+    inertSlides,
+    hiddenSlides,
+  } = React.useContext(CarouselSlidesContext)
+  const [node, setNode] = React.useState<HTMLDivElement | null>(null)
+  const [holdsFocus, setHoldsFocus] = React.useState(false)
+
+  const itemRef = React.useCallback(
+    (element: HTMLDivElement | null) => {
+      setNode(element)
+      if (typeof ref === "function") return ref(element)
+      if (ref) ref.current = element
+    },
+    [ref]
+  )
+
+  // With `inertSlides`, a slide holding focus is never made inert, even out
+  // of view, so focus cannot drop to the page. During `focusout` the next
+  // element is not focused yet, and when the window loses focus the element
+  // stays active, so the check waits a task. The first check is a layout
+  // effect from the moment `inertSlides` is on, before the slides out of view
+  // are known, so a slide already holding focus is never committed inert.
+  React.useLayoutEffect(() => {
+    if (!node || !inertSlides) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const check = () =>
+      setHoldsFocus(node.contains(node.ownerDocument.activeElement))
+    const onFocusIn = () => {
+      clearTimeout(timer)
+      setHoldsFocus(true)
+    }
+    const onFocusOut = () => {
+      clearTimeout(timer)
+      timer = setTimeout(check)
+    }
+    check()
+    node.addEventListener("focusin", onFocusIn)
+    node.addEventListener("focusout", onFocusOut)
+    return () => {
+      clearTimeout(timer)
+      node.removeEventListener("focusin", onFocusIn)
+      node.removeEventListener("focusout", onFocusOut)
+    }
+  }, [node, inertSlides])
+
+  const position = node ? slides.indexOf(node) : -1
+  const hidden = node !== null && Boolean(hiddenSlides?.has(node))
 
   return (
     <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- upstream: a slide holds any content
       role="group"
-      aria-roledescription="slide"
+      aria-roledescription={slideRoleLabel}
+      aria-label={
+        slidePositionLabel && position >= 0 && !props["aria-labelledby"]
+          ? slidePositionLabel(position + 1, slides.length)
+          : undefined
+      }
+      inert={inert || (hidden && !holdsFocus)}
+      ref={itemRef}
       data-slot="carousel-item"
       className={cn(
         "min-w-0 shrink-0 grow-0 basis-full",
@@ -171,12 +346,23 @@ function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// a11y fix: with `focusableWhenDisabled` the button is `aria-disabled`, not
+// `disabled`, so Button's `disabled:` look is restated under the same kind of
+// variant, only while the arrow cannot scroll. A caller's plain class loses
+// to it as it does to upstream's.
+const DISABLED_LOOK =
+  "aria-disabled:pointer-events-none aria-disabled:opacity-50"
+
 function CarouselPrevious({
   className,
   variant = "outline",
   size = "icon-sm",
+  previousLabel = "Previous slide",
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button> & {
+  /** Accessible name of the button (upstream's `"Previous slide"`). */
+  previousLabel?: string
+}) {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
 
   return (
@@ -189,9 +375,14 @@ function CarouselPrevious({
         orientation === "horizontal"
           ? "inset-y-0 -left-12 my-auto"
           : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
+        !canScrollPrev && DISABLED_LOOK,
         className
       )}
       disabled={!canScrollPrev}
+      // a11y fix: a disabled button holding focus would drop it to the page,
+      // out of reach of the carousel's arrow keys. Only while disabled, so an
+      // enabled arrow has upstream's DOM (no aria-disabled="false").
+      focusableWhenDisabled={!canScrollPrev}
       onClick={scrollPrev}
       {...props}
     >
@@ -203,7 +394,7 @@ function CarouselPrevious({
         remixicon="RiArrowLeftSLine"
         className="cn-rtl-flip"
       />
-      <span className="sr-only">Previous slide</span>
+      <span className="sr-only">{previousLabel}</span>
     </Button>
   )
 }
@@ -212,8 +403,12 @@ function CarouselNext({
   className,
   variant = "outline",
   size = "icon-sm",
+  nextLabel = "Next slide",
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button> & {
+  /** Accessible name of the button (upstream's `"Next slide"`). */
+  nextLabel?: string
+}) {
   const { orientation, scrollNext, canScrollNext } = useCarousel()
 
   return (
@@ -226,9 +421,14 @@ function CarouselNext({
         orientation === "horizontal"
           ? "inset-y-0 -right-12 my-auto"
           : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
+        !canScrollNext && DISABLED_LOOK,
         className
       )}
       disabled={!canScrollNext}
+      // a11y fix: a disabled button holding focus would drop it to the page,
+      // out of reach of the carousel's arrow keys. Only while disabled, so an
+      // enabled arrow has upstream's DOM (no aria-disabled="false").
+      focusableWhenDisabled={!canScrollNext}
       onClick={scrollNext}
       {...props}
     >
@@ -240,8 +440,32 @@ function CarouselNext({
         remixicon="RiArrowRightSLine"
         className="cn-rtl-flip"
       />
-      <span className="sr-only">Next slide</span>
+      <span className="sr-only">{nextLabel}</span>
     </Button>
+  )
+}
+
+function CarouselStatus({
+  className,
+  positionLabel = carouselPosition,
+  ...props
+}: Omit<React.ComponentProps<"output">, "children"> & {
+  /** Formats the selected position and the number of positions. */
+  positionLabel?: (position: number, total: number) => string
+}) {
+  const { selectedIndex, slideCount } = useCarousel()
+  const { snapCount } = React.useContext(CarouselSlidesContext)
+
+  return (
+    <output
+      data-slot="carousel-status"
+      className={cn("cn-carousel-status tabular-nums", className)}
+      {...props}
+    >
+      {slideCount > 0 && snapCount > 0
+        ? positionLabel(selectedIndex + 1, snapCount)
+        : null}
+    </output>
   )
 }
 
@@ -252,5 +476,6 @@ export {
   CarouselItem,
   CarouselPrevious,
   CarouselNext,
+  CarouselStatus,
   useCarousel,
 }

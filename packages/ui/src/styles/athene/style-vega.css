@@ -352,6 +352,12 @@
     @apply [:where(&>tr:nth-child(even))]:bg-muted/30;
   }
 
+  /* MARK: Carousel */
+  /* The position text: cn-card-description's. */
+  .cn-carousel-status {
+    @apply text-sm text-muted-foreground;
+  }
+
   /* MARK: Chart */
   /* The message in the chart's place: the card's padding and the text of
      cn-empty-description. */
