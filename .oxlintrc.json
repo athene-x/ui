@@ -94,6 +94,7 @@
         "packages/ui/src/components/slider.tsx",
         "packages/ui/src/components/switch.tsx",
         "packages/ui/src/components/textarea.tsx",
+        "packages/ui/src/components/toast.tsx",
         "packages/ui/src/components/toggle.tsx",
         "packages/ui/src/components/tooltip.tsx"
       ],

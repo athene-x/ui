@@ -17,7 +17,14 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
-function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+function ToastViewport({
+  className,
+  notificationsLabel,
+  ...props
+}: ToastPrimitive.Viewport.Props & {
+  /** Accessible name of the notification region, which F6 moves to. */
+  notificationsLabel?: string
+}) {
   return (
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
@@ -25,6 +32,10 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
         "pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
+      // Spread only when passed: an `undefined` would drop Base UI's name.
+      {...(notificationsLabel !== undefined && {
+        "aria-label": notificationsLabel,
+      })}
       {...props}
     />
   )
@@ -112,12 +123,16 @@ function ToastClose({
   className,
   children,
   render = <Button variant="ghost" size="icon-sm" />,
+  closeLabel = "Close toast",
   ...props
-}: ToastPrimitive.Close.Props) {
+}: ToastPrimitive.Close.Props & {
+  /** Accessible name of the close button. */
+  closeLabel?: string
+}) {
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      aria-label="Close toast"
+      aria-label={closeLabel}
       render={render}
       className={cn(
         "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
@@ -223,7 +238,19 @@ function ToastIcon({ type }: { type: string | undefined }) {
   )
 }
 
-function ToastList() {
+// What Base UI renders nothing for: it drops a title element with such children.
+function isBlank(node: React.ReactNode): boolean {
+  if (Array.isArray(node)) return node.every(isBlank)
+  return node == null || typeof node === "boolean" || node === ""
+}
+
+function ToastList({
+  closeLabel,
+  toastLabel,
+}: {
+  closeLabel?: string
+  toastLabel?: string
+}) {
   const { toasts } = ToastPrimitive.useToastManager()
 
   return toasts.map((toastItem) => (
@@ -231,11 +258,15 @@ function ToastList() {
       <ToastContent>
         <ToastIcon type={toastItem.type} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <ToastTitle />
+          {toastLabel && isBlank(toastItem.title) ? (
+            <ToastTitle className="sr-only">{toastLabel}</ToastTitle>
+          ) : (
+            <ToastTitle />
+          )}
           <ToastDescription />
         </div>
         <ToastAction />
-        <ToastClose />
+        <ToastClose closeLabel={closeLabel} />
       </ToastContent>
     </Toast>
   ))
@@ -244,14 +275,24 @@ function ToastList() {
 function Toaster({
   children,
   toastManager = toast,
+  closeLabel,
+  notificationsLabel,
+  toastLabel,
   ...props
-}: ToastPrimitive.Provider.Props) {
+}: ToastPrimitive.Provider.Props & {
+  /** Accessible name of the close buttons. */
+  closeLabel?: string
+  /** Accessible name of the notification region. */
+  notificationsLabel?: string
+  /** Hidden title, and so the name, of a toast without a `title`. */
+  toastLabel?: string
+}) {
   return (
     <ToastProvider toastManager={toastManager} {...props}>
       {children}
       <ToastPortal>
-        <ToastViewport>
-          <ToastList />
+        <ToastViewport notificationsLabel={notificationsLabel}>
+          <ToastList closeLabel={closeLabel} toastLabel={toastLabel} />
         </ToastViewport>
       </ToastPortal>
     </ToastProvider>
