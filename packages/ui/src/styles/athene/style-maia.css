@@ -307,4 +307,10 @@
   .cn-card-link {
     @apply [:where(&:hover)]:underline [:where(&:hover)]:underline-offset-4;
   }
+
+  /* MARK: Progress */
+  /* One step over upstream's track. */
+  .cn-progress-track-size-lg {
+    @apply h-4;
+  }
 }

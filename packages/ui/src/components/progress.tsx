@@ -1,14 +1,36 @@
 "use client"
 
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress"
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+
+// Ours. `default` is upstream's track and has no class of ours.
+const progressTrackSizeVariants = cva("", {
+  variants: { size: { default: "", lg: "cn-progress-track-size-lg" } },
+})
+
+// Ours: the colours are the same in every style, so they are plain classes,
+// not cn-* names. No variant keeps upstream's primary.
+const progressIndicatorVariants = cva("", {
+  variants: {
+    variant: {
+      brand: "bg-brand",
+      success: "bg-success",
+      warning: "bg-warning",
+    },
+  },
+})
 
 function Progress({
   className,
   children,
   value,
+  size,
+  variant,
   ...props
-}: ProgressPrimitive.Root.Props) {
+}: ProgressPrimitive.Root.Props &
+  VariantProps<typeof progressTrackSizeVariants> &
+  VariantProps<typeof progressIndicatorVariants>) {
   return (
     <ProgressPrimitive.Root
       value={value}
@@ -17,8 +39,8 @@ function Progress({
       {...props}
     >
       {children}
-      <ProgressTrack>
-        <ProgressIndicator />
+      <ProgressTrack className={progressTrackSizeVariants({ size })}>
+        <ProgressIndicator className={progressIndicatorVariants({ variant })} />
       </ProgressTrack>
     </ProgressPrimitive.Root>
   )

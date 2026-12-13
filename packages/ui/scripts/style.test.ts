@@ -334,6 +334,8 @@ const SIZE_RULES: readonly SizeRule[] = [
   // Kbd `size="lg"`: one unit over upstream's cap (`min-w` is checked in
   // KbdSizeInEveryStyle; heightOf does not read it).
   { ours: "cn-kbd-size-lg", from: "cn-kbd", plus: 1 },
+  // Progress `size="lg"`: one step over upstream's track.
+  { ours: "cn-progress-track-size-lg", from: "cn-progress-track", plus: 1 },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */
