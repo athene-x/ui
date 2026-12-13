@@ -369,4 +369,10 @@
   .cn-chart-tooltip-spacing-sm {
     @apply px-2 py-1;
   }
+
+  /* MARK: Bubble */
+  /* One step under upstream's px and py. */
+  .cn-bubble-content-spacing-sm {
+    @apply px-2 py-1.5;
+  }
 }

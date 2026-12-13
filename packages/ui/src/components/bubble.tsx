@@ -54,20 +54,31 @@ function Bubble({
   )
 }
 
+// Ours: `default` is upstream's padding and has no rule.
+const bubbleContentVariants = cva("", {
+  variants: {
+    spacing: { default: "", sm: "cn-bubble-content-spacing-sm" },
+  },
+})
+
 function BubbleContent({
   className,
   render,
+  spacing,
   ...props
-}: useRender.ComponentProps<"div">) {
+}: useRender.ComponentProps<"div"> &
+  VariantProps<typeof bubbleContentVariants>) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
+        "data-spacing": spacing,
         className: cn(
           "cn-bubble-content w-fit max-w-full min-w-0 overflow-hidden wrap-break-word [button]:text-left [button,a]:transition-colors",
+          bubbleContentVariants({ spacing }),
           className
         ),
-      },
+      } as React.ComponentProps<"div">,
       props
     ),
     render,

@@ -72,6 +72,7 @@
         "packages/ui/src/components/avatar.tsx",
         "packages/ui/src/components/badge.tsx",
         "packages/ui/src/components/breadcrumb.tsx",
+        "packages/ui/src/components/bubble.tsx",
         "packages/ui/src/components/button.tsx",
         "packages/ui/src/components/button-client.tsx",
         "packages/ui/src/components/button-group.tsx",
