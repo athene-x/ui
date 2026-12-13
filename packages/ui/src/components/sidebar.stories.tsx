@@ -1316,7 +1316,14 @@ export const MobileMatchesUpstream: Story = {
         })
       )
       const sheet = await screen.findByRole("dialog", { name: "Sidebar" })
-      await waitFor(() => expect(sheet.getAnimations()).toHaveLength(0))
+      await waitFor(() =>
+        expect(sheet).not.toHaveAttribute("data-starting-style")
+      )
+      await Promise.all(
+        sheet
+          .getAnimations({ subtree: true })
+          .map((animation) => animation.finished)
+      )
       await waitFor(() => expect(getComputedStyle(sheet).opacity).toBe("1"))
       const look = { shot: snapshot(sheet), attributes: attributesIn(sheet) }
       await userEvent.keyboard("{Escape}")
