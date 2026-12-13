@@ -83,6 +83,11 @@ function MessageFooter({
   loading?: boolean
   loadingLabel?: string
 }) {
+  // The footer has no gap. `:first-child` does not see text, so look here.
+  const hasContent = React.Children.toArray(children).some(
+    (child) => child !== ""
+  )
+
   return (
     <div
       data-slot="message-footer"
@@ -92,11 +97,21 @@ function MessageFooter({
       )}
       {...props}
     >
-      {children}
-      {loading !== undefined && (
-        <output data-slot="message-status">
-          {loading ? loadingLabel : null}
-        </output>
+      {/* Upstream's `dangerouslySetInnerHTML` allows no children of ours. */}
+      {props.dangerouslySetInnerHTML ? (
+        children
+      ) : (
+        <>
+          {children}
+          {loading !== undefined && (
+            <output
+              data-slot="message-status"
+              className={hasContent ? "not-empty:ms-2" : undefined}
+            >
+              {loading ? loadingLabel : null}
+            </output>
+          )}
+        </>
       )}
     </div>
   )

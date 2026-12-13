@@ -472,6 +472,20 @@ export const StatusAcrossStates: Story = {
   }),
 }
 
+/** Upstream's `dangerouslySetInnerHTML` still works without a status. */
+export const RawHtml: Story = {
+  render: () => (
+    <Attachment
+      data-testid="raw"
+      uploadingLabel="Uploading"
+      dangerouslySetInnerHTML={{ __html: "<b>report.csv</b>" }}
+    />
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    await expect(canvas.getByTestId("raw").innerHTML).toBe("<b>report.csv</b>")
+  }),
+}
+
 export const TriggerNaming: Story = {
   render: function Example() {
     const [downloads, setDownloads] = useState(0)

@@ -212,8 +212,8 @@ export const Sending: Story = {
             </MessageContent>
           </Message>
         </MessageGroup>
-        <button type="button" onClick={() => setPending(false)}>
-          Complete send
+        <button type="button" onClick={() => setPending(!pending)}>
+          {pending ? "Complete send" : "Send again"}
         </button>
       </div>
     )
@@ -231,6 +231,9 @@ export const Sending: Story = {
     await expect(within(message).getByRole("status")).toBe(status)
     await expect(status).toBeEmptyDOMElement()
     await expect(within(message).getByText("ส่งแล้ว")).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Send again" }))
+    await expect(within(message).getByRole("status")).toBe(status)
+    await expect(status).toHaveTextContent("กำลังส่ง")
   }),
 }
 
@@ -255,6 +258,58 @@ export const StatusOnlyWithLoading: Story = {
     await expect(status("omitted")).toBeNull()
     await expect(canvas.getByTestId("omitted").innerHTML).toBe("Read")
     await expect(canvas.getByTestId("sending")).not.toHaveAttribute("loading")
+  }),
+}
+
+/** Loading text keeps a space from the footer's own content. */
+export const StatusSpacing: Story = {
+  render: () => (
+    <MessageGroup>
+      <MessageFooter data-testid="text" loading>
+        9:00 AM
+      </MessageFooter>
+      <MessageFooter data-testid="element" loading>
+        <time dateTime="09:00">9:00 AM</time>
+      </MessageFooter>
+      <div dir="rtl">
+        <MessageFooter data-testid="rtl" loading>
+          9:00 AM
+        </MessageFooter>
+      </div>
+      <MessageFooter data-testid="alone" loading>
+        {false}
+        {null}
+      </MessageFooter>
+      <MessageFooter data-testid="sent" loading={false}>
+        9:00 AM
+      </MessageFooter>
+    </MessageGroup>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const margin = (id: string) => {
+      const style = getComputedStyle(
+        within(canvas.getByTestId(id)).getByRole("status")
+      )
+      return [style.marginLeft, style.marginRight]
+    }
+    await expect(margin("text")).toEqual(["8px", "0px"])
+    await expect(margin("element")).toEqual(["8px", "0px"])
+    await expect(margin("rtl")).toEqual(["0px", "8px"])
+    await expect(margin("alone")).toEqual(["0px", "0px"])
+    await expect(margin("sent")).toEqual(["0px", "0px"])
+  }),
+}
+
+/** Upstream's `dangerouslySetInnerHTML` still works without a status. */
+export const RawHtmlFooter: Story = {
+  render: () => (
+    <MessageFooter
+      data-testid="raw"
+      dangerouslySetInnerHTML={{ __html: "<b>Read</b>" }}
+    />
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    await expect(canvas.getByTestId("raw").innerHTML).toBe("<b>Read</b>")
   }),
 }
 

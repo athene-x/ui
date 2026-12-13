@@ -63,14 +63,21 @@ function Attachment({
       className={cn(attachmentVariants({ size, orientation }), className)}
       {...props}
     >
-      {children}
-      {statusLabel !== undefined && (
-        <output
-          data-slot="attachment-status"
-          className="cn-attachment-status w-full basis-full wrap-anywhere text-muted-foreground [contain:inline-size] group-data-[state=error]/attachment:text-[color:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))] empty:sr-only"
-        >
-          {statusLabel}
-        </output>
+      {/* Upstream's `dangerouslySetInnerHTML` allows no children of ours. */}
+      {props.dangerouslySetInnerHTML ? (
+        children
+      ) : (
+        <>
+          {children}
+          {statusLabel !== undefined && (
+            <output
+              data-slot="attachment-status"
+              className="cn-attachment-status w-full basis-full wrap-anywhere text-muted-foreground [contain:inline-size] group-data-[state=error]/attachment:text-[color:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))] empty:sr-only"
+            >
+              {statusLabel}
+            </output>
+          )}
+        </>
       )}
     </div>
   )
