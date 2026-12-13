@@ -217,6 +217,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
   assert.deepEqual(problems, [])
   // The pilots each have one; a component converted later adds its own.
   for (const name of [
+    "accordion",
     "alert",
     "alert-dialog",
     "aspect-ratio",

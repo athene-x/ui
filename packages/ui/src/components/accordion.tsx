@@ -1,13 +1,34 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-function Accordion({ className, ...props }: AccordionPrimitive.Root.Props) {
+// Ours: `plain` is upstream's look and has no rule. The outline rule sets
+// --outline-padding to the card's spacing in that style.
+const accordionVariants = cva("", {
+  variants: {
+    appearance: {
+      plain: "",
+      outline: "cn-accordion-appearance-outline px-(--outline-padding)",
+    },
+  },
+})
+
+function Accordion({
+  className,
+  appearance,
+  ...props
+}: AccordionPrimitive.Root.Props & VariantProps<typeof accordionVariants>) {
   return (
     <AccordionPrimitive.Root
       data-slot="accordion"
-      className={cn("cn-accordion flex w-full flex-col", className)}
+      data-appearance={appearance === "outline" ? appearance : undefined}
+      className={cn(
+        "cn-accordion flex w-full flex-col",
+        accordionVariants({ appearance }),
+        className
+      )}
       {...props}
     />
   )
@@ -26,10 +47,18 @@ function AccordionItem({ className, ...props }: AccordionPrimitive.Item.Props) {
 function AccordionTrigger({
   className,
   children,
+  headingLevel,
   ...props
-}: AccordionPrimitive.Trigger.Props) {
+}: AccordionPrimitive.Trigger.Props & {
+  /** The level of the heading around the trigger; Base UI's is 3. */
+  headingLevel?: 2 | 3 | 4 | 5 | 6
+}) {
+  const Heading = headingLevel ? (`h${headingLevel}` as const) : undefined
   return (
-    <AccordionPrimitive.Header className="flex">
+    <AccordionPrimitive.Header
+      className="flex"
+      render={Heading ? <Heading /> : undefined}
+    >
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(

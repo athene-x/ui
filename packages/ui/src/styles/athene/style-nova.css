@@ -313,4 +313,10 @@
   .cn-progress-track-size-lg {
     @apply h-2;
   }
+
+  /* MARK: Accordion */
+  /* The border, radius and padding of cn-card; component reads the variable as px. */
+  .cn-accordion-appearance-outline {
+    @apply rounded-xl border [--outline-padding:--spacing(4)];
+  }
 }
