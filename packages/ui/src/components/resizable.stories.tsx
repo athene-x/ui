@@ -425,6 +425,26 @@ export const DisabledPanel: Story = {
   }),
 }
 
+/** A passed `aria-label` wins over `resizeLabel`; an undefined one does not. */
+export const HandleName: Story = {
+  render: () => (
+    <div className="h-24 w-80">
+      <ResizablePanelGroup>
+        <ResizablePanel>A</ResizablePanel>
+        <ResizableHandle resizeLabel="From label" aria-label="From aria" />
+        <ResizablePanel>B</ResizablePanel>
+        <ResizableHandle resizeLabel="Kept" aria-label={undefined} />
+        <ResizablePanel>C</ResizablePanel>
+      </ResizablePanelGroup>
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const [passed, undefinedLabel] = canvas.getAllByRole("separator")
+    await expect(passed).toHaveAttribute("aria-label", "From aria")
+    await expect(undefinedLabel).toHaveAttribute("aria-label", "Kept")
+  }),
+}
+
 /**
  * `outline` draws the border and radius of the style's outline `Item`, and
  * only when asked for; a class on the group beats it.

@@ -14,6 +14,7 @@ import {
   inDark,
   referencePlay,
   snapshot,
+  wait,
 } from "../internal/story"
 
 const meta = {
@@ -32,6 +33,10 @@ const thumbOf = (viewport: HTMLElement) =>
   viewport.parentElement!.querySelector<HTMLElement>(
     "[data-slot=scroll-area-thumb]"
   )!
+
+// The corner is the only child of the root without a data-slot.
+const cornerOf = (viewport: HTMLElement) =>
+  viewport.parentElement!.querySelector(":scope > div:not([data-slot])")
 
 const contentIn = (viewport: HTMLElement) =>
   viewport.querySelector("[data-slot=scroll-area-content]")
@@ -106,12 +111,7 @@ export const Both: Story = {
       tracksIn(canvasElement).map((track) => track.dataset.orientation)
     ).toEqual(["vertical", "horizontal"])
     await expect(contentIn(viewport)).not.toBeNull()
-    // The corner is the only child without a data-slot.
-    await waitFor(() =>
-      expect(
-        viewport.parentElement!.querySelector(":scope > div:not([data-slot])")
-      ).not.toBeNull()
-    )
+    await waitFor(() => expect(cornerOf(viewport)).not.toBeNull())
     await expect(getComputedStyle(viewport).overflowX).toBe("scroll")
     await expect(getComputedStyle(viewport).overflowY).toBe("scroll")
     await expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth)
@@ -186,6 +186,39 @@ export const HorizontalRtl: Story = {
     )
   }),
 }
+
+// Content that overflows both axes: Base UI mounts no bar for an axis that
+// fits, so only then can a second bar or the corner show up.
+function singleBar(orientation: "vertical" | "horizontal"): Story {
+  return {
+    render: () => (
+      <ScrollArea
+        regionLabel={`Only ${orientation}`}
+        orientation={orientation}
+        className="h-28 w-40"
+      >
+        <div className="h-72 w-80">Both axes overflow</div>
+      </ScrollArea>
+    ),
+    play: referencePlay<Story["play"]>(async ({ canvas, canvasElement }) => {
+      const viewport = canvas.getByRole("region")
+      await waitFor(async () => {
+        await expect(viewport).toHaveAttribute("data-has-overflow-x")
+        await expect(viewport).toHaveAttribute("data-has-overflow-y")
+      })
+      // A bar mounts after the overflow is measured; give a wrong one time to.
+      await wait(100)
+      await expect(
+        tracksIn(canvasElement).map((track) => track.dataset.orientation)
+      ).toEqual([orientation])
+      await expect(cornerOf(viewport)).toBeNull()
+    }),
+  }
+}
+
+export const VerticalOnly: Story = singleBar("vertical")
+
+export const HorizontalOnly: Story = singleBar("horizontal")
 
 export const Keyboard: Story = {
   render: () => (
