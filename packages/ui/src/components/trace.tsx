@@ -172,7 +172,12 @@ function TraceCollapsibleTrigger({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof CollapsibleTrigger>) {
+}: Omit<React.ComponentProps<typeof CollapsibleTrigger>, "showIndicator">) {
+  // Ours: upstream's chevron is the indicator, so `showIndicator` is dropped
+  // for a caller that passes it without the types.
+  const { showIndicator: _, ...rest } = props as React.ComponentProps<
+    typeof CollapsibleTrigger
+  >
   return (
     <CollapsibleTrigger
       data-slot="trace-collapsible-trigger"
@@ -180,7 +185,7 @@ function TraceCollapsibleTrigger({
         "cn-trace-collapsible-trigger group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 cursor-pointer items-center text-left text-muted-foreground transition-colors outline-none hover:text-foreground has-[[data-status=error]]:text-destructive",
         className
       )}
-      {...props}
+      {...rest}
     >
       {children}
       <TraceIcon className="transition-transform group-aria-expanded/trace-collapsible-trigger:rotate-90">

@@ -8,6 +8,10 @@ import { expect, fn, userEvent, waitFor } from "storybook/test"
 
 import { Card } from "@athene-x/ui/components/card"
 import {
+  Collapsible,
+  CollapsibleTrigger,
+} from "@athene-x/ui/components/collapsible"
+import {
   Trace,
   TraceCollapsible,
   TraceCollapsibleContent,
@@ -105,7 +109,8 @@ export const ControlledCollapsible: Story = {
             setOpen(next)
           }}
         >
-          <TraceCollapsibleTrigger>
+          {/* A caller without the type cannot add a second chevron. */}
+          <TraceCollapsibleTrigger {...({ showIndicator: true } as object)}>
             <TraceLine status="running" runningLabel="Running">
               <TraceIcon>
                 <IconSearch />
@@ -122,11 +127,21 @@ export const ControlledCollapsible: Story = {
             </TraceLine>
           </TraceCollapsibleContent>
         </TraceCollapsible>
+        <Collapsible>
+          <CollapsibleTrigger showIndicator>Control</CollapsibleTrigger>
+        </Collapsible>
       </Trace>
     )
   },
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const indicator = (button: HTMLElement) =>
+      button.querySelector("[data-slot=collapsible-trigger-indicator]")
+    await expect(
+      indicator(canvas.getByRole("button", { name: "Control" }))
+    ).not.toBeNull()
     const trigger = canvas.getByRole("button", { name: /Search customers/ })
+    await expect(indicator(trigger)).toBeNull()
+    await expect(trigger).not.toHaveAttribute("showIndicator")
     await expect(trigger).toHaveAttribute("aria-expanded", "true")
     await expect(trigger).toHaveAttribute(
       "data-slot",

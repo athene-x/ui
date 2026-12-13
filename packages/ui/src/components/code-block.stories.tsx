@@ -308,7 +308,12 @@ export const CopyFollowsValue: Story = {
         <CodeBlock size="sm">
           <CodeBlockHeader>
             <CodeBlockActions>
-              <CodeBlockCopyButton value={value} onClick={onCopyClick} />
+              <CodeBlockCopyButton
+                value={value}
+                onClick={onCopyClick}
+                resetOnValueChange
+              />
+              <CodeBlockCopyButton value={value} copyLabel="Copy as upstream" />
             </CodeBlockActions>
           </CodeBlockHeader>
           <CodeBlockContent>{value}</CodeBlockContent>
@@ -325,13 +330,90 @@ export const CopyFollowsValue: Story = {
     await expect(onCopyClick).toHaveBeenCalledOnce()
     await expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith("v1")
     await waitFor(() => expect(copy).toHaveAttribute("data-copied"))
+    const upstream = canvas.getByRole("button", { name: "Copy as upstream" })
+    await userEvent.click(upstream)
+    await waitFor(() => expect(upstream).toHaveAttribute("data-copied"))
+    await expect(copy).not.toHaveAttribute("resetOnValueChange")
 
     // "Copied" describes the old text, so it's dropped when the text changes.
     await userEvent.click(canvas.getByRole("button", { name: "Next version" }))
     await expect(copy).not.toHaveAttribute("data-copied")
     await expect(copy).toHaveAccessibleName("Copy")
+    // Without the prop "Copied" stays for its two seconds, as upstream's.
+    await expect(upstream).toHaveAttribute("data-copied")
+    await expect(upstream).toHaveAccessibleName("Copied")
     await userEvent.click(copy)
     await expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith("v2")
+  }),
+}
+
+let pendingWrites: (() => void)[] = []
+
+/**
+ * Upstream's props only, ours beside upstream's: an older write that succeeds
+ * while a newer one is pending shows "Copied", and a missing
+ * `navigator.clipboard` throws. With `errorLabel` it shows the message instead.
+ */
+export const CopyAsUpstream: Story = {
+  beforeEach: () => {
+    pendingWrites = []
+    return mockClipboard(
+      () => new Promise<void>((resolve) => pendingWrites.push(resolve))
+    )()
+  },
+  render: () => (
+    <CodeBlock className="w-64">
+      <CodeBlockHeader>
+        <CodeBlockCopyButton value="{}" copyLabel="Ours" />
+        <UpstreamCodeBlockCopyButton value="{}" data-testid="theirs" />
+        <CodeBlockCopyButton
+          value="{}"
+          copyLabel="Ours with status"
+          errorLabel="Could not copy"
+        />
+      </CodeBlockHeader>
+    </CodeBlock>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const ours = canvas.getByRole("button", { name: "Ours" })
+    const theirs = canvas.getByTestId("theirs")
+    for (const button of [theirs, ours]) {
+      pendingWrites = []
+      await userEvent.click(button)
+      await userEvent.click(button)
+      await expect(pendingWrites).toHaveLength(2)
+      await expect(button).not.toHaveAttribute("data-copied")
+      pendingWrites[0]!()
+      await waitFor(() => expect(button).toHaveAttribute("data-copied"))
+    }
+
+    const errors: string[] = []
+    const catchError = (event: ErrorEvent) => {
+      event.preventDefault()
+      errors.push(event.message)
+    }
+    window.addEventListener("error", catchError)
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    })
+    try {
+      theirs.click()
+      await expect(errors).toHaveLength(1)
+      ours.click()
+      await expect(errors).toHaveLength(2)
+      const status = canvas.getByRole("button", { name: "Ours with status" })
+      status.click()
+      await waitFor(() =>
+        expect(copyStatus(status.parentElement!)).toHaveTextContent(
+          "Could not copy"
+        )
+      )
+      await expect(errors).toHaveLength(2)
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard")
+      window.removeEventListener("error", catchError)
+    }
   }),
 }
 

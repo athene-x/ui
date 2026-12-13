@@ -84,8 +84,9 @@ function CodeBlockActions({
 
 type CopyStatus = "copying" | "copied" | "error"
 
-// Ours: the labels and the `copying` and `error` states, which exist only when
-// their label is passed; "Copied" also belongs to the text that was copied.
+// Ours: the labels, the `copying` and `error` states, which exist only when
+// their label is passed, and `resetOnValueChange`. Without them a copy behaves
+// as upstream's.
 function CodeBlockCopyButton({
   value,
   variant = "ghost",
@@ -96,6 +97,7 @@ function CodeBlockCopyButton({
   copiedLabel = "Copied",
   copyingLabel,
   errorLabel,
+  resetOnValueChange = false,
   ...props
 }: React.ComponentProps<typeof Button> & {
   value: string
@@ -103,13 +105,15 @@ function CodeBlockCopyButton({
   copiedLabel?: string
   copyingLabel?: string
   errorLabel?: string
+  resetOnValueChange?: boolean
 }) {
   const request = React.useRef(0)
   const [result, setResult] = React.useState<{
     value: string
     status: CopyStatus
   }>()
-  const status = result?.value === value ? result?.status : undefined
+  const stale = resetOnValueChange && result?.value !== value
+  const status = stale ? undefined : result?.status
   const copied = status === "copied"
   const copying = status === "copying"
 
@@ -125,15 +129,21 @@ function CodeBlockCopyButton({
   function copy() {
     const current = ++request.current
     // An unchanged result is kept, so that its timeout is not restarted.
-    const show = (next: CopyStatus) => {
-      if (current === request.current) {
-        setResult((last) =>
-          last?.value === value && last.status === next
-            ? last
-            : { value, status: next }
-        )
-      }
-    }
+    const show = (next: CopyStatus) =>
+      setResult((last) =>
+        last?.status === next && (!resetOnValueChange || last.value === value)
+          ? last
+          : { value, status: next }
+      )
+
+    // Without `errorLabel` a missing `navigator.clipboard` throws, as
+    // upstream's; in an executor it fails like a write.
+    const write =
+      errorLabel === undefined
+        ? navigator.clipboard.writeText(value)
+        : new Promise<void>((resolve) =>
+            resolve(navigator.clipboard.writeText(value))
+          )
 
     if (copyingLabel !== undefined) {
       show("copying")
@@ -141,15 +151,21 @@ function CodeBlockCopyButton({
       setResult(undefined)
     }
 
-    // In an executor, so a missing `navigator.clipboard` fails like a write.
-    new Promise<void>((resolve) =>
-      resolve(navigator.clipboard.writeText(value))
-    ).then(
-      () => show("copied"),
+    write.then(
       () => {
+        // As upstream's, any write that succeeds shows "Copied"; with
+        // `resetOnValueChange`, an older one may hold an older `value`.
+        if (!resetOnValueChange || current === request.current) {
+          show("copied")
+        }
+      },
+      () => {
+        if (current !== request.current) {
+          return
+        }
         if (errorLabel !== undefined) {
           show("error")
-        } else if (copyingLabel !== undefined && current === request.current) {
+        } else if (copyingLabel !== undefined) {
           setResult(undefined)
         }
       }
