@@ -218,6 +218,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
   // The pilots each have one; a component converted later adds its own.
   for (const name of [
     "alert-dialog",
+    "aspect-ratio",
     "badge",
     "button",
     "button-group",
