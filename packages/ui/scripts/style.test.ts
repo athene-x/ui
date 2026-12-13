@@ -864,6 +864,11 @@ const SPACING_ROWS: readonly SpacingRow[] = [
       ]
     },
   },
+  {
+    rule: "cn-chart-tooltip-spacing-sm",
+    upstream: "cn-chart-tooltip",
+    map: (classes) => stepped(classes, "px", "py"),
+  },
   // Not a spacing rule: the body's own padding, the header's, which must win
   // over cn-dialog-body's (the content's padding of a dialog).
   {

@@ -351,4 +351,16 @@
   .cn-table-body-appearance-striped {
     @apply [:where(&>tr:nth-child(even))]:bg-muted/30;
   }
+
+  /* MARK: Chart */
+  /* The message in the chart's place: the card's padding and the text of
+     cn-empty-description. */
+  .cn-chart-status {
+    @apply p-6 text-sm/relaxed;
+  }
+
+  /* One step under upstream's px and py. */
+  .cn-chart-tooltip-spacing-sm {
+    @apply px-2 py-1;
+  }
 }

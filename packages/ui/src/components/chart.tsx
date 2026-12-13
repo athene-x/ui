@@ -1,15 +1,27 @@
 "use client"
 
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 import * as RechartsPrimitive from "recharts"
 import type { TooltipValueType } from "recharts"
+
+import { warnOnce } from "@athene-x/ui/lib/warn"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const
 type TooltipNameType = number | string
+
+// Ours: `default` is upstream's look and has no rule.
+const chartTooltipSpacingVariants = cva("", {
+  variants: { spacing: { default: "", sm: "cn-chart-tooltip-spacing-sm" } },
+})
+
+// Ours: what `--color-<key>` can be named with: ASCII letters, digits, "_",
+// "-" and any character outside ASCII, Thai vowels and tone marks included.
+const CSS_IDENTIFIER = /^[\w\u0080-\u{10FFFF}-]+$/u
 
 export type ChartConfig = Record<
   string,
@@ -44,6 +56,10 @@ function ChartContainer({
   children,
   config,
   initialDimension = INITIAL_DIMENSION,
+  loading,
+  loadingLabel = "Loading chart",
+  empty,
+  emptyLabel = "No data to display",
   ...props
 }: React.ComponentProps<"div"> & {
   config: ChartConfig
@@ -54,9 +70,23 @@ function ChartContainer({
     width: number
     height: number
   }
+  /** Shows `loadingLabel` in place of the chart and marks it busy. */
+  loading?: boolean
+  loadingLabel?: string
+  /** Shows `emptyLabel` in place of the chart. */
+  empty?: boolean
+  emptyLabel?: string
 }) {
   const uniqueId = React.useId()
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
+
+  for (const [key, { color, theme }] of Object.entries(config)) {
+    if ((theme ?? color) && !CSS_IDENTIFIER.test(key)) {
+      warnOnce(
+        `ChartContainer: --color-${key} is not set because "${key}" is not a valid CSS identifier. Use letters, digits, "_" or "-" in config keys.`
+      )
+    }
+  }
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -68,13 +98,23 @@ function ChartContainer({
           className
         )}
         {...props}
+        aria-busy={loading || props["aria-busy"]}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer
-          initialDimension={initialDimension}
-        >
-          {children}
-        </RechartsPrimitive.ResponsiveContainer>
+        {loading || empty ? (
+          <output
+            data-slot="chart-status"
+            className="cn-chart-status grid size-full place-items-center text-center wrap-anywhere text-muted-foreground"
+          >
+            {loading ? loadingLabel : emptyLabel}
+          </output>
+        ) : (
+          <RechartsPrimitive.ResponsiveContainer
+            initialDimension={initialDimension}
+          >
+            {children}
+          </RechartsPrimitive.ResponsiveContainer>
+        )}
       </div>
     </ChartContext.Provider>
   )
@@ -129,6 +169,8 @@ function ChartTooltipContent({
   color,
   nameKey,
   labelKey,
+  spacing,
+  locale,
 }: React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
   React.ComponentProps<"div"> & {
     hideLabel?: boolean
@@ -136,7 +178,10 @@ function ChartTooltipContent({
     indicator?: "line" | "dot" | "dashed"
     nameKey?: string
     labelKey?: string
-  } & Omit<
+    /** Locale of numeric values; the browser's without it. */
+    locale?: Intl.LocalesArgument
+  } & VariantProps<typeof chartTooltipSpacingVariants> &
+  Omit<
     RechartsPrimitive.DefaultTooltipContentProps<
       TooltipValueType,
       TooltipNameType
@@ -189,7 +234,12 @@ function ChartTooltipContent({
 
   return (
     <div
-      className={cn("cn-chart-tooltip grid min-w-32 items-start", className)}
+      data-spacing={spacing}
+      className={cn(
+        "cn-chart-tooltip grid min-w-32 items-start",
+        chartTooltipSpacingVariants({ spacing }),
+        className
+      )}
     >
       {!nestLabel ? tooltipLabel : null}
       <div className="grid gap-1.5">
@@ -251,7 +301,7 @@ function ChartTooltipContent({
                       {item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
                           {typeof item.value === "number"
-                            ? item.value.toLocaleString()
+                            ? item.value.toLocaleString(locale)
                             : String(item.value)}
                         </span>
                       )}
@@ -274,6 +324,7 @@ function ChartLegendContent({
   payload,
   verticalAlign = "bottom",
   nameKey,
+  formatter,
 }: React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
@@ -315,7 +366,7 @@ function ChartLegendContent({
                   }}
                 />
               )}
-              {itemConfig?.label}
+              {formatter?.(item.value, item, index) ?? itemConfig?.label}
             </div>
           )
         })}
