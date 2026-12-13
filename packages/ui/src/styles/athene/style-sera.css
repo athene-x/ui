@@ -320,4 +320,15 @@
   .cn-accordion-appearance-outline {
     @apply rounded-none border [--outline-padding:--spacing(8)];
   }
+
+  /* MARK: Collapsible */
+  /* The border, radius and padding of cn-card; component reads the variable as p. */
+  .cn-collapsible-appearance-outline {
+    @apply rounded-none border [--outline-padding:--spacing(8)];
+  }
+
+  /* The size and colour of the style's accordion indicator. */
+  .cn-collapsible-trigger-indicator {
+    @apply size-3.5 text-muted-foreground;
+  }
 }
