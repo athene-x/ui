@@ -237,14 +237,17 @@ function FieldContent({
 }: React.ComponentProps<"div"> & RenderProp) {
   // Ours: `render` goes through renderElement (its own props win and class
   // names merge). Without it this is upstream's <div>.
-  return renderElement(render, "div", {
-    "data-slot": "field-content",
-    className: cn(
-      "cn-field-content group/field-content flex flex-1 flex-col leading-snug",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="field-content"
+      className={cn(
+        "cn-field-content group/field-content flex flex-1 flex-col leading-snug",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function FieldLabel({

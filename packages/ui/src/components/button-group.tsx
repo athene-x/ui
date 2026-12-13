@@ -34,13 +34,17 @@ function ButtonGroup({
   // Ours: `render` goes through renderElement (no hook, as this file has no
   // "use client"), so the element's own props win and class names merge.
   // Without it this is upstream's <div>.
-  return renderElement(render, "div", {
-    role: "group",
-    "data-slot": "button-group",
-    "data-orientation": orientation,
-    className: cn(buttonGroupVariants({ orientation }), className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- upstream: another tag would change its DOM
+      role="group"
+      data-slot="button-group"
+      data-orientation={orientation}
+      className={cn(buttonGroupVariants({ orientation }), className)}
+      {...props}
+    />
+  )
 }
 
 function ButtonGroupText({

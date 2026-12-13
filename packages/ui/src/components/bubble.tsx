@@ -72,13 +72,13 @@ function BubbleContent({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        "data-spacing": spacing,
         className: cn(
           "cn-bubble-content w-fit max-w-full min-w-0 overflow-hidden wrap-break-word [button]:text-left [button,a]:transition-colors",
           bubbleContentVariants({ spacing }),
           className
         ),
-      } as React.ComponentProps<"div">,
+      },
+      { "data-spacing": spacing } as React.ComponentProps<"div">,
       props
     ),
     render,

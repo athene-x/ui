@@ -24,7 +24,7 @@ const nextVariants = cva("", {
  */
 function disabledAnchor(
   element: React.ReactElement,
-  props: Parameters<typeof renderElement>[2]
+  props: React.ComponentProps<"a">
 ) {
   const own = element.props as React.ComponentProps<"a">
   const kept = Object.fromEntries(
@@ -33,7 +33,8 @@ function disabledAnchor(
     )
   )
   // As on an enabled link: the element's props win, and the styles merge.
-  return renderElement(React.createElement("a", kept), "a", props)
+  // oxlint-disable-next-line jsx-a11y/anchor-has-content -- the children are in the props
+  return renderElement(React.createElement("a", kept), <a {...props} />)
 }
 
 function Pagination({
@@ -123,7 +124,8 @@ function PaginationLink({
   const anchor =
     disabled && React.isValidElement(render)
       ? disabledAnchor(render, anchorProps)
-      : renderElement(render, "a", anchorProps)
+      : // oxlint-disable-next-line jsx-a11y/anchor-has-content -- the children are in the props
+        renderElement(render, <a {...anchorProps} />)
 
   return (
     <Button

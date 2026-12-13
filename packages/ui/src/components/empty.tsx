@@ -22,17 +22,20 @@ function Empty({
 }: React.ComponentProps<"div"> &
   RenderProp &
   VariantProps<typeof emptyVariants>) {
-  return renderElement(render, "div", {
-    "data-slot": "empty",
-    "data-appearance": appearance === "outline" ? appearance : undefined,
-    "data-spacing": spacing,
-    className: cn(
-      "cn-empty flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center text-balance",
-      emptyVariants({ appearance, spacing }),
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="empty"
+      data-appearance={appearance === "outline" ? appearance : undefined}
+      data-spacing={spacing}
+      className={cn(
+        "cn-empty flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center text-balance",
+        emptyVariants({ appearance, spacing }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function EmptyHeader({
@@ -40,14 +43,17 @@ function EmptyHeader({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "empty-header",
-    className: cn(
-      "cn-empty-header flex max-w-sm flex-col items-center",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-header"
+      className={cn(
+        "cn-empty-header flex max-w-sm flex-col items-center",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 const emptyMediaVariants = cva(
@@ -73,12 +79,15 @@ function EmptyMedia({
 }: React.ComponentProps<"div"> &
   RenderProp &
   VariantProps<typeof emptyMediaVariants>) {
-  return renderElement(render, "div", {
-    "data-slot": "empty-icon",
-    "data-variant": variant,
-    className: cn(emptyMediaVariants({ variant, className })),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-icon"
+      data-variant={variant}
+      className={cn(emptyMediaVariants({ variant, className }))}
+      {...props}
+    />
+  )
 }
 
 function EmptyTitle({
@@ -86,11 +95,14 @@ function EmptyTitle({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "empty-title",
-    className: cn("cn-empty-title cn-font-heading", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-title"
+      className={cn("cn-empty-title cn-font-heading", className)}
+      {...props}
+    />
+  )
 }
 
 function EmptyDescription({
@@ -98,14 +110,17 @@ function EmptyDescription({
   render,
   ...props
 }: React.ComponentProps<"p"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "empty-description",
-    className: cn(
-      "cn-empty-description text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-description"
+      className={cn(
+        "cn-empty-description text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function EmptyContent({
@@ -113,14 +128,17 @@ function EmptyContent({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "empty-content",
-    className: cn(
-      "cn-empty-content flex w-full max-w-sm min-w-0 flex-col items-center text-balance",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-content"
+      className={cn(
+        "cn-empty-content flex w-full max-w-sm min-w-0 flex-col items-center text-balance",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export {

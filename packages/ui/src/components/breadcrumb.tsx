@@ -4,56 +4,54 @@ import { cn } from "cn"
 import * as React from "react"
 
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
-import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
 function Breadcrumb({
   className,
+  render,
   ...props
 }: React.ComponentProps<"nav"> & RenderProp) {
-  // The classes are a `className` in the props, not the base class of
-  // `renderPart`: the registry build only resolves cn-* names there.
-  return renderPart(
-    {
-      "aria-label": "breadcrumb",
-      ...props,
-      className: cn("cn-breadcrumb", className),
-    },
-    "breadcrumb",
-    "",
-    "nav"
+  return renderElement(
+    render,
+    <nav
+      data-slot="breadcrumb"
+      aria-label="breadcrumb"
+      {...props}
+      className={cn("cn-breadcrumb", className)}
+    />
   )
 }
 
 function BreadcrumbList({
   className,
+  render,
   ...props
 }: React.ComponentProps<"ol"> & RenderProp) {
-  return renderPart(
-    {
-      ...props,
-      className: cn(
+  return renderElement(
+    render,
+    <ol
+      data-slot="breadcrumb-list"
+      {...props}
+      className={cn(
         "cn-breadcrumb-list flex flex-wrap items-center wrap-break-word",
         className
-      ),
-    },
-    "breadcrumb-list",
-    "",
-    "ol"
+      )}
+    />
   )
 }
 
 function BreadcrumbItem({
   className,
+  render,
   ...props
 }: React.ComponentProps<"li"> & RenderProp) {
-  return renderPart(
-    {
-      ...props,
-      className: cn("cn-breadcrumb-item inline-flex items-center", className),
-    },
-    "breadcrumb-item",
-    "",
-    "li"
+  return renderElement(
+    render,
+    <li
+      data-slot="breadcrumb-item"
+      {...props}
+      className={cn("cn-breadcrumb-item inline-flex items-center", className)}
+    />
   )
 }
 
@@ -79,19 +77,20 @@ function BreadcrumbLink({
 
 function BreadcrumbPage({
   className,
+  render,
   ...props
 }: React.ComponentProps<"span"> & RenderProp) {
-  return renderPart(
-    {
-      role: "link",
-      "aria-disabled": "true",
-      "aria-current": "page",
-      ...props,
-      className: cn("cn-breadcrumb-page", className),
-    },
-    "breadcrumb-page",
-    "",
-    "span"
+  return renderElement(
+    render,
+    <span
+      data-slot="breadcrumb-page"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- upstream: another tag would change its DOM
+      role="link"
+      aria-disabled="true"
+      aria-current="page"
+      {...props}
+      className={cn("cn-breadcrumb-page", className)}
+    />
   )
 }
 
@@ -124,6 +123,7 @@ function BreadcrumbSeparator({
 
 function BreadcrumbEllipsis({
   className,
+  render,
   moreLabel = "More",
   ...props
 }: React.ComponentProps<"span"> &
@@ -133,33 +133,29 @@ function BreadcrumbEllipsis({
   }) {
   // The default span is decoration, as upstream's. A `render` element is
   // usually a control, which must stay in the accessibility tree.
-  const hidden = props.render
+  const hidden = render
     ? undefined
     : ({ role: "presentation", "aria-hidden": "true" } as const)
-  return renderPart(
-    {
-      ...hidden,
-      ...props,
-      className: cn(
+  return renderElement(
+    render,
+    <span
+      data-slot="breadcrumb-ellipsis"
+      {...hidden}
+      {...props}
+      className={cn(
         "cn-breadcrumb-ellipsis flex items-center justify-center",
         className
-      ),
-      children: (
-        <>
-          <IconPlaceholder
-            lucide="MoreHorizontalIcon"
-            tabler="IconDots"
-            hugeicons="MoreHorizontalCircle01Icon"
-            phosphor="DotsThreeIcon"
-            remixicon="RiMoreLine"
-          />
-          <span className="sr-only">{moreLabel}</span>
-        </>
-      ),
-    },
-    "breadcrumb-ellipsis",
-    "",
-    "span"
+      )}
+    >
+      <IconPlaceholder
+        lucide="MoreHorizontalIcon"
+        tabler="IconDots"
+        hugeicons="MoreHorizontalCircle01Icon"
+        phosphor="DotsThreeIcon"
+        remixicon="RiMoreLine"
+      />
+      <span className="sr-only">{moreLabel}</span>
+    </span>
   )
 }
 

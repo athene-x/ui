@@ -37,15 +37,18 @@ function Textarea({
   // Ours: `render` goes through renderElement (no hook, as this file has no
   // "use client"), so the element's own props win and class names merge.
   // Without it this is upstream's <textarea>.
-  return renderElement(render, "textarea", {
-    "data-slot": "textarea",
-    className: cn(
-      "cn-textarea flex field-sizing-content min-h-16 w-full outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
-      textareaVariants({ size, autoGrow }),
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <textarea
+      data-slot="textarea"
+      className={cn(
+        "cn-textarea flex field-sizing-content min-h-16 w-full outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+        textareaVariants({ size, autoGrow }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export { Textarea }

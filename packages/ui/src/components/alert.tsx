@@ -36,17 +36,20 @@ function Alert({
   RenderProp &
   VariantProps<typeof alertVariants> &
   VariantProps<typeof alertSpacingVariants>) {
-  return renderElement(render, "div", {
-    "data-slot": "alert",
-    "data-spacing": spacing,
-    role: "alert",
-    className: cn(
-      alertVariants({ variant }),
-      alertSpacingVariants({ spacing }),
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="alert"
+      data-spacing={spacing}
+      role="alert"
+      className={cn(
+        alertVariants({ variant }),
+        alertSpacingVariants({ spacing }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function AlertTitle({
@@ -54,14 +57,17 @@ function AlertTitle({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "alert-title",
-    className: cn(
-      "cn-alert-title [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="alert-title"
+      className={cn(
+        "cn-alert-title [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function AlertDescription({
@@ -69,14 +75,17 @@ function AlertDescription({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "alert-description",
-    className: cn(
-      "cn-alert-description [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="alert-description"
+      className={cn(
+        "cn-alert-description [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function AlertAction({
@@ -84,11 +93,14 @@ function AlertAction({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "alert-action",
-    className: cn("cn-alert-action", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="alert-action"
+      className={cn("cn-alert-action", className)}
+      {...props}
+    />
+  )
 }
 
 export { Alert, AlertTitle, AlertDescription, AlertAction }

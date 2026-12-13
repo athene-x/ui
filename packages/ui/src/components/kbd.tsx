@@ -18,15 +18,18 @@ function Kbd({
   VariantProps<typeof kbdSizeVariants>) {
   // Ours: `render` goes through renderElement (no hook, as this file has no
   // "use client"). Without our props this is upstream's <kbd>.
-  return renderElement(render, "kbd", {
-    "data-slot": "kbd",
-    className: cn(
-      "cn-kbd pointer-events-none inline-flex items-center justify-center select-none",
-      kbdSizeVariants({ size }),
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <kbd
+      data-slot="kbd"
+      className={cn(
+        "cn-kbd pointer-events-none inline-flex items-center justify-center select-none",
+        kbdSizeVariants({ size }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function KbdGroup({
@@ -34,11 +37,14 @@ function KbdGroup({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "kbd", {
-    "data-slot": "kbd-group",
-    className: cn("cn-kbd-group inline-flex items-center", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <kbd
+      data-slot="kbd-group"
+      className={cn("cn-kbd-group inline-flex items-center", className)}
+      {...props}
+    />
+  )
 }
 
 export { Kbd, KbdGroup }

@@ -133,20 +133,6 @@ async function formatted(item: RegistryItem): Promise<RegistryItem> {
   }
 }
 
-/**
- * The CLI turns cn-font-heading into font-heading only in a JSX `className`
- * attribute. A part rendered through `renderElement` passes its classes as a
- * `className: cn(…)` property, which would reach the project with the name in
- * it and no heading font, so those are resolved here. --font-heading is
- * defined: every UI item installs the tokens.
- */
-function resolveHeadingFont(source: string): string {
-  return source.replace(
-    /(\bclassName:\s*cn\(\s*"[^"]*?)\bcn-font-heading\b/g,
-    "$1font-heading"
-  )
-}
-
 function finalize(
   item: RegistryItem,
   registryUrl: string,
@@ -162,7 +148,7 @@ function finalize(
     files: item.files?.map((file) => ({
       ...file,
       target: toRegistryTarget(file.path),
-      content: resolveHeadingFont(toRegistryImports(file.content ?? "")),
+      content: toRegistryImports(file.content ?? ""),
     })),
   }
 }

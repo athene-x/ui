@@ -1,4 +1,4 @@
-import { cloneElement, createElement, isValidElement } from "react"
+import { cloneElement, isValidElement } from "react"
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
@@ -21,28 +21,24 @@ type RenderProp = {
   }>
 }
 
-/** Props of a part that renders `E` by default and takes a `render` prop. */
-type PartProps<E extends keyof React.JSX.IntrinsicElements> = Omit<
-  React.ComponentProps<E>,
-  "className"
-> &
-  RenderProp & { className?: string }
-
 /**
- * Renders `render` (or `defaultElement` without one) with `props`. Parts that
- * stay server components can't use Base UI's `useRender` hook, so this is a
- * plain clone with the same rule: the render element's own props win, and
+ * Renders `element`, or `render` in its place with the element's props. Parts
+ * that stay server components can't use Base UI's `useRender` hook, so this is
+ * a plain clone with the same rule: the render element's own props win, and
  * class names and styles are merged.
+ *
+ * The part writes `element` in JSX because an rtl install only converts the
+ * classes the shadcn CLI finds in a JSX `className` (or in `cva`).
  */
 function renderElement(
   render: RenderProp["render"],
-  defaultElement: keyof React.JSX.IntrinsicElements,
-  props: ElementProps
+  element: React.ReactElement
 ): React.ReactElement {
   if (!isValidElement(render)) {
-    return createElement(defaultElement, props)
+    return element
   }
 
+  const props = element.props as ElementProps
   const own = render.props
   return cloneElement(render as React.ReactElement<ElementProps>, {
     ...props,
@@ -53,18 +49,4 @@ function renderElement(
   })
 }
 
-/** `renderElement` for a part with a `data-slot` and base classes. */
-function renderPart<P extends RenderProp & { className?: string }>(
-  { render, className, ...props }: P,
-  slot: string,
-  baseClassName: string,
-  defaultElement: keyof React.JSX.IntrinsicElements = "div"
-) {
-  return renderElement(render, defaultElement, {
-    "data-slot": slot,
-    ...props,
-    className: cn(baseClassName, className),
-  })
-}
-
-export { renderElement, renderPart, type PartProps, type RenderProp }
+export { renderElement, type RenderProp }

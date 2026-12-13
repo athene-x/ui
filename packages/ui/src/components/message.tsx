@@ -21,15 +21,18 @@ function Message({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp & { align?: "start" | "end" }) {
-  return renderElement(render, "div", {
-    "data-slot": "message",
-    "data-align": align,
-    className: cn(
-      "cn-message group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="message"
+      data-align={align}
+      className={cn(
+        "cn-message group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function MessageAvatar({ className, ...props }: React.ComponentProps<"div">) {

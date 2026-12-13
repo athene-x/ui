@@ -32,17 +32,20 @@ function Card({
   ...props
 }: React.ComponentProps<"div"> & { size?: "default" | "sm" } & RenderProp &
   VariantProps<typeof cardVariants>) {
-  return renderElement(render, "div", {
-    "data-slot": "card",
-    "data-size": size,
-    className: cn(
-      "cn-card group/card flex flex-col",
-      cardVariants({ variant }),
-      clickableCard,
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="card"
+      data-size={size}
+      className={cn(
+        "cn-card group/card flex flex-col",
+        cardVariants({ variant }),
+        clickableCard,
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function CardHeader({
@@ -50,14 +53,17 @@ function CardHeader({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "card-header",
-    className: cn(
-      "cn-card-header group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="card-header"
+      className={cn(
+        "cn-card-header group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function CardTitle({
@@ -65,11 +71,14 @@ function CardTitle({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "card-title",
-    className: cn("cn-card-title cn-font-heading", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="card-title"
+      className={cn("cn-card-title cn-font-heading", className)}
+      {...props}
+    />
+  )
 }
 
 function CardDescription({
@@ -77,11 +86,14 @@ function CardDescription({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "card-description",
-    className: cn("cn-card-description", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="card-description"
+      className={cn("cn-card-description", className)}
+      {...props}
+    />
+  )
 }
 
 function CardAction({
@@ -89,14 +101,17 @@ function CardAction({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "card-action",
-    className: cn(
-      "cn-card-action col-start-2 row-span-2 row-start-1 self-start justify-self-end",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="card-action"
+      className={cn(
+        "cn-card-action col-start-2 row-span-2 row-start-1 self-start justify-self-end",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 // Ours. Put it inside CardTitle, so that the title alone names the link; its
@@ -106,15 +121,19 @@ function CardLink({
   render,
   ...props
 }: React.ComponentProps<"a"> & RenderProp) {
-  return renderElement(render, "a", {
-    "data-slot": "card-link",
-    // The card shows the focus. Outside a card the browser's outline stays.
-    className: cn(
-      "cn-card-link after:absolute after:inset-0 [:where([data-slot=card]_&)]:outline-none",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    // oxlint-disable-next-line jsx-a11y/anchor-has-content -- the children are in the spread props
+    <a
+      data-slot="card-link"
+      // The card shows the focus. Outside a card the browser's outline stays.
+      className={cn(
+        "cn-card-link after:absolute after:inset-0 [:where([data-slot=card]_&)]:outline-none",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function CardContent({
@@ -122,11 +141,14 @@ function CardContent({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "card-content",
-    className: cn("cn-card-content", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="card-content"
+      className={cn("cn-card-content", className)}
+      {...props}
+    />
+  )
 }
 
 function CardFooter({
@@ -134,11 +156,14 @@ function CardFooter({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "card-footer",
-    className: cn("cn-card-footer flex items-center", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="card-footer"
+      className={cn("cn-card-footer flex items-center", className)}
+      {...props}
+    />
+  )
 }
 
 export {

@@ -30,15 +30,18 @@ function Label({
   }) {
   // Ours: `render` goes through renderElement (no hook), so the element's own
   // props win and class names merge. Without it this is upstream's <label>.
-  return renderElement(render, "label", {
-    "data-slot": "label",
-    className: cn(
-      "cn-label flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed",
-      labelVariants({ disabled }),
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <label
+      data-slot="label"
+      className={cn(
+        "cn-label flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed",
+        labelVariants({ disabled }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export { Label }

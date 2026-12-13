@@ -59,11 +59,14 @@ function MarkerContent({
 }: React.ComponentProps<"span"> & RenderProp) {
   // Ours: `render` goes through renderElement (no second hook, as this file has
   // no "use client"). Without it this is upstream's <span>.
-  return renderElement(render, "span", {
-    "data-slot": "marker-content",
-    className: cn("cn-marker-content min-w-0 wrap-break-word", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <span
+      data-slot="marker-content"
+      className={cn("cn-marker-content min-w-0 wrap-break-word", className)}
+      {...props}
+    />
+  )
 }
 
 export { Marker, MarkerIcon, MarkerContent, markerVariants }

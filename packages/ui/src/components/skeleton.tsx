@@ -25,15 +25,18 @@ function Skeleton({
   VariantProps<typeof skeletonVariants>) {
   // Ours: `render` goes through renderElement (no hook, as this file has no
   // "use client"). Without our props this is upstream's <div>.
-  return renderElement(render, "div", {
-    "data-slot": "skeleton",
-    className: cn(
-      "cn-skeleton animate-pulse",
-      skeletonVariants({ shape }),
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="skeleton"
+      className={cn(
+        "cn-skeleton animate-pulse",
+        skeletonVariants({ shape }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export { Skeleton }

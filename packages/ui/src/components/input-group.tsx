@@ -33,16 +33,20 @@ function InputGroup({
   }) {
   // Ours: `render` goes through renderElement (its own props win and class
   // names merge). Without it this is upstream's <div role="group">.
-  return renderElement(render, "div", {
-    "data-slot": "input-group",
-    role: "group",
-    className: cn(
-      "group/input-group cn-input-group relative flex w-full min-w-0 items-center outline-none has-[>textarea]:h-auto",
-      inputGroupVariants({ size }),
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="input-group"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- upstream: another tag would change its DOM
+      role="group"
+      className={cn(
+        "group/input-group cn-input-group relative flex w-full min-w-0 items-center outline-none has-[>textarea]:h-auto",
+        inputGroupVariants({ size }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 const inputGroupAddonVariants = cva(
@@ -91,13 +95,17 @@ function InputGroupAddon({
           e.currentTarget.parentElement?.querySelector("input")?.focus()
         },
       }
-  return renderElement(render, htmlFor ? "label" : "div", {
-    ...element,
-    "data-slot": "input-group-addon",
-    "data-align": align,
-    className: cn(inputGroupAddonVariants({ align }), className),
-    ...props,
-  })
+  const Tag = (htmlFor ? "label" : "div") as React.ElementType
+  return renderElement(
+    render,
+    <Tag
+      {...element}
+      data-slot="input-group-addon"
+      data-align={align}
+      className={cn(inputGroupAddonVariants({ align }), className)}
+      {...props}
+    />
+  )
 }
 
 const inputGroupButtonVariants = cva(

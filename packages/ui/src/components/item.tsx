@@ -15,15 +15,19 @@ function ItemGroup({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    role: "list",
-    "data-slot": "item-group",
-    className: cn(
-      "cn-item-group group/item-group flex w-full flex-col",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- upstream: another tag would change its DOM
+      role="list"
+      data-slot="item-group"
+      className={cn(
+        "cn-item-group group/item-group flex w-full flex-col",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function ItemSeparator({
@@ -110,12 +114,15 @@ function ItemMedia({
 }: React.ComponentProps<"div"> &
   RenderProp &
   VariantProps<typeof itemMediaVariants>) {
-  return renderElement(render, "div", {
-    "data-slot": "item-media",
-    "data-variant": variant,
-    className: cn(itemMediaVariants({ variant, className })),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="item-media"
+      data-variant={variant}
+      className={cn(itemMediaVariants({ variant, className }))}
+      {...props}
+    />
+  )
 }
 
 function ItemContent({
@@ -123,14 +130,17 @@ function ItemContent({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "item-content",
-    className: cn(
-      "cn-item-content flex flex-1 flex-col [&+[data-slot=item-content]]:flex-none",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="item-content"
+      className={cn(
+        "cn-item-content flex flex-1 flex-col [&+[data-slot=item-content]]:flex-none",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function ItemTitle({
@@ -138,14 +148,17 @@ function ItemTitle({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "item-title",
-    className: cn(
-      "cn-item-title line-clamp-1 flex w-fit items-center",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="item-title"
+      className={cn(
+        "cn-item-title line-clamp-1 flex w-fit items-center",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function ItemDescription({
@@ -153,14 +166,17 @@ function ItemDescription({
   render,
   ...props
 }: React.ComponentProps<"p"> & RenderProp) {
-  return renderElement(render, "p", {
-    "data-slot": "item-description",
-    className: cn(
-      "cn-item-description line-clamp-2 font-normal [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <p
+      data-slot="item-description"
+      className={cn(
+        "cn-item-description line-clamp-2 font-normal [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function ItemActions({
@@ -168,11 +184,14 @@ function ItemActions({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "item-actions",
-    className: cn("cn-item-actions flex items-center", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="item-actions"
+      className={cn("cn-item-actions flex items-center", className)}
+      {...props}
+    />
+  )
 }
 
 function ItemHeader({
@@ -180,14 +199,17 @@ function ItemHeader({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "item-header",
-    className: cn(
-      "cn-item-header flex basis-full items-center justify-between",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="item-header"
+      className={cn(
+        "cn-item-header flex basis-full items-center justify-between",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function ItemFooter({
@@ -195,14 +217,17 @@ function ItemFooter({
   render,
   ...props
 }: React.ComponentProps<"div"> & RenderProp) {
-  return renderElement(render, "div", {
-    "data-slot": "item-footer",
-    className: cn(
-      "cn-item-footer flex basis-full items-center justify-between",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="item-footer"
+      className={cn(
+        "cn-item-footer flex basis-full items-center justify-between",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export {

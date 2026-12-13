@@ -55,17 +55,20 @@ function NativeSelect({
     >
       {/* Ours: `render` goes through renderElement (no hook, as this file has
           no "use client"). Without it this is upstream's <select>. */}
-      {renderElement(render, "select", {
-        "data-slot": "native-select",
-        "data-size": size,
-        size: rows,
-        className: cn(
-          "cn-native-select outline-none disabled:pointer-events-none disabled:cursor-not-allowed",
-          nativeSelectVariants({ size, listbox }),
-          selectClassName
-        ),
-        ...props,
-      })}
+      {renderElement(
+        render,
+        <select
+          data-slot="native-select"
+          data-size={size}
+          size={rows}
+          className={cn(
+            "cn-native-select outline-none disabled:pointer-events-none disabled:cursor-not-allowed",
+            nativeSelectVariants({ size, listbox }),
+            selectClassName
+          )}
+          {...props}
+        />
+      )}
       {!listbox && (
         <IconPlaceholder
           lucide="ChevronDownIcon"

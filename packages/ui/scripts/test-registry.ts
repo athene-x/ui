@@ -21,6 +21,11 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 
 import { chromium } from "playwright"
+import { transformDirection } from "shadcn/utils"
+
+import type { RegistryItem } from "./registry-items.ts"
+import { rtlLeftovers } from "./rtl.ts"
+import { STYLES } from "./styles.ts"
 
 const packageDir = path.resolve(import.meta.dirname, "..")
 const failures: string[] = []
@@ -171,6 +176,7 @@ async function createClient(dir: string, client: Client, registry: string) {
       devDependencies: {
         "@types/node": "^26.6.11",
         "@types/react": "^19.3.3",
+        "@types/react-dom": "^19.3.0",
         tailwindcss: "^4.3.5",
         typescript: "^7.0.2",
       },
@@ -416,6 +422,51 @@ async function checkClient(
   )
 }
 
+/**
+ * Every installed component of an rtl project has its classes converted, as
+ * far as upstream's own file of that name is.
+ */
+async function checkInstalledRtl(work: string, client: string) {
+  const dir = path.join(work, client, "src/components/athene-x")
+  const files = (await readdir(dir)).filter((file) => file.endsWith(".tsx"))
+  const left: string[] = []
+  for (const file of files) {
+    const source = await readFile(path.join(dir, file), "utf8")
+    const names = await rtlLeftovers(file, source, "lyra")
+    if (names.length > 0) left.push(`${file}: ${names.join(" ")}`)
+  }
+  check(
+    files.length > 0 && left.length === 0,
+    `[${client}] rtl: every class in ${files.length} installed components is converted${left.length ? `\n  ${left.join("\n  ")}` : ""}`
+  )
+}
+
+/** The same for the styles no client installs, from the built items. */
+async function checkBuiltRtl(out: string) {
+  for (const style of STYLES) {
+    const dir = path.join(out, `base-${style}`)
+    const left: string[] = []
+    for (const name of await readdir(dir)) {
+      const item = JSON.parse(
+        await readFile(path.join(dir, name), "utf8")
+      ) as RegistryItem
+      for (const file of item.files ?? []) {
+        if (!/components\/[^/]+\.tsx$/.test(file.path)) continue
+        const installed = await transformDirection(file.content!, true, {
+          style: `base-${style}`,
+        })
+        const base = path.basename(file.path)
+        const names = await rtlLeftovers(base, installed, style)
+        if (names.length > 0) left.push(`${base}: ${names.join(" ")}`)
+      }
+    }
+    check(
+      left.length === 0,
+      `[base-${style}] rtl: the CLI converts every class in the built components${left.length ? `\n  ${left.join("\n  ")}` : ""}`
+    )
+  }
+}
+
 async function builtTokens(out: string): Promise<Tokens> {
   const item = JSON.parse(
     await readFile(path.join(out, "base-nova/tokens.json"), "utf8")
@@ -443,6 +494,7 @@ try {
   })
 
   const tokens = await builtTokens(out)
+  await checkBuiltRtl(out)
   const items = ["button", "dialog", "dropdown-menu"]
   // Components that stay callable from a server component: no "use client".
   const serverSafe = [
@@ -538,7 +590,7 @@ try {
       rtl: true,
       menuColor: "inverted",
       css: ownThemeCss,
-      items: [...items, ...serverSafe, "switch"],
+      items: [...items, ...serverSafe, "switch", "input-group", "sidebar"],
       files: [
         {
           file: "dropdown-menu",
@@ -547,6 +599,12 @@ try {
         },
         { file: "button", has: ["rounded-none"], lacks: [useClient] },
         ...serverSafe.map((file) => ({ file, lacks: [useClient] })),
+        // cn-font-heading is the CLI's to rewrite, which it only does in a
+        // JSX className.
+        ...["card", "empty", "dialog"].map((file) => ({
+          file,
+          has: ["font-heading"],
+        })),
         // The CLI's icon transform keeps the object spread that follows the
         // IconPlaceholder's props, so `decorative` still hides the Spinner.
         {
@@ -585,6 +643,7 @@ try {
     server.url,
     tokens
   )
+  await checkInstalledRtl(work, "themed-lyra")
   await checkClient(
     work,
     {

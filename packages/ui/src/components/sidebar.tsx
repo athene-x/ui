@@ -561,14 +561,17 @@ function SidebarInset({
   ...props
 }: React.ComponentProps<"main"> & RenderProp) {
   // Ours: `render` replaces the <main>; without it, upstream's element.
-  return renderElement(render, "main", {
-    "data-slot": "sidebar-inset",
-    className: cn(
-      "cn-sidebar-inset relative flex w-full flex-1 flex-col",
-      className
-    ),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <main
+      data-slot="sidebar-inset"
+      className={cn(
+        "cn-sidebar-inset relative flex w-full flex-1 flex-col",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function SidebarInput({

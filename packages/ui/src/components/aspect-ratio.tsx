@@ -15,14 +15,19 @@ function AspectRatio({
     )
   }
 
-  return renderElement(render, "div", {
-    "data-slot": "aspect-ratio",
-    style: {
-      "--ratio": ratio,
-    } as React.CSSProperties,
-    className: cn("relative aspect-(--ratio)", className),
-    ...props,
-  })
+  return renderElement(
+    render,
+    <div
+      data-slot="aspect-ratio"
+      style={
+        {
+          "--ratio": ratio,
+        } as React.CSSProperties
+      }
+      className={cn("relative aspect-(--ratio)", className)}
+      {...props}
+    />
+  )
 }
 
 export { AspectRatio }
