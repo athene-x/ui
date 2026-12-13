@@ -260,6 +260,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "pagination",
     "popover",
     "progress",
+    "questionnaire",
     "radio-group",
     "resizable",
     "scroll-area",

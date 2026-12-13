@@ -1,38 +1,98 @@
 "use client"
 
 import { Questionnaire as QuestionnairePrimitive } from "@shadcn/react/questionnaire"
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
-import { buttonVariants, type Button } from "@athene-x/ui/components/button"
+import { Button, buttonVariants } from "@athene-x/ui/components/button"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+
+// Ours: `plain` and `default` are upstream's look and have no rule. The outline
+// rule sets --outline-padding to the card's spacing in that style, and the
+// spacing rule, written after it in the style files, sets the `sm` card's.
+const questionnaireVariants = cva("", {
+  variants: {
+    appearance: {
+      plain: "",
+      outline: "cn-questionnaire-appearance-outline p-(--outline-padding)",
+    },
+    spacing: {
+      default: "",
+      sm: "cn-questionnaire-spacing-sm",
+    },
+  },
+})
 
 function Questionnaire({
   className,
+  appearance,
+  spacing,
   ...props
-}: React.ComponentProps<typeof QuestionnairePrimitive.Root>) {
+}: React.ComponentProps<typeof QuestionnairePrimitive.Root> &
+  VariantProps<typeof questionnaireVariants>) {
   return (
     <QuestionnairePrimitive.Root
       data-slot="questionnaire"
-      className={cn("cn-questionnaire flex w-full min-w-0 flex-col", className)}
+      data-appearance={appearance === "outline" ? appearance : undefined}
+      data-spacing={spacing ?? undefined}
+      className={cn(
+        "cn-questionnaire flex w-full min-w-0 flex-col",
+        questionnaireVariants({ appearance, spacing }),
+        className
+      )}
       {...props}
     />
   )
 }
 
+// Ours: `progressLabel` and `stepLabel`, whose defaults are the primitive's
+// own texts. The step and the total exist only in the primitive's render
+// state, so `stepLabel` takes effect through a render function, and only when
+// it is passed without a `render` of the caller's.
 function QuestionnaireProgress({
   className,
+  children,
+  render,
+  progressLabel = "Questionnaire progress",
+  stepLabel,
   ...props
-}: React.ComponentProps<typeof QuestionnairePrimitive.Progress>) {
+}: React.ComponentProps<typeof QuestionnairePrimitive.Progress> & {
+  /** The progress bar's name. Your own `aria-label` wins. */
+  progressLabel?: string
+  /**
+   * The text and `aria-valuetext` for a step, `Question 1 of 3` by default.
+   * Your `children` and `aria-valuetext` win; not applied with `render`.
+   */
+  stepLabel?: (step: number, total: number) => string
+}) {
+  const ariaValueText = props["aria-valuetext"]
   return (
     <QuestionnairePrimitive.Progress
       data-slot="questionnaire-progress"
+      aria-label={progressLabel}
       className={cn(
         "cn-questionnaire-progress min-h-[1lh] w-fit min-w-[14ch] font-medium text-muted-foreground tabular-nums",
         className
       )}
+      render={
+        render === undefined && stepLabel
+          ? (elementProps, state) => {
+              const label = state.total
+                ? stepLabel(state.current, state.total)
+                : undefined
+              return (
+                <div {...elementProps} aria-valuetext={ariaValueText ?? label}>
+                  {children ?? label}
+                </div>
+              )
+            }
+          : render
+      }
       {...props}
-    />
+    >
+      {children}
+    </QuestionnairePrimitive.Progress>
   )
 }
 
@@ -187,16 +247,25 @@ function QuestionnaireInput({
   )
 }
 
+// Ours: `errorLabel`, used when there are no `children`. Without either, the
+// primitive's own text stays.
 function QuestionnaireError({
   className,
+  children,
+  errorLabel,
   ...props
-}: React.ComponentProps<typeof QuestionnairePrimitive.Error>) {
+}: React.ComponentProps<typeof QuestionnairePrimitive.Error> & {
+  /** The error text when there are no `children`. */
+  errorLabel?: string
+}) {
   return (
     <QuestionnairePrimitive.Error
       data-slot="questionnaire-error"
       className={cn("cn-questionnaire-error text-destructive", className)}
       {...props}
-    />
+    >
+      {children ?? errorLabel}
+    </QuestionnairePrimitive.Error>
   )
 }
 
@@ -291,24 +360,53 @@ function QuestionnaireNext({
   )
 }
 
+// Ours: `loading` and `loadingLabel`. Without `loading` this is upstream's
+// element and classes; with it (even `false`), the primitive renders our
+// Button, which adds the same buttonVariants classes and the loading state,
+// and a `render` of the caller's goes to Button.
 function QuestionnaireSubmit({
   children,
   className,
   size = "default",
   variant = "default",
+  loading,
+  loadingLabel = "Submitting",
+  render,
   ...props
 }: React.ComponentProps<typeof QuestionnairePrimitive.Submit> &
-  Pick<React.ComponentProps<typeof Button>, "size" | "variant">) {
+  Pick<React.ComponentProps<typeof Button>, "size" | "variant"> & {
+    /**
+     * Shows a spinner and blocks clicks while the answers are sent. Pass it
+     * (even as `false`) from the first render, as on `Button`.
+     */
+    loading?: boolean
+    /** Announced to screen readers while loading. */
+    loadingLabel?: string
+  }) {
+  const asButton = loading !== undefined
   return (
     <QuestionnairePrimitive.Submit
       data-slot="questionnaire-submit"
       data-size={size}
       data-variant={variant}
       className={cn(
-        buttonVariants({ size, variant }),
+        asButton ? undefined : buttonVariants({ size, variant }),
         "cn-questionnaire-submit col-start-3 row-start-1 min-h-11 justify-self-end sm:min-h-0",
         className
       )}
+      render={
+        asButton ? (
+          <Button
+            size={size}
+            variant={variant}
+            loading={loading}
+            loadingLabel={loadingLabel}
+            render={render as React.ComponentProps<typeof Button>["render"]}
+          />
+        ) : (
+          render
+        )
+      }
       {...props}
     >
       {children ?? "Submit"}
@@ -316,6 +414,10 @@ function QuestionnaireSubmit({
   )
 }
 
+export type {
+  QuestionnaireChoiceDefinition,
+  QuestionnaireItemDefinition,
+} from "@shadcn/react/questionnaire"
 export {
   Questionnaire,
   QuestionnaireActions,

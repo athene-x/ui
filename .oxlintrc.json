@@ -109,6 +109,7 @@
         "packages/ui/src/components/pagination.tsx",
         "packages/ui/src/components/popover.tsx",
         "packages/ui/src/components/progress.tsx",
+        "packages/ui/src/components/questionnaire.tsx",
         "packages/ui/src/components/radio-group.tsx",
         "packages/ui/src/components/resizable.tsx",
         "packages/ui/src/components/scroll-area.tsx",

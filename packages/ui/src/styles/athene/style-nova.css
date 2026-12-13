@@ -416,4 +416,16 @@
   .cn-message-scroller-empty {
     @apply p-4 text-sm/relaxed;
   }
+
+  /* MARK: Questionnaire */
+  /* The border, radius and padding of cn-card; component reads the variable as p. */
+  .cn-questionnaire-appearance-outline {
+    @apply rounded-xl border [--outline-padding:--spacing(4)];
+  }
+
+  /* One step under upstream's gap, and the sm card's padding for `outline`,
+     which this rule comes after. */
+  .cn-questionnaire-spacing-sm {
+    @apply gap-3 [--outline-padding:--spacing(3)];
+  }
 }

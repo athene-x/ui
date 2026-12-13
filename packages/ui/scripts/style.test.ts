@@ -779,6 +779,11 @@ function menuRows(rule: string, slotPrefix: string): SpacingRow[] {
  */
 const SPACING_ROWS: readonly SpacingRow[] = [
   {
+    rule: "cn-questionnaire-spacing-sm",
+    upstream: "cn-questionnaire",
+    map: (classes) => stepped(classes, "gap"),
+  },
+  {
     rule: "cn-trace-spacing-sm",
     upstream: "cn-trace",
     map: (classes) => stepped(classes, "gap"),
