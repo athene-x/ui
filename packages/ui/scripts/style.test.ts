@@ -331,6 +331,9 @@ const SIZE_RULES: readonly SizeRule[] = [
   { ours: "cn-menubar-size-lg", from: "cn-menubar", plus: 1 },
   // ComboboxChips `size="lg"`: a minimum height as high as `Button size="lg"`.
   { ours: "cn-combobox-chips-size-lg", same: "cn-button-size-lg" },
+  // Kbd `size="lg"`: one unit over upstream's cap (`min-w` is checked in
+  // KbdSizeInEveryStyle; heightOf does not read it).
+  { ours: "cn-kbd-size-lg", from: "cn-kbd", plus: 1 },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */

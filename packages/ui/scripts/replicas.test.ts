@@ -236,6 +236,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "input",
     "input-group",
     "input-otp",
+    "kbd",
     "label",
     "menubar",
     "native-select",

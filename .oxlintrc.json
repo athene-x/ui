@@ -86,6 +86,7 @@
         "packages/ui/src/components/input.tsx",
         "packages/ui/src/components/input-group.tsx",
         "packages/ui/src/components/input-otp.tsx",
+        "packages/ui/src/components/kbd.tsx",
         "packages/ui/src/components/label.tsx",
         "packages/ui/src/components/menubar.tsx",
         "packages/ui/src/components/native-select.tsx",

@@ -256,4 +256,10 @@
   .cn-resizable-panel-group-appearance-outline {
     @apply rounded-2xl border border-border;
   }
+
+  /* MARK: Kbd */
+  /* One unit higher and wider than upstream's cn-kbd. */
+  .cn-kbd-size-lg {
+    @apply h-6.5 min-w-6.5;
+  }
 }
