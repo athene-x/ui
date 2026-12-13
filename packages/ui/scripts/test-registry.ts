@@ -455,6 +455,19 @@ try {
     "breadcrumb",
     "aspect-ratio",
     "skeleton",
+    "accordion",
+    "alert",
+    "card",
+    "empty",
+    "item",
+    "kbd",
+    "marker",
+    "pagination",
+    "spinner",
+    "attachment",
+    "bubble",
+    "message",
+    "trace",
   ]
 
   await checkClient(
@@ -534,6 +547,15 @@ try {
         },
         { file: "button", has: ["rounded-none"], lacks: [useClient] },
         ...serverSafe.map((file) => ({ file, lacks: [useClient] })),
+        // The CLI's icon transform keeps the object spread that follows the
+        // IconPlaceholder's props, so `decorative` still hides the Spinner.
+        {
+          file: "spinner",
+          has: [
+            /<IconLoader\b[^>]*\{\.\.\.props\}\s*\{\.\.\.\(decorative && \{/,
+            /"aria-hidden": true/,
+          ],
+        },
         // The thumb's size and travel reach the installed file through cn()
         // even with the CLI's rtl transform.
         {
