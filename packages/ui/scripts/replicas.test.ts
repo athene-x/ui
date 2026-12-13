@@ -263,6 +263,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "slider",
     "spinner",
     "switch",
+    "table",
     "tabs",
     "textarea",
     "toast",

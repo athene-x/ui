@@ -337,4 +337,19 @@
   .cn-tabs-list-size-lg {
     @apply group-data-horizontal/tabs:h-11;
   }
+
+  /* MARK: Table */
+  .cn-table-head-spacing-sm {
+    @apply h-10 px-2;
+  }
+
+  .cn-table-cell-spacing-sm {
+    @apply p-2;
+  }
+
+  /* Under :where(), so a row's selected and hover colours and the caller's
+     background win over the stripe. */
+  .cn-table-body-appearance-striped {
+    @apply [:where(&>tr:nth-child(even))]:bg-muted/30;
+  }
 }

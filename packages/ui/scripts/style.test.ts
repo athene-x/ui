@@ -847,6 +847,23 @@ const SPACING_ROWS: readonly SpacingRow[] = [
     upstream: "cn-empty",
     map: (classes) => stepped(classes, "p"),
   },
+  {
+    rule: "cn-table-cell-spacing-sm",
+    upstream: "cn-table-cell",
+    map: (classes) => stepped(classes, "p"),
+  },
+  {
+    rule: "cn-table-head-spacing-sm",
+    upstream: "cn-table-head",
+    map: (classes) => {
+      // h is not a step of stepped().
+      const height: Record<string, string> = { "h-10": "h-8", "h-12": "h-10" }
+      return [
+        ...stepped(classes, "px"),
+        ...classes.split(/\s+/).flatMap((name) => height[name] ?? []),
+      ]
+    },
+  },
   // Not a spacing rule: the body's own padding, the header's, which must win
   // over cn-dialog-body's (the content's padding of a dialog).
   {

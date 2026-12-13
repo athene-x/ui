@@ -113,6 +113,7 @@
         "packages/ui/src/components/slider.tsx",
         "packages/ui/src/components/spinner.tsx",
         "packages/ui/src/components/switch.tsx",
+        "packages/ui/src/components/table.tsx",
         "packages/ui/src/components/tabs.tsx",
         "packages/ui/src/components/textarea.tsx",
         "packages/ui/src/components/toast.tsx",
