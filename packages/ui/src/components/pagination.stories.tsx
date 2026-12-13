@@ -321,6 +321,129 @@ export const Disabled: Story = {
   }),
 }
 
+// Stands for a router's link that cannot render without an `href`.
+function RouterLink({ href, children, ...props }: React.ComponentProps<"a">) {
+  if (href === undefined) throw new Error("RouterLink: href is required")
+  return (
+    <a data-router="" href={href} {...props}>
+      {children}
+    </a>
+  )
+}
+
+const onRouted = fn()
+const onElement = fn()
+
+export const Render: Story = {
+  beforeEach: () => {
+    onRouted.mockClear()
+    onElement.mockClear()
+    resetWarnings()
+    return spyOnConsole()
+  },
+  render: () => (
+    <Pagination>
+      <PaginationContent>
+        <PaginationItem>
+          <PaginationPrevious href="#previous" render={<RouterLink />} />
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationLink
+            href="#two"
+            isActive
+            aria-label="Page 2"
+            render={<RouterLink className="italic" onClick={onElement} />}
+            onClick={(event) => {
+              event.preventDefault()
+              onRouted()
+            }}
+          >
+            2
+          </PaginationLink>
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationLink
+            href="#from-part"
+            render={<RouterLink href="#from-element" />}
+          >
+            3
+          </PaginationLink>
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationLink
+            disabled
+            aria-label="Page 4"
+            render={
+              <RouterLink
+                href="#four"
+                className="italic"
+                data-testid="off"
+                onClick={onElement}
+              />
+            }
+            onClick={onRouted}
+          >
+            4
+          </PaginationLink>
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationNext
+            href="#next"
+            nextLabel="Next page"
+            showLabel={false}
+            render={<RouterLink />}
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const link = (name: string) => canvas.getByRole("link", { name })
+    const previous = link("Go to previous page")
+    await expect(previous).toHaveAttribute("data-router")
+    await expect(previous).toHaveAttribute("href", "#previous")
+    await expect(previous).toHaveAttribute("data-slot", "pagination-link")
+    await expect(previous).toHaveTextContent("Previous")
+
+    const current = link("Page 2")
+    await expect(current).toHaveAttribute("data-router")
+    await expect(current).toHaveAttribute("href", "#two")
+    await expect(current).toHaveAttribute("aria-current", "page")
+    await expect(current).toHaveAttribute("data-active", "true")
+    await expect(current).toHaveClass("italic", "group/button")
+    await userEvent.click(current)
+    await expect(onRouted).toHaveBeenCalledOnce()
+    // The element's own `onClick` runs too, while the link is enabled.
+    await expect(onElement).toHaveBeenCalledOnce()
+
+    // The element's own props win.
+    await expect(link("3")).toHaveAttribute("href", "#from-element")
+
+    const next = link("Next page")
+    await expect(next).toHaveAttribute("data-router")
+    await expect(next).toHaveAttribute("href", "#next")
+
+    // Disabled, the element is not mounted: a router's link needs an `href`.
+    const off = canvas.getByRole("button", { name: "Page 4" })
+    await expect(off.tagName).toBe("A")
+    await expect(off).not.toHaveAttribute("data-router")
+    await expect(off).not.toHaveAttribute("href")
+    await expect(off).toHaveAttribute("aria-disabled", "true")
+    await expect(off).toHaveAttribute("data-testid", "off")
+    await expect(off).toHaveClass("italic", "group/button")
+    onRouted.mockClear()
+    onElement.mockClear()
+    off.click()
+    off.focus()
+    await userEvent.keyboard("{Enter}")
+    await expect(onRouted).not.toHaveBeenCalled()
+    await expect(onElement).not.toHaveBeenCalled()
+
+    await expect(console.warn).not.toHaveBeenCalled()
+    await expect(console.error).not.toHaveBeenCalled()
+  }),
+}
+
 // `variant` wins over the one `isActive` picks.
 export const Variants: Story = {
   render: () => (
@@ -660,8 +783,8 @@ export const PaginationMatchesUpstream: Story = {
 
 /**
  * In every style the icon of `showLabel={false}` sits in the middle of a
- * square button, despite upstream's important padding on one side, and a
- * caller's class still wins.
+ * square button, with none of upstream's important padding on one side, and
+ * a caller's `px-*` wins.
  */
 export const PaginationIconOnlyInEveryStyle: Story = {
   render: () => (
@@ -687,7 +810,7 @@ export const PaginationIconOnlyInEveryStyle: Story = {
             <PaginationPrevious
               href="#"
               showLabel={false}
-              className="px-3!"
+              className="px-3"
               data-testid="caller-previous"
             />
           </PaginationItem>
@@ -695,7 +818,7 @@ export const PaginationIconOnlyInEveryStyle: Story = {
             <PaginationNext
               href="#"
               showLabel={false}
-              className="px-3!"
+              className="px-3"
               data-testid="caller-next"
             />
           </PaginationItem>

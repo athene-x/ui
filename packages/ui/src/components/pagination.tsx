@@ -1,8 +1,39 @@
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
+
+// Ours: without its text, a button takes no `cn-*` name of the direction, so
+// upstream's important padding does not push the icon off centre.
+const previousVariants = cva("", {
+  variants: {
+    showLabel: { true: "cn-pagination-previous", false: "" },
+  },
+})
+
+const nextVariants = cva("", {
+  variants: { showLabel: { true: "cn-pagination-next", false: "" } },
+})
+
+/**
+ * The `<a>` of a disabled link whose `render` element is not mounted, with
+ * what of that element's props is safe on an `<a>`.
+ */
+function disabledAnchor(
+  element: React.ReactElement,
+  props: React.ComponentProps<"a">
+) {
+  const own = element.props as React.ComponentProps<"a">
+  const kept = Object.fromEntries(
+    Object.entries(own).filter(([name]) =>
+      /^(?:data-.+|aria-.+|id|title|style|className|children)$/.test(name)
+    )
+  )
+  return React.createElement("a", { ...props, ...kept })
+}
 
 function Pagination({
   className,
@@ -55,7 +86,13 @@ type PaginationLinkProps = {
   | "loading"
   | "loadingLabel"
 > &
-  React.ComponentProps<"a">
+  React.ComponentProps<"a"> & {
+    /**
+     * Element to render instead of the `<a>`, such as a router's link. Its
+     * props win, and class names merge. A disabled link does not mount it.
+     */
+    render?: RenderProp["render"]
+  }
 
 function PaginationLink({
   className,
@@ -69,8 +106,24 @@ function PaginationLink({
   href,
   onClick,
   children,
+  render,
   ...props
 }: PaginationLinkProps) {
+  const anchorProps = {
+    "aria-current": isActive ? ("page" as const) : undefined,
+    "data-slot": "pagination-link",
+    "data-active": isActive,
+    ...props,
+    // Without `href` Button treats it as a disabled button, not a link.
+    href: disabled ? undefined : href,
+  }
+  // A router's link cannot do without its `href`, so a disabled link is a
+  // plain `<a>`.
+  const anchor =
+    disabled && React.isValidElement(render)
+      ? disabledAnchor(render, anchorProps)
+      : renderElement(render, "a", anchorProps)
+
   return (
     <Button
       variant={variant}
@@ -88,16 +141,7 @@ function PaginationLink({
       loadingLabel={loadingLabel}
       // On Button, so that it is not called while disabled or loading.
       onClick={onClick as React.ComponentProps<typeof Button>["onClick"]}
-      render={
-        <a
-          aria-current={isActive ? "page" : undefined}
-          data-slot="pagination-link"
-          data-active={isActive}
-          {...props}
-          // Without `href` Button treats it as a disabled button, not a link.
-          href={disabled ? undefined : href}
-        />
-      }
+      render={anchor}
     >
       {children}
     </Button>
@@ -121,8 +165,7 @@ function PaginationPrevious({
     <PaginationLink
       aria-label={previousLabel}
       size={showLabel ? "default" : "icon"}
-      // `px-0!`: upstream's important padding would push the icon off centre.
-      className={cn("cn-pagination-previous", !showLabel && "px-0!", className)}
+      className={cn(previousVariants({ showLabel }), className)}
       {...props}
     >
       <IconPlaceholder
@@ -160,8 +203,7 @@ function PaginationNext({
     <PaginationLink
       aria-label={nextLabel}
       size={showLabel ? "default" : "icon"}
-      // `px-0!`: upstream's important padding would push the icon off centre.
-      className={cn("cn-pagination-next", !showLabel && "px-0!", className)}
+      className={cn(nextVariants({ showLabel }), className)}
       {...props}
     >
       {showLabel && (
