@@ -81,8 +81,9 @@ function SheetContent({
         className={cn(
           "cn-sheet-content data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem]",
           // Only with a SheetBody: a sheet at the top or bottom stays on the
-          // screen and the body shrinks and scrolls.
-          "has-data-[slot=sheet-body]:max-h-full",
+          // screen and the body shrinks and scrolls. Under :where() the cap
+          // adds no specificity, so a max-h-* class of the caller's wins.
+          "[:where(&:has([data-slot=sheet-body]))]:max-h-full",
           sheetContentVariants({ spacing }),
           className
         )}

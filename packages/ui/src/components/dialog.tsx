@@ -237,9 +237,9 @@ function DialogBody({
         // vertical padding (offset by the margin) leaves room for the focus
         // rings of the first and last fields.
         "cn-dialog-body -mx-[var(--dialog-body-bleed,var(--dialog-body-padding))] -my-1 min-h-0 overflow-y-auto overscroll-contain border-y border-transparent px-(--dialog-body-padding) py-1 transition-colors outline-none focus-visible:ring-inset data-overflow-bottom:border-b-border data-overflow-top:border-t-border",
-        // First in the content of a dialog or a sheet (SheetBody is a
-        // DialogBody) (a hidden title placed first does not count;
-        // a wrapper such as a <form className="contents"> is seen through):
+        // First in the content of a dialog, or of a sheet, as SheetBody is a
+        // DialogBody. A hidden title placed first does not count, and a
+        // wrapper such as a <form className="contents"> is seen through:
         // reach the top edge, pad like the content and drop the divider.
         "[&:is(:is([data-slot=dialog-content],[data-slot=sheet-content])>:first-child,:is([data-slot=dialog-content],[data-slot=sheet-content])>.sr-only:first-child+*,:is([data-slot=dialog-content],[data-slot=sheet-content])>:first-child>:first-child,:is([data-slot=dialog-content],[data-slot=sheet-content])>.sr-only:first-child+*>:first-child)]:-mt-[var(--dialog-body-bleed,var(--dialog-body-padding))] [&:is(:is([data-slot=dialog-content],[data-slot=sheet-content])>:first-child,:is([data-slot=dialog-content],[data-slot=sheet-content])>.sr-only:first-child+*,:is([data-slot=dialog-content],[data-slot=sheet-content])>:first-child>:first-child,:is([data-slot=dialog-content],[data-slot=sheet-content])>.sr-only:first-child+*>:first-child)]:rounded-t-[inherit] [&:is(:is([data-slot=dialog-content],[data-slot=sheet-content])>:first-child,:is([data-slot=dialog-content],[data-slot=sheet-content])>.sr-only:first-child+*,:is([data-slot=dialog-content],[data-slot=sheet-content])>:first-child>:first-child,:is([data-slot=dialog-content],[data-slot=sheet-content])>.sr-only:first-child+*>:first-child)]:border-t-0 [&:is(:is([data-slot=dialog-content],[data-slot=sheet-content])>:first-child,:is([data-slot=dialog-content],[data-slot=sheet-content])>.sr-only:first-child+*,:is([data-slot=dialog-content],[data-slot=sheet-content])>:first-child>:first-child,:is([data-slot=dialog-content],[data-slot=sheet-content])>.sr-only:first-child+*>:first-child)]:pt-(--dialog-body-padding)",
         // ...and keep clear of the built-in X, when there is one.

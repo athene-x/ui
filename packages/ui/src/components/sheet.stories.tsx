@@ -283,6 +283,32 @@ export const LongContent: Story = {
   },
 }
 
+// Runs in every style: the cap a SheetBody brings is only a default, so a
+// max height the caller passes wins over it.
+export const CallerMaxHeightWins: Story = {
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetContent side="bottom" className="max-h-[50vh]">
+        <SheetHeader>
+          <SheetTitle>Transcript</SheetTitle>
+        </SheetHeader>
+        <SheetBody>
+          <ol className="grid gap-4">{messages}</ol>
+        </SheetBody>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const sheet = await findSheet("Transcript")
+    await expect(getComputedStyle(sheet).maxHeight).toBe(
+      `${window.innerHeight / 2}px`
+    )
+    await expect(sheet.getBoundingClientRect().height).toBeLessThanOrEqual(
+      window.innerHeight / 2 + 0.5
+    )
+  },
+}
+
 const outsideAction = fn()
 
 function NonModalExample() {
