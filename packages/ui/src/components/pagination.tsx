@@ -24,7 +24,7 @@ const nextVariants = cva("", {
  */
 function disabledAnchor(
   element: React.ReactElement,
-  props: React.ComponentProps<"a">
+  props: Parameters<typeof renderElement>[2]
 ) {
   const own = element.props as React.ComponentProps<"a">
   const kept = Object.fromEntries(
@@ -32,7 +32,8 @@ function disabledAnchor(
       /^(?:data-.+|aria-.+|id|title|style|className|children)$/.test(name)
     )
   )
-  return React.createElement("a", { ...props, ...kept })
+  // As on an enabled link: the element's props win, and the styles merge.
+  return renderElement(React.createElement("a", kept), "a", props)
 }
 
 function Pagination({

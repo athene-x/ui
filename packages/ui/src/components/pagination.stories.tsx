@@ -373,10 +373,12 @@ export const Render: Story = {
           <PaginationLink
             disabled
             aria-label="Page 4"
+            style={{ textIndent: "1px", letterSpacing: "1px" }}
             render={
               <RouterLink
                 href="#four"
                 className="italic"
+                style={{ letterSpacing: "2px", wordSpacing: "2px" }}
                 data-testid="off"
                 onClick={onElement}
               />
@@ -431,6 +433,10 @@ export const Render: Story = {
     await expect(off).toHaveAttribute("aria-disabled", "true")
     await expect(off).toHaveAttribute("data-testid", "off")
     await expect(off).toHaveClass("italic", "group/button")
+    // Both styles, and the element's own wins, as on an enabled link.
+    await expect(off.style.textIndent).toBe("1px")
+    await expect(off.style.wordSpacing).toBe("2px")
+    await expect(off.style.letterSpacing).toBe("2px")
     onRouted.mockClear()
     onElement.mockClear()
     off.click()
