@@ -375,4 +375,11 @@
   .cn-bubble-content-spacing-sm {
     @apply px-2 py-1;
   }
+
+  /* MARK: Attachment */
+  /* The size of cn-attachment-description, and cn-attachment-content's side
+     padding in a vertical card. */
+  .cn-attachment-status {
+    @apply text-xs group-data-[orientation=vertical]/attachment:px-1;
+  }
 }

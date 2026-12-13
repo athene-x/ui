@@ -23,16 +23,37 @@ const attachmentVariants = cva(
   }
 )
 
+// Ours: the status labels. The status exists only when the label of the current
+// `state` is passed; it takes its own line, without widening the card.
 function Attachment({
   className,
   state = "done",
   size = "default",
   orientation = "horizontal",
+  idleLabel,
+  uploadingLabel,
+  processingLabel,
+  errorLabel,
+  doneLabel,
+  children,
   ...props
 }: React.ComponentProps<"div"> &
   VariantProps<typeof attachmentVariants> & {
     state?: "idle" | "uploading" | "processing" | "error" | "done"
+    idleLabel?: string
+    uploadingLabel?: string
+    processingLabel?: string
+    errorLabel?: string
+    doneLabel?: string
   }) {
+  const statusLabel = {
+    idle: idleLabel,
+    uploading: uploadingLabel,
+    processing: processingLabel,
+    error: errorLabel,
+    done: doneLabel,
+  }[state]
+
   return (
     <div
       data-slot="attachment"
@@ -41,7 +62,17 @@ function Attachment({
       data-orientation={orientation}
       className={cn(attachmentVariants({ size, orientation }), className)}
       {...props}
-    />
+    >
+      {children}
+      {statusLabel !== undefined && (
+        <output
+          data-slot="attachment-status"
+          className="cn-attachment-status w-full basis-full wrap-anywhere text-muted-foreground [contain:inline-size] group-data-[state=error]/attachment:text-[color:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))] empty:sr-only"
+        >
+          {statusLabel}
+        </output>
+      )}
+    </div>
   )
 }
 
@@ -145,10 +176,13 @@ function AttachmentAction({
   className,
   variant,
   size = "icon-xs",
+  actionLabel,
+  "aria-label": ariaLabel,
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button> & { actionLabel?: string }) {
   return (
     <Button
+      aria-label={ariaLabel ?? actionLabel}
       data-slot="attachment-action"
       variant={variant ?? "ghost"}
       size={size}
@@ -162,13 +196,16 @@ function AttachmentTrigger({
   className,
   render,
   type,
+  openLabel,
+  "aria-label": ariaLabel,
   ...props
-}: useRender.ComponentProps<"button">) {
+}: useRender.ComponentProps<"button"> & { openLabel?: string }) {
   return useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
       {
         type: render ? type : (type ?? "button"),
+        "aria-label": ariaLabel ?? openLabel,
         className: cn(
           "cn-attachment-trigger absolute inset-0 z-10 outline-none",
           className
