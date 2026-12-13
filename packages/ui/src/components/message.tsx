@@ -1,6 +1,8 @@
 import { cn } from "cn"
 import * as React from "react"
 
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
+
 function MessageGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -11,22 +13,23 @@ function MessageGroup({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+// Ours: `render`, through renderElement (no hook, as this file has no
+// "use client"). Without it the element is upstream's.
 function Message({
   className,
   align = "start",
+  render,
   ...props
-}: React.ComponentProps<"div"> & { align?: "start" | "end" }) {
-  return (
-    <div
-      data-slot="message"
-      data-align={align}
-      className={cn(
-        "cn-message group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse",
-        className
-      )}
-      {...props}
-    />
-  )
+}: React.ComponentProps<"div"> & RenderProp & { align?: "start" | "end" }) {
+  return renderElement(render, "div", {
+    "data-slot": "message",
+    "data-align": align,
+    className: cn(
+      "cn-message group/message relative flex w-full min-w-0 data-[align=end]:flex-row-reverse",
+      className
+    ),
+    ...props,
+  })
 }
 
 function MessageAvatar({ className, ...props }: React.ComponentProps<"div">) {
@@ -68,7 +71,18 @@ function MessageHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function MessageFooter({ className, ...props }: React.ComponentProps<"div">) {
+// Ours: `loading` and `loadingLabel`. The status exists only when `loading` is
+// passed, and stays (empty) when it is false, so a change is announced.
+function MessageFooter({
+  className,
+  loading,
+  loadingLabel = "Sending message",
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  loading?: boolean
+  loadingLabel?: string
+}) {
   return (
     <div
       data-slot="message-footer"
@@ -77,7 +91,14 @@ function MessageFooter({ className, ...props }: React.ComponentProps<"div">) {
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {loading !== undefined && (
+        <output data-slot="message-status">
+          {loading ? loadingLabel : null}
+        </output>
+      )}
+    </div>
   )
 }
 

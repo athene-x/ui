@@ -249,6 +249,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "label",
     "marker",
     "menubar",
+    "message",
     "native-select",
     "navigation-menu",
     "pagination",
