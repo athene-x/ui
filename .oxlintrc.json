@@ -73,6 +73,7 @@
         "packages/ui/src/components/calendar.tsx",
         "packages/ui/src/components/checkbox.tsx",
         "packages/ui/src/components/combobox.tsx",
+        "packages/ui/src/components/command.tsx",
         "packages/ui/src/components/context-menu.tsx",
         "packages/ui/src/components/dialog.tsx",
         "packages/ui/src/components/drawer.tsx",

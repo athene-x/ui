@@ -247,4 +247,8 @@
   .cn-menubar-size-lg {
     @apply h-9 **:data-[slot=menubar-trigger]:py-1;
   }
+
+  .cn-command-spacing-sm {
+    @apply **:data-[slot=command-item]:py-1;
+  }
 }

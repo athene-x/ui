@@ -1,5 +1,6 @@
 "use client"
 
+import { cva } from "class-variance-authority"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
 import * as React from "react"
@@ -10,6 +11,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@athene-x/ui/components/dialog"
 import {
   InputGroup,
@@ -17,15 +19,33 @@ import {
 } from "@athene-x/ui/components/input-group"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
+// Our name goes through cva because the style transform only resolves a cn-*
+// name that is a plain string. The rule sits on the command and reaches the
+// items by their data-slot.
+const commandVariants = cva("", {
+  variants: {
+    spacing: {
+      default: "",
+      sm: "cn-command-spacing-sm",
+    },
+  },
+})
+
 function Command({
   className,
+  spacing,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive>) {
+}: React.ComponentProps<typeof CommandPrimitive> & {
+  /** Padding of the items: `sm` is one step under the default. */
+  spacing?: "default" | "sm"
+}) {
   return (
     <CommandPrimitive
       data-slot="command"
+      data-spacing={spacing}
       className={cn(
         "cn-command flex size-full flex-col overflow-hidden",
+        commandVariants({ spacing }),
         className
       )}
       {...props}
@@ -39,6 +59,11 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  trigger,
+  width,
+  closeLabel,
+  initialFocus,
+  finalFocus,
   ...props
 }: Omit<React.ComponentProps<typeof Dialog>, "children"> & {
   title?: string
@@ -46,9 +71,16 @@ function CommandDialog({
   className?: string
   showCloseButton?: boolean
   children: React.ReactNode
-}) {
+  /** A button that opens the dialog and gets the focus back when it closes. */
+  trigger?: React.ReactElement
+} & Pick<
+    React.ComponentProps<typeof DialogContent>,
+    "width" | "closeLabel" | "initialFocus" | "finalFocus"
+  >) {
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
   return (
     <Dialog {...props}>
+      {trigger && <DialogTrigger ref={triggerRef} render={trigger} />}
       <DialogHeader className="sr-only">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
@@ -59,6 +91,11 @@ function CommandDialog({
           className
         )}
         showCloseButton={showCloseButton}
+        width={width}
+        closeLabel={closeLabel}
+        initialFocus={initialFocus}
+        // With a trigger, the focus returns to it however the dialog opened.
+        finalFocus={finalFocus ?? (trigger ? triggerRef : undefined)}
       >
         {children}
       </DialogContent>
@@ -68,11 +105,15 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  groupClassName,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  /** Class name of the box around the input; `className` styles the input. */
+  groupClassName?: string
+}) {
   return (
     <div data-slot="command-input-wrapper" className="cn-command-input-wrapper">
-      <InputGroup className="cn-command-input-group">
+      <InputGroup className={cn("cn-command-input-group", groupClassName)}>
         <CommandPrimitive.Input
           data-slot="command-input"
           className={cn(
@@ -114,14 +155,67 @@ function CommandList({
 
 function CommandEmpty({
   className,
+  children,
+  emptyLabel,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
+}: React.ComponentProps<typeof CommandPrimitive.Empty> & {
+  /** The message when there are no children. */
+  emptyLabel?: string
+}) {
+  const content = children ?? emptyLabel
+  // a11y: a listbox that holds only text fails axe (aria-required-children),
+  // so the message is a disabled option, outside cmdk's selection. With
+  // `asChild` the children are the element itself and stay as they are.
+  const named =
+    !props.asChild && content != null && content !== false && content !== ""
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
       className={cn("cn-command-empty", className)}
       {...props}
-    />
+    >
+      {named ? (
+        // `contents` keeps the caller's layout classes on Empty working.
+        <div
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an <option> is only valid in a <select>
+          role="option"
+          aria-disabled="true"
+          aria-selected={false}
+          className="contents"
+        >
+          {content}
+        </div>
+      ) : (
+        content
+      )}
+    </CommandPrimitive.Empty>
+  )
+}
+
+/**
+ * A progress line for results that are on their way. Render it beside
+ * CommandList, not inside: a listbox cannot hold a progressbar.
+ */
+function CommandLoading({
+  className,
+  children,
+  loadingLabel = "Loading commands",
+  label = loadingLabel,
+  ...props
+}: React.ComponentProps<typeof CommandPrimitive.Loading> & {
+  /** The message, and the accessible name of the progressbar. */
+  loadingLabel?: string
+}) {
+  return (
+    <CommandPrimitive.Loading
+      data-slot="command-loading"
+      label={label}
+      // The empty message's look: both are a status line under the input.
+      className={cn("cn-command-empty", className)}
+      {...props}
+    >
+      {children ?? loadingLabel}
+    </CommandPrimitive.Loading>
   )
 }
 
@@ -201,4 +295,5 @@ export {
   CommandItem,
   CommandShortcut,
   CommandSeparator,
+  CommandLoading,
 }

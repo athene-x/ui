@@ -731,6 +731,15 @@ const SPACING_ROWS: readonly SpacingRow[] = [
   ...menuRows("cn-context-menu-content-spacing-sm", "context-menu"),
   // MenubarContent is a DropdownMenuContent with rows of its own slots.
   ...menuRows("cn-dropdown-menu-content-spacing-sm", "menubar"),
+  {
+    rule: "cn-command-spacing-sm",
+    upstream: "cn-command-item",
+    map: (classes) =>
+      [
+        ...stepped(classes, "py"),
+        ...(classes.split(/\s+/).includes("min-h-7") ? ["min-h-6"] : []),
+      ].map((name) => `**:data-[slot=command-item]:${name}`),
+  },
   // A sheet's content has no padding: the rule reaches the header and footer
   // by their slots, one step under their own padding, and the body, which
   // pads as the header does.

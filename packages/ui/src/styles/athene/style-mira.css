@@ -247,4 +247,8 @@
   .cn-menubar-size-lg {
     @apply h-10 **:data-[slot=menubar-trigger]:py-[calc(--spacing(1.35))];
   }
+
+  .cn-command-spacing-sm {
+    @apply **:data-[slot=command-item]:min-h-6 **:data-[slot=command-item]:py-1;
+  }
 }
