@@ -47,27 +47,6 @@ async function settle(element: HTMLElement) {
   )
 }
 
-/**
- * Asserts that no popup of one group covers a popup of the other, so axe sees
- * both. A submenu overlaps its own parent's edge, as upstream places it.
- */
-async function expectApart(one: HTMLElement[], other: HTMLElement[]) {
-  const covered = one.flatMap((first) => {
-    const a = first.getBoundingClientRect()
-    return other
-      .map((second) => second.getBoundingClientRect())
-      .filter(
-        (b) =>
-          a.left < b.right &&
-          b.left < a.right &&
-          a.top < b.bottom &&
-          b.top < a.bottom
-      )
-      .map((b) => `${a.x},${a.y} and ${b.x},${b.y}`)
-  })
-  await expect(covered).toEqual([])
-}
-
 async function findPopup(testId: string): Promise<HTMLElement> {
   const popup = await screen.findByTestId(testId)
   await settle(popup)
@@ -352,7 +331,6 @@ function OpenMenu({
   className,
   itemClassName,
   still = false,
-  sideOffset,
 }: {
   id: string
   spacing?: Spacing
@@ -361,7 +339,6 @@ function OpenMenu({
   itemClassName?: string
   /** No zoom on the menu, so that the submenu measures a row at rest. */
   still?: boolean
-  sideOffset?: number
 }) {
   const Content = upstream ? UpstreamContextMenuContent : ContextMenuContent
   const SubContent = upstream
@@ -375,7 +352,6 @@ function OpenMenu({
         data-testid={id}
         aria-label={id}
         {...ours}
-        {...(sideOffset !== undefined && { sideOffset })}
         className={cn(
           "w-56",
           still && "animate-none! transition-none!",
@@ -482,6 +458,9 @@ const PADDING_BELOW: Record<string, string> = {
   "4px": "2px",
 }
 
+// This story reads computed sizes and is not the axe coverage of the open menu:
+// an open context menu is modal, so with several open each one is under
+// `aria-hidden` for another, and axe skips its role rules. MatrixOpen is.
 export const ContextMenuSpacingInEveryStyle: Story = {
   render: () => (
     <div className="h-96">
@@ -525,30 +504,32 @@ export const ContextMenuSpacingInEveryStyle: Story = {
   },
 }
 
-// Held open together. No right click has placed them, so both would sit in the
-// same corner; `sideOffset` moves the second one aside.
-export const MatrixOpen: Story = {
-  render: () => (
-    <div className="h-96">
-      {(["default", "sm"] as const).map((spacing) => (
-        <OpenMenu
-          key={spacing}
-          id={spacing}
-          spacing={spacing}
-          sideOffset={spacing === "sm" ? 480 : 0}
-        />
-      ))}
-    </div>
-  ),
-  // Not a reference play: axe checks the open menus in every style, after
-  // this has seen them.
-  play: async () => {
-    const popups: HTMLElement[] = []
-    for (const id of ["default", "default-sub", "sm", "sm-sub"]) {
-      popups.push(await findPopup(id))
-    }
-    await waitFor(() => expectApart(popups.slice(0, 2), popups.slice(2)))
-  },
+// One menu to a story: an open context menu is modal, and a second one would
+// put it under `aria-hidden`, where axe checks none of its role rules.
+function matrixOpen(spacing: Spacing): Story {
+  return {
+    render: () => (
+      <div className="h-96">
+        <OpenMenu id={spacing} spacing={spacing} />
+      </div>
+    ),
+    // Not a reference play: axe checks the open menu in every style, after
+    // this has seen it.
+    play: async () => {
+      for (const id of [spacing, `${spacing}-sub`]) {
+        const popup = await findPopup(id)
+        await waitFor(() =>
+          expect(popup.closest('[aria-hidden="true"]')).toBeNull()
+        )
+      }
+    },
+  }
 }
 
+export const MatrixOpen: Story = matrixOpen("default")
+
+export const MatrixOpenSm: Story = matrixOpen("sm")
+
 export const MatrixOpenDark: Story = inDark(MatrixOpen)
+
+export const MatrixOpenSmDark: Story = inDark(MatrixOpenSm)
