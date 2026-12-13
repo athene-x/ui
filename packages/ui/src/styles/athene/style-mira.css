@@ -207,4 +207,10 @@
   .cn-tooltip-content-spacing-sm {
     @apply px-2 py-1;
   }
+
+  /* MARK: Dropdown menu */
+  /* One step under upstream's py-1 (checkbox and radio rows py-1.5) and min-h-7 on each row. The name sits on the content and reaches the rows by selector, so it is more specific than a class on a row */
+  .cn-dropdown-menu-content-spacing-sm {
+    @apply **:data-[slot=dropdown-menu-checkbox-item]:min-h-6 **:data-[slot=dropdown-menu-checkbox-item]:py-1 **:data-[slot=dropdown-menu-item]:min-h-6 **:data-[slot=dropdown-menu-item]:py-0.5 **:data-[slot=dropdown-menu-radio-item]:min-h-6 **:data-[slot=dropdown-menu-radio-item]:py-1 **:data-[slot=dropdown-menu-sub-trigger]:min-h-6 **:data-[slot=dropdown-menu-sub-trigger]:py-0.5;
+  }
 }

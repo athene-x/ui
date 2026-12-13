@@ -1,12 +1,27 @@
 "use client"
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
+import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import * as React from "react"
 
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
+// Our name goes through cva because the style transform only resolves a cn-*
+// name that is a plain string. The rule sits on the content and reaches the
+// rows by their data-slot.
+const dropdownMenuContentVariants = cva("", {
+  variants: {
+    spacing: {
+      default: "",
+      sm: "cn-dropdown-menu-content-spacing-sm",
+    },
+  },
+})
+
+function DropdownMenu<Payload = unknown>({
+  ...props
+}: MenuPrimitive.Root.Props<Payload>) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
 }
 
@@ -14,7 +29,9 @@ function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
   return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
 }
 
-function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
+function DropdownMenuTrigger<Payload = unknown>({
+  ...props
+}: MenuPrimitive.Trigger.Props<Payload>) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 }
 
@@ -24,15 +41,23 @@ function DropdownMenuContent({
   side = "bottom",
   sideOffset = 4,
   className,
+  collisionPadding,
+  container,
+  spacing,
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
+    "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding"
+  > &
+  Pick<MenuPrimitive.Portal.Props, "container"> & {
+    /** Padding of the rows: `sm` is one step under upstream's. */
+    spacing?: "default" | "sm"
+  }) {
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal container={container}>
       <MenuPrimitive.Positioner
+        collisionPadding={collisionPadding}
         className="isolate z-50 outline-none"
         align={align}
         alignOffset={alignOffset}
@@ -41,8 +66,10 @@ function DropdownMenuContent({
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
+          data-spacing={spacing}
           className={cn(
             "cn-dropdown-menu-content cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none data-closed:overflow-hidden",
+            dropdownMenuContentVariants({ spacing }),
             className
           )}
           {...props}

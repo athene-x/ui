@@ -74,6 +74,7 @@
         "packages/ui/src/components/checkbox.tsx",
         "packages/ui/src/components/combobox.tsx",
         "packages/ui/src/components/dialog.tsx",
+        "packages/ui/src/components/dropdown-menu.tsx",
         "packages/ui/src/components/field.tsx",
         "packages/ui/src/components/hover-card.tsx",
         "packages/ui/src/components/input.tsx",

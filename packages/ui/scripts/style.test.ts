@@ -687,6 +687,24 @@ type SpacingRow = {
 }
 
 /**
+ * The rows of a menu's `spacing="sm"` rule. It sits on the content and reaches
+ * each kind of row by its data-slot, one step under that row's own padding and
+ * `min-h-7` (plan M2c, decision C1).
+ */
+function menuRows(rule: string, slotPrefix: string): SpacingRow[] {
+  return ["item", "checkbox-item", "radio-item", "sub-trigger"].map((kind) => ({
+    rule,
+    upstream: `cn-${slotPrefix}-${kind}`,
+    map: (classes) =>
+      [
+        ...stepped(classes, "py"),
+        // min-h is not a step of the table.
+        ...(classes.split(/\s+/).includes("min-h-7") ? ["min-h-6"] : []),
+      ].map((name) => `**:data-[slot=${slotPrefix}-${kind}]:${name}`),
+  }))
+}
+
+/**
  * Each component task that adds a `-spacing-sm` rule adds its row (plan M2c,
  * decision C1). Overlays whose footer and body follow use
  * overlaySpacingProblems instead.
@@ -707,6 +725,7 @@ const SPACING_ROWS: readonly SpacingRow[] = [
     upstream: "cn-tooltip-content",
     map: (classes) => stepped(classes, "p", "px", "py"),
   },
+  ...menuRows("cn-dropdown-menu-content-spacing-sm", "dropdown-menu"),
 ]
 
 async function loadStyleMaps(style: StyleName) {

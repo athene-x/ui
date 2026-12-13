@@ -225,6 +225,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "checkbox",
     "combobox",
     "dialog",
+    "dropdown-menu",
     "field",
     "hover-card",
     "input",
