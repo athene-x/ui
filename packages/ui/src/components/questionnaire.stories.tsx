@@ -587,14 +587,19 @@ const planItems: readonly QuestionnaireItemDefinition[] = [
 
 const submitted = fn()
 
-/** A last (or, with `first`, a first of two) question and a Submit. */
+/**
+ * A last (or, with `first`, a first of two) optional question and a Submit,
+ * with `skip` a Skip too.
+ */
 function SubmitCase({
   testId,
   first = false,
+  skip = false,
   ...props
 }: React.ComponentProps<typeof QuestionnaireSubmit> & {
   testId: string
   first?: boolean
+  skip?: boolean
 }) {
   return (
     <Questionnaire
@@ -618,6 +623,7 @@ function SubmitCase({
         <QuestionnaireInput aria-label="Plan" defaultValue="Team" />
       </QuestionnaireItem>
       <QuestionnaireActions>
+        {skip && <QuestionnaireSkip />}
         <QuestionnaireSubmit {...props} />
       </QuestionnaireActions>
     </Questionnaire>
@@ -671,6 +677,23 @@ export const SubmitLoadingInEveryStyle: Story = {
         loading
         render={<button data-own="yes" />}
       />
+      {[undefined, true].map((loading) => (
+        <SubmitCase
+          key={String(loading)}
+          testId={loading ? "true-fn" : "bare-fn"}
+          loading={loading}
+          render={(props, state) => (
+            <button
+              {...props}
+              data-state-visible={String(state.visible)}
+              data-state-shortcut={String(state.shortcut)}
+              data-state-status={String(state.status)}
+              data-state-disabled={String(state.disabled)}
+            />
+          )}
+        />
+      ))}
+      <SubmitCase testId="true-skip" loading skip />
     </div>
   ),
   play: async ({ canvas }) => {
@@ -780,6 +803,44 @@ export const SubmitLoadingInEveryStyle: Story = {
     await expect(own).toHaveAttribute("data-own", "yes")
     await expect(own).toHaveAttribute("aria-busy", "true")
     await expect(submitOf("true")).not.toHaveAttribute("data-own")
+
+    // A function `render` gets the primitive's state on both paths; while
+    // loading, `disabled` is true.
+    const stateOf = (id: string) =>
+      ["visible", "shortcut", "status", "disabled"].map((name) =>
+        submitOf(id).getAttribute(`data-state-${name}`)
+      )
+    await expect(stateOf("bare-fn")).toEqual([
+      "true",
+      "Enter",
+      "answered",
+      "false",
+    ])
+    await expect(stateOf("true-fn")).toEqual([
+      "true",
+      "Enter",
+      "answered",
+      "true",
+    ])
+    await expect(submitOf("true-fn")).toHaveAttribute("aria-busy", "true")
+
+    // While loading, Ctrl+Enter in the form and Skip on an optional last
+    // question still submit (README says so). Ctrl+Enter on the busy button
+    // itself does not: Button stops its keys while it is disabled.
+    submitted.mockClear()
+    loading.focus()
+    await userEvent.keyboard("{Control>}{Enter}{/Control}")
+    await expect(submitted).not.toHaveBeenCalled()
+    submitOf("false").focus()
+    await userEvent.keyboard("{Control>}{Enter}{/Control}")
+    await expect(submitted.mock.calls).toEqual([["false"]])
+    within(form("true")).getByRole("textbox").focus()
+    await userEvent.keyboard("{Control>}{Enter}{/Control}")
+    await expect(submitted.mock.calls).toEqual([["false"], ["true"]])
+    await userEvent.click(
+      within(form("true-skip")).getByRole("button", { name: "Skip" })
+    )
+    await waitFor(() => expect(submitted).toHaveBeenLastCalledWith("true-skip"))
   },
 }
 

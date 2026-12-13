@@ -363,7 +363,8 @@ function QuestionnaireNext({
 // Ours: `loading` and `loadingLabel`. Without `loading` this is upstream's
 // element and classes; with it (even `false`), the primitive renders our
 // Button, which adds the same buttonVariants classes and the loading state,
-// and a `render` of the caller's goes to Button.
+// and a `render` of the caller's goes to Button. A render function still gets
+// the primitive's state, with `disabled` also true while Button is disabled.
 function QuestionnaireSubmit({
   children,
   className,
@@ -376,8 +377,12 @@ function QuestionnaireSubmit({
 }: React.ComponentProps<typeof QuestionnairePrimitive.Submit> &
   Pick<React.ComponentProps<typeof Button>, "size" | "variant"> & {
     /**
-     * Shows a spinner and blocks clicks while the answers are sent. Pass it
-     * (even as `false`) from the first render, as on `Button`.
+     * Shows a spinner and blocks the button while the answers are sent. Pass
+     * it (even as `false`) from the first render, as on `Button`. The form
+     * can still submit without the button: Enter on an answer, Ctrl or
+     * Meta+Enter from its other controls (not from the busy button), and
+     * Skip on an optional last question. Ignore submits in `onSubmit` while
+     * loading.
      */
     loading?: boolean
     /** Announced to screen readers while loading. */
@@ -395,16 +400,33 @@ function QuestionnaireSubmit({
         className
       )}
       render={
-        asButton ? (
+        !asButton ? (
+          render
+        ) : typeof render === "function" ? (
+          (buttonProps, state) => (
+            <Button
+              {...buttonProps}
+              size={size}
+              variant={variant}
+              loading={loading}
+              loadingLabel={loadingLabel}
+              // The primitive's render types allow null and looser props.
+              render={(elementProps, buttonState) =>
+                render(elementProps as Record<string, unknown>, {
+                  ...state,
+                  disabled: state.disabled || buttonState.disabled,
+                }) as React.ReactElement
+              }
+            />
+          )
+        ) : (
           <Button
             size={size}
             variant={variant}
             loading={loading}
             loadingLabel={loadingLabel}
-            render={render as React.ComponentProps<typeof Button>["render"]}
+            render={render}
           />
-        ) : (
-          render
         )
       }
       {...props}
