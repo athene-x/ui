@@ -7,8 +7,21 @@ import * as React from "react"
 function ScrollArea({
   className,
   children,
+  orientation,
+  regionLabel,
+  viewportProps: { className: viewportClassName, ...viewportProps } = {},
   ...props
-}: ScrollAreaPrimitive.Root.Props) {
+}: ScrollAreaPrimitive.Root.Props & {
+  /** The axes that scroll. Without it the area is upstream's. */
+  orientation?: "vertical" | "horizontal" | "both"
+  /** Makes the viewport a region with this accessible name. */
+  regionLabel?: string
+  /** Props of the viewport, such as `ref` and `onScroll`. */
+  viewportProps?: Omit<
+    ScrollAreaPrimitive.Viewport.Props,
+    "children" | "className"
+  > & { className?: string }
+}) {
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
@@ -17,12 +30,31 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="cn-scroll-area-viewport size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
+        {...(regionLabel && { role: "region", "aria-label": regionLabel })}
+        {...viewportProps}
+        className={cn(
+          "cn-scroll-area-viewport size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1",
+          // Base UI sets `overflow: scroll` inline, hence the `!`.
+          orientation === "vertical" && "overflow-x-hidden!",
+          orientation === "horizontal" && "overflow-y-hidden!",
+          viewportClassName
+        )}
       >
-        {children}
+        {orientation === "horizontal" || orientation === "both" ? (
+          <ScrollAreaPrimitive.Content data-slot="scroll-area-content">
+            {children}
+          </ScrollAreaPrimitive.Content>
+        ) : (
+          children
+        )}
       </ScrollAreaPrimitive.Viewport>
-      <ScrollBar />
-      <ScrollAreaPrimitive.Corner />
+      {orientation !== "horizontal" && <ScrollBar />}
+      {(orientation === "horizontal" || orientation === "both") && (
+        <ScrollBar orientation="horizontal" />
+      )}
+      {(orientation === undefined || orientation === "both") && (
+        <ScrollAreaPrimitive.Corner />
+      )}
     </ScrollAreaPrimitive.Root>
   )
 }

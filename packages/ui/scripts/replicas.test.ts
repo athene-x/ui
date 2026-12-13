@@ -240,6 +240,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "native-select",
     "popover",
     "radio-group",
+    "scroll-area",
     "select",
     "separator",
     "sheet",
