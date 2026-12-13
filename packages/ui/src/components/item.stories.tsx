@@ -38,13 +38,13 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const Bell = () => (
+const Info = () => (
   <IconPlaceholder
-    lucide="BellIcon"
-    tabler="IconBell"
-    hugeicons="Notification01Icon"
-    phosphor="BellIcon"
-    remixicon="RiNotification3Line"
+    lucide="InfoIcon"
+    tabler="IconInfoCircle"
+    hugeicons="InformationCircleIcon"
+    phosphor="InfoIcon"
+    remixicon="RiInformationLine"
   />
 )
 
@@ -64,7 +64,7 @@ export const ListWithActions: Story = {
       >
         <Item render={<li />} variant="outline">
           <ItemMedia variant="icon" aria-hidden="true">
-            <Bell />
+            <Info />
           </ItemMedia>
           <ItemContent>
             <ItemTitle render={<h2>Workspace updates</h2>} />
@@ -248,7 +248,7 @@ export const RenderEveryPart: Story = {
       <Item render={<li />}>
         <ItemHeader render={<header />}>Header</ItemHeader>
         <ItemMedia variant="icon" render={<figure />}>
-          <Bell />
+          <Info />
         </ItemMedia>
         <ItemContent render={<section aria-label="Body" />}>
           <ItemTitle
@@ -303,7 +303,7 @@ export const Matrix: Story = {
             render={<li />}
           >
             <ItemMedia variant="icon">
-              <Bell />
+              <Info />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>
@@ -574,7 +574,7 @@ export const ItemMatchesUpstream: Story = {
                   >
                     <parts.Header>Header</parts.Header>
                     <parts.Media variant="icon">
-                      <Bell />
+                      <Info />
                     </parts.Media>
                     <parts.Content>
                       <parts.Title>Title</parts.Title>
