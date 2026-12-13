@@ -245,6 +245,7 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "select",
     "separator",
     "sheet",
+    "skeleton",
     "slider",
     "switch",
     "textarea",
