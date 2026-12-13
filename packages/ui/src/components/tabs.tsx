@@ -13,6 +13,7 @@ function Tabs({
     <TabsPrimitive.Root
       data-slot="tabs"
       data-orientation={orientation}
+      orientation={orientation}
       className={cn(
         "cn-tabs group/tabs flex data-horizontal:flex-col",
         className
@@ -30,6 +31,12 @@ const tabsListVariants = cva(
         default: "cn-tabs-list-variant-default bg-muted",
         line: "cn-tabs-list-variant-line gap-1 bg-transparent",
       },
+      // Ours: `default` is upstream's and has no rule. A vertical list is as
+      // high as its tabs, so `lg` only changes a horizontal one.
+      size: {
+        default: "",
+        lg: "cn-tabs-list-size-lg",
+      },
     },
     defaultVariants: {
       variant: "default",
@@ -40,13 +47,14 @@ const tabsListVariants = cva(
 function TabsList({
   className,
   variant = "default",
+  size,
   ...props
 }: TabsPrimitive.List.Props & VariantProps<typeof tabsListVariants>) {
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn(tabsListVariants({ variant, size }), className)}
       {...props}
     />
   )

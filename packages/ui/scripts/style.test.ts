@@ -336,6 +336,14 @@ const SIZE_RULES: readonly SizeRule[] = [
   { ours: "cn-kbd-size-lg", from: "cn-kbd", plus: 1 },
   // Progress `size="lg"`: one step over upstream's track.
   { ours: "cn-progress-track-size-lg", from: "cn-progress-track", plus: 1 },
+  // TabsList `size="lg"`: one step over upstream's horizontal list.
+  {
+    ours: "cn-tabs-list-size-lg",
+    oursVariant: "group-data-horizontal/tabs:",
+    upstreamVariant: "group-data-horizontal/tabs:",
+    from: "cn-tabs-list",
+    plus: 1,
+  },
 ]
 
 /** The first `h-<n>`, `size-<n>` or `min-h-<n>` right under `variant`. */

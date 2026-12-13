@@ -330,4 +330,10 @@
   .cn-collapsible-trigger-indicator {
     @apply size-4 text-muted-foreground;
   }
+
+  /* MARK: Tabs */
+  /* One unit higher than upstream's cn-tabs-list, under its own variant. */
+  .cn-tabs-list-size-lg {
+    @apply group-data-horizontal/tabs:h-9;
+  }
 }
