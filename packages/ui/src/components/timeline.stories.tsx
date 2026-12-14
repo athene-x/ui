@@ -321,6 +321,47 @@ export const EmptyState: Story = {
   }),
 }
 
+// What renders nothing, such as `{false && <Icon />}`, leaves the dot, as
+// DescriptionListDetails treats it as empty. `0` is content.
+export const NothingKeepsTheDot: Story = {
+  render: () => (
+    <Timeline aria-label="Nothing" className="w-80">
+      {Object.entries({
+        false: false,
+        true: true,
+        "empty string": "",
+        "empty array": [],
+        "array of nothing": [null, false],
+        zero: 0,
+      }).map(([name, content]) => (
+        <TimelineItem key={name}>
+          <TimelineIndicator data-testid={name}>{content}</TimelineIndicator>
+          <TimelineTitle>{name}</TimelineTitle>
+        </TimelineItem>
+      ))}
+    </Timeline>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const bare = [
+      "false",
+      "true",
+      "empty string",
+      "empty array",
+      "array of nothing",
+    ]
+    for (const name of bare) {
+      const indicator = canvas.getByTestId(name)
+      await expect(indicator.firstElementChild, name).toHaveClass("size-2.5")
+      await expect(getComputedStyle(indicator).borderTopWidth, name).toBe("0px")
+    }
+    // The control: content has no dot, and sits in a bordered circle.
+    const zero = canvas.getByTestId("zero")
+    await expect(zero.firstElementChild).toBeNull()
+    await expect(zero).toHaveTextContent("0")
+    await expect(getComputedStyle(zero).borderTopWidth).toBe("1px")
+  }),
+}
+
 export const Loading: Story = {
   render: () => (
     <Timeline aria-label="Activity" aria-busy className="w-80">

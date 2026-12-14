@@ -157,7 +157,7 @@ function isEmpty(children: React.ReactNode): boolean {
   return (
     children === null ||
     children === undefined ||
-    children === false ||
+    typeof children === "boolean" ||
     children === "" ||
     (Array.isArray(children) && children.every(isEmpty))
   )

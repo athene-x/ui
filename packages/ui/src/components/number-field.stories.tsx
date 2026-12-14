@@ -345,6 +345,7 @@ export const InvalidOutsideField: Story = {
         defaultValue={2}
         invalid={false}
       />
+      <NumberField aria-label="Stock" defaultValue={0} aria-invalid />
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
@@ -356,6 +357,18 @@ export const InvalidOutsideField: Story = {
     await settled(groupOf(quantity))
     await expect(getComputedStyle(groupOf(quantity)).borderTopColor).not.toBe(
       getComputedStyle(groupOf(weight)).borderTopColor
+    )
+    // A caller's aria-invalid reaches the input, not the root, and the group
+    // shows it as it shows `invalid`.
+    const stock = canvas.getByRole("textbox", { name: "Stock" })
+    await expect(stock).toHaveAttribute("aria-invalid", "true")
+    await expect(rootOf(stock)).not.toHaveAttribute("aria-invalid")
+    await settled(groupOf(stock))
+    await expect(getComputedStyle(groupOf(stock)).borderTopColor).toBe(
+      getComputedStyle(groupOf(quantity)).borderTopColor
+    )
+    await expect(getComputedStyle(groupOf(stock)).borderBottomColor).toBe(
+      getComputedStyle(groupOf(quantity)).borderBottomColor
     )
     // Still editable: invalid marks the control, it doesn't lock it.
     await userEvent.click(

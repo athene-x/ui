@@ -303,6 +303,41 @@ export const InvalidValueWarns: Story = {
   }),
 }
 
+// A step under a minute makes the browser show seconds and emit `HH:mm:ss`,
+// which is a valid time: no warning. The misformatted picker is the control.
+export const FractionalStep: Story = {
+  beforeEach: silenceWarnings,
+  render: function Example() {
+    const [time, setTime] = useState("09:30:30")
+    return (
+      <div className="grid w-56 gap-2">
+        <TimePicker
+          aria-label="Lap"
+          value={time}
+          onValueChange={setTime}
+          min="09:00:00"
+          step={0.5}
+        />
+        <TimePicker aria-label="Misformatted" defaultValue="9:30:30" />
+        <output>{time}</output>
+      </div>
+    )
+  },
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const input = timeInput(canvas, "Lap")
+    await expect(input).toHaveAttribute("step", "30")
+    await expect(input).toHaveValue("09:30:30")
+    // What Chromium emits after an arrow key at this step, seconds included.
+    await fireEvent.change(input, { target: { value: "10:30:00" } })
+    await expect(input).toHaveValue("10:30:00")
+    await expect(canvas.getByRole("status")).toHaveTextContent("10:30:00")
+    await expect(console.warn).toHaveBeenCalledOnce()
+    await expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('defaultValue="9:30:30"')
+    )
+  }),
+}
+
 // Runs in every style: our classes on the input show the native parts in the
 // theme's colour scheme. The picker indicator is in the browser's own shadow
 // tree, whose style no script can read, so its rules are looked up instead.

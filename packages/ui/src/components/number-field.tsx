@@ -49,6 +49,7 @@ function NumberField({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
   ...props
 }: NumberFieldProps) {
   if (
@@ -120,7 +121,7 @@ function NumberField({
             "aria-describedby": ariaDescribedBy,
           })}
           placeholder={placeholder}
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalid || ariaInvalid || undefined}
           // Input's classes, then InputGroupInput's over them, merged as there.
           className={cn(
             "cn-input w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",

@@ -434,12 +434,20 @@ export const EmptyMaskWarns: Story = {
   args: { mask: "" },
   beforeEach: silenceWarnings,
   render: () => (
-    <div className="w-56">
+    <div className="grid w-56 gap-2">
       <MaskedInput mask="---" aria-label="Broken" />
+      <MaskedInput mask="##" defaultValue="12" aria-label="Whole" />
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     await expect(canvas.getByRole("textbox", { name: "Broken" })).toBeVisible()
+    // No slot is not every slot filled. The full field is the control.
+    await expect(
+      canvas.getByRole("textbox", { name: "Broken" })
+    ).not.toHaveAttribute("data-complete")
+    await expect(
+      canvas.getByRole("textbox", { name: "Whole" })
+    ).toHaveAttribute("data-complete")
     await expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining('mask "---" has no slots')
     )
@@ -531,6 +539,32 @@ const controlSizes = ["default", "lg"] as const
 
 // Runs in every style: at either `controlSize`, the masked input has Input's
 // box, padding and text, at rest and focused.
+// A type="text" input in a right-to-left page shows the groups of digits in
+// reverse order, so the input is left-to-right unless the caller says not.
+export const RightToLeft: Story = {
+  args: { mask: masks.card },
+  render: () => (
+    <div dir="rtl" className="grid w-64 gap-3">
+      <MaskedInput
+        mask={masks.card}
+        defaultValue="4444333322221111"
+        aria-label="البطاقة"
+      />
+      <MaskedInput mask={masks.card} dir="rtl" aria-label="Own direction" />
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const card = canvas.getByRole("textbox", { name: "البطاقة" })
+    const own = canvas.getByRole("textbox", { name: "Own direction" })
+    await expect(card).toHaveValue("4444 3333 2222 1111")
+    await expect(card).toHaveAttribute("dir", "ltr")
+    await expect(getComputedStyle(card).direction).toBe("ltr")
+    await expect(getComputedStyle(card.parentElement!).direction).toBe("rtl")
+    await expect(own).toHaveAttribute("dir", "rtl")
+    await expect(getComputedStyle(own).direction).toBe("rtl")
+  }),
+}
+
 export const MaskedInputMatchesInput: Story = {
   args: { mask: masks.thaiMobile },
   render: () => (

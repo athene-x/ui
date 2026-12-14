@@ -447,8 +447,9 @@ export const FalsyDetails: Story = {
         "empty string": "",
         null: null,
         false: false,
+        true: true,
         "empty array": [],
-        "array of nothing": [null, false],
+        "array of nothing": [null, false, true],
       }).map(([term, value]) => (
         <DescriptionListItem key={term}>
           <DescriptionListTerm>{term}</DescriptionListTerm>
@@ -461,7 +462,7 @@ export const FalsyDetails: Story = {
     const [zero, ...empty] = canvas.getAllByRole("definition")
     await expect(zero!.textContent).toBe("0")
     await expect(zero).not.toHaveAttribute("data-empty")
-    await expect(empty).toHaveLength(5)
+    await expect(empty).toHaveLength(6)
     for (const details of empty) {
       await expect(details).toHaveAttribute("data-empty")
       await expect(details.textContent).toBe("—Not provided")

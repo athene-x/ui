@@ -438,6 +438,7 @@
     @apply text-xs/relaxed text-muted-foreground;
   }
 
+  /* MARK: DescriptionList */
   .cn-description-list {
     @apply text-xs/relaxed;
   }

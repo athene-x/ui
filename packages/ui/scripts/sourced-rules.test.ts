@@ -116,10 +116,7 @@ function namesIn(sources: string[]): Set<string> {
  * The `cn-*` names of our own components' sources that no upstream source
  * uses and the shadcn CLI does not resolve itself: the names we style.
  */
-function ownStyleNames(
-  sources: string[],
-  upstreamSources: string[]
-): string[] {
+function ownStyleNames(sources: string[], upstreamSources: string[]): string[] {
   const upstream = namesIn(upstreamSources)
   const names = [...namesIn(sources)].filter(
     (name) => !upstream.has(name) && !CLI_NAMES.has(name)

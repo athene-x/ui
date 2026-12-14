@@ -439,6 +439,7 @@
     @apply text-sm leading-relaxed text-muted-foreground;
   }
 
+  /* MARK: DescriptionList */
   .cn-description-list {
     @apply text-sm;
   }

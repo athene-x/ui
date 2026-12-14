@@ -1,6 +1,6 @@
 import type { Input as InputPrimitive } from "@base-ui/react/input"
 import { cn } from "cn"
-import * as React from "react"
+import type * as React from "react"
 
 import {
   InputGroup,
@@ -17,10 +17,10 @@ type TimePickerProps = Omit<
   className?: string
   /** Height. `lg` is as high as a `Button` of size `lg`. */
   controlSize?: "default" | "lg"
-  /** Time as `HH:mm` in 24-hour notation, or `""` for none. The browser shows it in the person's own format. */
+  /** Time as `HH:mm` in 24-hour notation (`HH:mm:ss` with a `step` under a minute), or `""` for none. The browser shows it in the person's own format. */
   value?: string
   defaultValue?: string
-  /** Called with the new time, as `HH:mm` or `""`. */
+  /** Called with the new time, as `HH:mm`, `HH:mm:ss` with a `step` under a minute, or `""`. */
   onValueChange?: InputPrimitive.Props["onValueChange"]
   /** Earliest and latest allowed time, as `HH:mm`. */
   min?: string
@@ -29,7 +29,9 @@ type TimePickerProps = Omit<
   step?: number
 }
 
-const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+// Seconds too: with a `step` under a minute the browser shows them and emits
+// `HH:mm:ss`, also when they are zero.
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?$/
 
 function TimePicker({
   className,
@@ -41,18 +43,16 @@ function TimePicker({
   step,
   ...props
 }: TimePickerProps) {
-  if (process.env.NODE_ENV !== "production") {
-    for (const [name, time] of Object.entries({
-      value,
-      defaultValue,
-      min,
-      max,
-    })) {
-      if (time && !timePattern.test(time)) {
-        warnOnce(
-          `TimePicker: ${name}="${time}" is not an HH:mm time in 24-hour notation, so the browser ignores it.`
-        )
-      }
+  for (const [name, time] of Object.entries({
+    value,
+    defaultValue,
+    min,
+    max,
+  })) {
+    if (time && !timePattern.test(time)) {
+      warnOnce(
+        `TimePicker: ${name}="${time}" is not an HH:mm time in 24-hour notation, so the browser ignores it.`
+      )
     }
   }
 

@@ -160,11 +160,14 @@ function MaskedInput({
 
   return (
     <Input
-      data-complete={raw.length === capacity || undefined}
+      data-complete={(capacity > 0 && raw.length === capacity) || undefined}
       type={type}
       inputMode={inputMode ?? (digitsOnly ? "numeric" : undefined)}
       pattern={pattern ?? maskPattern(mask)}
       placeholder={placeholder ?? mask.replace(/#/g, "0").replace(/\*/g, "X")}
+      // In a right-to-left page a type="text" input shows the groups of digits
+      // in reverse order. Before the props, so the caller's `dir` wins.
+      dir="ltr"
       {...props}
       ref={mergedRef}
       value={formatted}

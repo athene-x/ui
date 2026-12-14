@@ -102,6 +102,18 @@ const timelineIndicatorVariants = cva(
   }
 )
 
+// What React renders nothing for, as in description-list.tsx. Each component
+// is one registry file, so the rule is repeated rather than shared.
+function isEmpty(children: React.ReactNode): boolean {
+  return (
+    children === null ||
+    children === undefined ||
+    typeof children === "boolean" ||
+    children === "" ||
+    (Array.isArray(children) && children.every(isEmpty))
+  )
+}
+
 /** The dot on the line, or an icon or `Avatar` when given one. */
 function TimelineIndicator({
   variant,
@@ -117,7 +129,7 @@ function TimelineIndicator({
      */
     variant?: "default" | "brand" | "success" | "warning" | "destructive"
   }) {
-  const hasContent = children !== undefined && children !== null
+  const hasContent = !isEmpty(children)
 
   return renderElement(
     render,
