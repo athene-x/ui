@@ -124,6 +124,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "number-field",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/number-field.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

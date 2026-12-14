@@ -534,6 +534,7 @@ try {
     "timeline",
     "checkbox-group",
     "time-picker",
+    "number-field",
   ]
 
   await checkClient(
@@ -652,6 +653,15 @@ try {
           file: "time-picker",
           has: [
             /import \{[^}]*\bIconClock\b[^}]*\} from "@tabler\/icons-react"/,
+          ],
+          lacks: [/icon-placeholder|IconPlaceholder/],
+        },
+        // The stepper icons are the client's own icon library's.
+        {
+          file: "number-field",
+          has: [
+            /import \{[^}]*\bIconMinus\b[^}]*\} from "@tabler\/icons-react"/,
+            /import \{[^}]*\bIconPlus\b[^}]*\} from "@tabler\/icons-react"/,
           ],
           lacks: [/icon-placeholder|IconPlaceholder/],
         },

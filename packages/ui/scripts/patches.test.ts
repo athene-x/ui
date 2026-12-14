@@ -59,6 +59,12 @@ const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
   // it to tighten the gap around a group of checkboxes, as for radio-group, and
   // upstream's own dialog example sets it by hand: the meaning is upstream's.
   "src/components/checkbox-group.tsx": ["data-slot"],
+  // data-slot="input-group-control" on Base UI's NumberField.Input, which
+  // renders its own <input> (not InputGroupInput, whose Base UI Input would
+  // give the text box a connected Field's name too): upstream's cn-input-group
+  // reads it for the focus ring, as on InputGroupInput. The meaning is
+  // upstream's.
+  "src/components/number-field.tsx": ["data-slot"],
 }
 
 let tempDir = ""
