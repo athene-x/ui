@@ -87,9 +87,9 @@ export const WithActions: Story = {
   }),
 }
 
-function Crumbs({ page }: { page: string }) {
+function Crumbs({ page, label }: { page: string; label?: string }) {
   return (
-    <Breadcrumb>
+    <Breadcrumb aria-label={label}>
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink href="#customers">Customers</BreadcrumbLink>
@@ -233,6 +233,33 @@ export const RightToLeft: Story = {
   }),
 }
 
+export const Nested: Story = {
+  render: () => (
+    <div className="w-[40rem]">
+      <PageHeader>
+        <Crumbs page="Acme" />
+        <PageHeaderTitle>Acme</PageHeaderTitle>
+        <div className="col-span-full">
+          <PageHeader>
+            <PageHeaderTitle render={<h2>Invoices</h2>} />
+            <PageHeaderActions>
+              <Button>New invoice</Button>
+            </PageHeaderActions>
+          </PageHeader>
+        </div>
+      </PageHeader>
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const title = canvas.getByRole("heading", { name: "Invoices" })
+    const add = canvas.getByRole("button", { name: "New invoice" })
+    const actions = add.closest("[data-slot=page-header-actions]")!
+    // Row 2 is the outer header's, which has a breadcrumb.
+    await expect(getComputedStyle(actions).gridRowStart).toBe("1")
+    await expect(Math.round(box(add).top)).toBe(Math.round(box(title).top))
+  }),
+}
+
 export const Matrix: Story = {
   render: () => (
     <div className="grid w-[40rem] gap-8">
@@ -286,7 +313,9 @@ export const PageHeaderFollowsStyle: Story = {
 }
 
 // Runs in every style: a caller's class wins over our rules and over the
-// classes the root puts on its children.
+// classes the root puts on its children. The second header has no classes of
+// the caller's, to show that there is something to win over; the last two are
+// below the breakpoint, where the caller's class takes the same variant.
 export const PageHeaderClassNameWins: Story = {
   render: () => (
     <div className="w-[40rem]">
@@ -308,15 +337,44 @@ export const PageHeaderClassNameWins: Story = {
           <Button>Save</Button>
         </PageHeaderActions>
       </PageHeader>
+      <PageHeader>
+        <Crumbs page="Default" label="Default breadcrumb" />
+        <PageHeaderTitle render={<h2>Defaults</h2>} />
+      </PageHeader>
+      {["", "@max-md/page-header:row-start-4"].map((className) => (
+        <div key={className} className="w-80">
+          <PageHeader>
+            <PageHeaderTitle render={<h2>Narrow</h2>} />
+            <PageHeaderActions className={className}>
+              <Button>{className ? "Moved" : "Unmoved"}</Button>
+            </PageHeaderActions>
+          </PageHeader>
+        </div>
+      ))}
       <span className="text-primary">reference</span>
     </div>
   ),
   play: async ({ canvas }) => {
-    const nav = getComputedStyle(canvas.getByRole("navigation"))
-    await expect(nav.marginBottom).toBe("0px")
-    await expect(nav.gridColumnEnd).toBe("span 1")
+    const [nav, defaultNav] = canvas
+      .getAllByRole("navigation")
+      .map((element) => getComputedStyle(element))
+    await expect(defaultNav!.marginBottom).toBe("8px")
+    await expect(defaultNav!.gridColumnEnd).toBe("-1")
+    await expect(nav!.marginBottom).toBe("0px")
+    await expect(nav!.gridColumnEnd).toBe("span 1")
 
-    const title = getComputedStyle(canvas.getByRole("heading"))
+    const rowStart = (name: string) =>
+      getComputedStyle(
+        canvas
+          .getByRole("button", { name })
+          .closest("[data-slot=page-header-actions]")!
+      ).gridRowStart
+    await expect(rowStart("Unmoved")).toBe("auto")
+    await expect(rowStart("Moved")).toBe("4")
+
+    const title = getComputedStyle(
+      canvas.getByRole("heading", { name: "Billing" })
+    )
     await expect(title.fontSize).toBe("16px")
     await expect(title.fontWeight).toBe("300")
     await expect(title.letterSpacing).toBe("normal")

@@ -23,7 +23,8 @@ function PageHeader({
         "[:where(&:has([data-slot=page-header-actions]))]:grid-cols-[minmax(0,1fr)_auto]",
         "[:where(&>[data-slot=breadcrumb])]:col-span-full [:where(&>[data-slot=breadcrumb])]:mb-2",
         // The actions start below the breadcrumb.
-        "[:where(&:has(>[data-slot=breadcrumb]))]:[--page-header-actions-row:2]",
+        // Every header sets its own row, so a nested one inherits none.
+        "[--page-header-actions-row:1] has-[>[data-slot=breadcrumb]]:[--page-header-actions-row:2]",
         className
       )}
       {...props}
@@ -83,7 +84,7 @@ function PageHeaderActions({
     <div
       data-slot="page-header-actions"
       className={cn(
-        "col-start-2 row-span-2 row-start-[var(--page-header-actions-row,1)] flex flex-wrap items-center justify-end gap-2 self-start",
+        "col-start-2 row-span-2 row-start-(--page-header-actions-row) flex flex-wrap items-center justify-end gap-2 self-start",
         "@max-md/page-header:col-start-1 @max-md/page-header:row-span-1 @max-md/page-header:row-start-auto @max-md/page-header:mt-3 @max-md/page-header:justify-start",
         className
       )}
