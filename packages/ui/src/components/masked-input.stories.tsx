@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { Fragment, useRef, useState } from "react"
-import { expect, fn, userEvent } from "storybook/test"
+import { expect, fn, userEvent, waitFor } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import { ButtonGroup } from "@athene-x/ui/components/button-group"
@@ -739,7 +739,7 @@ export const InButtonGroup: Story = {
 export const InConnectedField: Story = {
   args: { mask: masks.thaiMobile },
   render: () => (
-    <div className="grid w-72 gap-4">
+    <form className="grid w-72 gap-4" data-testid="connected-form">
       <Field name="mobile" validationMode="onBlur">
         <FieldLabel>Mobile</FieldLabel>
         <MaskedInput mask={masks.thaiMobile} type="tel" />
@@ -749,7 +749,7 @@ export const InConnectedField: Story = {
         <FieldLabel>Office</FieldLabel>
         <MaskedInput mask={masks.thaiLandline} type="tel" />
       </Field>
-    </div>
+    </form>
   ),
   play: async ({ canvas, canvasElement }) => {
     const mobile = canvas.getByRole("textbox", { name: "Mobile" })
@@ -784,7 +784,62 @@ export const InConnectedField: Story = {
     await expect(mobile).not.toHaveAttribute("aria-invalid")
     await settled(mobile)
     await expect(border()).toBe(resting)
+
+    // The Field's name is the input's name, so the formatted text is
+    // submitted once under it, not a second time under another name.
+    const form = canvas.getByTestId("connected-form") as HTMLFormElement
+    const data = new FormData(form)
+    await expect(data.getAll("mobile")).toEqual(["081-234-5678"])
+    await expect(data.getAll("office")).toEqual([""])
+    await expect([...data.keys()]).toEqual(["mobile", "office"])
   },
+}
+
+// A form's own reset puts the input back to its starting text. React does not
+// see that change, so the mask has to follow the form.
+export const NativeFormReset: Story = {
+  args: { mask: masks.thaiMobile },
+  render: () => (
+    <form className="grid w-64 gap-3" data-testid="reset-form">
+      <MaskedInput
+        mask={masks.thaiMobile}
+        type="tel"
+        name="phone"
+        aria-label="Mobile"
+        defaultValue="0812"
+      />
+      <MaskedInput
+        mask={masks.thaiMobile}
+        type="tel"
+        name="other"
+        aria-label="Other"
+      />
+    </form>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const form = canvas.getByTestId("reset-form") as HTMLFormElement
+    const input = canvas.getByRole("textbox", { name: "Mobile" })
+    const other = canvas.getByRole("textbox", { name: "Other" })
+    await expect(input).toHaveValue("081-2")
+    await expect(input).not.toHaveAttribute("data-complete")
+
+    await userEvent.click(input)
+    await userEvent.keyboard("345678")
+    await expect(input).toHaveValue("081-234-5678")
+    await expect(input).toHaveAttribute("data-complete", "true")
+    await userEvent.type(other, "0899")
+
+    form.reset()
+    await waitFor(() => expect(input).toHaveValue("081-2"))
+    await expect(input).not.toHaveAttribute("data-complete")
+    await expect(other).toHaveValue("")
+    await expect(new FormData(form).get("phone")).toBe("081-2")
+
+    // Typing after the reset continues from the starting value.
+    await userEvent.click(input)
+    await userEvent.keyboard("3")
+    await expect(input).toHaveValue("081-23")
+  }),
 }
 
 export const Matrix: Story = {

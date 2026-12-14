@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "cn"
-import { useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type * as React from "react"
 
 import { Input } from "@athene-x/ui/components/input"
@@ -102,11 +102,43 @@ function MaskedInput({
     }
   }, [caret])
 
+  // A form's own reset puts the input back to its starting text without a
+  // change event, so the form is followed here. It waits a turn because the
+  // reset happens after this event, and React would write the old text back.
+  const controlled = value !== undefined
+  const defaultRaw = unmask(mask, defaultValue)
+  useEffect(() => {
+    const form = inputRef.current?.form
+    if (!form || controlled) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    function handleReset(event: Event) {
+      if (event.defaultPrevented) return
+      timer = setTimeout(() => {
+        setUncontrolledValue(defaultRaw)
+      })
+    }
+    form.addEventListener("reset", handleReset)
+    return () => {
+      form.removeEventListener("reset", handleReset)
+      clearTimeout(timer)
+    }
+  }, [controlled, defaultRaw])
+
   function handleChange(event: ChangeEvent) {
-    const input = event.currentTarget
+    commit(
+      event.currentTarget,
+      (event.nativeEvent as InputEvent).inputType ?? "",
+      () => onChange?.(event)
+    )
+  }
+
+  function commit(
+    input: HTMLInputElement,
+    inputType: string,
+    notifyChange?: () => void
+  ) {
     const text = input.value
     const cursor = input.selectionStart ?? text.length
-    const inputType = (event.nativeEvent as InputEvent).inputType ?? ""
 
     const next = extract(mask, text)
     let nextRaw = next.raw
@@ -149,7 +181,7 @@ function MaskedInput({
         caretIndex(mask, nextFormatted.length, Math.min(before, capacity)),
     })
     if (value === undefined) setUncontrolledValue(nextRaw)
-    onChange?.(event)
+    notifyChange?.()
     if (nextRaw !== raw) {
       onValueChange?.(nextRaw, {
         formatted: nextFormatted,
