@@ -842,6 +842,75 @@ export const NativeFormReset: Story = {
   }),
 }
 
+// While an input method composes text it is not the mask's to rewrite; the
+// mask is applied once, when the composition ends.
+export const ImeComposition: Story = {
+  args: { mask: masks.thaiMobile },
+  render: function Example() {
+    const [log, setLog] = useState<string[]>([])
+    return (
+      <div className="grid w-64 gap-3">
+        <MaskedInput
+          mask={masks.thaiMobile}
+          type="tel"
+          aria-label="Mobile"
+          onValueChange={(raw) => setLog((all) => [...all, raw])}
+        />
+        <output className="text-sm text-muted-foreground">
+          {log.join(",")}
+        </output>
+      </div>
+    )
+  },
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", {
+      name: "Mobile",
+    }) as HTMLInputElement
+    const status = canvas.getByRole("status")
+    input.focus()
+
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value"
+    )!.set!
+    function compose(text: string) {
+      setter.call(input, text)
+      input.setSelectionRange(text.length, text.length)
+      input.dispatchEvent(
+        new InputEvent("input", {
+          bubbles: true,
+          inputType: "insertCompositionText",
+          isComposing: true,
+          data: text,
+        })
+      )
+    }
+
+    input.dispatchEvent(
+      new CompositionEvent("compositionstart", { bubbles: true })
+    )
+    compose("0812")
+    await expect(input).toHaveValue("0812")
+    await expect(input.selectionStart).toBe(4)
+    compose("08123")
+    await expect(input).toHaveValue("08123")
+    await expect(input.selectionStart).toBe(5)
+    await expect(status).toHaveTextContent("")
+
+    input.dispatchEvent(
+      new CompositionEvent("compositionend", { bubbles: true, data: "08123" })
+    )
+    await waitFor(() => expect(input).toHaveValue("081-23"))
+    await expect(input.selectionStart).toBe(6)
+    await expect(status).toHaveTextContent("08123")
+    await expect(status.textContent).toBe("08123")
+
+    // Typing after the composition goes on from there, with the mask applied.
+    await userEvent.keyboard("4")
+    await expect(input).toHaveValue("081-234")
+  }),
+}
+
 export const Matrix: Story = {
   args: { mask: masks.thaiMobile },
   render: () => (

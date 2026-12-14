@@ -65,6 +65,7 @@ function MaskedInput({
   onValueChange,
   onChange,
   onKeyDown,
+  onCompositionEnd,
   type = "text",
   pattern,
   placeholder,
@@ -86,6 +87,9 @@ function MaskedInput({
     unmask(mask, defaultValue)
   )
   const [caret, setCaret] = useState<{ position: number } | null>(null)
+  // The text an input method is composing. It is not the mask's to rewrite
+  // until the composition ends.
+  const [composing, setComposing] = useState<string | null>(null)
 
   // Already raw: reading it as formatted text again would take a digit that
   // matches one of the mask's literals for that literal and drop it.
@@ -115,6 +119,7 @@ function MaskedInput({
       if (event.defaultPrevented) return
       timer = setTimeout(() => {
         setUncontrolledValue(defaultRaw)
+        setComposing(null)
       })
     }
     form.addEventListener("reset", handleReset)
@@ -125,6 +130,11 @@ function MaskedInput({
   }, [controlled, defaultRaw])
 
   function handleChange(event: ChangeEvent) {
+    if ((event.nativeEvent as InputEvent).isComposing) {
+      setComposing(event.currentTarget.value)
+      onChange?.(event)
+      return
+    }
     commit(
       event.currentTarget,
       (event.nativeEvent as InputEvent).inputType ?? "",
@@ -137,6 +147,7 @@ function MaskedInput({
     inputType: string,
     notifyChange?: () => void
   ) {
+    setComposing(null)
     const text = input.value
     const cursor = input.selectionStart ?? text.length
 
@@ -212,8 +223,12 @@ function MaskedInput({
       placeholder={placeholder ?? mask.replace(/#/g, "0").replace(/\*/g, "X")}
       {...props}
       ref={mergedRef}
-      value={formatted}
+      value={composing ?? formatted}
       onChange={handleChange}
+      onCompositionEnd={(event) => {
+        onCompositionEnd?.(event)
+        if (composing !== null) commit(event.currentTarget, "")
+      }}
       onKeyDown={(event: KeyDownEvent) => {
         caretBeforeInput.current = event.currentTarget.selectionStart ?? 0
         onKeyDown?.(event)
