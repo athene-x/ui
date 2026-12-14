@@ -539,8 +539,30 @@ const controlSizes = ["default", "lg"] as const
 
 // Runs in every style: at either `controlSize`, the masked input has Input's
 // box, padding and text, at rest and focused.
-// A type="text" input in a right-to-left page shows the groups of digits in
-// reverse order, so the input is left-to-right unless the caller says not.
+// Runs in every style. A type="text" input in a right-to-left page shows the
+// groups of digits in reverse order; the masked input keeps them left to right
+// without forcing a direction. The caret offset at a point shows the order the
+// eye sees: the control proves the measurement tells the two orders apart.
+function caretOffsetAt(input: HTMLInputElement, x: number) {
+  const { top, height } = input.getBoundingClientRect()
+  const position = document.caretPositionFromPoint(x, top + height / 2)
+  return position?.offsetNode === input ? position.offset : null
+}
+
+/** The offsets 2px inside the content box, from its left and right edges. */
+function edgeOffsets(input: HTMLInputElement) {
+  const { left, right } = input.getBoundingClientRect()
+  const style = getComputedStyle(input)
+  const start =
+    left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)
+  const end =
+    right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight)
+  return {
+    left: caretOffsetAt(input, start + 2),
+    right: caretOffsetAt(input, end - 2),
+  }
+}
+
 export const RightToLeft: Story = {
   args: { mask: masks.card },
   render: () => (
@@ -550,18 +572,61 @@ export const RightToLeft: Story = {
         defaultValue="4444333322221111"
         aria-label="البطاقة"
       />
+      <Input
+        defaultValue="4444 3333 2222 1111"
+        aria-label="Plain input"
+        className="[unicode-bidi:normal]"
+      />
+      <Input
+        defaultValue="4444 3333 2222 1111"
+        aria-label="Plaintext element"
+        className="[unicode-bidi:plaintext]"
+      />
       <MaskedInput mask={masks.card} dir="rtl" aria-label="Own direction" />
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
-    const card = canvas.getByRole("textbox", { name: "البطاقة" })
+    const card = canvas.getByRole("textbox", {
+      name: "البطاقة",
+    }) as HTMLInputElement
+    const plain = canvas.getByRole("textbox", {
+      name: "Plain input",
+    }) as HTMLInputElement
+    const plaintext = canvas.getByRole("textbox", {
+      name: "Plaintext element",
+    }) as HTMLInputElement
     const own = canvas.getByRole("textbox", { name: "Own direction" })
     await expect(card).toHaveValue("4444 3333 2222 1111")
-    await expect(card).toHaveAttribute("dir", "ltr")
-    await expect(getComputedStyle(card).direction).toBe("ltr")
-    await expect(getComputedStyle(card.parentElement!).direction).toBe("rtl")
+
+    // The control: the plain input reverses the groups, so its left edge is
+    // after its right edge in the text. This proves the measurement can tell
+    // the two orders apart.
+    const control = edgeOffsets(plain)
+    await expect(control.left).not.toBeNull()
+    await expect(control.right).not.toBeNull()
+    await expect(control.left!).toBeGreaterThan(control.right!)
+
+    const masked = edgeOffsets(card)
+    await expect(masked.left).not.toBeNull()
+    await expect(masked.right).not.toBeNull()
+    await expect(masked.left!).toBeLessThan(masked.right!)
+
+    // Aligned to the end of the right-to-left page; the control is not.
+    await expect(getComputedStyle(card).textAlign).toBe("right")
+    await expect(getComputedStyle(plain).textAlign).not.toBe("right")
+
+    // The placeholder reads plaintext too: unlike the control, whose
+    // `unicode-bidi` is set on the element only.
+    await expect(getComputedStyle(card, "::placeholder").unicodeBidi).toBe(
+      "plaintext"
+    )
+    await expect(
+      getComputedStyle(plaintext, "::placeholder").unicodeBidi
+    ).not.toBe("plaintext")
+
+    // No forced direction; the caller's still wins.
+    await expect(card).not.toHaveAttribute("dir")
     await expect(own).toHaveAttribute("dir", "rtl")
-    await expect(getComputedStyle(own).direction).toBe("rtl")
   }),
 }
 

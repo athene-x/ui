@@ -273,7 +273,7 @@ export const Required: Story = {
     const control = canvas.getByRole("switch", { name: "ยอมรับข้อกำหนดการใช้งาน" })
     await expect(control).toHaveAttribute("aria-required", "true")
     await expect(form.checkValidity()).toBe(false)
-    await expect(canvas.queryByRole("alert")).toBeNull()
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())
     await userEvent.click(control)
     await userEvent.click(control)
     const error = await canvas.findByRole("alert")

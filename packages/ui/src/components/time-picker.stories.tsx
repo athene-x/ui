@@ -291,14 +291,18 @@ export const InvalidValueWarns: Story = {
   beforeEach: silenceWarnings,
   render: () => (
     <div className="w-56">
-      <TimePicker aria-label="Misformatted" defaultValue="9:30 AM" />
+      <TimePicker
+        aria-label="Misformatted"
+        value="25:00"
+        onValueChange={() => {}}
+      />
     </div>
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     const input = timeInput(canvas, "Misformatted")
     await expect(input).toHaveValue("")
     await expect(console.warn).toHaveBeenCalledWith(
-      expect.stringContaining('defaultValue="9:30 AM"')
+      'TimePicker: value="25:00" is not an HH:mm or HH:mm:ss time in 24-hour notation, so the browser ignores it.'
     )
   }),
 }
@@ -505,22 +509,24 @@ export const TimePickerClassNameWins: Story = {
   },
 }
 
-// Runs in every style. A flex item is by default no narrower than its content;
-// the wrapper is, so beside a fixed sibling it takes only the room left.
-export const ShrinksInFlexRow: Story = {
+// Runs in every style. A flex item is by default no narrower than its
+// content; the wrapper is, so beside a fixed sibling it takes only the room
+// left, and the row doesn't overflow.
+export const InFlexRow: Story = {
   render: () => (
-    <div className="flex w-48 gap-2">
-      <div className="w-32 shrink-0" />
-      <TimePicker aria-label="Squeezed" defaultValue="08:00" />
+    <div className="flex w-64 gap-2">
+      <Button className="w-48 shrink-0">Now</Button>
+      <TimePicker aria-label="Squeezed" defaultValue="08:00:30" step={0.5} />
     </div>
   ),
   play: async ({ canvas }) => {
-    const root = rootOf(timeInput(canvas, "Squeezed"))
-    // 192px less the sibling and the gap.
+    const input = timeInput(canvas, "Squeezed")
+    const root = rootOf(input)
+    const row = root.parentElement!
+    // 256px less the button and the gap.
     await expect(box(root).width).toBe(56)
-    await expect(box(root).right).toBeLessThanOrEqual(
-      box(root.parentElement!).right
-    )
+    await expect(box(root).right).toBeLessThanOrEqual(box(row).right)
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
   },
 }
 

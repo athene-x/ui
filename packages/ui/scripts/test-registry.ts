@@ -647,7 +647,11 @@ try {
           ],
           lacks: [/cn-switch/],
         },
-        { file: "masked-input", has: [useClient] },
+        {
+          file: "masked-input",
+          has: [useClient, "rtl:text-right", "[unicode-bidi:plaintext]"],
+          lacks: ['dir="ltr"'],
+        },
         // The clock is the client's own icon library's.
         {
           file: "time-picker",

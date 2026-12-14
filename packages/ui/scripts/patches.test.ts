@@ -1042,6 +1042,26 @@ test("guardedComponents reads the patched components against upstream's file", a
   )
 })
 
+test("guardedComponents reads our own components against an empty file", async () => {
+  const guarded = await guardedComponents()
+  const timeline = guarded.find(
+    (component) => component.file === "src/components/timeline.tsx"
+  )
+  assert.ok(timeline, "timeline.tsx is guarded")
+  assert.equal(timeline.own, true)
+  assert.equal(timeline.theirs, "")
+  assert.notEqual(timeline.ours, "")
+  assert.equal(timeline.client, undefined)
+  assert.deepEqual(
+    sorted(
+      guarded
+        .filter((component) => component.own)
+        .map((component) => component.file)
+    ),
+    sorted(await ownComponents())
+  )
+})
+
 test("we add no attribute that an upstream ancestor selector reacts to", async () => {
   const { reactive, scoped } = await reactiveAttributes()
   for (const name of [

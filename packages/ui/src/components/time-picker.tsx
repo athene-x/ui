@@ -51,7 +51,7 @@ function TimePicker({
   })) {
     if (time && !timePattern.test(time)) {
       warnOnce(
-        `TimePicker: ${name}="${time}" is not an HH:mm time in 24-hour notation, so the browser ignores it.`
+        `TimePicker: ${name}="${time}" is not an HH:mm or HH:mm:ss time in 24-hour notation, so the browser ignores it.`
       )
     }
   }

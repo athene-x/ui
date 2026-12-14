@@ -162,3 +162,82 @@ test("only the !test tag takes a story out of the test run", async () => {
   )
   assert.doesNotMatch(preview, /\btags\b/)
 })
+
+/**
+ * The lines of `expect(<x>.queryByRole("alert")).toBeNull()` that are not
+ * inside `waitFor(`. An error of a Field that Base UI connects leaves with an
+ * exit transition (`data-ending-style`), so a bare check passes or fails by
+ * timing; one that waits does not. Strings and comments are not parsed: a
+ * parenthesis in either could misplace the enclosing call, which no story
+ * has near this check.
+ */
+function unawaitedAlertChecks(source: string): number[] {
+  const check =
+    /expect\(\s*[\w$.]+\.queryByRole\(\s*["']alert["']\s*\)\s*\)\s*\.toBeNull\(\)/g
+  const lines: number[] = []
+  for (const match of source.matchAll(check)) {
+    // Walk back to each unclosed "(" and see whether `waitFor` precedes it.
+    let depth = 0
+    let waited = false
+    for (let index = match.index - 1; index >= 0 && !waited; index--) {
+      const char = source[index]
+      if (char === ")") depth++
+      else if (char === "(") {
+        if (depth > 0) depth--
+        else waited = /\bwaitFor\s*$/.test(source.slice(0, index))
+      }
+    }
+    if (!waited) {
+      lines.push(source.slice(0, match.index).split("\n").length)
+    }
+  }
+  return lines
+}
+
+test("unawaitedAlertChecks finds a check that does not wait", () => {
+  const bare = `await expect(canvas.queryByRole("alert")).toBeNull()`
+  assert.deepEqual(unawaitedAlertChecks(`a\nb\n${bare}\n`), [3])
+  assert.deepEqual(
+    unawaitedAlertChecks(
+      `await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())`
+    ),
+    []
+  )
+  assert.deepEqual(
+    unawaitedAlertChecks(
+      [
+        "await waitFor(() => {",
+        "  doSomething(1)",
+        '  expect(canvas.queryByRole("alert"))',
+        "    .toBeNull()",
+        "})",
+      ].join("\n")
+    ),
+    []
+  )
+  // A waitFor that closed before the check does not count.
+  assert.deepEqual(
+    unawaitedAlertChecks(`await waitFor(() => x())\n${bare}`),
+    [2]
+  )
+  // A check of another role is not this rule's.
+  assert.deepEqual(
+    unawaitedAlertChecks(`expect(canvas.queryByRole("status")).toBeNull()`),
+    []
+  )
+})
+
+test("stories wait for an alert to leave", async () => {
+  const stories = await files("**/*.stories.tsx")
+  assert.ok(stories.includes("components/field.stories.tsx"))
+  const found: string[] = []
+  for (const f of stories) {
+    const source = await readFile(path.join(srcDir, f), "utf8")
+    for (const line of unawaitedAlertChecks(source)) found.push(`${f}:${line}`)
+  }
+  assert.deepEqual(
+    found,
+    [],
+    'write await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())'
+  )
+})

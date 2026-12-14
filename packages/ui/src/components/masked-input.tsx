@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "cn"
 import { useLayoutEffect, useRef, useState } from "react"
 import type * as React from "react"
 
@@ -57,6 +58,7 @@ type MaskedInputProps = Omit<
 }
 
 function MaskedInput({
+  className,
   mask,
   value,
   defaultValue = "",
@@ -160,14 +162,22 @@ function MaskedInput({
 
   return (
     <Input
+      // In a right-to-left page a type="text" input shows the groups of digits
+      // in reverse order. `plaintext` takes the direction of the paragraph
+      // from its first character, so digits read left to right, and
+      // `text-align: start` follows that direction, which would leave the
+      // value on the left; it has to align to the end of the page itself.
+      // `rtl:text-right` is physical on purpose. The caller's `className`
+      // wins.
+      className={cn(
+        "[unicode-bidi:plaintext] placeholder:[unicode-bidi:plaintext] rtl:text-right",
+        className
+      )}
       data-complete={(capacity > 0 && raw.length === capacity) || undefined}
       type={type}
       inputMode={inputMode ?? (digitsOnly ? "numeric" : undefined)}
       pattern={pattern ?? maskPattern(mask)}
       placeholder={placeholder ?? mask.replace(/#/g, "0").replace(/\*/g, "X")}
-      // In a right-to-left page a type="text" input shows the groups of digits
-      // in reverse order. Before the props, so the caller's `dir` wins.
-      dir="ltr"
       {...props}
       ref={mergedRef}
       value={formatted}

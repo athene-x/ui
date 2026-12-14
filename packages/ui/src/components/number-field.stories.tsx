@@ -321,7 +321,7 @@ export const InField: Story = {
     await expect(getComputedStyle(group).borderBottomColor).not.toBe(
       invalidBorder
     )
-    await expect(canvas.queryByRole("alert")).toBeNull()
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())
     await userEvent.click(canvas.getByRole("button", { name: "Increase" }))
     await expect(input).toHaveValue("13")
     await expect(console.error).not.toHaveBeenCalled()
