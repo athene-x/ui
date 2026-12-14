@@ -20,6 +20,8 @@ Athene-X UI จะเปลี่ยนจาก "ชุด component ที่�
 | D4  | component ที่เราเพิ่มเอง 15 ตัว และ lib            | เก็บ หรือ ตัด                                                                                                | **เก็บทั้งหมด**                                                                                                                                                        |
 | D5  | กฎของต้นทางที่ยังไม่แก้ แต่ไม่ผ่าน a11y (เช่น contrast) | (ก) หน้าตาของต้นทางชนะ บันทึกเป็นข้อยกเว้น (ข) a11y ชนะ ทับกฎครบ 8 style                                          | **(ก)** เพราะเป้าหมายแรกคือ compat บางจุดจึงอาจถอยจากระดับ a11y ของวันนี้ ส่วนกฎที่เราเขียนเองต้องผ่าน a11y เสมอ                                                                  |
 
+(เพิ่มเมื่อ 2026-12-14, M3a) D4: `code-block-copy-button` ไม่มี item แยก เพราะ `CodeBlockCopyButton` อยู่ใน `code-block` ของต้นทางแล้ว และ item แยกจะชนชื่อ export ของต้นทาง (ค่าตั้งต้น M3 รอเจ้าของงานตรวจ)
+
 ## 3. เป้าหมาย
 
 - โปรเจกต์ที่ใช้ style `base-*` ของ shadcn ตัวใดก็ได้ ติดตั้ง component ของเราแล้วหน้าตาตรงกับ style นั้น
@@ -112,6 +114,7 @@ scripts/                        vendor-upstream, build-registry, test-registry
 - build สร้าง map แยกไฟล์แล้วรวมเป็น object ของเราชนะ
 - style ใหม่ของ shadcn = ไฟล์ต้นทางหนึ่งไฟล์ + ไฟล์กฎของเราหนึ่งไฟล์
 - รูปร่างและความหนาแน่น (radius, ความสูง, padding, ขนาดตัวอักษร) ของ component ที่ชื่อตรงกับต้นทางมาจากต้นทาง กฎของเราเพิ่มเฉพาะสิ่งที่ prop และ part ที่เราเพิ่มต้องใช้ กฎของ component ที่เราเพิ่มเองให้ยึดรูปร่างจาก component ต้นทางที่ใกล้ที่สุดใน style เดียวกัน
+- (เพิ่มเมื่อ 2026-12-14, M3a) กฎของ component ที่เราเพิ่มเองทุกชื่อมีแถวใน `SOURCED_RULES` (`packages/ui/scripts/sourced-rules.test.ts`) ที่บอกว่าคัดจากกฎต้นทางข้อไหนใน style เดียวกัน และ test ตรวจครบ 8 style
 - ระยะห่างด้านในของ overlay เป็นของที่เราเพิ่ม ใช้ prop `spacing` (`default`, `sm`) เพราะ `size` เป็นของต้นทางใน AlertDialog ต้นทางไม่มีชื่อสำหรับเรื่องนี้ (padding อยู่ในกฎ `cn-dialog-content` ตรง ๆ) จึงเป็นชื่อใหม่ของเราต่อ overlay ครบ 8 style โดยค่า `default` คือ padding ของต้นทางใน style นั้น และ `sm` ลดลงหนึ่งขั้นจากค่านั้น ส่วน `width` ของ Dialog เป็นโครงสร้าง ใช้ class ใน component เหมือนกันทุก style
 
 ### 6.4 "แบบของเรา" ที่แก้ลงบนต้นทาง
@@ -189,6 +192,8 @@ scripts/                        vendor-upstream, build-registry, test-registry
 | หน้าตา            | class ใน component                | ชื่อ `cn-*` + กฎในไฟล์ style                         |
 | theme            | `data-theme` + token ควบคุม        | ไม่มี เป็นของ client                                 |
 | import ของ React | `import type * as React`          | ตามต้นทางในไฟล์ที่ fork                               |
+
+(เพิ่มเมื่อ 2026-12-14, M3a) แถว class ทิศทางใช้กับไฟล์ที่มีต้นทาง component ที่เราเพิ่มเองใช้ class เชิงตรรกะ (`ms-`, `ps-`, `start-`, `border-s`, `text-start`) เพราะไม่มี diff กับต้นทางให้รักษา (ค่าตั้งต้น M12 รอเจ้าของงานตรวจ)
 
 ## 7. ลำดับงาน
 
