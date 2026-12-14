@@ -468,6 +468,25 @@ export const TimePickerClassNameWins: Story = {
   },
 }
 
+// Runs in every style. A flex item is by default no narrower than its content;
+// the wrapper is, so beside a fixed sibling it takes only the room left.
+export const ShrinksInFlexRow: Story = {
+  render: () => (
+    <div className="flex w-48 gap-2">
+      <div className="w-32 shrink-0" />
+      <TimePicker aria-label="Squeezed" defaultValue="08:00" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const root = rootOf(timeInput(canvas, "Squeezed"))
+    // 192px less the sibling and the gap.
+    await expect(box(root).width).toBe(56)
+    await expect(box(root).right).toBeLessThanOrEqual(
+      box(root.parentElement!).right
+    )
+  },
+}
+
 // Runs in every style: the clock is on the start side of the line.
 export const RightToLeft: Story = {
   render: () => (

@@ -57,7 +57,7 @@ function TimePicker({
   }
 
   return (
-    <div data-slot="time-picker" className={cn("w-full", className)}>
+    <div data-slot="time-picker" className={cn("w-full min-w-0", className)}>
       <InputGroup size={controlSize}>
         <InputGroupAddon>
           <IconPlaceholder
