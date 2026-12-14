@@ -55,6 +55,10 @@ const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
   // data-disabled is the one the scan reports (the label's group selector);
   // data-invalid is listed with it as the same mapping.
   "src/components/field.tsx": ["data-invalid", "data-disabled"],
+  // data-slot="checkbox-group": upstream's cn-field-set and cn-field-group read
+  // it to tighten the gap around a group of checkboxes, as for radio-group, and
+  // upstream's own dialog example sets it by hand: the meaning is upstream's.
+  "src/components/checkbox-group.tsx": ["data-slot"],
 }
 
 let tempDir = ""

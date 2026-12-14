@@ -84,6 +84,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "checkbox-group",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/checkbox-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

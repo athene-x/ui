@@ -455,4 +455,9 @@
   .cn-timeline-title {
     @apply leading-snug font-semibold uppercase;
   }
+
+  /* MARK: CheckboxGroup */
+  .cn-checkbox-group {
+    @apply grid gap-3;
+  }
 }

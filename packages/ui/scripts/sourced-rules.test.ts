@@ -54,6 +54,7 @@ const SOURCED_RULES: SourcedRule[] = [
     from: "cn-item-title",
     take: ["font-", "leading-", "tracking-", "uppercase"],
   },
+  { ours: "cn-checkbox-group", from: "cn-radio-group" },
 ]
 
 function classSet(classes: string | undefined): string[] {

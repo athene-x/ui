@@ -532,6 +532,7 @@ try {
     "page-header",
     "description-list",
     "timeline",
+    "checkbox-group",
   ]
 
   await checkClient(
