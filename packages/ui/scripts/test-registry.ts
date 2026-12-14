@@ -603,7 +603,7 @@ try {
         // JSX className.
         ...["card", "empty", "dialog"].map((file) => ({
           file,
-          has: ["font-heading"],
+          has: [/(?<![\w-])font-heading\b/],
         })),
         // The CLI's icon transform keeps the object spread that follows the
         // IconPlaceholder's props, so `decorative` still hides the Spinner.
