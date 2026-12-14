@@ -24,7 +24,7 @@ import { chromium } from "playwright"
 import { transformDirection } from "shadcn/utils"
 
 import type { RegistryItem } from "./registry-items.ts"
-import { rtlLeftovers } from "./rtl.ts"
+import { rtlFiles, rtlLeftovers } from "./rtl.ts"
 import { STYLES } from "./styles.ts"
 
 const packageDir = path.resolve(import.meta.dirname, "..")
@@ -423,21 +423,30 @@ async function checkClient(
 }
 
 /**
- * Every installed component of an rtl project has its classes converted, as
- * far as upstream's own file of that name is.
+ * Every installed component, hook and lib file of an rtl project has its
+ * classes converted, as far as upstream's own file of that name is.
  */
 async function checkInstalledRtl(work: string, client: string) {
-  const dir = path.join(work, client, "src/components/athene-x")
-  const files = (await readdir(dir)).filter((file) => file.endsWith(".tsx"))
+  const folders = [
+    ["ui", "components"],
+    ["hooks", "hooks"],
+    ["lib", "lib"],
+  ] as const
   const left: string[] = []
-  for (const file of files) {
-    const source = await readFile(path.join(dir, file), "utf8")
-    const names = await rtlLeftovers(file, source, "lyra")
-    if (names.length > 0) left.push(`${file}: ${names.join(" ")}`)
+  let checked = 0
+  for (const [kind, folder] of folders) {
+    const dir = path.join(work, client, "src", folder, "athene-x")
+    for (const file of await readdir(dir)) {
+      if (!/\.tsx?$/.test(file)) continue
+      checked++
+      const source = await readFile(path.join(dir, file), "utf8")
+      const names = await rtlLeftovers(kind, file, source, "lyra")
+      if (names.length > 0) left.push(`${folder}/${file}: ${names.join(" ")}`)
+    }
   }
   check(
-    files.length > 0 && left.length === 0,
-    `[${client}] rtl: every class in ${files.length} installed components is converted${left.length ? `\n  ${left.join("\n  ")}` : ""}`
+    checked > 0 && left.length === 0,
+    `[${client}] rtl: every class in ${checked} installed files is converted${left.length ? `\n  ${left.join("\n  ")}` : ""}`
   )
 }
 
@@ -446,23 +455,23 @@ async function checkBuiltRtl(out: string) {
   for (const style of STYLES) {
     const dir = path.join(out, `base-${style}`)
     const left: string[] = []
+    let checked = 0
     for (const name of await readdir(dir)) {
       const item = JSON.parse(
         await readFile(path.join(dir, name), "utf8")
       ) as RegistryItem
-      for (const file of item.files ?? []) {
-        if (!/components\/[^/]+\.tsx$/.test(file.path)) continue
-        const installed = await transformDirection(file.content!, true, {
+      for (const { kind, file, content } of rtlFiles(item)) {
+        checked++
+        const installed = await transformDirection(content, true, {
           style: `base-${style}`,
         })
-        const base = path.basename(file.path)
-        const names = await rtlLeftovers(base, installed, style)
-        if (names.length > 0) left.push(`${base}: ${names.join(" ")}`)
+        const names = await rtlLeftovers(kind, file, installed, style)
+        if (names.length > 0) left.push(`${kind}/${file}: ${names.join(" ")}`)
       }
     }
     check(
-      left.length === 0,
-      `[base-${style}] rtl: the CLI converts every class in the built components${left.length ? `\n  ${left.join("\n  ")}` : ""}`
+      checked > 0 && left.length === 0,
+      `[base-${style}] rtl: the CLI converts every class in the ${checked} built files${left.length ? `\n  ${left.join("\n  ")}` : ""}`
     )
   }
 }
