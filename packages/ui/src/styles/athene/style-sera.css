@@ -438,4 +438,12 @@
   .cn-page-header-description {
     @apply text-sm leading-relaxed text-muted-foreground;
   }
+
+  .cn-description-list {
+    @apply text-sm;
+  }
+
+  .cn-description-list-details {
+    @apply font-semibold;
+  }
 }

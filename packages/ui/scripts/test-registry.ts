@@ -530,6 +530,7 @@ try {
     "message",
     "trace",
     "page-header",
+    "description-list",
   ]
 
   await checkClient(

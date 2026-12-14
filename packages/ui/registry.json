@@ -64,6 +64,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "description-list",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/description-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

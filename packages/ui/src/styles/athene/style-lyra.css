@@ -437,4 +437,12 @@
   .cn-page-header-description {
     @apply text-xs/relaxed text-muted-foreground;
   }
+
+  .cn-description-list {
+    @apply text-xs;
+  }
+
+  .cn-description-list-details {
+    @apply font-medium;
+  }
 }
