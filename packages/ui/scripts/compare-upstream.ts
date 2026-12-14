@@ -63,12 +63,21 @@ type ItemJson = {
   files?: { path: string; content?: string }[]
 }
 
-/** Paths listed under "## Patches" in UPSTREAM.md. */
-export function knownPatches(markdown: string): Set<string> {
-  const section = markdown.split(/^## Patches$/m)[1] ?? ""
+/**
+ * Paths listed (`` - `path` ``) under `## <heading>` in a markdown file, up to
+ * the next `## ` heading.
+ */
+export function listedUnder(markdown: string, heading: string): Set<string> {
+  const after = markdown.split(new RegExp(`^## ${heading}$`, "m"))[1] ?? ""
+  const section = after.split(/^## /m)[0]!
   return new Set(
     [...section.matchAll(/^- `([^`]+)`/gm)].map((match) => match[1]!)
   )
+}
+
+/** Paths listed under "## Patches" in UPSTREAM.md. */
+export function knownPatches(markdown: string): Set<string> {
+  return listedUnder(markdown, "Patches")
 }
 
 function dependencyName(dependency: string): string {

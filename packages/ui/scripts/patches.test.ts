@@ -1,5 +1,7 @@
 // Keeps the "Patches" list in UPSTREAM.md exact and guards the rule that our
-// changes only add to upstream (see UPSTREAM.md). The files upstream would
+// changes only add to upstream (see UPSTREAM.md). The guards on attributes,
+// a11y lint, hooks and client parts also read the components we add, which
+// have no upstream file (Own components, scripts/own.ts). The files upstream would
 // give us are written once, with `vendor-upstream.ts --write-src=<dir>`, into
 // a temporary directory that is removed when the file's tests end, whether
 // they pass or fail. The directory is outside the repo: oxfmt finds the
@@ -14,6 +16,7 @@ import path from "node:path"
 import { after, before, test } from "node:test"
 
 import { knownPatches } from "./compare-upstream.ts"
+import { ownComponents } from "./own.ts"
 
 const packageDir = path.resolve(import.meta.dirname, "..")
 const repoDir = path.resolve(packageDir, "../..")
@@ -109,8 +112,8 @@ async function patchedComponents(): Promise<string[]> {
 
 /**
  * `src/components/<name>-client.tsx` for `src/components/<name>.tsx`: the
- * part of a component we changed that needs the client (UPSTREAM.md). The
- * guards below count it as part of `<name>.tsx`.
+ * part of a component we changed or added that needs the client
+ * (UPSTREAM.md). The guards below count it as part of `<name>.tsx`.
  */
 function clientPartOf(file: string): string {
   return file.replace(/\.tsx$/, "-client.tsx")
@@ -925,6 +928,62 @@ export function FieldClient(props) {
   )
 })
 
+type GuardedComponent = Component & {
+  /** Whether it is one of ours with no upstream file (Own components). */
+  own: boolean
+}
+
+/**
+ * The components the guards below read: those under Patches, compared with
+ * upstream's file, and our own (every file in src/components that upstream
+ * has no file for, listed or not), compared with nothing, so that every
+ * attribute and hook in them counts as added.
+ */
+async function guardedComponents(): Promise<GuardedComponent[]> {
+  const found: GuardedComponent[] = []
+  for (const file of await patchedComponents()) {
+    found.push({
+      file,
+      ours: (await readOrUndefined(path.join(packageDir, file))) ?? "",
+      client: await readOrUndefined(path.join(packageDir, clientPartOf(file))),
+      theirs:
+        (await readOrUndefined(
+          path.join(treeDir, file.slice("src/".length))
+        )) ?? "",
+      own: false,
+    })
+  }
+  for (const file of await ownComponents()) {
+    found.push({
+      file,
+      ours: await readFile(path.join(packageDir, file), "utf8"),
+      client: await readOrUndefined(path.join(packageDir, clientPartOf(file))),
+      theirs: "",
+      own: true,
+    })
+  }
+  return found
+}
+
+test("guardedComponents reads the patched components against upstream's file", async () => {
+  const guarded = await guardedComponents()
+  const button = guarded.find(
+    (component) => component.file === "src/components/button.tsx"
+  )
+  assert.ok(button, "button.tsx is guarded")
+  assert.equal(button.own, false)
+  assert.notEqual(button.theirs, "", "upstream's button.tsx is read")
+  assert.ok(button.client, "button-client.tsx is read with it")
+  assert.deepEqual(
+    sorted(
+      guarded
+        .filter((component) => !component.own)
+        .map((component) => component.file)
+    ),
+    sorted(await patchedComponents())
+  )
+})
+
 test("we add no attribute that an upstream ancestor selector reacts to", async () => {
   const { reactive, scoped } = await reactiveAttributes()
   for (const name of [
@@ -956,23 +1015,12 @@ test("we add no attribute that an upstream ancestor selector reacts to", async (
     )
   }
   const added: string[] = []
-  for (const file of await patches()) {
-    if (!file.startsWith("src/components/")) continue
+  for (const component of await guardedComponents()) {
     added.push(
       ...componentReactiveProblems(
-        {
-          file,
-          ours: (await readOrUndefined(path.join(packageDir, file))) ?? "",
-          client: await readOrUndefined(
-            path.join(packageDir, clientPartOf(file))
-          ),
-          theirs:
-            (await readOrUndefined(
-              path.join(treeDir, file.slice("src/".length))
-            )) ?? "",
-        },
+        component,
         reactive,
-        ALLOWED_REACTIVE_ATTRIBUTES[file],
+        ALLOWED_REACTIVE_ATTRIBUTES[component.file],
         scoped
       )
     )
@@ -990,7 +1038,7 @@ function isOff(value: unknown): boolean {
 
 type Override = { files: string[]; rules?: Record<string, unknown> }
 
-test("components we changed are linted for a11y", async () => {
+test("components we changed or added are linted for a11y", async () => {
   const config = JSON.parse(
     await readFile(path.join(repoDir, ".oxlintrc.json"), "utf8")
   ) as { overrides: Override[] }
@@ -1008,8 +1056,7 @@ test("components we changed are linted for a11y", async () => {
       )
   )
   const missing: string[] = []
-  for (const file of await patches()) {
-    if (!file.startsWith("src/components/")) continue
+  for (const { file, client } of await guardedComponents()) {
     const own = lintingOverrides.filter((override) =>
       override.files.includes(`packages/ui/${file}`)
     )
@@ -1018,12 +1065,14 @@ test("components we changed are linted for a11y", async () => {
       continue
     }
     // A client part is linted with its component, in the same override.
-    const client = clientPartOf(file)
+    const clientFile = clientPartOf(file)
     if (
-      (await readOrUndefined(path.join(packageDir, client))) !== undefined &&
-      !own.some((override) => override.files.includes(`packages/ui/${client}`))
+      client !== undefined &&
+      !own.some((override) =>
+        override.files.includes(`packages/ui/${clientFile}`)
+      )
     ) {
-      missing.push(client)
+      missing.push(clientFile)
     }
   }
   assert.deepEqual(
@@ -1248,6 +1297,19 @@ test("a changed component without the directive calls no hook upstream's does no
   )
 })
 
+test("an own component without the directive calls no hook", async () => {
+  const added: string[] = []
+  for (const { file, ours, own } of await guardedComponents()) {
+    if (!own || startsWithUseClient(ours)) continue
+    for (const hook of addedHooks(ours, "")) added.push(`${file}: ${hook}`)
+  }
+  assert.deepEqual(
+    added,
+    [],
+    'a hook fails in a server component: start the file with "use client" (decision M4)'
+  )
+})
+
 test("startsWithUseClient reads only a leading directive", () => {
   assert.equal(startsWithUseClient('"use client"\n\nimport x from "x"'), true)
   assert.equal(startsWithUseClient('// part\n"use client"\n'), true)
@@ -1277,8 +1339,10 @@ test("every client part starts with the directive", async () => {
   assert.deepEqual(missing, [], 'a <name>-client.tsx starts with "use client"')
 })
 
-test("a client part exists only for a component we changed", async () => {
-  const listed = await patches()
+test("a client part exists only for a component we changed or added", async () => {
+  const listed = new Set(
+    (await guardedComponents()).map((component) => component.file)
+  )
   const upstreamFiles = new Set(await filesUnder(treeDir))
   const orphans = (await readdir(path.join(packageDir, "src/components")))
     .filter((name) => name.endsWith("-client.tsx"))
@@ -1289,6 +1353,6 @@ test("a client part exists only for a component we changed", async () => {
   assert.deepEqual(
     orphans,
     [],
-    "a <name>-client.tsx needs <name>.tsx under Patches in UPSTREAM.md"
+    "a <name>-client.tsx needs <name>.tsx under Patches or Own components in UPSTREAM.md"
   )
 })
