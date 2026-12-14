@@ -12,8 +12,11 @@ import {
   borrowedSlotProblems,
   knownOwn,
   ownCollisions,
+  ownCodeFiles,
   ownComponents,
   ownSources,
+  readSlotProblems,
+  slotReads,
   upstreamNames,
 } from "./own.ts"
 
@@ -268,6 +271,130 @@ test("borrowedSlotProblems reports an upstream slot without a reason", () => {
   )
 })
 
+test("slotReads reads selectors and leaves attributes", () => {
+  assert.deepEqual(
+    slotReads(`
+      const field = node.closest('[data-slot="field"]')
+      const label = field?.querySelector("[data-slot=field-label]")
+      <div data-slot="tag-input" className="has-data-[slot=field-error]:x" />
+    `),
+    ["field", "field-label", "field-error"]
+  )
+  assert.deepEqual(slotReads(`<div data-slot="tag-input" />`), [])
+  assert.deepEqual(
+    slotReads(
+      `"[data-slot='a'] group-has-data-[slot=b]/x:y *:data-[slot=c]:z [&_[data-slot=d]]:w"`
+    ),
+    ["a", "b", "c", "d"]
+  )
+})
+
+test("a selector is not a slot a component sets", () => {
+  const source = `"use client"
+function TagInput() {
+  const field = ref.current?.closest('[data-slot="field"]')
+  return <div data-slot="tag-input" />
+}
+`
+  assert.deepEqual(
+    ownCollisions([{ name: "tag-input", source }], {
+      items: new Set(),
+      exports: new Set(),
+      slots: new Set(),
+      styleNames: new Set(),
+    }),
+    []
+  )
+  assert.deepEqual(
+    borrowedSlotProblems(
+      [
+        {
+          file: "src/components/tag-input.tsx",
+          name: "tag-input",
+          parts: [{ file: "src/components/tag-input.tsx", source }],
+        },
+      ],
+      new Set(["field"]),
+      {}
+    ),
+    []
+  )
+})
+
+test("readSlotProblems reports a read without a reason", () => {
+  const files = [
+    {
+      file: "src/components/x.tsx",
+      source: `<div data-slot="x" className="has-data-[slot=field-error]:p-1 *:data-[slot=x-item]:p-2" />`,
+    },
+    {
+      file: "src/hooks/use-x.ts",
+      source: `node.closest('[data-slot="field"]')`,
+    },
+  ]
+  const slots = new Set(["field", "field-error", "card"])
+  assert.deepEqual(readSlotProblems(files, slots, {}), [
+    "src/components/x.tsx: reads upstream's data-slot field-error without a reason",
+    "src/hooks/use-x.ts: reads upstream's data-slot field without a reason",
+  ])
+  assert.deepEqual(
+    readSlotProblems(files, slots, {
+      "src/components/x.tsx": { "field-error": "because" },
+      "src/hooks/use-x.ts": { field: "because" },
+    }),
+    []
+  )
+  assert.deepEqual(
+    readSlotProblems(files, slots, {
+      "src/components/x.tsx": { "field-error": "because", card: "because" },
+      "src/hooks/use-x.ts": { field: " " },
+      "src/lib/gone.ts": { field: "because" },
+    }),
+    [
+      "src/components/x.tsx: reading data-slot card is allowed but not done",
+      "src/hooks/use-x.ts: reading data-slot field is allowed without a reason",
+      "src/lib/gone.ts: reading data-slot field is allowed but not done",
+    ]
+  )
+})
+
+test("ownCodeFiles reads our components, client parts, hooks and lib", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "athene-own-test-"))
+  try {
+    const write = async (file: string, source: string) => {
+      await mkdir(path.dirname(path.join(dir, file)), { recursive: true })
+      await writeFile(path.join(dir, file), source)
+    }
+    for (const [file, source] of [
+      ["src/components/button.tsx", "patched"],
+      ["src/components/timeline.tsx", "a"],
+      ["src/components/timeline-client.tsx", "b"],
+      ["src/components/timeline.stories.tsx", "story"],
+      ["src/hooks/use-mobile.ts", "upstream's hook"],
+      ["src/hooks/use-x.ts", "c"],
+      ["src/lib/utils.ts", "upstream's lib"],
+      ["src/lib/highlighter.tsx", "upstream's lib"],
+      ["src/lib/mask.ts", "d"],
+      ["src/lib/view.tsx", "e"],
+      ["upstream/base/ui/button.tsx", ""],
+      ["upstream/base/hooks/use-mobile.ts", ""],
+      ["upstream/base/lib/utils.ts", ""],
+      ["upstream/base/lib/highlighter.tsx", ""],
+    ] as const) {
+      await write(file, source)
+    }
+    assert.deepEqual(await ownCodeFiles(dir), [
+      { file: "src/components/timeline-client.tsx", source: "b" },
+      { file: "src/components/timeline.tsx", source: "a" },
+      { file: "src/hooks/use-x.ts", source: "c" },
+      { file: "src/lib/mask.ts", source: "d" },
+      { file: "src/lib/view.tsx", source: "e" },
+    ])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 function componentSource(name: string): Promise<string> {
   return readFile(path.join(packageDir, `src/components/${name}.tsx`), "utf8")
 }
@@ -412,5 +539,32 @@ test("our own components collide with nothing upstream", async () => {
     ownCollisions(own, await upstreamNames()),
     [],
     "upstream keeps its names and ours change (decision M2)"
+  )
+})
+
+/**
+ * The upstream `data-slot`s our own code reads (a selector, or a class under
+ * `data-[slot=…]`) on purpose, by file, each with its reason.
+ */
+const READ_SLOTS: Record<string, Record<string, string>> = {
+  "src/components/page-header.tsx": {
+    breadcrumb:
+      "upstream's Breadcrumb placed in the header spans the full row above the title, and the actions start below it",
+  },
+  "src/components/timeline.tsx": {
+    avatar:
+      "upstream's Avatar placed in the indicator fills it, without the border or the tint",
+  },
+}
+
+test("our own code reads an upstream part's data-slot only with a reason", async () => {
+  assert.deepEqual(
+    readSlotProblems(
+      await ownCodeFiles(),
+      (await upstreamNames()).slots,
+      READ_SLOTS
+    ),
+    [],
+    "a read ties our look or behaviour to an upstream part's markup (N7)"
   )
 })

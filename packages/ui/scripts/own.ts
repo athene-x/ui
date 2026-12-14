@@ -73,6 +73,44 @@ export async function ownSources(
   )
 }
 
+/**
+ * Every file of code that is ours alone, under `root`: our own components
+ * with their client parts, and the files of `src/hooks` and `src/lib` that
+ * `upstream/base/hooks` and `upstream/base/lib` have no file of the same name
+ * for. Sorted by path.
+ */
+export async function ownCodeFiles(
+  root: string = packageDir
+): Promise<{ file: string; source: string }[]> {
+  const components = await ownSources(
+    await ownComponents(
+      path.join(root, "src/components"),
+      path.join(root, "upstream/base/ui")
+    ),
+    root
+  )
+  const files = components.flatMap(({ parts }) => parts.map((p) => p.file))
+  for (const [folder, pattern] of [
+    ["hooks", /\.ts$/],
+    ["lib", /\.tsx?$/],
+  ] as const) {
+    const upstream = new Set(
+      await readdir(path.join(root, "upstream/base", folder))
+    )
+    for (const name of await readdir(path.join(root, "src", folder))) {
+      if (!pattern.test(name) || upstream.has(name)) continue
+      if (/\.(?:test|stories|type-test)\.tsx?$/.test(name)) continue
+      files.push(`src/${folder}/${name}`)
+    }
+  }
+  return Promise.all(
+    sorted(files).map(async (file) => ({
+      file,
+      source: await readFile(path.join(root, file), "utf8"),
+    }))
+  )
+}
+
 /** Paths listed under "## Own components" in UPSTREAM.md. */
 export function knownOwn(markdown: string): Set<string> {
   return listedUnder(markdown, "Own components")
@@ -118,7 +156,7 @@ function exportedNames(source: string): string[] {
  * but the ones compared with, as in `{side === "end" ? "a" : "b"}`.
  */
 function bracedSlotValues(source: string): string[] {
-  return [...source.matchAll(/(?<![\w-])data-slot=\{/g)].flatMap((match) => {
+  return [...source.matchAll(/(?<![\w[-])data-slot=\{/g)].flatMap((match) => {
     const open = match.index + match[0].length - 1
     let depth = 0
     let end = open
@@ -139,15 +177,29 @@ function bracedSlotValues(source: string): string[] {
 /**
  * The literal `data-slot` values a source sets: as a JSX attribute
  * (`data-slot="x"` or `data-slot={…}`), an object key (`"data-slot": "x"`) or
- * useRender's `state: { slot: "x" }`.
+ * useRender's `state: { slot: "x" }`. A selector such as `[data-slot="x"]`
+ * reads a slot and does not set one (see `slotReads`).
  */
 function slotValues(source: string): string[] {
   const written = [
     ...source.matchAll(
-      /(?<![\w-])data-slot=(?:"([^"]*)"|'([^']*)')|["']data-slot["']\s*:\s*(?:"([^"]*)"|'([^']*)')|(?<![\w$.-])slot:\s*(?:"([^"]*)"|'([^']*)')/g
+      /(?<![\w[-])data-slot=(?:"([^"]*)"|'([^']*)')|["']data-slot["']\s*:\s*(?:"([^"]*)"|'([^']*)')|(?<![\w$.-])slot:\s*(?:"([^"]*)"|'([^']*)')/g
     ),
   ].map((match) => match.slice(1).find((value) => value !== undefined)!)
   return [...written, ...bracedSlotValues(source)]
+}
+
+/**
+ * The `data-slot` values a source reads: in a selector (`[data-slot=x]`,
+ * `[data-slot="x"]`, `[data-slot='x']`) or a class under Tailwind's
+ * `data-[slot=x]` variant (`has-data-[slot=x]:…`, `*:data-[slot=x]:…`).
+ */
+export function slotReads(source: string): string[] {
+  return [
+    ...source.matchAll(
+      /\[data-slot=(?:"([^"]*)"|'([^']*)'|([^\]"'\s]+))\]|data-\[slot=(?:"([^"]*)"|'([^']*)'|([^\]"'\s]+))\]/g
+    ),
+  ].map((match) => match.slice(1).find((value) => value !== undefined)!)
 }
 
 function cnNames(source: string): string[] {
@@ -261,6 +313,45 @@ export function borrowedSlotProblems(
         problems.push(`${file}: data-slot ${slot} is allowed but not set`)
       } else if (!reason.trim()) {
         problems.push(`${file}: data-slot ${slot} is allowed without a reason`)
+      }
+    }
+  }
+  return problems
+}
+
+/**
+ * The `data-slot`s of upstream parts that our own code reads without a reason
+ * in `allowed` (by file), and the entries of `allowed` that nothing needs.
+ */
+export function readSlotProblems(
+  files: { file: string; source: string }[],
+  upstreamSlots: ReadonlySet<string>,
+  allowed: Record<string, Record<string, string>>
+): string[] {
+  const problems: string[] = []
+  const used = new Set<string>()
+  for (const { file, source } of files) {
+    for (const slot of new Set(slotReads(source))) {
+      if (!upstreamSlots.has(slot)) continue
+      if (allowed[file]?.[slot] === undefined) {
+        problems.push(
+          `${file}: reads upstream's data-slot ${slot} without a reason`
+        )
+        continue
+      }
+      used.add(`${file} ${slot}`)
+    }
+  }
+  for (const [file, slots] of Object.entries(allowed)) {
+    for (const [slot, reason] of Object.entries(slots)) {
+      if (!used.has(`${file} ${slot}`)) {
+        problems.push(
+          `${file}: reading data-slot ${slot} is allowed but not done`
+        )
+      } else if (!reason.trim()) {
+        problems.push(
+          `${file}: reading data-slot ${slot} is allowed without a reason`
+        )
       }
     }
   }

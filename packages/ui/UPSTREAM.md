@@ -186,18 +186,27 @@ or the prefixes named), with a row in `SOURCED_RULES` in
 stay plain classes in the component. Form controls are composed from
 upstream's `Input` and `InputGroup` parts, so they take each style's look with
 no new `cn-*` name. Our root keeps a `data-slot` of ours and never replaces
-the `data-slot` of an upstream part that upstream's rules read.
+the `data-slot` of an upstream part that upstream's rules read. Reading an
+upstream part's `data-slot` in our own code (a selector such as
+`[data-slot="field"]` or a class under `data-[slot=…]`, in a component, its
+client part, or a hook or lib file upstream has no file for) needs a row with
+a reason in `READ_SLOTS` in `scripts/own.test.ts`, apart from setting one,
+which needs a row in `BORROWED_SLOTS`.
 
 `scripts/sourced-rules.test.ts` fails when a rule of ours differs, in any
 style, from what its row takes from upstream's rule (a `drop` or `add` without
 a `why` fails too), when a `cn-*` name of our own components does not have
 exactly one row, when a row is used by none of them, and when a row's rule is
 the same in all 8 styles. When upstream changes a source rule, change our rule
-in the same merge.
+in the same merge. A row may copy logically (`logical`, through the CLI's
+rtl transform, so `-ml-1` becomes `-ms-1`), rename the upstream slots its
+classes read (`renameSlots`) or copy our own rule of the same style
+(`fromOurs`, with a `why`), and a `take` prefix or `drop` class that matches
+nothing in any style fails.
 
 - `src/components/page-header.tsx`: `PageHeader`, `PageHeaderTitle` (an `h1`), `PageHeaderDescription` and `PageHeaderActions`, plain elements that take `render` through `renderElement`, with an upstream `Breadcrumb` as an optional child. `cn-page-header-title` is the `font-`, `tracking-` and `uppercase` classes of `cn-card-title` (with `cn-font-heading` in the JSX `className`); `cn-page-header-description` is `cn-card-description`. No `"use client"`.
 - `src/components/description-list.tsx`: `DescriptionList` (`dl`), `DescriptionListItem` (`div`), `DescriptionListTerm` (`dt`) and `DescriptionListDetails` (`dd`), plain elements that take `render` through `renderElement`; the root gives its items their layout through `[:where(…)]` classes, so no attribute carries the orientation. `cn-description-list` is the `text-` classes of `cn-item`; `cn-description-list-details` is the `font-` classes of `cn-item-title`. No `"use client"`.
-- `src/components/timeline.tsx`: `Timeline` (`ol`), `TimelineItem` (`li`), `TimelineIndicator` (`span`), `TimelineTitle` (`div`), `TimelineTime` (`time`) and `TimelineDescription` (`div`), plain elements that take `render` through `renderElement`; the root's `size` sets the custom properties the parts read, so no attribute carries it. `cn-timeline` is the `text-` classes of `cn-trace-line`; `cn-timeline-title` is the `font-`, `leading-`, `tracking-` and `uppercase` classes of `cn-item-title`. No `"use client"`.
+- `src/components/timeline.tsx`: `Timeline` (`ol`), `TimelineItem` (`li`), `TimelineIndicator` (`span`), `TimelineTitle` (`div`), `TimelineTime` (`time`) and `TimelineDescription` (`div`), plain elements that take `render` through `renderElement`; the root's `size` sets the custom properties the parts read, so no attribute carries it. `cn-timeline` is the `text-` classes of `cn-trace-line`; `cn-timeline-title` is the `font-`, `leading-` and `uppercase` classes of `cn-item-title`. No `"use client"`.
 - `src/components/checkbox-group.tsx`: `CheckboxGroup`, Base UI's `CheckboxGroup` (its own `render`) around upstream `Checkbox`es, built as `RadioGroup` is: `horizontal` adds `flex flex-wrap` through `cva`, and no attribute carries the orientation. It keeps `data-slot="checkbox-group"`, which upstream's `cn-field-set` and `cn-field-group` read. `cn-checkbox-group` is `cn-radio-group`. No `"use client"`.
 - `src/components/masked-input.tsx`: `MaskedInput`, upstream `Input` with the formatting and caret handling of `lib/mask` (the `mask` item). It adds no class and no `data-slot`: the element keeps `data-slot="input"`, which sera's `cn-button-group` reads, and `controlSize` is `Input`'s. `data-complete` is ours; no upstream selector reads it. It passes `dir="ltr"`, which the caller's `dir` replaces. No `cn-*` name. `"use client"` (state, a layout effect and a ref).
 - `src/components/time-picker.tsx`: `TimePicker`, a `<div data-slot="time-picker">` around upstream `InputGroup` with an `InputGroupAddon` (a clock) and an `InputGroupInput type="time"`; `controlSize` is `InputGroup`'s `size`. The parts keep their own `data-slot`s. The colour-scheme and picker-indicator classes are plain, the same in every style. The clock's five names are upstream's (`marker-example.tsx`). No `cn-*` name. No `"use client"`.
