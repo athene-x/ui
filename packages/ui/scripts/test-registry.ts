@@ -533,6 +533,7 @@ try {
     "description-list",
     "timeline",
     "checkbox-group",
+    "time-picker",
   ]
 
   await checkClient(
@@ -646,6 +647,14 @@ try {
           lacks: [/cn-switch/],
         },
         { file: "masked-input", has: [useClient] },
+        // The clock is the client's own icon library's.
+        {
+          file: "time-picker",
+          has: [
+            /import \{[^}]*\bIconClock\b[^}]*\} from "@tabler\/icons-react"/,
+          ],
+          lacks: [/icon-placeholder|IconPlaceholder/],
+        },
         {
           file: "button-client",
           has: [

@@ -114,6 +114,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "time-picker",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/time-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

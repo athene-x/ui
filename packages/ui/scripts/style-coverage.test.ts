@@ -14,10 +14,13 @@ import {
 const packageDir = path.resolve(import.meta.dirname, "..")
 
 /** [relative path, source] of every .tsx file in a package directory. */
-async function readDir(dir: string): Promise<[string, string][]> {
-  const names = (await readdir(path.join(packageDir, dir))).filter((n) =>
-    n.endsWith(".tsx")
-  )
+async function readDir(
+  dir: string,
+  { recursive = false } = {}
+): Promise<[string, string][]> {
+  const names = (
+    await readdir(path.join(packageDir, dir), { recursive })
+  ).filter((n) => n.endsWith(".tsx"))
   return Promise.all(
     names.map(
       async (n) =>
@@ -93,8 +96,8 @@ function iconSets(source: string): string[] {
 
 test("every IconPlaceholder uses a set of names that upstream uses", async () => {
   const upstream = new Set(
-    (await readDir("upstream/base/ui")).flatMap(([, source]) =>
-      iconSets(source)
+    (await readDir("upstream/base", { recursive: true })).flatMap(
+      ([, source]) => iconSets(source)
     )
   )
   assert.ok(upstream.size > 0, "the scan found upstream's icons")
