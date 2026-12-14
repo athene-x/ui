@@ -348,7 +348,7 @@
   - `DescriptionList` แนวนอน: ค่าที่ขึ้นต้นด้วย avatar ไม่มีข้อความเหลื่อมจาก term ราว 7px (`items-baseline` เหมือนของเดิม ผู้เรียกใช้ `items-center` ได้)
   - `PageHeader` ที่ซ้อนกัน: actions ของตัวในทำให้ตัวนอกเป็นสองคอลัมน์ด้วย
   - `MaskedInput` `InConnectedField` ไม่ assert ว่า `name` ของ `Field` ถึง `FormData`
-  - guard: ตัวคุมบวกครอบเฉพาะสาขา patched; guard ของ attribute และ a11y อ่านเฉพาะ `.tsx` ชั้นบน; `upstreamNames(dir)` ใช้ `dir` ไม่ครบ; การตรวจ rtl ที่ได้ 0 ไฟล์นับ `ui` กับ `hooks` และ `lib` รวมกัน และอ่านเฉพาะลูกชั้นแรก; CLI ตัด backslash หนึ่งตัวใน class (ยังไม่มีกรณีจริง); `sourced-rules` ไม่รายงาน prefix หรือ `drop` ที่ไม่ตรงอะไรเลยทั้ง 8 style และเทียบเฉพาะ class ใน `@apply` ชั้นบน
+  - guard: ตัวคุมบวกของ `guardedComponents` ครอบเฉพาะสาขา patched; guard ของ attribute และ a11y อ่านเฉพาะ `.tsx` ชั้นบน; `upstreamNames(dir)` ใช้ `dir` ไม่ครบ; การตรวจ rtl ที่ได้ 0 ไฟล์นับ `ui` กับ `hooks` และ `lib` รวมกัน และอ่านเฉพาะลูกชั้นแรก; CLI ตัด backslash หนึ่งตัวใน class (ยังไม่มีกรณีจริง); `sourced-rules` ไม่รายงาน prefix หรือ `drop` ที่ไม่ตรงอะไรเลยทั้ง 8 style และเทียบเฉพาะ class ใน `@apply` ชั้นบน
 - M4: ส่วนของ README ที่ยังเป็นของเดิม (Component API, Styling hooks, Close buttons, Renamed props ซึ่งยังไม่มีค่าที่เปลี่ยนของ M2d เช่น `Alert` `info` เป็น `brand`; ข้อ `size` ใน `README.md` บรรทัด 42 ยังบอกว่า `size` ของ Drawer คือระยะภายใน ซึ่งขัดกับ `spacing` ใน "Additions to shadcn" ด้านล่าง); ขนาดตัวอักษร 9px ของ Badge `sm` ใน sera; ระยะหลบปุ่ม X ของ `DialogBody` (2.5rem) ที่ตั้งตาม sera ในทุก style; ring ตอน focus ของ body ที่จางใน mira, sera, luma, rhea
 
 ## วิธีทำรายการ
