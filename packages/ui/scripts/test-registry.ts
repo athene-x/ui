@@ -603,7 +603,14 @@ try {
       rtl: true,
       menuColor: "inverted",
       css: ownThemeCss,
-      items: [...items, ...serverSafe, "switch", "input-group", "sidebar"],
+      items: [
+        ...items,
+        ...serverSafe,
+        "switch",
+        "input-group",
+        "sidebar",
+        "masked-input",
+      ],
       files: [
         {
           file: "dropdown-menu",
@@ -638,6 +645,7 @@ try {
           ],
           lacks: [/cn-switch/],
         },
+        { file: "masked-input", has: [useClient] },
         {
           file: "button-client",
           has: [
@@ -646,7 +654,7 @@ try {
           ],
         },
       ],
-      lib: ["warn.ts", "refs.ts"],
+      lib: ["warn.ts", "refs.ts", "mask.ts"],
       // Its un-layered :root sets --primary for light and dark alike.
       colors: (defaultTokens) => ({
         light: ["red", defaultTokens.light["--background"]!],

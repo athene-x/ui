@@ -46,6 +46,16 @@
       ]
     },
     {
+      "name": "mask",
+      "type": "registry:lib",
+      "files": [
+        {
+          "path": "src/lib/mask.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "button-client",
       "type": "registry:ui",
       "files": [
@@ -91,6 +101,16 @@
       "files": [
         {
           "path": "src/components/checkbox-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "masked-input",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/masked-input.tsx",
           "type": "registry:ui"
         }
       ]
