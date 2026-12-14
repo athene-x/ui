@@ -3,12 +3,11 @@
 // compared with, so this is what keeps their look upstream's in all 8 styles,
 // also after upstream changes a rule we copied from.
 import assert from "node:assert/strict"
-import { existsSync } from "node:fs"
 import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
 
-import { ownComponents } from "./own.ts"
+import { ownSources, type OwnSource } from "./own.ts"
 import {
   CLI_NAMES,
   loadStyleMap,
@@ -56,6 +55,19 @@ const SOURCED_RULES: SourcedRule[] = [
   },
   { ours: "cn-checkbox-group", from: "cn-radio-group" },
 ]
+
+/**
+ * The `cn-*` names of upstream's that our own components use on purpose, by
+ * component file (an entry covers its client part), each with its reason.
+ */
+const BORROWED_NAMES: Record<string, Record<string, string>> = {
+  "src/components/number-field.tsx": {
+    "cn-input":
+      "its own <input> carries Input's classes (own.test.ts keeps the copy equal)",
+    "cn-input-group-input":
+      "its own <input> carries InputGroupInput's classes (own.test.ts keeps the copy equal)",
+  },
+}
 
 function classSet(classes: string | undefined): string[] {
   // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array
@@ -105,11 +117,11 @@ function namesIn(sources: string[]): Set<string> {
  * uses and the shadcn CLI does not resolve itself: the names we style.
  */
 function ownStyleNames(
-  ownSources: string[],
+  sources: string[],
   upstreamSources: string[]
 ): string[] {
   const upstream = namesIn(upstreamSources)
-  const names = [...namesIn(ownSources)].filter(
+  const names = [...namesIn(sources)].filter(
     (name) => !upstream.has(name) && !CLI_NAMES.has(name)
   )
   // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array
@@ -125,6 +137,47 @@ function unsourcedNames(
     const rows = rules.filter((rule) => rule.ours === name).length
     return rows === 1 ? [] : [`${name}: ${rows} source rows`]
   })
+}
+
+/**
+ * The `cn-*` names in our own components and their client parts that the CLI
+ * does not resolve, no row sources and `borrowed` does not list for their
+ * component, and the entries of `borrowed` that nothing needs. Unlike
+ * `ownStyleNames` this does not pass a name because upstream uses it.
+ */
+function unaccountedNames(
+  components: OwnSource[],
+  rules: readonly SourcedRule[],
+  borrowed: Record<string, Record<string, string>>
+): string[] {
+  const problems: string[] = []
+  const used = new Set<string>()
+  for (const { file, parts } of components) {
+    for (const part of parts) {
+      for (const name of namesIn([part.source])) {
+        if (CLI_NAMES.has(name) || rules.some((rule) => rule.ours === name)) {
+          continue
+        }
+        if (borrowed[file]?.[name] === undefined) {
+          problems.push(
+            `${part.file}: ${name} has no source row and is not allowed`
+          )
+          continue
+        }
+        used.add(`${file} ${name}`)
+      }
+    }
+  }
+  for (const [file, names] of Object.entries(borrowed)) {
+    for (const [name, reason] of Object.entries(names)) {
+      if (!used.has(`${file} ${name}`)) {
+        problems.push(`${file}: ${name} is allowed but not used`)
+      } else if (!reason.trim()) {
+        problems.push(`${file}: ${name} is allowed without a reason`)
+      }
+    }
+  }
+  return problems
 }
 
 /** Rows for a name that no component of ours uses. */
@@ -150,6 +203,50 @@ function plainRows(
         new Set(maps.map((map) => classSet(map[name]).join(" "))).size === 1
     )
 }
+
+test("unaccountedNames reports a name of no CLI, row or allow-list", () => {
+  const component: OwnSource = {
+    file: "src/components/x.tsx",
+    name: "x",
+    parts: [
+      {
+        file: "src/components/x.tsx",
+        source: `<div className="cn-x cn-font-heading cn-input" />`,
+      },
+      {
+        file: "src/components/x-client.tsx",
+        source: `<div className="cn-card-title" />`,
+      },
+    ],
+  }
+  const rules = [{ ours: "cn-x", from: "cn-card-title" }]
+  assert.deepEqual(unaccountedNames([component], rules, {}), [
+    "src/components/x.tsx: cn-input has no source row and is not allowed",
+    "src/components/x-client.tsx: cn-card-title has no source row and is not allowed",
+  ])
+  assert.deepEqual(
+    unaccountedNames([component], rules, {
+      "src/components/x.tsx": {
+        "cn-input": "because",
+        "cn-card-title": "because",
+      },
+    }),
+    []
+  )
+  assert.deepEqual(
+    unaccountedNames([component], rules, {
+      "src/components/x.tsx": {
+        "cn-input": "",
+        "cn-card-title": "because",
+        "cn-badge": "because",
+      },
+    }),
+    [
+      "src/components/x.tsx: cn-input is allowed without a reason",
+      "src/components/x.tsx: cn-badge is allowed but not used",
+    ]
+  )
+})
 
 const DESCRIPTION: SourcedRule = {
   ours: "cn-x",
@@ -267,15 +364,11 @@ function read(file: string): Promise<string> {
 
 /** The `cn-*` names we style in our own components and their client parts. */
 async function ourNames(): Promise<string[]> {
-  const files = (await ownComponents()).flatMap((file) =>
-    [file, file.replace(/\.tsx$/, "-client.tsx")].filter((f) =>
-      existsSync(path.join(packageDir, f))
-    )
-  )
+  const files = (await ownSources()).flatMap(({ parts }) => parts)
   const upstreamDir = "upstream/base/ui"
   const upstream = await readdir(path.join(packageDir, upstreamDir))
   return ownStyleNames(
-    await Promise.all(files.map(read)),
+    files.map((part) => part.source),
     await Promise.all(upstream.map((name) => read(`${upstreamDir}/${name}`)))
   )
 }
@@ -297,6 +390,14 @@ test("our own rules are their sources' classes in every style", async () => {
 
 test("every cn- name of our own components has one source row", async () => {
   assert.deepEqual(unsourcedNames(await ourNames()), [])
+})
+
+test("every cn- name in our own components is accounted for", async () => {
+  assert.deepEqual(
+    unaccountedNames(await ownSources(), SOURCED_RULES, BORROWED_NAMES),
+    [],
+    "a CLI name, a name with a SOURCED_RULES row, or one in BORROWED_NAMES with a reason"
+  )
 })
 
 test("every source row is used by one of our own components", async () => {

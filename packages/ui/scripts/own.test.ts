@@ -8,7 +8,14 @@ import path from "node:path"
 import { test } from "node:test"
 
 import { knownPatches } from "./compare-upstream.ts"
-import { knownOwn, ownCollisions, ownComponents, upstreamNames } from "./own.ts"
+import {
+  borrowedSlotProblems,
+  knownOwn,
+  ownCollisions,
+  ownComponents,
+  ownSources,
+  upstreamNames,
+} from "./own.ts"
 
 const packageDir = path.resolve(import.meta.dirname, "..")
 
@@ -154,6 +161,149 @@ export { PageHeaderTitle as Title, type PageHeaderProps }
   )
 })
 
+test("ownSources reads a component with its client part", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "athene-own-test-"))
+  try {
+    await mkdir(path.join(dir, "src/components"), { recursive: true })
+    for (const [name, source] of [
+      ["timeline.tsx", "a"],
+      ["timeline-client.tsx", "b"],
+      ["marker-line.tsx", "c"],
+    ] as const) {
+      await writeFile(path.join(dir, "src/components", name), source)
+    }
+    assert.deepEqual(
+      await ownSources(
+        ["src/components/marker-line.tsx", "src/components/timeline.tsx"],
+        dir
+      ),
+      [
+        {
+          file: "src/components/marker-line.tsx",
+          name: "marker-line",
+          parts: [{ file: "src/components/marker-line.tsx", source: "c" }],
+        },
+        {
+          file: "src/components/timeline.tsx",
+          name: "timeline",
+          parts: [
+            { file: "src/components/timeline.tsx", source: "a" },
+            { file: "src/components/timeline-client.tsx", source: "b" },
+          ],
+        },
+      ]
+    )
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test("ownCollisions reads a data-slot written in braces", () => {
+  const source = `<div>
+  <span data-slot={"plain"} />
+  <span data-slot={open ? "yes" : 'no'} />
+  <span data-slot={side === "compared" ? "start" : undefined} />
+  <span data-slot={"compared-first" !== side && "end"} />
+  <span data-slot={slot} />
+</div>
+`
+  assert.deepEqual(
+    ownCollisions([{ name: "timeline", source }], {
+      items: new Set(),
+      exports: new Set(),
+      slots: new Set(),
+      styleNames: new Set(),
+    }),
+    ["plain", "yes", "no", "start", "end"].map(
+      (slot) =>
+        `timeline: data-slot ${slot} is neither timeline-* nor an upstream part's`
+    )
+  )
+})
+
+test("borrowedSlotProblems reports an upstream slot without a reason", () => {
+  const component = {
+    file: "src/components/timeline.tsx",
+    name: "timeline",
+    parts: [
+      {
+        file: "src/components/timeline.tsx",
+        source: `<div data-slot="timeline"><input data-slot="input-group-control" /></div>`,
+      },
+      {
+        file: "src/components/timeline-client.tsx",
+        source: `<div data-slot={"card"} />`,
+      },
+    ],
+  }
+  const slots = new Set(["input-group-control", "card"])
+  assert.deepEqual(borrowedSlotProblems([component], slots, {}), [
+    "src/components/timeline.tsx: data-slot input-group-control is an upstream part's",
+    "src/components/timeline-client.tsx: data-slot card is an upstream part's",
+  ])
+  // A reason allows that slot, in the component and its client part only.
+  assert.deepEqual(
+    borrowedSlotProblems([component], slots, {
+      "src/components/timeline.tsx": {
+        "input-group-control": "because",
+        card: "because",
+      },
+    }),
+    []
+  )
+  assert.deepEqual(
+    borrowedSlotProblems([component], slots, {
+      "src/components/timeline.tsx": {
+        "input-group-control": " ",
+        card: "because",
+        badge: "because",
+      },
+      "src/components/gone.tsx": { card: "because" },
+    }),
+    [
+      "src/components/timeline.tsx: data-slot input-group-control is allowed without a reason",
+      "src/components/timeline.tsx: data-slot badge is allowed but not set",
+      "src/components/gone.tsx: data-slot card is allowed but not set",
+    ]
+  )
+})
+
+function componentSource(name: string): Promise<string> {
+  return readFile(path.join(packageDir, `src/components/${name}.tsx`), "utf8")
+}
+
+/** The string literals of the first `className={cn(` after `start`. */
+function classStrings(source: string, start: string): string[] {
+  const from = source.indexOf(start)
+  assert.notEqual(from, -1, start)
+  const open = source.indexOf("className={cn(", from)
+  assert.notEqual(open, -1, `${start}: className={cn(`)
+  const call = source.slice(open, source.indexOf(")}", open))
+  return [...call.matchAll(/"([^"]*)"/g)].map((match) => match[1]!)
+}
+
+// The number field renders its own <input>, so it carries a copy of the class
+// strings of InputGroupInput and the Input inside it.
+test("number-field.tsx's copied classes still match input.tsx and input-group.tsx", async () => {
+  const [input] = classStrings(
+    await componentSource("input"),
+    "function Input("
+  )
+  const [groupInput] = classStrings(
+    await componentSource("input-group"),
+    "function InputGroupInput("
+  )
+  assert.deepEqual(
+    classStrings(
+      await componentSource("number-field"),
+      "<NumberFieldPrimitive.Input"
+    ),
+    // `tabular-nums` is the number field's own.
+    [input, `${groupInput} tabular-nums`],
+    "change number-field.tsx in the same change as input.tsx or input-group.tsx"
+  )
+})
+
 async function upstreamMarkdown(): Promise<string> {
   return readFile(path.join(packageDir, "UPSTREAM.md"), "utf8")
 }
@@ -230,13 +380,34 @@ test("the upstream name sets read what upstream uses", async () => {
   )
 })
 
-test("our own components collide with nothing upstream", async () => {
-  const own = await Promise.all(
-    (await ownComponents()).map(async (file) => ({
-      name: path.basename(file, ".tsx"),
-      source: await readFile(path.join(packageDir, file), "utf8"),
-    }))
+/**
+ * The upstream `data-slot`s our own components put on an element on purpose,
+ * by component file (an entry covers its client part), each with its reason.
+ */
+const BORROWED_SLOTS: Record<string, Record<string, string>> = {
+  "src/components/number-field.tsx": {
+    "input-group-control":
+      "Base UI's NumberField.Input renders its own <input>, and cn-input-group reads this slot for the focus ring, as on InputGroupInput",
+  },
+}
+
+test("our own components set an upstream part's data-slot only with a reason", async () => {
+  assert.deepEqual(
+    borrowedSlotProblems(
+      await ownSources(),
+      (await upstreamNames()).slots,
+      BORROWED_SLOTS
+    ),
+    [],
+    "upstream's rules would restyle it as that part (decision M5)"
   )
+})
+
+test("our own components collide with nothing upstream", async () => {
+  const own = (await ownSources()).map(({ name, parts }) => ({
+    name,
+    source: parts.map((part) => part.source).join("\n"),
+  }))
   assert.deepEqual(
     ownCollisions(own, await upstreamNames()),
     [],

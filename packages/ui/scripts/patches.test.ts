@@ -43,7 +43,9 @@ const A11Y_RULES_FOR_OUR_CODE: readonly string[] = [
 /**
  * Attributes (full names, such as `data-icon`) a file adds on purpose although
  * an upstream ancestor selector reacts to them, by `src/` path. An entry
- * covers the file's client part too.
+ * covers the file's client part too. `data-x` allows the attribute with any
+ * value, `data-x=v` only with that literal, which is what a component of our
+ * own must use.
  */
 const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
   // The startIcon/endIcon wrappers (in button-client.tsx), so that upstream's
@@ -58,13 +60,13 @@ const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
   // data-slot="checkbox-group": upstream's cn-field-set and cn-field-group read
   // it to tighten the gap around a group of checkboxes, as for radio-group, and
   // upstream's own dialog example sets it by hand: the meaning is upstream's.
-  "src/components/checkbox-group.tsx": ["data-slot"],
+  "src/components/checkbox-group.tsx": ["data-slot=checkbox-group"],
   // data-slot="input-group-control" on Base UI's NumberField.Input, which
   // renders its own <input> (not InputGroupInput, whose Base UI Input would
   // give the text box a connected Field's name too): upstream's cn-input-group
   // reads it for the focus ring, as on InputGroupInput. The meaning is
   // upstream's.
-  "src/components/number-field.tsx": ["data-slot"],
+  "src/components/number-field.tsx": ["data-slot=input-group-control"],
 }
 
 let tempDir = ""
@@ -481,8 +483,13 @@ function addedReactiveAttributes(
         left.splice(same, 1)
         continue
       }
-      if (allowed.includes(`data-${assignment.name}`)) continue
       const { name, literal } = assignment
+      if (
+        allowed.includes(`data-${name}`) ||
+        (literal !== undefined && allowed.includes(`data-${name}=${literal}`))
+      ) {
+        continue
+      }
       if (reactsTo(reactive, name, literal)) {
         added.push(`${part}: data-${name}`)
         continue
@@ -766,6 +773,47 @@ function BadgeIcon() {
     addedReactiveAttributes(ours, UPSTREAM_BADGE, FIXTURE_REACTIVE, [
       "data-icon",
     ]),
+    []
+  )
+})
+
+test("an attribute allowed by value lets no other value through", () => {
+  const ours = `${UPSTREAM_BADGE}
+function BadgeExtra() {
+  return (
+    <div data-slot="card-footer">
+      <span data-icon="inline-start" data-slot={slot} />
+    </div>
+  )
+}
+`
+  assert.deepEqual(
+    addedReactiveAttributes(ours, UPSTREAM_BADGE, FIXTURE_REACTIVE, [
+      "data-slot=card-footer",
+      "data-icon",
+    ]),
+    // A value worked out at runtime could be any of them.
+    ["BadgeExtra: data-slot"]
+  )
+  assert.deepEqual(
+    addedReactiveAttributes(ours, UPSTREAM_BADGE, FIXTURE_REACTIVE, [
+      "data-slot=card-header",
+      "data-icon",
+    ]),
+    ["BadgeExtra: data-slot", "BadgeExtra: data-slot"]
+  )
+})
+
+test("an own component's allowed attribute names its value", async () => {
+  const own = new Set(await ownComponents())
+  assert.deepEqual(
+    Object.entries(ALLOWED_REACTIVE_ATTRIBUTES)
+      .filter(([file]) => own.has(file))
+      .flatMap(([file, entries]) =>
+        entries
+          .filter((entry) => !/^data-[a-z0-9-]+=./.test(entry))
+          .map((entry) => `${file}: ${entry}`)
+      ),
     []
   )
 })

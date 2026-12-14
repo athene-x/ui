@@ -2,6 +2,7 @@
 // no file for. They are listed under "## Own components" in UPSTREAM.md, not
 // under Patches, and the guards of scripts/patches.test.ts read them with the
 // patched ones. See scripts/own.test.ts.
+import { existsSync } from "node:fs"
 import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 
@@ -39,6 +40,36 @@ export async function ownComponents(
       )
       .filter((name) => !upstream.has(name))
       .map((name) => `src/components/${name}`)
+  )
+}
+
+export type OwnSource = {
+  /** The component, such as `src/components/timeline.tsx`. */
+  file: string
+  /** Its registry item name. */
+  name: string
+  /** The component file, then its client part if it has one. */
+  parts: { file: string; source: string }[]
+}
+
+/** Each of `files` under `root`, with its `<name>-client.tsx` if it has one. */
+export async function ownSources(
+  files?: string[],
+  root: string = packageDir
+): Promise<OwnSource[]> {
+  return Promise.all(
+    (files ?? (await ownComponents())).map(async (file) => ({
+      file,
+      name: path.basename(file, ".tsx"),
+      parts: await Promise.all(
+        [file, file.replace(/\.tsx$/, "-client.tsx")]
+          .filter((part) => existsSync(path.join(root, part)))
+          .map(async (part) => ({
+            file: part,
+            source: await readFile(path.join(root, part), "utf8"),
+          }))
+      ),
+    }))
   )
 }
 
@@ -83,16 +114,40 @@ function exportedNames(source: string): string[] {
 }
 
 /**
+ * The string literals a `data-slot={…}` can set: all of those in the braces
+ * but the ones compared with, as in `{side === "end" ? "a" : "b"}`.
+ */
+function bracedSlotValues(source: string): string[] {
+  return [...source.matchAll(/(?<![\w-])data-slot=\{/g)].flatMap((match) => {
+    const open = match.index + match[0].length - 1
+    let depth = 0
+    let end = open
+    for (; end < source.length; end++) {
+      if (source[end] === "{") depth++
+      else if (source[end] === "}" && --depth === 0) break
+    }
+    const expression = source
+      .slice(open, end)
+      .replace(/[!=]==?\s*(["'`])[^"'`]*\1/g, "")
+      .replace(/(["'`])[^"'`]*\1\s*[!=]==?/g, "")
+    return [...expression.matchAll(/"([^"]*)"|'([^']*)'|`([^`$]*)`/g)].map(
+      (literal) => literal.slice(1).find((value) => value !== undefined)!
+    )
+  })
+}
+
+/**
  * The literal `data-slot` values a source sets: as a JSX attribute
- * (`data-slot="x"`), an object key (`"data-slot": "x"`) or useRender's
- * `state: { slot: "x" }`.
+ * (`data-slot="x"` or `data-slot={…}`), an object key (`"data-slot": "x"`) or
+ * useRender's `state: { slot: "x" }`.
  */
 function slotValues(source: string): string[] {
-  return [
+  const written = [
     ...source.matchAll(
       /(?<![\w-])data-slot=(?:"([^"]*)"|'([^']*)')|["']data-slot["']\s*:\s*(?:"([^"]*)"|'([^']*)')|(?<![\w$.-])slot:\s*(?:"([^"]*)"|'([^']*)')/g
     ),
   ].map((match) => match.slice(1).find((value) => value !== undefined)!)
+  return [...written, ...bracedSlotValues(source)]
 }
 
 function cnNames(source: string): string[] {
@@ -169,6 +224,43 @@ export function ownCollisions(
         upstream.styleNames.has(style)
       ) {
         problems.push(`${name}: ${style} is upstream's`)
+      }
+    }
+  }
+  return problems
+}
+
+/**
+ * The `data-slot`s of upstream parts that our own components put on an
+ * element without a reason in `allowed` (by component file, which covers its
+ * client part), and the entries of `allowed` that nothing needs.
+ */
+export function borrowedSlotProblems(
+  components: OwnSource[],
+  upstreamSlots: ReadonlySet<string>,
+  allowed: Record<string, Record<string, string>>
+): string[] {
+  const problems: string[] = []
+  const used = new Set<string>()
+  for (const { file, parts } of components) {
+    for (const part of parts) {
+      for (const slot of new Set(slotValues(part.source))) {
+        if (!upstreamSlots.has(slot)) continue
+        const reason = allowed[file]?.[slot]
+        if (reason === undefined) {
+          problems.push(`${part.file}: data-slot ${slot} is an upstream part's`)
+          continue
+        }
+        used.add(`${file} ${slot}`)
+      }
+    }
+  }
+  for (const [file, slots] of Object.entries(allowed)) {
+    for (const [slot, reason] of Object.entries(slots)) {
+      if (!used.has(`${file} ${slot}`)) {
+        problems.push(`${file}: data-slot ${slot} is allowed but not set`)
+      } else if (!reason.trim()) {
+        problems.push(`${file}: data-slot ${slot} is allowed without a reason`)
       }
     }
   }
