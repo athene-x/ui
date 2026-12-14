@@ -66,6 +66,29 @@ const SOURCED_RULES: SourcedRule[] = [
     take: ["font-", "leading-", "uppercase"],
   },
   { ours: "cn-checkbox-group", from: "cn-radio-group" },
+  {
+    ours: "cn-tag-input",
+    from: "cn-combobox-chips",
+    logical: true,
+    renameSlots: { "combobox-chip": "tag-input-tag" },
+  },
+  {
+    ours: "cn-tag-input-tag",
+    from: "cn-combobox-chip",
+    logical: true,
+    renameSlots: { "combobox-chip-remove": "tag-input-remove" },
+  },
+  {
+    ours: "cn-tag-input-remove",
+    from: "cn-combobox-chip-remove",
+    logical: true,
+  },
+  {
+    ours: "cn-tag-input-size-lg",
+    from: "cn-combobox-chips-size-lg",
+    fromOurs: true,
+    why: "lg is as high as Combobox chips at lg (B2), a rule of ours",
+  },
 ]
 
 /**

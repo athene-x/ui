@@ -460,4 +460,23 @@
   .cn-checkbox-group {
     @apply grid gap-2;
   }
+
+  /* MARK: TagInput */
+  /* Combobox's chips and chip, with our own slots and the logical sides an install with rtl writes */
+  .cn-tag-input {
+    @apply flex min-h-8 flex-wrap items-center gap-1 rounded-none border border-input bg-transparent bg-clip-padding px-2.5 py-1 text-xs transition-colors focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive/20 has-data-[slot=tag-input-tag]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40;
+  }
+
+  .cn-tag-input-tag {
+    @apply flex h-[calc(--spacing(5.25))] w-fit items-center justify-center gap-1 rounded-none bg-muted px-1.5 text-xs font-medium whitespace-nowrap text-foreground has-data-[slot=tag-input-remove]:pe-0;
+  }
+
+  .cn-tag-input-remove {
+    @apply -ms-1 opacity-50 hover:opacity-100;
+  }
+
+  /* As high as Combobox's chips at lg (a minimum, as cn-tag-input's min-h-* is) */
+  .cn-tag-input-size-lg {
+    @apply min-h-9;
+  }
 }

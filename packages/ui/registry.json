@@ -144,6 +144,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "tag-input",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/tag-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

@@ -623,6 +623,7 @@ try {
         "input-group",
         "sidebar",
         "masked-input",
+        "tag-input",
       ],
       files: [
         {
@@ -662,6 +663,23 @@ try {
           file: "masked-input",
           has: [useClient, "rtl:text-right", "[unicode-bidi:plaintext]"],
           lacks: ['dir="ltr"'],
+        },
+        // The chips' rules reach the installed file with the sides the rtl
+        // transform writes, and our own slots; the X is the client's icon.
+        {
+          file: "tag-input",
+          has: [
+            useClient,
+            "has-data-[slot=tag-input-remove]:pe-0",
+            "-ms-1",
+            /import \{[^}]*\bIconX\b[^}]*\} from "@tabler\/icons-react"/,
+          ],
+          lacks: [
+            /cn-tag-input/,
+            "-ml-1",
+            "pr-0",
+            /icon-placeholder|IconPlaceholder/,
+          ],
         },
         // The clock is the client's own icon library's.
         {
