@@ -31,9 +31,9 @@ const channels = [
   { value: "line", label: "LINE" },
 ]
 
-function ChannelItems({ className }: { className?: string }) {
+function ChannelItems() {
   return channels.map((channel) => (
-    <FieldItem key={channel.value} className={className}>
+    <FieldItem key={channel.value}>
       <Checkbox value={channel.value} />
       <FieldLabel>{channel.label}</FieldLabel>
     </FieldItem>
@@ -171,6 +171,7 @@ export const InDisabledFieldSet: Story = {
   ),
   play: referencePlay<Story["play"]>(async ({ canvas }) => {
     const group = canvas.getByRole("group", { name: "Notify by" })
+    await expect(getComputedStyle(group).display).toBe("flex")
     await expect(getComputedStyle(group).flexDirection).toBe("column")
     for (const { label } of channels) {
       await expect(
@@ -291,7 +292,7 @@ export const CheckboxGroupFollowsStyle: Story = {
 // that there is something to win over.
 export const CheckboxGroupClassNameWins: Story = {
   render: () => (
-    <div className="grid w-64 gap-4">
+    <div className="grid w-64 justify-items-start gap-4">
       {(
         [
           ["vertical", ""],
