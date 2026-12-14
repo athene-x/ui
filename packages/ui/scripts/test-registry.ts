@@ -531,6 +531,7 @@ try {
     "trace",
     "page-header",
     "description-list",
+    "timeline",
   ]
 
   await checkClient(

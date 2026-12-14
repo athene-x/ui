@@ -197,6 +197,7 @@ in the same merge.
 
 - `src/components/page-header.tsx`: `PageHeader`, `PageHeaderTitle` (an `h1`), `PageHeaderDescription` and `PageHeaderActions`, plain elements that take `render` through `renderElement`, with an upstream `Breadcrumb` as an optional child. `cn-page-header-title` is the `font-`, `tracking-` and `uppercase` classes of `cn-card-title` (with `cn-font-heading` in the JSX `className`); `cn-page-header-description` is `cn-card-description`. No `"use client"`.
 - `src/components/description-list.tsx`: `DescriptionList` (`dl`), `DescriptionListItem` (`div`), `DescriptionListTerm` (`dt`) and `DescriptionListDetails` (`dd`), plain elements that take `render` through `renderElement`; the root gives its items their layout through `[:where(…)]` classes, so no attribute carries the orientation. `cn-description-list` is the `text-` classes of `cn-item`; `cn-description-list-details` is the `font-` classes of `cn-item-title`. No `"use client"`.
+- `src/components/timeline.tsx`: `Timeline` (`ol`), `TimelineItem` (`li`), `TimelineIndicator` (`span`), `TimelineTitle` (`div`), `TimelineTime` (`time`) and `TimelineDescription` (`div`), plain elements that take `render` through `renderElement`; the root's `size` sets the custom properties the parts read, so no attribute carries it. `cn-timeline` is the `text-` classes of `cn-trace-line`; `cn-timeline-title` is the `font-`, `leading-`, `tracking-` and `uppercase` classes of `cn-item-title`. No `"use client"`.
 
 ## Patches
 

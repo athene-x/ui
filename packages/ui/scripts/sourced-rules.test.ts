@@ -48,6 +48,12 @@ const SOURCED_RULES: SourcedRule[] = [
     from: "cn-item-title",
     take: ["font-"],
   },
+  { ours: "cn-timeline", from: "cn-trace-line", take: ["text-"] },
+  {
+    ours: "cn-timeline-title",
+    from: "cn-item-title",
+    take: ["font-", "leading-", "tracking-", "uppercase"],
+  },
 ]
 
 function classSet(classes: string | undefined): string[] {

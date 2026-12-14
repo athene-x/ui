@@ -445,4 +445,13 @@
   .cn-description-list-details {
     @apply font-medium;
   }
+
+  /* MARK: Timeline */
+  .cn-timeline {
+    @apply text-xs/relaxed;
+  }
+
+  .cn-timeline-title {
+    @apply leading-snug font-medium;
+  }
 }

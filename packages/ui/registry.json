@@ -74,6 +74,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "timeline",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/timeline.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

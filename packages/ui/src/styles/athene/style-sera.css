@@ -446,4 +446,13 @@
   .cn-description-list-details {
     @apply font-semibold;
   }
+
+  /* MARK: Timeline */
+  .cn-timeline {
+    @apply text-sm;
+  }
+
+  .cn-timeline-title {
+    @apply leading-snug font-semibold uppercase;
+  }
 }
