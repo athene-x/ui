@@ -338,16 +338,17 @@
   - รูปแบบสำหรับ M3b, M3c: heading ต้อง render `{children}` ตรง ๆ (lint); root ที่ส่งค่าให้ลูกด้วย custom property ต้องตั้งค่าเริ่มต้นของตัวเองเสมอ; guard ของไอคอน (`style-coverage.test.ts`) อ่านชุดไอคอนจาก `upstream/base` ทั้งหมดแล้ว
 - คำถามถึงเจ้าของงานจาก M3a (ค่าตั้งต้นใช้ไปก่อน กลับได้): M1–M12 ในแผน M3a ทั้งชุดยังเป็นค่าตั้งต้นชั่วคราว ข้อที่ต้องตรวจโดยเฉพาะ:
   - M3: ไม่มี item `code-block-copy-button` ขัดตัวอักษรของ D4; ของต้นทางต่างจากของเดิมมากกว่าสองจุดที่แผนเขียน (ค่าเริ่มต้นของ label กับ `size`, state copying/error เป็น opt-in, การ reset เมื่อ `value` เปลี่ยน, `preventDefault` ใน `onClick` และไอคอน error) จดไว้ใน README "Renamed props"
-  - M12: ไฟล์ของเราใช้ class เชิงตรรกะ ขัดตัวอักษรของ spec 6.8
+  - M12 (ยังเปิด รอเจ้าของงานตัดสิน): ไฟล์ของเราใช้ class เชิงตรรกะ ขัดตัวอักษรของ spec 6.8 และใน client ที่ไม่เปิด rtl class เชิงกายภาพที่ผู้เรียกส่ง (เช่น `pl-*`) ไม่ชนะ class เชิงตรรกะของเรา (`ps-*`) ตัวเลือกคือคง class เชิงตรรกะ หรือเปลี่ยนเป็นเชิงกายภาพให้ CLI แปลงตอนติดตั้งเหมือนต้นทาง
   - ไอคอนใน add-on ของ control ที่ `disabled` จางเฉพาะ style ที่ `InputGroup` ของต้นทางทำให้จาง (`has-disabled`: nova, lyra) ไม่มี override ของเรา; ถ้ากลับต้องเพิ่ม class opacity บน add-on
   - `NumberField` คัด class ของ `Input`/`InputGroupInput` มาไว้เอง ต้องแก้ตามใน merge เดียวกันเมื่อ `input.tsx` หรือ `input-group.tsx` ของต้นทางเปลี่ยน
   - ปุ่ม stepper ใช้ `focusableWhenDisabled` (`aria-disabled` แทน `disabled`) และเขียนหน้าตา disabled ของ `Button` ซ้ำ; ปุ่มของช่อง read-only จึงจางแล้ว ซึ่งของเดิมไม่จาง ถ้ากลับให้จางเฉพาะที่สุดขอบ
 - ค้างจาก M3a ที่ควรเข้าแผน:
-  - ติดมาจากของเดิม (ยังไม่ได้ reproduce): `MaskedInput` ไม่จัดการ IME composition; `form.reset()` ของ browser ไม่ reset state แบบ uncontrolled ของ `MaskedInput`; `mask` ที่ไม่มี slot ตั้ง `data-complete`
+  - M3b ต้องรับเป็น task จริง (ติดมาจากของเดิม ยังไม่ได้ reproduce): `MaskedInput` กับ `form.reset()` ของ browser (state แบบ uncontrolled ไม่ reset) และ `MaskedInput` กับ IME composition (ยังไม่จัดการ)
+  - วิธีย้ายใน M4 ต้องบอกว่า `add code-block-copy-button` หา item ไม่เจอ: `CodeBlockCopyButton` มากับ item `code-block`
   - `DescriptionList` แนวนอน: ค่าที่ขึ้นต้นด้วย avatar ไม่มีข้อความเหลื่อมจาก term ราว 7px (`items-baseline` เหมือนของเดิม ผู้เรียกใช้ `items-center` ได้)
   - `PageHeader` ที่ซ้อนกัน: actions ของตัวในทำให้ตัวนอกเป็นสองคอลัมน์ด้วย
   - `MaskedInput` `InConnectedField` ไม่ assert ว่า `name` ของ `Field` ถึง `FormData`
-  - guard: การตรวจชื่อชนข้าม `<name>-client.tsx` และ `data-slot` ในวงเล็บปีกกา และตัวคุมบวกครอบเฉพาะสาขา patched; guard ของ attribute และ a11y อ่านเฉพาะ `.tsx` ชั้นบน; `upstreamNames(dir)` ใช้ `dir` ไม่ครบ; ไม่มี guard กันการทับ `data-slot` ของ part ต้นทาง; การตรวจ rtl ที่ได้ 0 ไฟล์นับ `ui` กับ `hooks` และ `lib` รวมกัน และอ่านเฉพาะลูกชั้นแรก; CLI ตัด backslash หนึ่งตัวใน class (ยังไม่มีกรณีจริง); `sourced-rules` ไม่รายงาน prefix หรือ `drop` ที่ไม่ตรงอะไรเลยทั้ง 8 style และเทียบเฉพาะ class ใน `@apply` ชั้นบน
+  - guard: ตัวคุมบวกครอบเฉพาะสาขา patched; guard ของ attribute และ a11y อ่านเฉพาะ `.tsx` ชั้นบน; `upstreamNames(dir)` ใช้ `dir` ไม่ครบ; การตรวจ rtl ที่ได้ 0 ไฟล์นับ `ui` กับ `hooks` และ `lib` รวมกัน และอ่านเฉพาะลูกชั้นแรก; CLI ตัด backslash หนึ่งตัวใน class (ยังไม่มีกรณีจริง); `sourced-rules` ไม่รายงาน prefix หรือ `drop` ที่ไม่ตรงอะไรเลยทั้ง 8 style และเทียบเฉพาะ class ใน `@apply` ชั้นบน
 - M4: ส่วนของ README ที่ยังเป็นของเดิม (Component API, Styling hooks, Close buttons, Renamed props ซึ่งยังไม่มีค่าที่เปลี่ยนของ M2d เช่น `Alert` `info` เป็น `brand`; ข้อ `size` ใน `README.md` บรรทัด 42 ยังบอกว่า `size` ของ Drawer คือระยะภายใน ซึ่งขัดกับ `spacing` ใน "Additions to shadcn" ด้านล่าง); ขนาดตัวอักษร 9px ของ Badge `sm` ใน sera; ระยะหลบปุ่ม X ของ `DialogBody` (2.5rem) ที่ตั้งตาม sera ในทุก style; ring ตอน focus ของ body ที่จางใน mira, sera, luma, rhea
 
 ## วิธีทำรายการ
