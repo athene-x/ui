@@ -546,20 +546,19 @@ test("our own components collide with nothing upstream", async () => {
  * The upstream `data-slot`s our own code reads (a selector, or a class under
  * `data-[slot=…]`) on purpose, by file, each with its reason.
  */
+const FIELD_PARTS =
+  "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)"
+
 const READ_SLOTS: Record<string, Record<string, string>> = {
   "src/components/page-header.tsx": {
     breadcrumb:
       "upstream's Breadcrumb placed in the header spans the full row above the title, and the actions start below it",
   },
   "src/hooks/use-enclosing-field.ts": {
-    field:
-      "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)",
-    "field-label":
-      "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)",
-    "field-description":
-      "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)",
-    "field-error":
-      "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)",
+    field: FIELD_PARTS,
+    "field-label": FIELD_PARTS,
+    "field-description": FIELD_PARTS,
+    "field-error": FIELD_PARTS,
   },
   "src/components/timeline.tsx": {
     avatar:

@@ -40,7 +40,9 @@ export function useEnclosingField(
     const read = () => {
       const label = Array.from(
         root.querySelectorAll('[data-slot="field-label"]')
-      ).find(own)
+      )
+        .filter(own)
+        .find((element) => element.id)
       const describedBy = Array.from(
         root.querySelectorAll(
           '[data-slot="field-description"], [data-slot="field-error"]'

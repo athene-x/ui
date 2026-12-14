@@ -13,7 +13,7 @@ import {
   type EnclosingField,
 } from "@athene-x/ui/hooks/use-enclosing-field"
 
-import { spyOnConsole } from "../internal/story"
+import { spyOnConsole, wait } from "../internal/story"
 
 const meta = { title: "Hooks/useEnclosingField" } satisfies Meta
 export default meta
@@ -36,16 +36,11 @@ function Probe({ name }: { name: string }) {
   )
 }
 
-/** The hook's result for a control, as the same object across renders. */
+/** Counts the different objects the hook has returned for its control. */
 function Identity() {
   const ref = useRef<HTMLInputElement>(null)
   const field = useEnclosingField(ref)
   const seen = useRef(new Set<EnclosingField>())
-  // A second and third render must not give the hook a reason to answer anew.
-  const [renders, render] = useState(0)
-  useEffect(() => {
-    if (renders < 2) render(renders + 1)
-  }, [renders])
   useEffect(() => {
     seen.current.add(field)
     ref.current!.dataset.distinct = String(seen.current.size)
@@ -129,14 +124,13 @@ export const ConnectedField: Story = {
 export const NestedField: Story = {
   render: () => (
     <Field>
-      <FieldLabel id="outer-label">Outer</FieldLabel>
-      <Probe name="Outer probe" />
-      <FieldDescription id="outer-hint">Outer hint.</FieldDescription>
       <Field data-invalid="true" data-disabled="true">
         <FieldLabel id="inner-label">Inner</FieldLabel>
         <Probe name="Inner probe" />
         <FieldDescription id="inner-hint">Inner hint.</FieldDescription>
       </Field>
+      <Probe name="Outer probe" />
+      <FieldDescription id="outer-hint">Outer hint.</FieldDescription>
     </Field>
   ),
   play: async ({ canvas }) => {
@@ -146,11 +140,61 @@ export const NestedField: Story = {
     await expect(inner).toHaveAttribute("aria-labelledby", "inner-label")
     await expect(inner).toHaveAttribute("aria-describedby", "inner-hint")
     await expect(inner).toHaveAttribute("aria-invalid", "true")
-    // The inner Field's label, description, invalid and disabled stay inside.
-    await expect(outer).toHaveAttribute("aria-labelledby", "outer-label")
+    // The outer Field has no label of its own, and the inner one comes first
+    // in the document: its label, description, invalid and disabled stay inside.
+    await expect(outer).not.toHaveAttribute("aria-labelledby")
     await expect(outer).toHaveAttribute("aria-describedby", "outer-hint")
     await expect(outer).not.toHaveAttribute("aria-invalid")
     await expect(outer).toBeEnabled()
+  },
+}
+
+export const IdlessFirstLabel: Story = {
+  render: () => (
+    <Field>
+      <FieldLabel>Without an id</FieldLabel>
+      <FieldLabel id="second-label">With an id</FieldLabel>
+      <Probe name="Probe" />
+    </Field>
+  ),
+  play: async ({ canvas }) => {
+    // The first label that has an id, not the first label.
+    await waitFor(() =>
+      expect(canvas.getByTestId("Probe")).toHaveAttribute(
+        "aria-labelledby",
+        "second-label"
+      )
+    )
+  },
+}
+
+export const FollowsCaller: Story = {
+  render: function Render() {
+    const [on, setOn] = useState(false)
+    return (
+      <div className="grid w-72 gap-4">
+        <Field
+          data-invalid={on ? "true" : undefined}
+          data-disabled={on ? "true" : undefined}
+        >
+          <Probe name="Probe" />
+        </Field>
+        <button type="button" onClick={() => setOn(!on)}>
+          Toggle
+        </button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const probe = canvas.getByTestId("Probe")
+    await expect(probe).not.toHaveAttribute("aria-invalid")
+    await expect(probe).toBeEnabled()
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle" }))
+    await waitFor(() => expect(probe).toHaveAttribute("aria-invalid", "true"))
+    await waitFor(() => expect(probe).toBeDisabled())
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle" }))
+    await waitFor(() => expect(probe).not.toHaveAttribute("aria-invalid"))
+    await waitFor(() => expect(probe).toBeEnabled())
   },
 }
 
@@ -183,21 +227,43 @@ export const DisabledField: Story = {
 }
 
 export const OutsideField: Story = {
-  render: () => (
-    <div>
-      <Probe name="Alone" />
-      <Identity />
-    </div>
-  ),
+  render: () => <Probe name="Alone" />,
   play: async ({ canvas }) => {
     const alone = canvas.getByTestId("Alone")
     await expect(alone).not.toHaveAttribute("aria-labelledby")
     await expect(alone).not.toHaveAttribute("aria-describedby")
     await expect(alone).not.toHaveAttribute("aria-invalid")
     await expect(alone).toBeEnabled()
-    // Nothing changes, so the hook keeps returning the object it started with.
-    await expect(
-      canvas.getByRole("textbox", { name: "Identity" })
-    ).toHaveAttribute("data-distinct", "1")
+  },
+}
+
+export const UnchangedKeepsObject: Story = {
+  render: function Render() {
+    const [extra, setExtra] = useState(0)
+    return (
+      <div className="grid w-72 gap-4">
+        <Field>
+          <FieldLabel id="same-label">Same</FieldLabel>
+          <Identity />
+          {Array.from({ length: extra }, (_, index) => (
+            <span key={index} data-testid="extra" />
+          ))}
+        </Field>
+        <button type="button" onClick={() => setExtra(extra + 1)}>
+          Add
+        </button>
+      </div>
+    )
+  },
+  play: async ({ canvas }) => {
+    const identity = canvas.getByRole("textbox", { name: "Identity" })
+    // The empty answer, then the one read from the Field.
+    await waitFor(() => expect(identity).toHaveAttribute("data-distinct", "2"))
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }))
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }))
+    await expect(canvas.getAllByTestId("extra")).toHaveLength(2)
+    // The Field changed under the hook, but not what it reads.
+    await wait(100)
+    await expect(identity).toHaveAttribute("data-distinct", "2")
   },
 }
