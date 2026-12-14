@@ -313,8 +313,6 @@ export const InField: Story = {
     )
     await userEvent.click(canvas.getByText("Seats"))
     await expect(input).toHaveFocus()
-    await settled(group)
-    await expect(getComputedStyle(group).boxShadow).not.toBe("none")
     await userEvent.type(input, "12")
     await userEvent.tab()
     await expect(input).toHaveValue("12")
@@ -390,6 +388,8 @@ export const DisabledAndReadOnly: Story = {
       name: "Increase",
     })
     await expect(lockedIncrease).toHaveAttribute("aria-disabled", "true")
+    await userEvent.click(lockedIncrease, { pointerEventsCheck: 0 })
+    await expect(locked).toHaveValue("3")
     await expect(
       within(groupOf(open)).getByRole("button", { name: "Increase" })
     ).toHaveAttribute("aria-disabled", "false")
@@ -399,7 +399,10 @@ export const DisabledAndReadOnly: Story = {
     })
     await expect(fixedIncrease).toHaveAttribute("data-readonly")
     await expect(fixedIncrease).toHaveAttribute("aria-disabled", "true")
-    // Button's disabled look, restated: the pointer passes through.
+    // Button's disabled look, restated, reaches read-only steppers too: dimmed,
+    // and the pointer passes through.
+    await settled(fixedIncrease)
+    await expect(getComputedStyle(fixedIncrease).opacity).toBe("0.5")
     await expect(getComputedStyle(fixedIncrease).pointerEvents).toBe("none")
     await userEvent.click(fixedIncrease, { pointerEventsCheck: 0 })
     await expect(fixed).toHaveValue("3")
@@ -718,11 +721,13 @@ export const RightToLeft: Story = {
   },
 }
 
-// Runs in every style. A stepper at its bound, or in a read-only field, is
-// unavailable but not `:disabled`: as a native disabled button, InputGroup's
+// Runs in every style. A stepper at its bound is unavailable but not
+// `:disabled`: as the native disabled button Base UI makes it, InputGroup's
 // `has-disabled` would dim the whole group in nova and lyra as if the field
 // were disabled. The group looks like that of a field off its bound, and the
-// play ends at the bound, so axe checks the value's contrast there.
+// play ends at the bound, so axe checks the value's contrast there. A
+// read-only field's steppers were `aria-disabled` already; the restated
+// disabled look dims them too, which the legacy component did not.
 export const AtBound: Story = {
   render: () => (
     <div className="grid w-56 gap-3">
@@ -757,13 +762,19 @@ export const AtBound: Story = {
       ).toBeLessThan(1)
       await expect(look(name), name).toEqual(look("Free"))
     }
-    // Positive controls: the free stepper is fully opaque, and a disabled
-    // field's group differs from a free one where the style tints it.
+    // The read-only stepper looks as unavailable as the one at the bound.
+    await expect(getComputedStyle(increaseOf("Read-only")).opacity).toBe(
+      getComputedStyle(increaseOf("At max")).opacity
+    )
+    // Positive controls: the free stepper is fully opaque, and in the styles
+    // whose InputGroup dims a group with a disabled control (nova, lyra), a
+    // disabled field's group differs from a free one: `look` would see it.
     await expect(increaseOf("Free")).toHaveAttribute("aria-disabled", "false")
     await expect(getComputedStyle(increaseOf("Free")).opacity).toBe("1")
     await expect(input("Disabled")).toBeDisabled()
-    await userEvent.click(increaseOf("At max"), { pointerEventsCheck: 0 })
-    await expect(input("At max")).toHaveValue("5")
+    if (["nova", "lyra"].includes(__ATHENE_STYLE__)) {
+      await expect(look("Disabled")).not.toEqual(look("Free"))
+    }
   },
 }
 

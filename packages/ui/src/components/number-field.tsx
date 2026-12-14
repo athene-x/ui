@@ -63,11 +63,12 @@ function NumberField({
 
   const buttonSize = size === "lg" ? "icon-sm" : "icon-xs"
 
-  // A stepper at its bound, or in a read-only field, is unavailable. As a
-  // native `disabled` button it would match InputGroup's `has-disabled`,
-  // which in nova and lyra dims the whole group as if the field were
-  // disabled. So the steppers are `aria-disabled`, and Button's own
-  // `disabled:` look is restated under `aria-disabled:`.
+  // Base UI makes a stepper at its bound natively `disabled`, which matches
+  // InputGroup's `has-disabled`: in nova and lyra that dims the whole group
+  // as if the field were disabled. With `focusableWhenDisabled` it is
+  // `aria-disabled` instead, as Base UI already makes a read-only field's
+  // steppers. Button's own `disabled:` look is restated under
+  // `aria-disabled:`, so both look unavailable, the read-only ones too.
 
   return (
     <NumberFieldPrimitive.Root
