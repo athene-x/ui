@@ -138,6 +138,8 @@ interface Client {
   files: FileCheck[]
   /** Files under src/lib/athene-x the items must bring along. */
   lib?: string[]
+  /** Hooks under src/hooks/athene-x, installed by name besides the items. */
+  hooks?: string[]
   /** --primary and --background in the browser, light and with .dark set. */
   colors: (tokens: Tokens) => { light: string[]; dark: string[] }
 }
@@ -289,7 +291,10 @@ async function checkClient(
       ],
       packageDir
     )
-  await add(client.items)
+  await add([
+    ...client.items,
+    ...(client.hooks ?? []).map((file) => file.replace(/\.ts$/, "")),
+  ])
   // A second add writes the tokens CSS again; it must merge, not duplicate.
   await add(["badge"])
   await run("npm", ["install", "--no-audit", "--no-fund"], dir)
@@ -344,6 +349,12 @@ async function checkClient(
     check(
       (await installed(`lib/athene-x/${file}`)) !== "",
       `${label} src/lib/athene-x/${file} is installed`
+    )
+  }
+  for (const file of client.hooks ?? []) {
+    check(
+      (await installed(`hooks/athene-x/${file}`)) !== "",
+      `${label} src/hooks/athene-x/${file} is installed`
     )
   }
   check(
@@ -678,6 +689,7 @@ try {
         },
       ],
       lib: ["warn.ts", "refs.ts", "mask.ts"],
+      hooks: ["use-enclosing-field.ts"],
       // Its un-layered :root sets --primary for light and dark alike.
       colors: (defaultTokens) => ({
         light: ["red", defaultTokens.light["--background"]!],

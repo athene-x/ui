@@ -36,6 +36,16 @@
       ]
     },
     {
+      "name": "use-enclosing-field",
+      "type": "registry:hook",
+      "files": [
+        {
+          "path": "src/hooks/use-enclosing-field.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
       "name": "warn",
       "type": "registry:lib",
       "files": [

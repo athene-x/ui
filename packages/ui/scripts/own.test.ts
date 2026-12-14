@@ -551,6 +551,16 @@ const READ_SLOTS: Record<string, Record<string, string>> = {
     breadcrumb:
       "upstream's Breadcrumb placed in the header spans the full row above the title, and the actions start below it",
   },
+  "src/hooks/use-enclosing-field.ts": {
+    field:
+      "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)",
+    "field-label":
+      "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)",
+    "field-description":
+      "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)",
+    "field-error":
+      "finds the enclosing Field's own parts to label, describe and invalidate a control Base UI does not wire (decision N2)",
+  },
   "src/components/timeline.tsx": {
     avatar:
       "upstream's Avatar placed in the indicator fills it, without the border or the tint",
