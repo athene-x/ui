@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, fn, userEvent } from "storybook/test"
+import { expect, fn, userEvent, waitFor } from "storybook/test"
 
 import { Checkbox } from "@athene-x/ui/components/checkbox"
 import { CheckboxGroup } from "@athene-x/ui/components/checkbox-group"
@@ -99,7 +99,9 @@ export const Invalid: Story = {
     )
     await userEvent.click(email)
     await expect(email).not.toHaveAttribute("aria-invalid")
-    await expect(canvas.queryByRole("alert")).toBeNull()
+    // Base UI keeps the error through its exit transition (data-ending-style)
+    // and removes it after, a frame later at the least.
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())
     await expect(email).toHaveAccessibleDescription(
       "Pick every channel to use."
     )
