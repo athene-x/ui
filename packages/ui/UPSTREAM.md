@@ -106,6 +106,10 @@ script adds files but never deletes any), for example
    pnpm --filter @athene-x/ui upstream:compare [style...]
    ```
 
+   When a rule that one of our own components copies from has changed,
+   `scripts/sourced-rules.test.ts` fails: change our rule in the same merge
+   (see Own components).
+
    The build fails on a `cn-*` name it did not resolve. Most come from a
    rule we have not written; the few that shadcn's own published JSON also
    keeps (they sit outside `className` and `cva`) belong in `LEFTOVER_NAMES`
@@ -183,6 +187,13 @@ stay plain classes in the component. Form controls are composed from
 upstream's `Input` and `InputGroup` parts, so they take each style's look with
 no new `cn-*` name. Our root keeps a `data-slot` of ours and never replaces
 the `data-slot` of an upstream part that upstream's rules read.
+
+`scripts/sourced-rules.test.ts` fails when a rule of ours differs, in any
+style, from what its row takes from upstream's rule (a `drop` or `add` without
+a `why` fails too), when a `cn-*` name of our own components does not have
+exactly one row, when a row is used by none of them, and when a row's rule is
+the same in all 8 styles. When upstream changes a source rule, change our rule
+in the same merge.
 
 ## Patches
 
