@@ -106,6 +106,7 @@
         "packages/ui/src/components/message-scroller.tsx",
         "packages/ui/src/components/native-select.tsx",
         "packages/ui/src/components/navigation-menu.tsx",
+        "packages/ui/src/components/page-header.tsx",
         "packages/ui/src/components/pagination.tsx",
         "packages/ui/src/components/popover.tsx",
         "packages/ui/src/components/progress.tsx",

@@ -54,6 +54,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "page-header",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/page-header.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

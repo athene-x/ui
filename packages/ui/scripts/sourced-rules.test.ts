@@ -35,7 +35,14 @@ type SourcedRule = {
 }
 
 /** One row per `cn-*` name of our own components. */
-const SOURCED_RULES: SourcedRule[] = []
+const SOURCED_RULES: SourcedRule[] = [
+  {
+    ours: "cn-page-header-title",
+    from: "cn-card-title",
+    take: ["font-", "tracking-", "uppercase"],
+  },
+  { ours: "cn-page-header-description", from: "cn-card-description" },
+]
 
 function classSet(classes: string | undefined): string[] {
   // oxlint-disable-next-line unicorn/no-array-sort -- a fresh array

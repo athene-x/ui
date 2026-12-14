@@ -529,6 +529,7 @@ try {
     "bubble",
     "message",
     "trace",
+    "page-header",
   ]
 
   await checkClient(
@@ -610,7 +611,7 @@ try {
         ...serverSafe.map((file) => ({ file, lacks: [useClient] })),
         // cn-font-heading is the CLI's to rewrite, which it only does in a
         // JSX className.
-        ...["card", "empty", "dialog"].map((file) => ({
+        ...["card", "empty", "dialog", "page-header"].map((file) => ({
           file,
           has: [/(?<![\w-])font-heading\b/],
         })),

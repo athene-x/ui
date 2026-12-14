@@ -195,6 +195,8 @@ exactly one row, when a row is used by none of them, and when a row's rule is
 the same in all 8 styles. When upstream changes a source rule, change our rule
 in the same merge.
 
+- `src/components/page-header.tsx`: `PageHeader`, `PageHeaderTitle` (an `h1`), `PageHeaderDescription` and `PageHeaderActions`, plain elements that take `render` through `renderElement`, with an upstream `Breadcrumb` as an optional child. `cn-page-header-title` is the `font-`, `tracking-` and `uppercase` classes of `cn-card-title` (with `cn-font-heading` in the JSX `className`); `cn-page-header-description` is `cn-card-description`. No `"use client"`.
+
 ## Patches
 
 Files in `src/` that differ from upstream, with the reason. `scripts/patches.test.ts`

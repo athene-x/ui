@@ -429,4 +429,13 @@
   .cn-questionnaire-spacing-sm {
     @apply gap-4 [--outline-padding:--spacing(5)];
   }
+
+  /* MARK: PageHeader */
+  .cn-page-header-title {
+    @apply font-semibold tracking-wider uppercase;
+  }
+
+  .cn-page-header-description {
+    @apply text-sm leading-relaxed text-muted-foreground;
+  }
 }

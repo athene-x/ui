@@ -428,4 +428,13 @@
   .cn-questionnaire-spacing-sm {
     @apply gap-3 [--outline-padding:--spacing(3)];
   }
+
+  /* MARK: PageHeader */
+  .cn-page-header-title {
+    @apply font-medium;
+  }
+
+  .cn-page-header-description {
+    @apply text-sm text-muted-foreground;
+  }
 }
