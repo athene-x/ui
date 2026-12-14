@@ -209,7 +209,9 @@ export const InField: Story = {
     await expect(getComputedStyle(group).borderBottomColor).not.toBe(
       invalidBorder
     )
-    await expect(canvas.queryByRole("alert")).toBeNull()
+    // A connected Field (`invalid` is Base UI's): its error stays through its
+    // exit transition (data-ending-style) and leaves a frame later at least.
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())
   }),
 }
 
