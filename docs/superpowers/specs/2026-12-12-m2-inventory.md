@@ -365,6 +365,18 @@
   - `Next` ของ Stepper ไม่ดู `linear`, `disabled` หรือ `error` (ไม่ได้อยู่ในสัญญา; ต้องตัดสินว่าจะให้ดูหรือไม่)
 - สิ่งที่ Task 1 ไม่ได้ตรวจใน Firefox และ WebKit (ไม่ได้ติดตั้ง): `unicode-bidi: plaintext` มีผลกับ inner editor ของ `<input>` และ `::placeholder` หรือไม่ (WebKit เคยไม่ใช้บน placeholder); ลำดับที่ตาเห็นของ placeholder ไม่ได้วัดแม้ใน Chromium (วัดได้เฉพาะ value และค่าที่คำนวณ)
 - minor ที่เลื่อนไว้ (m1–m49) อยู่ใน ledger ของ M3b (`.superpowers/sdd/2026-12-15-shadcn-rebuild-m3b/progress.md`) และส่งให้ final review ตัดสิน ไม่คัดมาที่นี่
+- แก้ใน fix wave หลัง final review: DatePicker เปิด popup ตอนค่าเป็น Date ที่ไม่ถูกต้องแล้วไม่ crash; DatePicker กับ FileUpload ใน `Field` ธรรมดา warn เมื่อ `FieldLabel` ไม่มี `id`; step ที่ไม่ใช่ปัจจุบันของ Stepper ในความกว้างแคบกดและมีวงโฟกัสได้ (ตั้งแต่ห้า step ขึ้นไป step ที่ซ่อนออกจากหน้าและจากลำดับ Tab); paste ที่เกิน `max` ของ TagInput ทิ้งส่วนที่เหลือแทนการค้างใน field; โซนวางไฟล์ที่เต็มหรือ disabled ไม่ให้ browser เปิดไฟล์ที่วาง; `form.reset()` ที่ถูก `preventDefault` ไม่ reset MaskedInput; `id` ของผู้เรียกบน `StepperTrigger` ไม่ทำให้ชื่อของ panel เสีย
+- minor ที่เลื่อนไว้และผู้ใช้เห็นผล (ทุกข้อคงไว้ตั้งใจ):
+  - TagInput: paste ต่อท้ายเสมอ ไม่สนตำแหน่ง caret หรือข้อความที่เลือก (m19); ลูกศรซ้ายที่ caret 0 ขณะมีข้อความค้างกระโดดไป tag ท้ายสุด แล้ว blur จะเปลี่ยนข้อความนั้นเป็น tag (m20); ประกาศข้อความเดิมซ้ำสองครั้งติดกันไม่ถูกอ่านซ้ำ (m22)
+  - MaskedInput: ข้อความที่ยาวเกินใน composition ถูกปฏิเสธทั้งก้อนแทนที่จะตัด (m8); onChange ของผู้เรียกไม่ถูกเรียกตอนจบ composition (m9)
+  - DatePicker: ปุ่มล้างย้ายโฟกัสไปที่ trigger แม้ parent ที่คุมค่าไม่ยอมล้าง (m26); ตัว picker ว่างไม่ส่ง key ใดใน form (m27); เปิด range ที่เลือกครบแล้วซ้ำ กดวันเดียวก็ปิด (m29); ล้างช่องเวลาแล้วค่าเดิมค้างอยู่เงียบ ๆ (m33); popup ของ range ใช้ label เริ่มต้น "Choose a date" (m32)
+  - FileUpload: `aria-invalid` กับ `aria-errormessage` ของผู้เรียกไปลงที่ root ที่ไม่มี role แทนปุ่ม (m37); `className` ไปที่ Attachment ไม่ใช่ `li` (m38); ไฟล์ 1024**2-1 byte แสดง "1,024 kB" (m40, ของเดิม)
+  - Stepper: `opacity-50` เฉพาะ `disabled` ของ item ไม่ใช่ `disabled` ของ trigger หรือ step ที่ล็อกด้วย `linear` (m41); `data-slot` ที่ผู้เรียกใส่บน `StepperItem` ทำให้นับ step ผิด (m43); `data-many` กับ total เป็น 0 จนถึง layout effect ทำให้การ render ฝั่ง server วาดแบบไม่ compact ก่อน (m44); `StepperNext` ไม่ดู `linear`, `disabled` หรือ `error` (m48)
+- รายการให้เจ้าของงานตัดสินเพิ่ม:
+  - การเอา `tracking-` ที่ไม่มีผลออกจาก take ของ `cn-timeline-title` และ `cn-stepper-title` ทำให้ไม่มีตัวเตือนล่วงหน้า: ถ้า style ของต้นทางใส่ `tracking-*` ที่ `cn-item-title` ภายหลัง จะไม่ถึง title ของเรา
+  - DatePicker ที่ว่าง (แสดง placeholder) ไม่ถูกแสดงใน story ที่มองเห็นได้ใน style ใดเลย (contrast ของ placeholder ใน maia ได้ 4.42:1 ตามหน้าตาต้นทาง)
+  - ข้อแก้ N2: control ที่ชื่อมาจาก label บวกค่า (DatePicker) หรือ label บวกข้อความของปุ่ม (FileUpload) ต้องให้ `FieldLabel` มี `id` ใน `Field` ธรรมดา มิฉะนั้นชื่อไม่ครบ (warn ตอนพัฒนา, README บอกไว้)
+  - TagInput และ DatePicker แบบ uncontrolled ของ legacy ไม่ตอบ `form.reset()` ของ browser และของเราก็ยังไม่ตอบ (เฉพาะ MaskedInput ตอบ)
 
 ## วิธีทำรายการ
 
