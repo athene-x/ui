@@ -156,12 +156,90 @@ for (const { component, example, Example, exceptionKey } of cases) {
         )
       ).toEqual([])
       if (key && rules.length > 0) await expectExceptionsNeeded(key, rules)
-      await page.screenshot({
-        path: `../../.smoke/${__ATHENE_STYLE__}/${shotId(component, example, mode)}.png`,
-      })
+      await shoot(
+        `../../.smoke/${__ATHENE_STYLE__}/${shotId(component, example, mode)}.png`
+      )
     })
   }
 }
+
+/**
+ * Takes a screenshot of the whole page, saved to `path` (relative to this
+ * file) when one is given, and returns it as base64. The test page is an
+ * iframe as tall as the viewport, and Chromium paints nothing of it below
+ * that, so the viewport is first made as tall as the content and put back
+ * after.
+ */
+async function shoot(path?: string): Promise<string> {
+  const width = window.innerWidth
+  const height = window.innerHeight
+  const content = Math.max(
+    document.documentElement.scrollHeight,
+    document.body.scrollHeight
+  )
+  if (content > height) {
+    await page.viewport(width, content)
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  try {
+    if (path === undefined) {
+      return await page.screenshot({ save: false })
+    }
+    const { base64 } = await page.screenshot({ path, base64: true })
+    return base64
+  } finally {
+    if (content > height) await page.viewport(width, height)
+  }
+}
+
+/**
+ * The colour of the pixel at `x`, `y` of a PNG given as base64, as
+ * [r, g, b, a], and the image's height.
+ */
+async function pixel(base64: string, x: number, fromBottom: number) {
+  const image = new Image()
+  image.src = `data:image/png;base64,${base64}`
+  await image.decode()
+  const canvas = document.createElement("canvas")
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const context = canvas.getContext("2d")!
+  context.drawImage(image, 0, 0)
+  const y = image.naturalHeight - 1 - fromBottom
+  return {
+    height: image.naturalHeight,
+    rgba: [...context.getImageData(x, y, 1, 1).data],
+  }
+}
+
+// A tall example is photographed whole: the part below the viewport is
+// painted, not left white (it was, while the shot took the body of a page
+// only as tall as the viewport).
+test("screenshots paint below the viewport", async () => {
+  const tall = window.innerHeight * 2
+  await render(
+    <div style={{ height: tall, position: "relative" }}>
+      <div
+        data-testid="bottom-marker"
+        style={{
+          position: "absolute",
+          insetInline: 0,
+          bottom: 0,
+          height: 40,
+          background: "rgb(0, 0, 0)",
+        }}
+      />
+    </div>
+  )
+  const { height, rgba } = await pixel(
+    await shoot(),
+    100,
+    // The page's own padding (p-4) sits under the marker.
+    16 + 20
+  )
+  expect(height).toBeGreaterThan(tall)
+  expect(rgba).toEqual([0, 0, 0, 255])
+})
 
 type Measured = {
   borderRadius: string
