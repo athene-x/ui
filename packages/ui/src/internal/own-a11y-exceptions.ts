@@ -4,9 +4,10 @@
 // upstream's examples. Two reasons are allowed, and each entry says which:
 // (a) the example shows a disabled control, which WCAG 1.4.3 exempts from
 //     contrast; (b) upstream's own styling fails the rule, shown by axe
-//     failing the same rule on the bare upstream control (Input, InputGroup,
-//     outline Button) with a value inside an invalid upstream Field, in the
-//     same styles and mode. A failure our styling causes gets no entry.
+//     failing the same rule on the bare upstream component in the same state
+//     (Input, InputGroup or outline Button with a value inside an invalid
+//     upstream Field; Avatar with a fallback), in the same styles and mode.
+//     A failure our styling causes gets no entry.
 // Each comment names the failing selector. An entry that finds nothing any
 // more fails the smoke run, as upstream's do.
 import { STYLES, type StyleName } from "../../scripts/styles.ts"
@@ -39,4 +40,8 @@ export const ownA11yExceptions: Record<string, readonly A11yException[]> = {
   "NumberField/Invalid light": contrast(["maia", "luma", "rhea"]),
   // (b) As NumberField: the input (#time-invalid), maia, luma and rhea light.
   "TimePicker/Invalid light": contrast(["maia", "luma", "rhea"]),
+  // (b) The avatars' fallback initials (span[data-slot=avatar-fallback],
+  // .bg-muted). A bare upstream Avatar size="sm" with an AvatarFallback fails
+  // the same in every style, light only, as upstream's AvatarLight does.
+  "Timeline/WithAvatars light": contrast(STYLES),
 }
