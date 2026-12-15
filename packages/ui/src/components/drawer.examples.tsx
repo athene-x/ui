@@ -27,6 +27,16 @@ export function WithCloseButton() {
           <DrawerTitle>Receipt #1042</DrawerTitle>
           <DrawerDescription>Paid on 12 November 2026.</DrawerDescription>
         </DrawerHeader>
+        <div className="p-4">
+          <dl className="grid grid-cols-2 gap-2 text-sm">
+            <dt>Team plan, November</dt>
+            <dd className="text-end">฿1,200.00</dd>
+            <dt>VAT 7%</dt>
+            <dd className="text-end">฿84.00</dd>
+            <dt className="font-medium">Total</dt>
+            <dd className="text-end font-medium">฿1,284.00</dd>
+          </dl>
+        </div>
         <DrawerFooter>
           <Button>Download PDF</Button>
         </DrawerFooter>
@@ -49,7 +59,9 @@ export function Compact() {
             Make changes to your profile here.
           </DrawerDescription>
         </DrawerHeader>
-        <div className="grid gap-2 px-3">
+        {/* The body pads itself as upstream's drawer example does, one step
+            under its p-4 to match spacing="sm". */}
+        <div className="grid gap-2 p-3">
           <Label htmlFor="drawer-name">Name</Label>
           <Input id="drawer-name" defaultValue="Jane Cooper" />
         </div>
