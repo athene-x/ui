@@ -211,7 +211,6 @@ test("arrow keys move between the remove buttons and the input, Delete and Backs
 })
 
 test("the tags and the typed text are submitted under the input's name", async () => {
-  const args = { onValueChange: vi.fn() }
   const { canvas } = await render(<Form />)
 
   const input = canvas.getByRole("textbox", { name: "Labels" })

@@ -356,3 +356,53 @@ test("examples import no test code", async () => {
   )
   assert.deepEqual(found, [], "an example renders in the demo app too")
 })
+
+/**
+ * Why a source could narrow axe: a call of `axeViolations(` (which takes the
+ * rules to turn off), a direct `axe.run(` or `axe.configure(`, or a rule set
+ * to `enabled: false`. Exceptions are for upstream's examples only, in the
+ * smoke suite; a browser test or an example of ours checks with
+ * `expectNoAxeViolations()`, which turns nothing off.
+ */
+function axeNarrowing(source: string): string[] {
+  const found: string[] = []
+  if (/\baxeViolations\s*\(/.test(source)) found.push("calls axeViolations")
+  if (/\baxe\s*\.\s*(?:run|configure)\s*\(/.test(source)) {
+    found.push("runs or configures axe itself")
+  }
+  if (/enabled:\s*false/.test(source)) found.push("turns a rule off")
+  return found
+}
+
+test("axeNarrowing finds every way a test could turn an axe rule off", () => {
+  for (const source of [
+    'await axeViolations(document.body, ["color-contrast"])',
+    "const found = await axeViolations(container)",
+    'await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } })',
+    "axe.configure({ rules: [] })",
+    'const rules = { "color-contrast": { enabled: false } }',
+  ]) {
+    assert.notDeepEqual(axeNarrowing(source), [], source)
+  }
+  assert.deepEqual(
+    axeNarrowing(
+      'import { expectNoAxeViolations } from "../internal/test"\nawait expectNoAxeViolations()'
+    ),
+    []
+  )
+})
+
+test("only the smoke suite and test.tsx turn axe rules off", async () => {
+  const read = await sources([
+    ...(await browserTests()),
+    ...(await files("components/*.examples.tsx")),
+  ])
+  const found = Object.entries(read).flatMap(([f, source]) =>
+    axeNarrowing(source).map((reason) => `${f}: ${reason}`)
+  )
+  assert.deepEqual(
+    found,
+    [],
+    "exceptions are for upstream's examples only (src/examples/a11y-exceptions.ts, applied by the smoke suite); use expectNoAxeViolations()"
+  )
+})

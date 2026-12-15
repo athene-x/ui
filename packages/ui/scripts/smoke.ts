@@ -3,7 +3,8 @@
 //   node scripts/smoke.ts                 every example in every style
 //   node scripts/smoke.ts <vitest args>   a part, e.g. --project smoke:nova -t "Badge/"
 //
-// It clears .smoke/ first. A full run (no arguments) then checks that every
+// It clears .smoke/ first. A full run (no test filter, no project and no
+// file named; options such as --reporter keep it full) then checks that every
 // example left a screenshot in every style and mode, so a glob that matched
 // nothing, an export that was skipped or a style that did not run fails the
 // run. A partial run does not check that. Either way it writes
@@ -26,6 +27,14 @@ import { STYLES } from "./styles.ts"
 const packageDir = path.resolve(import.meta.dirname, "..")
 const outDir = path.join(packageDir, ".smoke")
 const args = process.argv.slice(2)
+// What selects only part of the suite: a test name filter, a project, or a
+// file. Any other option (--reporter=dot, --bail=1, written with "=") leaves
+// the run full; a bare word counts as a file filter.
+const partial = args.some(
+  (arg) =>
+    !arg.startsWith("-") ||
+    /^(?:-t|--testNamePattern|--project)(?:=|$)/.test(arg)
+)
 
 await rm(outDir, { recursive: true, force: true })
 await mkdir(outDir, { recursive: true })
@@ -59,7 +68,7 @@ const examples = examplesOf(
 const shots = new Set(await files("*/*.png", outDir))
 
 let missing: string[] = []
-if (args.length === 0) {
+if (!partial) {
   missing = missingShots(expectedShots(examples, STYLES), [...shots])
   for (const shot of missing) console.error(`missing screenshot: ${shot}`)
 } else {
@@ -104,7 +113,7 @@ await writeFile(
   .missing { color: #b00; }
 </style>
 <h1>Smoke screenshots</h1>
-<p>${shots.size} screenshots${args.length > 0 ? ` (partial run: ${escape(args.join(" "))})` : ""}. Each cell: light, then dark.</p>
+<p>${shots.size} screenshots${partial ? ` (partial run: ${escape(args.join(" "))})` : ""}. Each cell: light, then dark.</p>
 <table>
 <thead><tr><th>Example</th>${STYLES.map((style) => `<th>${style}</th>`).join("")}</tr></thead>
 <tbody>

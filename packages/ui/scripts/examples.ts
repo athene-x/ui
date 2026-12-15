@@ -33,7 +33,11 @@ export function exampleName(file: string): string {
   return pascalCase(match[1]!)
 }
 
-/** The names of the `export function <Name>(` declarations of a source. */
+/**
+ * The names of the `export function <Name>(` declarations of a source. The
+ * runner renders every export of an examples file, not only these; the two
+ * agree because scripts/smoke.test.ts allows no other export in one.
+ */
 export function exampleExports(source: string): string[] {
   return [...source.matchAll(/^export function ([A-Za-z_$][\w$]*)\s*\(/gm)].map(
     (match) => match[1]!

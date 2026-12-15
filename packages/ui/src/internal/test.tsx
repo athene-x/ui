@@ -264,13 +264,21 @@ export async function parkPointer(
   await transitionsEnd()
 }
 
-/** Moves the real pointer off the page's content. */
+/**
+ * Moves the real pointer off the page's content. Throws when there is no real
+ * pointer, as `parkPointer` does, so the next test cannot start hovered.
+ */
 export async function releasePointer() {
+  const events = await pointer()
+  if (!events) {
+    throw new Error(
+      "releasePointer: no real pointer (vitest/browser's userEvent did not load)"
+    )
+  }
   // Not `unhover`: it moves the pointer to the centre of <body>, which is
   // over the next test's content, and once left an upstream example's hover
   // colour for axe to check. The page's top-left corner holds no content.
-  const events = await pointer()
-  await events?.hover(document.documentElement, { position: { x: 0, y: 0 } })
+  await events.hover(document.documentElement, { position: { x: 0, y: 0 } })
   await transitionsEnd()
 }
 
