@@ -85,7 +85,7 @@ export function CustomerDocuments({ id }: { id: string }) {
             <FileUploadItem
               key={upload.id}
               name={upload.file.name}
-              size={upload.file.size}
+              bytes={upload.file.size}
               type={upload.file.type}
               state={upload.state}
               progress={upload.progress}

@@ -1,7 +1,14 @@
 "use client"
 
-import { useState } from "react"
+import { IconCalendarEvent, IconLayoutKanban } from "@tabler/icons-react"
 
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@athene-x/ui/components/empty"
 import {
   PageHeader,
   PageHeaderDescription,
@@ -14,15 +21,10 @@ import {
   TabsTrigger,
 } from "@athene-x/ui/components/tabs"
 
-import { TaskBoard } from "@/features/tasks/components/task-board"
-import { TaskSchedule } from "@/features/tasks/components/task-schedule"
-import { initialTasks } from "@/features/tasks/data"
-
+// The board and the schedule need kanban and gantt, which are not rebuilt on
+// shadcn yet. They return (with the shared task state in data.ts) once those
+// components are back.
 export function TaskViews() {
-  // Shared so a card moved on the board shows in its new state on the
-  // schedule.
-  const [tasks, setTasks] = useState(initialTasks)
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader>
@@ -37,10 +39,30 @@ export function TaskViews() {
           <TabsTrigger value="schedule">Schedule</TabsTrigger>
         </TabsList>
         <TabsContent value="board">
-          <TaskBoard tasks={tasks} onTasksChange={setTasks} />
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconLayoutKanban />
+              </EmptyMedia>
+              <EmptyTitle>The board is coming back</EmptyTitle>
+              <EmptyDescription>
+                It returns when the kanban component is rebuilt.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         </TabsContent>
         <TabsContent value="schedule">
-          <TaskSchedule tasks={tasks} />
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconCalendarEvent />
+              </EmptyMedia>
+              <EmptyTitle>The schedule is coming back</EmptyTitle>
+              <EmptyDescription>
+                It returns when the gantt component is rebuilt.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         </TabsContent>
       </Tabs>
     </div>

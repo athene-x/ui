@@ -22,7 +22,6 @@ export function SessionTimeout() {
         </ItemTitle>
         <NumberField
           aria-labelledby="timeout-label"
-          size="sm"
           className="w-32"
           min={5}
           max={60}
@@ -39,7 +38,9 @@ export function SessionTimeout() {
           max={60}
           step={5}
           value={minutes}
-          onValueChange={setMinutes}
+          onValueChange={(value) => {
+            if (typeof value === "number") setMinutes(value)
+          }}
           getAriaValueText={(value) => `${value} minutes`}
         />
       </ItemContent>

@@ -26,7 +26,7 @@ export function LayoutExample() {
 
   return (
     <div className="grid gap-3">
-      <Menubar aria-label="Panel commands" size="sm">
+      <Menubar aria-label="Panel commands">
         <MenubarMenu>
           <MenubarTrigger>Layout</MenubarTrigger>
           <MenubarContent>
@@ -63,7 +63,7 @@ export function LayoutExample() {
       </Menubar>
 
       <ResizablePanelGroup
-        variant="outline"
+        appearance="outline"
         className="h-36"
         defaultLayout={defaultLayout}
         groupRef={(group) => {

@@ -174,7 +174,7 @@ function CustomerRowActions({
         >
           <IconMail aria-hidden="true" />
         </TooltipTrigger>
-        <TooltipContent size="sm">Email</TooltipContent>
+        <TooltipContent spacing="sm">Email</TooltipContent>
       </Tooltip>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -188,7 +188,7 @@ function CustomerRowActions({
         >
           <IconDots aria-hidden="true" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" size="sm">
+        <DropdownMenuContent align="end" spacing="sm">
           {customerMenu(customer, meta)}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -220,7 +220,7 @@ const columns = helper.columns([
     cell: ({ getValue }) => (
       <Badge
         size="sm"
-        variant={getValue() === "active" ? "success" : "neutral"}
+        variant={getValue() === "active" ? "success" : "secondary"}
       >
         {statusLabels[getValue()]}
       </Badge>
@@ -301,7 +301,7 @@ export function CustomerList() {
   })
 
   const densityOptions = (
-    <ToggleGroup<"comfortable" | "compact">
+    <ToggleGroup
       aria-label="Row density"
       value={[compact ? "compact" : "comfortable"]}
       onValueChange={([next]) => {
@@ -349,7 +349,7 @@ export function CustomerList() {
             >
               Add customer
             </HoverCardTrigger>
-            <HoverCardContent align="end" size="sm">
+            <HoverCardContent align="end" spacing="sm">
               <p className="font-heading text-base/snug font-semibold">
                 New customer
               </p>
@@ -374,8 +374,8 @@ export function CustomerList() {
             type="search"
             placeholder="Search by name, email or company"
             value={query}
-            onValueChange={(value) => {
-              setQuery(value)
+            onChange={(event) => {
+              setQuery(event.target.value)
               resetPage()
             }}
           />
@@ -416,7 +416,6 @@ export function CustomerList() {
             <div key={filter.value} className="flex min-h-9 items-center gap-2">
               <RadioGroupItem
                 id={`customer-status-${filter.value}`}
-                size="sm"
                 value={filter.value}
               />
               <Label htmlFor={`customer-status-${filter.value}`}>
@@ -432,7 +431,7 @@ export function CustomerList() {
           >
             Table options
           </DrawerTrigger>
-          <DrawerContent size="sm">
+          <DrawerContent spacing="sm">
             <DrawerHeader>
               <DrawerTitle>Table options</DrawerTitle>
               <DrawerDescription>
@@ -449,7 +448,7 @@ export function CustomerList() {
           >
             Table options
           </PopoverTrigger>
-          <PopoverContent align="end" size="sm" showCloseButton>
+          <PopoverContent align="end" spacing="sm" showCloseButton>
             <PopoverTitle>Table options</PopoverTitle>
             {densityOptions}
           </PopoverContent>
@@ -459,7 +458,7 @@ export function CustomerList() {
       <DataTable
         table={table}
         label="Customers"
-        size={compact ? "sm" : "default"}
+        spacing={compact ? "sm" : "default"}
         rowContextMenu={(row) => customerMenu(row.original, tableMeta)}
         rowMenuLabel="Customer actions"
         empty={
@@ -493,7 +492,7 @@ export function CustomerList() {
         pagination={
           <DataTablePagination
             table={table}
-            variant="numbered"
+            appearance="numbered"
             showPageSize={false}
             navigationLabel="Customer pages"
           />

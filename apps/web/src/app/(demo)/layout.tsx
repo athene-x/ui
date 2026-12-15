@@ -18,7 +18,7 @@ import { CommandPalette } from "@/components/shell/command-palette"
 import { ModeToggle } from "@/components/shell/mode-toggle"
 import { SidebarNav } from "@/components/shell/sidebar-nav"
 import { ThemeSelect } from "@/components/shell/theme-select"
-import { parseTheme, THEME_COOKIE } from "@/lib/theme"
+import { parseStyle, STYLE_COOKIE } from "@/lib/theme"
 
 const sidebarCookie = "sidebar_state"
 
@@ -26,7 +26,7 @@ export default async function DemoLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const preferences = await cookies()
-  const theme = parseTheme(preferences.get(THEME_COOKIE)?.value)
+  const style = parseStyle(preferences.get(STYLE_COOKIE)?.value)
   const sidebarOpen = preferences.get(sidebarCookie)?.value !== "false"
 
   return (
@@ -39,6 +39,7 @@ export default async function DemoLayout({
         <SidebarHeader>
           <div className="flex min-w-0 items-center gap-2 font-heading text-lg font-semibold group-data-[collapsible=icon]/sidebar:justify-center">
             <AspectRatio
+              ratio={1}
               aria-hidden="true"
               className="grid w-8 shrink-0 place-items-center rounded-md bg-muted"
             >
@@ -57,7 +58,7 @@ export default async function DemoLayout({
         <header className="flex h-14 items-center justify-end gap-2 px-4 md:px-6">
           <SidebarTrigger className="me-auto" />
           <CommandPalette />
-          <ThemeSelect initial={theme} />
+          <ThemeSelect initial={style} />
           <ModeToggle />
         </header>
         <Separator decorative />
