@@ -399,8 +399,14 @@ function DataTablePagination<
     return null
   }
 
-  const pageCount = Math.max(1, table.getPageCount())
-  const page = Math.min(state.pageIndex + 1, pageCount)
+  // A `pageCount` of -1 is one the caller does not know: the page is not
+  // clamped and Next stays available.
+  const knownCount = table.getPageCount()
+  const pageCount = Math.max(1, knownCount)
+  const page =
+    knownCount === -1
+      ? state.pageIndex + 1
+      : Math.min(state.pageIndex + 1, pageCount)
   const total = table.getRowCount()
   // From the clamped page, so the text matches the page shown after rows go
   // away (such as a delete on the last page of server data).
@@ -457,16 +463,18 @@ function DataTablePagination<
           size="icon-sm"
           showLabel={false}
           previousLabel={previousLabel}
-          disabled={!table.getCanPreviousPage()}
-          onClick={() => table.previousPage()}
+          // From the clamped page, so the first step back from an index past
+          // the end lands on the page before the one shown.
+          disabled={page <= 1}
+          onClick={() => table.setPageIndex(page - 2)}
         />
         <PaginationNext
           variant="outline"
           size="icon-sm"
           showLabel={false}
           nextLabel={nextLabel}
-          disabled={!table.getCanNextPage()}
-          onClick={() => table.nextPage()}
+          disabled={knownCount !== -1 && page >= pageCount}
+          onClick={() => table.setPageIndex(page)}
         />
       </div>
     </Pagination>

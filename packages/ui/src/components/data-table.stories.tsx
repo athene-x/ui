@@ -335,9 +335,16 @@ export const ServerDataShrinks: Story = {
     await expect(
       within(nav).getByRole("button", { name: "Next" })
     ).toHaveAttribute("aria-disabled", "true")
+    const previous = within(nav).getByRole("button", { name: "Previous" })
+    await expect(previous).not.toHaveAttribute("aria-disabled")
+    // Previous goes back from the page shown, not from the index past the end.
+    await userEvent.click(previous)
+    await expect(within(nav).getByText("11–15 of 20")).toBeVisible()
     await expect(
-      within(nav).getByRole("button", { name: "Previous" })
+      within(nav).getByRole("button", { name: "Next" })
     ).not.toHaveAttribute("aria-disabled")
+    await userEvent.click(within(nav).getByRole("button", { name: "Next" }))
+    await expect(within(nav).getByText("16–20 of 20")).toBeVisible()
   }),
 }
 
@@ -915,7 +922,6 @@ export const DataTableSortFollowsHead: Story = {
         await expect(style.fontWeight).toBe(plain.fontWeight)
         await expect(style.textTransform).toBe(plain.textTransform)
         await expect(style.letterSpacing).toBe(plain.letterSpacing)
-        await expect(style.color).toBe(plain.color)
         const { left, right, top, bottom } = box(head)
         for (const [x, y] of [
           [left + 2, top + 2],

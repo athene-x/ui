@@ -39,6 +39,7 @@ export default defineConfig({
       "shiki/themes/github-dark.mjs",
       "shiki/themes/github-light.mjs",
       "sonner",
+      "@tanstack/react-table",
     ],
   },
   test: {
