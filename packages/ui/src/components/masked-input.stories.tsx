@@ -14,7 +14,12 @@ import { Input } from "@athene-x/ui/components/input"
 import { MaskedInput } from "@athene-x/ui/components/masked-input"
 import { applyMask, isValidThaiId, masks, unmask } from "@athene-x/ui/lib/mask"
 
-import { inDark, referencePlay, silenceWarnings } from "../internal/story"
+import {
+  inDark,
+  referencePlay,
+  silenceWarnings,
+  wait,
+} from "../internal/story"
 
 const meta = {
   title: "Components/MaskedInput",
@@ -839,6 +844,45 @@ export const NativeFormReset: Story = {
     await userEvent.click(input)
     await userEvent.keyboard("3")
     await expect(input).toHaveValue("081-23")
+  }),
+}
+
+// A reset the caller prevents (React's `onReset`, which runs after the mask's
+// own listener) leaves the form as it was, and so the mask too.
+export const PreventedFormReset: Story = {
+  args: { mask: masks.thaiMobile },
+  render: () => (
+    <div className="grid w-64 gap-3">
+      <form data-testid="kept-form" onReset={(event) => event.preventDefault()}>
+        <MaskedInput
+          mask={masks.thaiMobile}
+          type="tel"
+          aria-label="Kept"
+          defaultValue="0812"
+        />
+      </form>
+      <form data-testid="reset-form">
+        <MaskedInput
+          mask={masks.thaiMobile}
+          type="tel"
+          aria-label="Reset"
+          defaultValue="0812"
+        />
+      </form>
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const kept = canvas.getByRole("textbox", { name: "Kept" })
+    const reset = canvas.getByRole("textbox", { name: "Reset" })
+    await userEvent.type(kept, "345")
+    await userEvent.type(reset, "345")
+    await expect(kept).toHaveValue("081-234-5")
+    ;(canvas.getByTestId("kept-form") as HTMLFormElement).reset()
+    ;(canvas.getByTestId("reset-form") as HTMLFormElement).reset()
+    // The control: the form nobody prevented goes back to its start.
+    await waitFor(() => expect(reset).toHaveValue("081-2"))
+    await wait(50)
+    await expect(kept).toHaveValue("081-234-5")
   }),
 }
 

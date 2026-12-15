@@ -109,6 +109,7 @@ function MaskedInput({
   // A form's own reset puts the input back to its starting text without a
   // change event, so the form is followed here. It waits a turn because the
   // reset happens after this event, and React would write the old text back.
+  // A prevented reset changes nothing.
   const controlled = value !== undefined
   const defaultRaw = unmask(mask, defaultValue)
   useEffect(() => {
@@ -116,8 +117,11 @@ function MaskedInput({
     if (!form || controlled) return
     let timer: ReturnType<typeof setTimeout> | undefined
     function handleReset(event: Event) {
-      if (event.defaultPrevented) return
+      clearTimeout(timer)
       timer = setTimeout(() => {
+        // Read a turn later: a handler that prevents the reset (React's
+        // `onReset`) runs after this listener.
+        if (event.defaultPrevented) return
         setUncontrolledValue(defaultRaw)
         setComposing(null)
       })
@@ -211,7 +215,9 @@ function MaskedInput({
       // `text-align: start` follows that direction, which would leave the
       // value on the left; it has to align to the end of the page itself.
       // `rtl:text-right` is physical on purpose. The caller's `className`
-      // wins.
+      // wins, except that a plain `text-left` or `text-center` loses to
+      // `rtl:text-right` in a right-to-left page: override it with the `rtl:`
+      // variant.
       className={cn(
         "[unicode-bidi:plaintext] placeholder:[unicode-bidi:plaintext] rtl:text-right",
         className
