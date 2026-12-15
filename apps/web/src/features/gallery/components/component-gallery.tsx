@@ -78,35 +78,6 @@ function useFitToContent(frame: React.RefObject<HTMLIFrameElement | null>) {
   return { height, attach }
 }
 
-/**
- * Keeps the page where it is while a frame starts up. An example that opens
- * on load focuses or scrolls something into view, and the browser scrolls
- * every ancestor document with it, so the page would jump to that frame. A
- * scroll the reader makes (wheel, touch, keys, pointer) is kept. The hold
- * ends after `ms`, or when the returned function is called.
- */
-function holdScroll(window: Window, ms: number): () => void {
-  let y = window.scrollY
-  let userUntil = 0
-  const byUser = () => {
-    userUntil = Date.now() + 1000
-  }
-  const onScroll = () => {
-    if (Date.now() < userUntil) y = window.scrollY
-    else if (window.scrollY !== y) window.scrollTo(window.scrollX, y)
-  }
-  const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const
-  for (const type of inputs) window.addEventListener(type, byUser)
-  window.addEventListener("scroll", onScroll)
-  const release = () => {
-    window.clearTimeout(timer)
-    for (const type of inputs) window.removeEventListener(type, byUser)
-    window.removeEventListener("scroll", onScroll)
-  }
-  const timer = window.setTimeout(release, ms)
-  return release
-}
-
 function ExampleFrame({
   name,
   id,
@@ -120,10 +91,6 @@ function ExampleFrame({
   const { height, attach } = useFitToContent(frame)
   const detach = React.useRef<(() => void) | undefined>(undefined)
   const src = `/examples/${name}/${id}`
-
-  // From mount, since an example may open before its load event, and again
-  // when a frame further down loads as the reader scrolls to it.
-  React.useEffect(() => holdScroll(window, 5000), [])
 
   React.useEffect(() => {
     // The frame may have loaded before this page hydrated, and then its
@@ -162,7 +129,6 @@ function ExampleFrame({
           title={title}
           loading="lazy"
           onLoad={() => {
-            holdScroll(window, 2000)
             detach.current?.()
             detach.current = attach()
           }}

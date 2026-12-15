@@ -14,6 +14,12 @@ STYLE=maia pnpm --filter web build
 
 Valid names: `vega`, `nova`, `maia`, `lyra`, `mira`, `luma`, `sera`, `rhea`. An unknown name stops the app at startup with the list of valid names. An edit to a style sheet (`packages/ui/upstream/styles/style-<name>.css` or `packages/ui/src/styles/athene/style-<name>.css`) reaches a running dev server.
 
+Turbopack keeps transforms in a cache on disk that survives restarts and does not notice a change to the loader itself. After changing `style-loader.mjs` or `packages/ui/scripts/style.ts` (or upgrading `shadcn`), delete both caches once:
+
+```sh
+rm -rf apps/web/.next/dev/cache apps/web/.next/cache/turbopack
+```
+
 Unlike an install, the names the shadcn CLI resolves itself (`cn-font-heading`, `cn-rtl-flip`, `cn-menu-target`, `cn-menu-translucent`, `cn-logical-sides`) stay unresolved, as in Storybook and the tests.
 
 Light and dark mode switch at runtime from the header.

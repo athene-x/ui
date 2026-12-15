@@ -69,6 +69,24 @@ function bindings(source: string): Map<string, string> {
   )
 }
 
+/**
+ * The component an upstream example belongs to: the longest leading part of
+ * its name that is a component file. `sidebar-floating-example` belongs to
+ * sidebar (there is no sidebar-floating.tsx); `button-group-example` to
+ * button-group, not button.
+ */
+function ownerOf(specifier: string, components: ReadonlySet<string>): string {
+  const parts = specifier
+    .slice(specifier.lastIndexOf("/") + 1)
+    .replace(/-example$/, "")
+    .split("-")
+  for (let end = parts.length; end > 0; end--) {
+    const name = parts.slice(0, end).join("-")
+    if (components.has(name)) return name
+  }
+  throw new Error(`${specifier} belongs to no component file`)
+}
+
 test("the gallery imports every examples file and every upstream example", async () => {
   const source = await readFile(catalogFile, "utf8")
   assert.deepEqual(
@@ -113,6 +131,11 @@ test("galleryExamples lists every example of each entry in catalog order", async
     [...bound].map(([specifier, name]) => [name, specifier])
   )
 
+  const components = new Set(
+    (await files("components/*.tsx"))
+      .filter((file) => /^[a-z0-9-]+\.tsx$/.test(file))
+      .map((file) => file.slice(0, -".tsx".length))
+  )
   for (const entry of catalogEntries(source)) {
     const expectedOurs =
       entry.ours === "{}"
@@ -141,12 +164,10 @@ test("galleryExamples lists every example of each entry in catalog order", async
       )
     }
     for (const name of entry.upstream) {
-      assert.match(
-        fileOf.get(name)!,
-        new RegExp(
-          `^@athene-x/ui/examples/${entry.key}(-[a-z0-9-]+)?-example$`
-        ),
-        entry.key
+      assert.equal(
+        ownerOf(fileOf.get(name)!, components),
+        entry.key,
+        `${name} belongs under another entry`
       )
     }
     // The upstream binding is named after its id, so a reader of the

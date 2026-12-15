@@ -15,8 +15,9 @@ const maps = new Map()
 
 /**
  * Reads a sheet through the loader's file system, not node:fs: Turbopack
- * tracks the files a loader reads this way and transforms again when one
- * changes (it ignores addDependency). A missing sheet is undefined.
+ * tracks the files a loader reads this way (as it tracks addDependency
+ * below) and transforms again when one changes. A missing sheet is
+ * undefined.
  */
 function readSheet(loader, file) {
   return new Promise((resolve, reject) => {
