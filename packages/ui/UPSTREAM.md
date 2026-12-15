@@ -176,7 +176,10 @@ namespace must be one an upstream part sets. `scripts/patches.test.ts` reads
 them with the patched components, comparing them with an empty upstream file:
 every attribute they set is checked against upstream's selectors, they are
 linted with the a11y rules, a file without `"use client"` calls no hook, and a
-client part needs its component here or under Patches.
+client part needs its component here or under Patches. Our items list in
+`dependencies` every package their files import as a value, beyond what the
+`tokens` item installs, with the version `package.json` pins;
+`scripts/registry.test.ts` checks it.
 
 Each style's look comes from upstream: a part whose look differs between the
 styles gets a name of ours, `cn-<component>[-<part>]`, whose rule in every

@@ -57,7 +57,7 @@ const shadcnBin = path.join(packageDir, "node_modules/.bin/shadcn")
  */
 const projectOwnedThemeKeys = /^(font-sans|font-mono|radius-)/
 
-async function tokensItem(): Promise<RegistryItem> {
+export async function tokensItem(): Promise<RegistryItem> {
   const source = await readFile(
     path.join(packageDir, "src/styles/globals.css"),
     "utf8"

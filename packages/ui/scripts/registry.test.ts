@@ -4,11 +4,15 @@ import path from "node:path"
 import { test } from "node:test"
 
 import { toRegistryImports, toRegistryTarget } from "../src/lib/registry.ts"
+import { tokensItem } from "./build-registry.ts"
 import { parseCss } from "./parse-css.ts"
 import {
+  dependencyProblems,
   loadRegistryItems,
   mergeItems,
   missingInternalDependencies,
+  packageImports,
+  type RegistryItem,
 } from "./registry-items.ts"
 
 test("parseCss reads nested blocks and declarations", () => {
@@ -304,4 +308,161 @@ test("missingInternalDependencies reads every import form on its own", () => {
     ),
     []
   )
+})
+
+test("packageImports reads every value import form as a package name", () => {
+  assert.deepEqual(
+    packageImports(
+      [
+        "import {",
+        "  DragDropProvider,",
+        "  useDroppable,",
+        '} from "@dnd-kit/react/sortable"',
+        'import { useSortable } from "@dnd-kit/react"',
+      ].join("\n")
+    ),
+    ["@dnd-kit/react"]
+  )
+  assert.deepEqual(
+    packageImports('import type { DateRange } from "react-day-picker"'),
+    []
+  )
+  assert.deepEqual(packageImports('import { type A, b } from "y"'), ["y"])
+  assert.deepEqual(
+    packageImports(
+      [
+        'import Default from "default-pkg"',
+        'import X, { type A } from "mixed"',
+        'import * as Ns from "ns/sub/path"',
+        "import { c } from 'single-quoted'",
+        'import "side-effect/style.css"',
+        'const lazy = () => import("dynamic")',
+        'export { d } from "reexport"',
+        'export * from "star"',
+        'export * as all from "star-as"',
+        'import { useRender } from "@base-ui/react/use-render"',
+      ].join("\n")
+    ),
+    [
+      "@base-ui/react",
+      "default-pkg",
+      "dynamic",
+      "mixed",
+      "ns",
+      "reexport",
+      "side-effect",
+      "single-quoted",
+      "star",
+      "star-as",
+    ]
+  )
+})
+
+test("packageImports skips type-only imports, our own files and node builtins", () => {
+  assert.deepEqual(
+    packageImports(
+      [
+        "export { a }",
+        'import type { B } from "type-after-export"',
+        "import {",
+        "  type C,",
+        "  type D,",
+        '} from "all-types"',
+        'import type * as React from "react"',
+        'export type { E } from "type-reexport"',
+        'export type * from "type-star"',
+        'export { type F } from "type-only-reexport"',
+        'import { g } from "./relative"',
+        'import { h } from "../parent"',
+        'import { i } from "@athene-x/ui/components/button"',
+        'import { j } from "@athene-x/ui/internal/icon-placeholder"',
+        'import { readFile } from "node:fs/promises"',
+        '// a comment that says import { k } from "in-comment"',
+        'warnOnce("move it: import { l } from \\"in-string\\"")',
+      ].join("\n")
+    ),
+    []
+  )
+})
+
+test("packageImports sorts and dedupes across sources", () => {
+  assert.deepEqual(
+    packageImports(
+      'import { b } from "b"\nimport { a } from "a/x"\nimport { a2 } from "a"'
+    ),
+    ["a", "b"]
+  )
+})
+
+test("dependencyProblems reports missing, unused and unpinned packages", () => {
+  const item: RegistryItem = {
+    name: "kanban",
+    type: "registry:ui",
+    dependencies: ["@dnd-kit/react", "@tanstack/react-table", "left-pad@1.3.0"],
+  }
+  const sources = [
+    'import { cva } from "class-variance-authority"',
+    'import { cn } from "cn"',
+    'import { useState } from "react"',
+    'import { useSortable } from "@dnd-kit/react/sortable"',
+    'import { useTable } from "@tanstack/react-table"',
+    'import { move } from "@dnd-kit/helpers"',
+  ]
+  assert.deepEqual(
+    dependencyProblems(
+      item,
+      sources,
+      new Set(["class-variance-authority", "cn", "react", "react-dom"]),
+      { "@dnd-kit/react": "0.5.3", "@tanstack/react-table": "catalog:" }
+    ),
+    [
+      "kanban: imports @dnd-kit/helpers, which is not in its dependencies",
+      "kanban: package.json pins @dnd-kit/react to 0.5.3, so list @dnd-kit/react@0.5.3",
+      "kanban: lists left-pad, which it does not import",
+    ]
+  )
+  assert.deepEqual(
+    dependencyProblems(
+      {
+        ...item,
+        dependencies: [
+          "@dnd-kit/react@0.5.3",
+          "@dnd-kit/helpers",
+          "@tanstack/react-table@^9",
+        ],
+      },
+      sources,
+      new Set(["class-variance-authority", "cn", "react", "react-dom"]),
+      { "@dnd-kit/react": "0.5.3", "@tanstack/react-table": "catalog:" }
+    ),
+    []
+  )
+})
+
+test("our items list the packages they import", async () => {
+  const packageDir = path.resolve(import.meta.dirname, "..")
+  const { items } = JSON.parse(
+    await readFile(path.join(packageDir, "registry.json"), "utf8")
+  ) as { items: RegistryItem[] }
+  const packageJson = JSON.parse(
+    await readFile(path.join(packageDir, "package.json"), "utf8")
+  ) as { dependencies: Record<string, string> }
+  const provided = new Set([
+    ...((await tokensItem()).dependencies ?? []),
+    "cn",
+    "react",
+    "react-dom",
+  ])
+  const problems: string[] = []
+  for (const item of items) {
+    const sources = await Promise.all(
+      (item.files ?? []).map((file) =>
+        readFile(path.join(packageDir, file.path), "utf8")
+      )
+    )
+    problems.push(
+      ...dependencyProblems(item, sources, provided, packageJson.dependencies)
+    )
+  }
+  assert.deepEqual(problems, [])
 })
