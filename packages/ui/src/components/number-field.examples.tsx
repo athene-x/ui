@@ -1,134 +1,124 @@
-import { Fragment } from "react"
-
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldLabel,
 } from "@athene-x/ui/components/field"
 import { NumberField } from "@athene-x/ui/components/number-field"
-import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-const sizes = ["default", "lg"] as const
+// A plain Field has no ids of its own: `htmlFor` and `id` name the input.
 
 export function Basic() {
   return (
-    <div className="w-56">
-      <NumberField aria-label="Quantity" defaultValue={10} />
-    </div>
-  )
-}
-
-export function Bounds() {
-  return (
-    <div className="w-56">
-      <NumberField
-        aria-label="Rating"
-        defaultValue={10}
-        min={0}
-        max={10}
-        step={2}
-      />
-    </div>
-  )
-}
-
-export function Format() {
-  return (
-    <div className="grid w-56 gap-3">
-      <NumberField
-        aria-label="Price"
-        defaultValue={499}
-        prefix="฿"
-        format={{ minimumFractionDigits: 2 }}
-      />
-      <NumberField
-        aria-label="Discount"
-        defaultValue={0.25}
-        step={0.05}
-        min={0}
-        max={1}
-        format={{ style: "percent" }}
-        showSteppers={false}
-      />
-    </div>
+    <Field className="w-56">
+      <FieldLabel htmlFor="number-basic">Quantity</FieldLabel>
+      <NumberField id="number-basic" defaultValue={10} />
+    </Field>
   )
 }
 
 export function InField() {
   return (
     <Field className="w-64">
-      <FieldLabel htmlFor="example-seats">Seats</FieldLabel>
-      <NumberField id="example-seats" defaultValue={12} min={1} max={500} />
-      <FieldDescription>One seat per team member.</FieldDescription>
+      <FieldLabel htmlFor="number-seats">Seats</FieldLabel>
+      <NumberField
+        id="number-seats"
+        aria-describedby="number-seats-hint"
+        defaultValue={12}
+        min={1}
+        max={500}
+      />
+      <FieldDescription id="number-seats-hint">
+        One seat per team member.
+      </FieldDescription>
     </Field>
   )
 }
 
-export function Matrix() {
+export function Bounds() {
   return (
-    <div className="grid w-56 gap-2">
-      {sizes.map((size) => (
-        <Fragment key={size}>
-          <NumberField size={size} aria-label="empty" />
-          <NumberField size={size} aria-label="value" defaultValue={12} />
-          <NumberField
-            size={size}
-            aria-label="prefix and suffix"
-            defaultValue={12}
-            prefix={
-              <IconPlaceholder
-                lucide="WalletIcon"
-                tabler="IconWallet"
-                hugeicons="WalletIcon"
-                phosphor="WalletIcon"
-                remixicon="RiWalletLine"
-                aria-hidden="true"
-              />
-            }
-            suffix={
-              <IconPlaceholder
-                lucide="ShoppingCartIcon"
-                tabler="IconShoppingCart"
-                hugeicons="ShoppingCart01Icon"
-                phosphor="ShoppingCartIcon"
-                remixicon="RiShoppingCartLine"
-                aria-hidden="true"
-              />
-            }
-          />
-          <NumberField
-            size={size}
-            aria-label="no steppers"
-            defaultValue={12}
-            showSteppers={false}
-          />
-          <NumberField
-            size={size}
-            aria-label="labels"
-            defaultValue={12}
-            incrementLabel="Add one"
-            decrementLabel="Remove one"
-          />
-          <NumberField
-            size={size}
-            aria-label="invalid"
-            defaultValue={12}
-            invalid
-          />
-          <NumberField
-            size={size}
-            aria-label="disabled"
-            defaultValue={12}
-            disabled
-          />
-          <NumberField
-            size={size}
-            aria-label="read-only"
-            defaultValue={12}
-            readOnly
-          />
-        </Fragment>
-      ))}
+    <Field className="w-56">
+      <FieldLabel htmlFor="number-rating">Rating</FieldLabel>
+      <NumberField
+        id="number-rating"
+        aria-describedby="number-rating-hint"
+        defaultValue={10}
+        min={0}
+        max={10}
+        step={2}
+      />
+      <FieldDescription id="number-rating-hint">
+        From 0 to 10, in steps of 2.
+      </FieldDescription>
+    </Field>
+  )
+}
+
+export function Format() {
+  return (
+    <div className="grid w-56 gap-4">
+      <Field>
+        <FieldLabel htmlFor="number-price">Price</FieldLabel>
+        <NumberField
+          id="number-price"
+          defaultValue={499}
+          prefix="฿"
+          format={{ minimumFractionDigits: 2 }}
+        />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="number-discount">Discount</FieldLabel>
+        <NumberField
+          id="number-discount"
+          defaultValue={0.25}
+          step={0.05}
+          min={0}
+          max={1}
+          format={{ style: "percent" }}
+          showSteppers={false}
+        />
+      </Field>
     </div>
+  )
+}
+
+export function Sizes() {
+  return (
+    <div className="grid w-56 gap-4">
+      <Field>
+        <FieldLabel htmlFor="number-size-default">Default</FieldLabel>
+        <NumberField id="number-size-default" defaultValue={1} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="number-size-lg">Large</FieldLabel>
+        <NumberField id="number-size-lg" size="lg" defaultValue={1} />
+      </Field>
+    </div>
+  )
+}
+
+export function Invalid() {
+  return (
+    <Field className="w-56" data-invalid="true">
+      <FieldLabel htmlFor="number-invalid">Seats</FieldLabel>
+      <NumberField
+        id="number-invalid"
+        invalid
+        aria-describedby="number-invalid-error"
+        defaultValue={600}
+      />
+      <FieldError id="number-invalid-error">
+        Your plan has 500 seats at most.
+      </FieldError>
+    </Field>
+  )
+}
+
+export function Disabled() {
+  return (
+    <Field className="w-56">
+      <FieldLabel htmlFor="number-disabled">Quantity</FieldLabel>
+      <NumberField id="number-disabled" defaultValue={10} disabled />
+    </Field>
   )
 }

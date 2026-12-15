@@ -1,14 +1,10 @@
 import { waitFor } from "@testing-library/dom"
 import syntheticUserEvent from "@testing-library/user-event"
-import { useState } from "react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 
-import {
-  FileUpload,
-  FileUploadItem,
-  FileUploadList,
-} from "@athene-x/ui/components/file-upload"
+import { FileUpload } from "@athene-x/ui/components/file-upload"
+import { Workflow } from "@athene-x/ui/components/file-upload.examples"
 
 import { box, render, settled, spyOnConsole } from "../internal/test"
 
@@ -156,49 +152,8 @@ test("dragging files over the zone shows where to drop them, and a drop adds the
   expect(canvas.getByText("or drag them here")).toBeVisible()
 })
 
-type Upload = { id: number; file: File }
-
-function Uploader() {
-  const [uploads, setUploads] = useState<Upload[]>([])
-  return (
-    <div className="flex w-[28rem] flex-col gap-3">
-      <FileUpload
-        maxFiles={2}
-        fileCount={uploads.length}
-        hint="Up to 2 files"
-        onFilesAdd={(files) =>
-          setUploads((current) => [
-            ...current,
-            ...files.map((added, index) => ({
-              id: current.length + index,
-              file: added,
-            })),
-          ])
-        }
-      />
-      {uploads.length > 0 && (
-        <FileUploadList aria-label="Uploads">
-          {uploads.map((upload) => (
-            <FileUploadItem
-              key={upload.id}
-              name={upload.file.name}
-              bytes={upload.file.size}
-              type={upload.file.type}
-              onRemove={() =>
-                setUploads((current) =>
-                  current.filter((item) => item.id !== upload.id)
-                )
-              }
-            />
-          ))}
-        </FileUploadList>
-      )}
-    </div>
-  )
-}
-
 test("with maxFiles reached the button is disabled until an item is removed, and only what fits is added", async () => {
-  const { canvas, container } = await render(<Uploader />)
+  const { canvas, container } = await render(<Workflow />)
 
   const input = inputOf(container)
   await syntheticUserEvent.upload(input, [

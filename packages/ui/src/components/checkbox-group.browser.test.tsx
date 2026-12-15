@@ -1,9 +1,10 @@
 import { useState } from "react"
-import { expect, test, vi } from "vitest"
+import { expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 
 import { Checkbox } from "@athene-x/ui/components/checkbox"
 import { CheckboxGroup } from "@athene-x/ui/components/checkbox-group"
+import { SelectAll } from "@athene-x/ui/components/checkbox-group.examples"
 import {
   Field,
   FieldItem,
@@ -24,7 +25,6 @@ const channels = [
   { value: "sms", label: "SMS" },
   { value: "line", label: "LINE" },
 ]
-const allChannels = channels.map((channel) => channel.value)
 
 function ChannelItems() {
   return channels.map((channel) => (
@@ -65,53 +65,29 @@ test("rendered as a FieldSet, its checkboxes share one value named by the legend
   expect(canvas.getByLabelText("Selected")).toHaveTextContent("sms")
 })
 
-function SelectAll({
-  onValueChange,
-}: {
-  onValueChange: (next: string[]) => void
-}) {
-  const [value, setValue] = useState<string[]>(["email"])
-  return (
-    <Field name="channels" className="w-64">
-      <CheckboxGroup
-        aria-label="Channels"
-        allValues={allChannels}
-        value={value}
-        onValueChange={(next) => {
-          onValueChange(next)
-          setValue(next)
-        }}
-      >
-        <FieldItem>
-          <Checkbox parent />
-          <FieldLabel>All channels</FieldLabel>
-        </FieldItem>
-        <ChannelItems />
-      </CheckboxGroup>
-    </Field>
-  )
-}
-
 test("a parent checkbox selects every value, and shows a partial selection", async () => {
-  const onValueChange = vi.fn()
-  const { canvas } = await render(<SelectAll onValueChange={onValueChange} />)
+  const { canvas } = await render(<SelectAll />)
 
   const all = canvas.getByRole("checkbox", { name: "All channels" })
-  const line = canvas.getByRole("checkbox", { name: "LINE" })
+  const boxes = channels.map(({ label }) =>
+    canvas.getByRole("checkbox", { name: label })
+  )
+  const checked = () =>
+    boxes.filter((box) => box.getAttribute("aria-checked") === "true").length
   expect(all).toBePartiallyChecked()
+  expect(checked()).toBe(1)
 
   await userEvent.click(all)
-  expect(onValueChange).toHaveBeenLastCalledWith(allChannels)
   expect(all).toBeChecked()
-  expect(line).toBeChecked()
+  expect(checked()).toBe(3)
 
-  await userEvent.click(line)
-  expect(onValueChange).toHaveBeenLastCalledWith(["email", "sms"])
+  await userEvent.click(boxes[2]!)
+  expect(checked()).toBe(2)
   expect(all).toBePartiallyChecked()
 
   await userEvent.click(all)
   await userEvent.click(all)
-  expect(onValueChange).toHaveBeenLastCalledWith([])
+  expect(checked()).toBe(0)
   expect(all).not.toBeChecked()
   expect(all).not.toBePartiallyChecked()
 })

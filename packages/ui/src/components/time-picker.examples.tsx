@@ -1,81 +1,78 @@
-import { Fragment } from "react"
-
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldLabel,
 } from "@athene-x/ui/components/field"
 import { TimePicker } from "@athene-x/ui/components/time-picker"
 
-const controlSizes = ["default", "lg"] as const
+// A plain Field has no ids of its own: `htmlFor` and `id` name the input.
 
 export function Basic() {
   return (
-    <div className="w-56">
-      <TimePicker aria-label="Start time" defaultValue="09:30" />
-    </div>
+    <Field className="w-56">
+      <FieldLabel htmlFor="time-basic">Start time</FieldLabel>
+      <TimePicker id="time-basic" defaultValue="09:30" />
+    </Field>
   )
 }
 
 export function Limits() {
   return (
-    <div className="w-56">
+    <Field className="w-64">
+      <FieldLabel htmlFor="time-slot">Delivery slot</FieldLabel>
       <TimePicker
-        aria-label="Delivery slot"
+        id="time-slot"
+        aria-describedby="time-slot-hint"
         min="09:00"
         max="17:00"
         step={30}
         defaultValue="09:30"
       />
-    </div>
-  )
-}
-
-// A plain Field has no ids of its own: `htmlFor` and `id` name the input.
-export function InField() {
-  return (
-    <Field className="w-64">
-      <FieldLabel htmlFor="example-appointment">Appointment time</FieldLabel>
-      <TimePicker id="example-appointment" defaultValue="14:00" />
-      <FieldDescription>In the branch's time zone.</FieldDescription>
+      <FieldDescription id="time-slot-hint">
+        Every half hour from 09:00 to 17:00.
+      </FieldDescription>
     </Field>
   )
 }
 
-export function Matrix() {
+export function Sizes() {
   return (
-    <div className="grid w-56 gap-2">
-      {controlSizes.map((controlSize) => (
-        <Fragment key={controlSize}>
-          <TimePicker controlSize={controlSize} aria-label="empty" />
-          <TimePicker
-            controlSize={controlSize}
-            aria-label="read only"
-            defaultValue="09:30"
-            readOnly
-          />
-          <TimePicker
-            controlSize={controlSize}
-            aria-label="limited"
-            defaultValue="09:30"
-            min="09:00"
-            max="17:00"
-            step={30}
-          />
-          <TimePicker
-            controlSize={controlSize}
-            aria-label="invalid"
-            defaultValue="08:00"
-            aria-invalid
-          />
-          <TimePicker
-            controlSize={controlSize}
-            aria-label="disabled"
-            defaultValue="08:00"
-            disabled
-          />
-        </Fragment>
-      ))}
+    <div className="grid w-56 gap-4">
+      <Field>
+        <FieldLabel htmlFor="time-size-default">Default</FieldLabel>
+        <TimePicker id="time-size-default" defaultValue="08:00" />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="time-size-lg">Large</FieldLabel>
+        <TimePicker id="time-size-lg" controlSize="lg" defaultValue="08:00" />
+      </Field>
     </div>
+  )
+}
+
+export function Invalid() {
+  return (
+    <Field className="w-56" data-invalid="true">
+      <FieldLabel htmlFor="time-invalid">Closes</FieldLabel>
+      <TimePicker
+        id="time-invalid"
+        aria-invalid
+        aria-describedby="time-invalid-error"
+        defaultValue="07:00"
+      />
+      <FieldError id="time-invalid-error">
+        Closing time is before opening time.
+      </FieldError>
+    </Field>
+  )
+}
+
+export function Disabled() {
+  return (
+    <Field className="w-56">
+      <FieldLabel htmlFor="time-disabled">Opens</FieldLabel>
+      <TimePicker id="time-disabled" defaultValue="08:00" disabled />
+    </Field>
   )
 }

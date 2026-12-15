@@ -1,10 +1,11 @@
 "use client"
 
-import { Fragment, useState } from "react"
+import { useState } from "react"
 
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldLabel,
 } from "@athene-x/ui/components/field"
 import {
@@ -14,8 +15,6 @@ import {
 } from "@athene-x/ui/components/file-upload"
 
 const MB = 1024 * 1024
-
-const itemStates = ["uploading", "processing", "error", "done"] as const
 
 export function Basic() {
   return (
@@ -44,11 +43,11 @@ export function Small() {
 export function InField() {
   return (
     <Field className="w-[28rem]">
-      <FieldLabel id="example-contract-label" htmlFor="example-contract">
+      <FieldLabel id="upload-contract-label" htmlFor="upload-contract">
         Contract
       </FieldLabel>
-      <FileUpload id="example-contract" hint="PDF, up to 5 MB" />
-      <FieldDescription id="example-contract-hint">
+      <FileUpload id="upload-contract" hint="PDF, up to 5 MB" />
+      <FieldDescription id="upload-contract-hint">
         A signed copy only.
       </FieldDescription>
     </Field>
@@ -130,63 +129,24 @@ export function Workflow() {
   )
 }
 
-export function Matrix() {
+export function Invalid() {
   return (
-    <div className="grid w-[30rem] gap-3">
-      {([undefined, true, false] as const).map((invalid) => (
-        <Fragment key={String(invalid)}>
-          <FileUpload
-            invalid={invalid}
-            hint={`default, invalid ${String(invalid)}`}
-          />
-          <FileUpload
-            size="sm"
-            invalid={invalid}
-            hint={`sm, invalid ${String(invalid)}`}
-          />
-        </Fragment>
-      ))}
-      {/* Disabled and full: the button is dimmed to 50% by upstream's own
-          rule, under 4.5:1 for axe, which exempts only a disabled control it
-          can see. */}
-      <div hidden>
-        <FileUpload disabled hint="disabled" />
-        <FileUpload size="sm" maxFiles={1} fileCount={1} hint="full" />
-        {/* The size beside an error is red, under 4.5:1: upstream's error
-            look paints an Attachment's description text-destructive/80. */}
-        <FileUploadList aria-label="Failed with a size">
-          <FileUploadItem name="failed.pdf" bytes={900} state="error" />
-        </FileUploadList>
-      </div>
-      <FileUpload multiple={false} hint="one file" />
-      <FileUploadList aria-label="Every state">
-        {itemStates.map((state) => (
-          <Fragment key={state}>
-            <FileUploadItem
-              name={`${state}.pdf`}
-              bytes={state === "error" ? undefined : 2 * MB}
-              type="application/pdf"
-              state={state}
-              progress={60}
-              errorMessage="Upload failed, try again."
-              onRemove={() => {}}
-              onRetry={() => {}}
-            />
-            <FileUploadItem
-              name={`${state}.png`}
-              bytes={state === "error" ? undefined : 900}
-              type="image/png"
-              state={state}
-              progress={60}
-            />
-          </Fragment>
-        ))}
-        <FileUploadItem
-          name="preview.png"
-          type="image/png"
-          previewUrl="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-        />
-      </FileUploadList>
+    <Field className="w-[28rem]" data-invalid="true">
+      <FieldLabel id="upload-invalid-label" htmlFor="upload-invalid">
+        Contract
+      </FieldLabel>
+      <FileUpload id="upload-invalid" invalid hint="PDF, up to 5 MB" />
+      <FieldError id="upload-invalid-error">
+        A signed contract is required.
+      </FieldError>
+    </Field>
+  )
+}
+
+export function Disabled() {
+  return (
+    <div className="w-[28rem]">
+      <FileUpload disabled hint="Uploads are closed for this request." />
     </div>
   )
 }

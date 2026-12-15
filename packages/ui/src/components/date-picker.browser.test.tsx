@@ -236,13 +236,16 @@ test("a form submits the local dates under the picker's name, and nothing for a 
     "period[from]=2026-11-01 period[to]=2026-11-30"
   )
   // The control: the hidden dates are the local ones, which the ISO ones
-  // are not in any zone but UTC.
+  // are not. In UTC the two agree and nothing tells them apart, so the test
+  // must run off UTC.
   const edge = new Date(2026, 10, 30, 23, 59)
-  if (edge.getTimezoneOffset() !== 0) {
-    expect(
-      [day(1), edge].map((date) => date.toISOString().slice(0, 10))
-    ).not.toEqual(["2026-11-01", "2026-11-30"])
-  }
+  expect(
+    edge.getTimezoneOffset(),
+    "run the browser tests in a zone other than UTC"
+  ).not.toBe(0)
+  expect(
+    [day(1), edge].map((date) => date.toISOString().slice(0, 10))
+  ).not.toEqual(["2026-11-01", "2026-11-30"])
 })
 
 function Connected() {

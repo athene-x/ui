@@ -1,100 +1,100 @@
-import { Fragment } from "react"
-
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldLabel,
 } from "@athene-x/ui/components/field"
 import { TagInput } from "@athene-x/ui/components/tag-input"
 
-const controlSizes = ["default", "lg"] as const
-
-const longTags = [
-  "ลูกค้าองค์กรขนาดใหญ่ที่มีสัญญาบริการรายปี",
-  "REF-000000000000000000000000000000001",
-  "VIP",
-]
+// A plain Field has no ids of its own: `htmlFor` and `id` name the input.
 
 export function Basic() {
   return (
-    <div className="w-80">
+    <Field className="w-80">
+      <FieldLabel htmlFor="tags-basic">Labels</FieldLabel>
       <TagInput
-        aria-label="Labels"
+        id="tags-basic"
         placeholder="Add a label"
         defaultValue={["design", "billing"]}
       />
-    </div>
+    </Field>
   )
 }
 
 export function InField() {
   return (
-    <div className="w-80">
-      <Field>
-        <FieldLabel htmlFor="example-recipients">Recipients</FieldLabel>
-        <TagInput
-          id="example-recipients"
-          defaultValue={["preeya@company.com"]}
-        />
-        <FieldDescription>Separate addresses with a comma.</FieldDescription>
-      </Field>
-    </div>
+    <Field className="w-80">
+      <FieldLabel htmlFor="tags-recipients">Recipients</FieldLabel>
+      <TagInput
+        id="tags-recipients"
+        aria-describedby="tags-recipients-hint"
+        defaultValue={["preeya@company.com"]}
+      />
+      <FieldDescription id="tags-recipients-hint">
+        Separate addresses with a comma.
+      </FieldDescription>
+    </Field>
   )
 }
 
 export function Limit() {
   return (
-    <div className="w-80">
+    <Field className="w-80">
+      <FieldLabel htmlFor="tags-reviewers">Reviewers</FieldLabel>
       <TagInput
-        aria-label="Reviewers"
+        id="tags-reviewers"
+        aria-describedby="tags-reviewers-hint"
         max={2}
         defaultValue={["Preeya", "Somchai"]}
       />
+      <FieldDescription id="tags-reviewers-hint">
+        Two reviewers at most.
+      </FieldDescription>
+    </Field>
+  )
+}
+
+export function Sizes() {
+  return (
+    <div className="grid w-80 gap-4">
+      <Field>
+        <FieldLabel htmlFor="tags-size-default">Default</FieldLabel>
+        <TagInput id="tags-size-default" defaultValue={["design", "billing"]} />
+      </Field>
+      <Field>
+        <FieldLabel htmlFor="tags-size-lg">Large</FieldLabel>
+        <TagInput
+          id="tags-size-lg"
+          controlSize="lg"
+          defaultValue={["design", "billing"]}
+        />
+      </Field>
     </div>
   )
 }
 
-export function Matrix() {
+export function Invalid() {
   return (
-    <div className="grid w-80 gap-2">
-      {controlSizes.map((controlSize) => (
-        <Fragment key={controlSize}>
-          <TagInput
-            controlSize={controlSize}
-            aria-label={`${controlSize} empty`}
-            placeholder="Add a label"
-          />
-          <TagInput
-            controlSize={controlSize}
-            aria-label={`${controlSize} filled`}
-            defaultValue={["design", "billing", "urgent"]}
-          />
-          <TagInput
-            controlSize={controlSize}
-            aria-label={`${controlSize} invalid`}
-            aria-invalid
-            defaultValue={["design"]}
-          />
-          {/* No tags: a disabled field dims them to 50%, under 4.5:1 for axe,
-              which exempts only a disabled control. */}
-          <TagInput
-            controlSize={controlSize}
-            aria-label={`${controlSize} disabled`}
-            disabled
-          />
-          <TagInput
-            controlSize={controlSize}
-            aria-label={`${controlSize} read only`}
-            readOnly
-            defaultValue={["design"]}
-          />
-          <TagInput
-            controlSize={controlSize}
-            aria-label={`${controlSize} long`}
-            defaultValue={longTags}
-          />
-        </Fragment>
-      ))}
-    </div>
+    <Field className="w-80" data-invalid="true">
+      <FieldLabel htmlFor="tags-invalid">Recipients</FieldLabel>
+      <TagInput
+        id="tags-invalid"
+        aria-invalid
+        aria-describedby="tags-invalid-error"
+        defaultValue={["preeya@company.com"]}
+      />
+      <FieldError id="tags-invalid-error">
+        Add at least two recipients.
+      </FieldError>
+    </Field>
+  )
+}
+
+export function Disabled() {
+  return (
+    <Field className="w-80">
+      <FieldLabel htmlFor="tags-disabled">Labels</FieldLabel>
+      <TagInput id="tags-disabled" disabled defaultValue={["design"]} />
+    </Field>
   )
 }

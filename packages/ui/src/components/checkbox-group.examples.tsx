@@ -7,6 +7,7 @@ import { CheckboxGroup } from "@athene-x/ui/components/checkbox-group"
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldItem,
   FieldLabel,
   FieldLegend,
@@ -40,11 +41,11 @@ export function Horizontal() {
   return (
     <Field name="channels" className="w-80">
       <FieldSet>
-        <FieldLegend variant="label" id="example-notify-row">
+        <FieldLegend variant="label" id="checkbox-row-legend">
           Notify by
         </FieldLegend>
         <CheckboxGroup
-          aria-labelledby="example-notify-row"
+          aria-labelledby="checkbox-row-legend"
           orientation="horizontal"
           defaultValue={["sms"]}
         >
@@ -85,29 +86,35 @@ export function SelectAll() {
   )
 }
 
-export function Matrix() {
+export function Invalid() {
   return (
-    <div className="grid w-80 gap-4">
-      {(["vertical", "horizontal"] as const).map((orientation) => (
-        <Field key={orientation} name={orientation}>
-          <CheckboxGroup
-            aria-label={orientation}
-            orientation={orientation}
-            defaultValue={["checked"]}
-          >
-            {["unchecked", "checked", "disabled", "invalid"].map((state) => (
-              <FieldItem key={state}>
-                <Checkbox
-                  value={state}
-                  disabled={state === "disabled"}
-                  aria-invalid={state === "invalid" || undefined}
-                />
-                <FieldLabel>{state}</FieldLabel>
-              </FieldItem>
-            ))}
-          </CheckboxGroup>
-        </Field>
-      ))}
-    </div>
+    <Field name="channels" className="w-64" invalid>
+      <FieldSet render={<CheckboxGroup defaultValue={[]} />}>
+        <FieldLegend variant="label">Notify by</FieldLegend>
+        {channels.map((channel) => (
+          <FieldItem key={channel.value}>
+            <Checkbox value={channel.value} />
+            <FieldLabel>{channel.label}</FieldLabel>
+          </FieldItem>
+        ))}
+      </FieldSet>
+      <FieldError>Pick at least one channel.</FieldError>
+    </Field>
+  )
+}
+
+export function Disabled() {
+  return (
+    <Field name="channels" className="w-64">
+      <FieldSet disabled render={<CheckboxGroup defaultValue={["sms"]} />}>
+        <FieldLegend variant="label">Notify by</FieldLegend>
+        {channels.map((channel) => (
+          <FieldItem key={channel.value}>
+            <Checkbox value={channel.value} />
+            <FieldLabel>{channel.label}</FieldLabel>
+          </FieldItem>
+        ))}
+      </FieldSet>
+    </Field>
   )
 }

@@ -2,71 +2,65 @@ import { IconCircleCheck } from "@tabler/icons-react"
 
 import { Badge } from "@athene-x/ui/components/badge"
 
-const appearances = ["soft", "solid", "outline"] as const
-const colours = ["brand", "success", "warning", "destructive"] as const
-
-// Leaves out upstream's `destructive` variant (without `appearance`): its
-// rule fails color-contrast in light mode, recorded as BadgeLight's axe
-// exception in src/examples. Our `destructive` with an `appearance` uses our
-// rule and is rendered.
-export function Variants() {
+export function Appearances() {
   return (
-    <div className="grid gap-2">
-      {appearances.map((appearance) => (
-        <div key={appearance} className="flex flex-wrap gap-2">
-          {/* The upstream variant that matches each appearance. */}
-          <Badge
-            variant={
-              appearance === "soft"
-                ? "secondary"
-                : appearance === "solid"
-                  ? "default"
-                  : "outline"
-            }
-          >
-            {appearance} upstream
-          </Badge>
-          {colours.map((variant) => (
-            <Badge key={variant} appearance={appearance} variant={variant}>
-              {appearance} {variant}
-            </Badge>
-          ))}
-        </div>
-      ))}
+    <div className="flex flex-wrap gap-2">
+      <Badge variant="brand" appearance="soft">
+        Soft
+      </Badge>
+      <Badge variant="brand" appearance="solid">
+        Solid
+      </Badge>
+      <Badge variant="brand" appearance="outline">
+        Outline
+      </Badge>
     </div>
   )
 }
 
-export function Matrix() {
+export function Colors() {
   return (
-    <div className="grid gap-2">
-      <div className="flex items-center gap-2">
-        {appearances.map((appearance) => (
-          <Badge key={appearance} variant="brand" appearance={appearance}>
-            <IconCircleCheck data-icon="inline-start" aria-hidden="true" />
-            {appearance} with icon
-          </Badge>
-        ))}
-      </div>
-      {colours.flatMap((variant) =>
-        appearances.map((appearance) => (
-          <div
-            key={`${variant}-${appearance}`}
-            className="flex items-center gap-2"
-          >
-            {(["default", "sm"] as const).map((size) => (
-              <Badge
-                key={size}
-                variant={variant}
-                appearance={appearance}
-                size={size}
-              >
-                {appearance} {variant} {size}
-              </Badge>
-            ))}
-          </div>
-        ))
-      )}
+    <div className="flex flex-wrap gap-2">
+      <Badge variant="brand" appearance="soft">
+        New
+      </Badge>
+      <Badge variant="success" appearance="soft">
+        Paid
+      </Badge>
+      <Badge variant="warning" appearance="soft">
+        Pending
+      </Badge>
+      <Badge variant="destructive" appearance="soft">
+        Overdue
+      </Badge>
+    </div>
+  )
+}
+
+export function WithIcon() {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Badge variant="success" appearance="solid">
+        <IconCircleCheck data-icon="inline-start" aria-hidden="true" />
+        Verified
+      </Badge>
+      <Badge variant="success" appearance="outline">
+        <IconCircleCheck data-icon="inline-start" aria-hidden="true" />
+        Verified
+      </Badge>
+    </div>
+  )
+}
+
+export function Small() {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge variant="brand" appearance="soft" size="sm">
+        Beta
+      </Badge>
+      <Badge variant="warning" appearance="solid" size="sm">
+        3 left
+      </Badge>
     </div>
   )
 }
