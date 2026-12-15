@@ -150,10 +150,9 @@ function TagInput({
     for (const [index, part] of parts.entries()) {
       const tag = (normalize ? normalize(part.trim()) : part).trim()
       if (!tag) continue
-      if (max !== undefined && next.length >= max) {
-        left = leftFrom(index, tag)
-        break
-      }
+      // At the limit the rest is dropped: the field is read-only there, so
+      // text left in it could not be edited.
+      if (max !== undefined && next.length >= max) break
       if (validate && !validate(tag)) {
         refusal = invalidLabel(tag)
         left = leftFrom(index, tag)

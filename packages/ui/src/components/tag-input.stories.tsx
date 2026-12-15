@@ -289,6 +289,29 @@ export const Limit: Story = {
   }),
 }
 
+// A paste that crosses `max` adds what fits and drops the rest: leftover text
+// would sit in a read-only field the person cannot edit, marked invalid.
+export const PasteAcrossMax: Story = {
+  render: () => (
+    <div className="w-96">
+      <TagInput aria-label="Reviewers" max={2} />
+    </div>
+  ),
+  play: referencePlay(async ({ canvas, canvasElement }) => {
+    const input = canvas.getByRole("textbox", { name: "Reviewers" })
+    const [field] = rootsOf(canvasElement)
+    await userEvent.click(input)
+    await userEvent.paste("Preeya, Somchai, Wanida")
+    await expect(tagsOf(field!)).toEqual(["Preeya", "Somchai"])
+    await expect(input).toHaveValue("")
+    await expect(input).toHaveAttribute("readonly")
+    await expect(input).not.toHaveAttribute("aria-invalid")
+    // Blurring must not turn anything into a tag by itself.
+    await userEvent.tab()
+    await expect(tagsOf(field!)).toEqual(["Preeya", "Somchai"])
+  }),
+}
+
 // A disabled field is dimmed as a whole, a read-only one is not. `data-disabled`
 // is not set on the root; the disabled Button beside it shows the query finds
 // that attribute where it is set. Upstream's own `has-disabled:opacity-50`
