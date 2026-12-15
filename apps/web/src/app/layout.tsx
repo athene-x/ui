@@ -1,5 +1,4 @@
 import { Geist_Mono, Inter } from "next/font/google"
-import { cookies } from "next/headers"
 import type * as React from "react"
 
 import {
@@ -9,7 +8,6 @@ import {
 import { cn } from "@athene-x/ui/lib/utils"
 
 import { ThemeProvider } from "@/components/theme-provider"
-import { parseStyle, STYLE_COOKIE, styleClass } from "@/lib/theme"
 
 import "./globals.css"
 
@@ -25,25 +23,17 @@ const fontMono = Geist_Mono({
 
 const direction: TextDirection = "ltr"
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const style = parseStyle((await cookies()).get(STYLE_COOKIE)?.value)
-
   return (
     <html
       lang="en"
       dir={direction}
       suppressHydrationWarning
-      className={cn(
-        "font-sans antialiased",
-        // Set on the server so the first paint already uses the chosen style.
-        styleClass(style),
-        inter.variable,
-        fontMono.variable
-      )}
+      className={cn("font-sans antialiased", inter.variable, fontMono.variable)}
     >
       <body>
         <DirectionProvider direction={direction}>

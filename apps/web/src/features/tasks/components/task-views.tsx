@@ -30,7 +30,7 @@ export function TaskViews() {
       <PageHeader>
         <PageHeaderTitle>Tasks</PageHeaderTitle>
         <PageHeaderDescription>
-          The same tasks as a board and as a schedule.
+          The task board and schedule return when kanban and gantt are rebuilt.
         </PageHeaderDescription>
       </PageHeader>
       <Tabs defaultValue="board">

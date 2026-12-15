@@ -1,45 +1,8 @@
 @import "@athene-x/ui/globals.css";
 
-/*
- * The components carry shadcn's cn-* style names. Storybook and the registry
- * build resolve them into one style's classes at build time; Next.js has no
- * such transform, so the demo loads every style's sheets and the <html> class
- * (style-<name>) picks one at runtime. Upstream's sheet comes first so ours
- * wins, and both sit in the components layer so a className utility still
- * beats them.
- */
-@import "../../../../packages/ui/upstream/styles/style-vega.css"
-  layer(components);
-@import "../../../../packages/ui/src/styles/athene/style-vega.css"
-  layer(components);
-@import "../../../../packages/ui/upstream/styles/style-nova.css"
-  layer(components);
-@import "../../../../packages/ui/src/styles/athene/style-nova.css"
-  layer(components);
-@import "../../../../packages/ui/upstream/styles/style-maia.css"
-  layer(components);
-@import "../../../../packages/ui/src/styles/athene/style-maia.css"
-  layer(components);
-@import "../../../../packages/ui/upstream/styles/style-lyra.css"
-  layer(components);
-@import "../../../../packages/ui/src/styles/athene/style-lyra.css"
-  layer(components);
-@import "../../../../packages/ui/upstream/styles/style-mira.css"
-  layer(components);
-@import "../../../../packages/ui/src/styles/athene/style-mira.css"
-  layer(components);
-@import "../../../../packages/ui/upstream/styles/style-luma.css"
-  layer(components);
-@import "../../../../packages/ui/src/styles/athene/style-luma.css"
-  layer(components);
-@import "../../../../packages/ui/upstream/styles/style-sera.css"
-  layer(components);
-@import "../../../../packages/ui/src/styles/athene/style-sera.css"
-  layer(components);
-@import "../../../../packages/ui/upstream/styles/style-rhea.css"
-  layer(components);
-@import "../../../../packages/ui/src/styles/athene/style-rhea.css"
-  layer(components);
+/* The style loader (style-loader.mjs) replaces this marker with
+   @source inline(<the chosen style's classes>). */
+/* athene-style: classes */
 
 @source ".";
 @source "../components";

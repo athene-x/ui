@@ -17,8 +17,6 @@ import { Toaster } from "@athene-x/ui/components/toast"
 import { CommandPalette } from "@/components/shell/command-palette"
 import { ModeToggle } from "@/components/shell/mode-toggle"
 import { SidebarNav } from "@/components/shell/sidebar-nav"
-import { ThemeSelect } from "@/components/shell/theme-select"
-import { parseStyle, STYLE_COOKIE } from "@/lib/theme"
 
 const sidebarCookie = "sidebar_state"
 
@@ -26,7 +24,6 @@ export default async function DemoLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const preferences = await cookies()
-  const style = parseStyle(preferences.get(STYLE_COOKIE)?.value)
   const sidebarOpen = preferences.get(sidebarCookie)?.value !== "false"
 
   return (
@@ -58,7 +55,6 @@ export default async function DemoLayout({
         <header className="flex h-14 items-center justify-end gap-2 px-4 md:px-6">
           <SidebarTrigger className="me-auto" />
           <CommandPalette />
-          <ThemeSelect initial={style} />
           <ModeToggle />
         </header>
         <Separator decorative />
