@@ -164,7 +164,9 @@ test("only the !test tag takes a story out of the test run", async () => {
 })
 
 /**
- * The lines of `expect(<x>.queryByRole("alert")).toBeNull()` that are not
+ * The lines of `expect(<x>.queryByRole("alert")).toBeNull()` (also on
+ * `within(<x>)`, with an options argument, or ending in
+ * `.not.toBeInTheDocument()`) that are not
  * inside `waitFor(`. An error of a Field that Base UI connects leaves with an
  * exit transition (`data-ending-style`), so a bare check passes or fails by
  * timing; one that waits does not. Strings and comments are not parsed: a
@@ -173,7 +175,7 @@ test("only the !test tag takes a story out of the test run", async () => {
  */
 function unawaitedAlertChecks(source: string): number[] {
   const check =
-    /expect\(\s*[\w$.]+\.queryByRole\(\s*["']alert["']\s*\)\s*\)\s*\.toBeNull\(\)/g
+    /expect\(\s*(?:[\w$.]+|within\([^()]*(?:\([^()]*\)[^()]*)*\))\.queryByRole\(\s*["']alert["']\s*(?:,\s*\{[^}]*\}\s*)?\)\s*\)\s*(?:\.toBeNull\(\)|\.not\.toBeInTheDocument\(\))/g
   const lines: number[] = []
   for (const match of source.matchAll(check)) {
     // Walk back to each unclosed "(" and see whether `waitFor` precedes it.
@@ -220,6 +222,21 @@ test("unawaitedAlertChecks finds a check that does not wait", () => {
     unawaitedAlertChecks(`await waitFor(() => x())\n${bare}`),
     [2]
   )
+  // The same check through within(), with options, or as not.toBeInTheDocument().
+  for (const wrote of [
+    `expect(within(form).queryByRole("alert")).toBeNull()`,
+    `expect(within(screen.getByRole("form")).queryByRole("alert")).toBeNull()`,
+    `expect(canvas.queryByRole("alert", { hidden: true })).toBeNull()`,
+    `expect(canvas.queryByRole("alert")).not.toBeInTheDocument()`,
+    `expect(\n  within(form).queryByRole('alert', { name: /x/ })\n).not.toBeInTheDocument()`,
+  ]) {
+    assert.deepEqual(unawaitedAlertChecks(wrote), [1], wrote)
+    assert.deepEqual(
+      unawaitedAlertChecks(`await waitFor(() => ${wrote})`),
+      [],
+      wrote
+    )
+  }
   // A check of another role is not this rule's.
   assert.deepEqual(
     unawaitedAlertChecks(`expect(canvas.queryByRole("status")).toBeNull()`),
