@@ -136,6 +136,20 @@ function withTimeOf(date: Date, time: Date | string | undefined) {
   return next
 }
 
+function sameDay(a: Date, b: Date) {
+  return toInputValue(a, false) === toInputValue(b, false)
+}
+
+// On a single day the end is never before the start: the edge that was not
+// just edited gives way, so the range is not inverted.
+function keepOrder(range: DateRange, edited: "from" | "to"): DateRange {
+  const { from, to } = range
+  if (!from || !to || !sameDay(from, to) || from <= to) return range
+  return edited === "from"
+    ? { from, to: new Date(from) }
+    : { from: new Date(to), to }
+}
+
 function formatValue(
   formatter: Intl.DateTimeFormat,
   value: Date | DateRange | undefined
@@ -192,9 +206,6 @@ function DatePicker(props: DatePickerProps) {
   const id = idProp ?? generatedId
   const labelId = `${generatedId}label`
   const valueId = `${generatedId}value`
-  const timeId = `${generatedId}time`
-  const startTimeId = `${generatedId}start`
-  const endTimeId = `${generatedId}end`
   // The visible value is part of the name, so assistive tech reads the label
   // and the chosen date together and the name always matches the text shown.
   const labelledBy = [
@@ -259,11 +270,14 @@ function DatePicker(props: DatePickerProps) {
   const pickRange = (next: DateRange | undefined) =>
     commit(
       next && withTime
-        ? {
-            from:
-              next.from && withTimeOf(next.from, range?.from ?? defaultTime),
-            to: next.to && withTimeOf(next.to, range?.to ?? defaultTime),
-          }
+        ? keepOrder(
+            {
+              from:
+                next.from && withTimeOf(next.from, range?.from ?? defaultTime),
+              to: next.to && withTimeOf(next.to, range?.to ?? defaultTime),
+            },
+            "from"
+          )
         : next
     )
   const setSingleTime = (time: string) => {
@@ -272,7 +286,7 @@ function DatePicker(props: DatePickerProps) {
   const setRangeTime = (edge: "from" | "to", time: string) => {
     const date = range?.[edge]
     if (range && date && time) {
-      commit({ ...range, [edge]: withTimeOf(date, time) })
+      commit(keepOrder({ ...range, [edge]: withTimeOf(date, time) }, edge))
     }
   }
 
@@ -378,36 +392,41 @@ function DatePicker(props: DatePickerProps) {
             >
               {props.mode === "range" ? (
                 <>
-                  <Field className="w-auto">
-                    <FieldLabel htmlFor={startTimeId}>
-                      {startTimeLabel}
-                    </FieldLabel>
+                  <Field className="w-auto" invalid={false}>
+                    <FieldLabel>{startTimeLabel}</FieldLabel>
                     <TimePicker
-                      id={startTimeId}
                       controlSize={size}
                       className="w-32"
                       disabled={!range?.from}
+                      max={
+                        range?.from && range.to && sameDay(range.from, range.to)
+                          ? toTimeValue(range.to)
+                          : undefined
+                      }
                       value={range?.from ? toTimeValue(range.from) : ""}
                       onValueChange={(time) => setRangeTime("from", time)}
                     />
                   </Field>
-                  <Field className="w-auto">
-                    <FieldLabel htmlFor={endTimeId}>{endTimeLabel}</FieldLabel>
+                  <Field className="w-auto" invalid={false}>
+                    <FieldLabel>{endTimeLabel}</FieldLabel>
                     <TimePicker
-                      id={endTimeId}
                       controlSize={size}
                       className="w-32"
                       disabled={!range?.to}
+                      min={
+                        range?.from && range.to && sameDay(range.from, range.to)
+                          ? toTimeValue(range.from)
+                          : undefined
+                      }
                       value={range?.to ? toTimeValue(range.to) : ""}
                       onValueChange={(time) => setRangeTime("to", time)}
                     />
                   </Field>
                 </>
               ) : (
-                <Field className="w-auto">
-                  <FieldLabel htmlFor={timeId}>{timeLabel}</FieldLabel>
+                <Field className="w-auto" invalid={false}>
+                  <FieldLabel>{timeLabel}</FieldLabel>
                   <TimePicker
-                    id={timeId}
                     controlSize={size}
                     className="w-32"
                     disabled={!single}

@@ -623,6 +623,17 @@ export const RangeWithTime: Story = {
     await fireEvent.change(start, { target: { value: "08:00" } })
     await fireEvent.change(end, { target: { value: "17:00" } })
     await expect(trigger).toHaveTextContent("Nov 10, 2026, 8:00 AM – 5:00 PM")
+    // On one day the start cannot pass the end, nor the end go before the
+    // start: the other edge gives way, and the fields bound each other.
+    await expect(start).toHaveAttribute("max", "17:00")
+    await expect(end).toHaveAttribute("min", "08:00")
+    await fireEvent.change(start, { target: { value: "18:30" } })
+    await expect(trigger).toHaveTextContent("Nov 10, 2026, 6:30 PM")
+    await fireEvent.change(end, { target: { value: "07:00" } })
+    await expect(trigger).toHaveTextContent("Nov 10, 2026, 7:00 AM")
+    await fireEvent.change(start, { target: { value: "08:00" } })
+    await fireEvent.change(end, { target: { value: "17:00" } })
+    await expect(trigger).toHaveTextContent("Nov 10, 2026, 8:00 AM – 5:00 PM")
     await userEvent.click(within(popup).getByRole("button", { name: "ตกลง" }))
     await expectClosed()
     await userEvent.click(canvas.getByRole("button", { name: "Submit" }))
@@ -744,8 +755,7 @@ export const Translated: Story = {
     await userEvent.click(dayButtons()[3]!)
     await expectClosed()
     // Thai dates use the Buddhist era, so 2026 shows as 2569.
-    await expect(trigger).toHaveTextContent(/2569/)
-    await expect(trigger).toHaveTextContent(/พ\.ย\./)
+    await expect(trigger).toHaveTextContent(/1–4 พ\.ย\. 2569$/)
   }),
 }
 
@@ -940,6 +950,62 @@ export const DisabledInForm: Story = {
     })
     await expect(screen.queryByRole("dialog")).toBeNull()
   }),
+}
+
+// withTime inside a Field with Base UI's props: the popup is portaled, but the
+// Field's context reaches it. The time fields keep their own labels and ids,
+// and the form holds the picker's values only.
+export const WithTimeInConnectedField: Story = {
+  beforeEach: spyOnConsole,
+  render: () => (
+    <form className="w-72" data-testid="time-form">
+      <Field name="shift" invalid={false}>
+        <FieldLabel>Shift</FieldLabel>
+        <DatePicker
+          mode="range"
+          withTime
+          name="window"
+          defaultValue={{
+            from: new Date(2026, 10, 3, 9, 0),
+            to: new Date(2026, 10, 6, 17, 0),
+          }}
+          calendar={{ defaultMonth: november }}
+        />
+        <FieldError>Choose a window.</FieldError>
+      </Field>
+    </form>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = await canvas.findByRole("button", { name: /^Shift/ })
+    const form = canvas.getByTestId("time-form") as HTMLFormElement
+    const entries = () => [...new FormData(form).entries()]
+    await expect(entries()).toEqual([
+      ["window[from]", "2026-11-03T09:00"],
+      ["window[to]", "2026-11-06T17:00"],
+    ])
+    const popup = await openPicker(trigger)
+    const start = within(popup).getByLabelText("Start time") as HTMLInputElement
+    const end = within(popup).getByLabelText("End time") as HTMLInputElement
+    await expect(start).toHaveValue("09:00")
+    await expect(end).toHaveValue("17:00")
+    // Each field has its own label, whatever Field surrounds the picker.
+    await expect(start.id).not.toBe(end.id)
+    await expect(start.labels?.[0]).toHaveTextContent("Start time")
+    await expect(end.labels?.[0]).toHaveTextContent("End time")
+    await expect(start.id).not.toBe(trigger.id)
+    await expect(start.name).toBe("")
+    await expect(end.name).toBe("")
+    await fireEvent.change(start, { target: { value: "10:15" } })
+    await expect(entries()).toEqual([
+      ["window[from]", "2026-11-03T10:15"],
+      ["window[to]", "2026-11-06T17:00"],
+    ])
+    await userEvent.click(within(popup).getByRole("button", { name: "Done" }))
+    await expectClosed()
+    await expect(canvas.queryByRole("alert")).toBeNull()
+    await expect(console.error).not.toHaveBeenCalled()
+    await expect(console.warn).not.toHaveBeenCalled()
+  },
 }
 
 // Runs in every style. The time fields in the popup are as high as a Button
