@@ -22,18 +22,21 @@ const Folder = () => (
 // `appearance="outline"`: the empty state inside a dashed border.
 export function Outline() {
   return (
-    <Empty appearance="outline" className="w-full max-w-lg">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <Folder />
-        </EmptyMedia>
-        <EmptyTitle>No files yet</EmptyTitle>
-        <EmptyDescription>Drop files here to upload them.</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button variant="outline">Choose files</Button>
-      </EmptyContent>
-    </Empty>
+    <div className="flex w-full max-w-lg flex-col gap-2">
+      <p className="text-sm text-muted-foreground">Outline</p>
+      <Empty appearance="outline">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Folder />
+          </EmptyMedia>
+          <EmptyTitle>No files yet</EmptyTitle>
+          <EmptyDescription>Drop files here to upload them.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline">Choose files</Button>
+        </EmptyContent>
+      </Empty>
+    </div>
   )
 }
 
@@ -41,11 +44,14 @@ export function Outline() {
 // list.
 export function Compact() {
   return (
-    <Empty appearance="outline" spacing="sm" className="w-full max-w-xs">
-      <EmptyHeader>
-        <EmptyTitle>No matches</EmptyTitle>
-        <EmptyDescription>Try a shorter search.</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <div className="flex w-full max-w-xs flex-col gap-2">
+      <p className="text-sm text-muted-foreground">Compact</p>
+      <Empty appearance="outline" spacing="sm">
+        <EmptyHeader>
+          <EmptyTitle>No matches</EmptyTitle>
+          <EmptyDescription>Try a shorter search.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    </div>
   )
 }

@@ -14,14 +14,17 @@ import {
 // chevron turns when it opens.
 export function Outline() {
   return (
-    <Collapsible appearance="outline" defaultOpen className="w-full max-w-xs">
-      <CollapsibleTrigger showIndicator>Order #4021</CollapsibleTrigger>
-      <CollapsibleContent>
-        <p className="pt-2 text-sm">
-          Two items, shipped on 12 December to 123 Example Road, Bangkok.
-        </p>
-      </CollapsibleContent>
-    </Collapsible>
+    <div className="flex w-full max-w-xs flex-col gap-2">
+      <p className="text-sm text-muted-foreground">Outline</p>
+      <Collapsible appearance="outline" defaultOpen>
+        <CollapsibleTrigger showIndicator>Order #4021</CollapsibleTrigger>
+        <CollapsibleContent>
+          <p className="pt-2 text-sm">
+            Two items, shipped on 12 December to 123 Example Road, Bangkok.
+          </p>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   )
 }
 

@@ -48,7 +48,8 @@ function Customers({
 // `appearance="striped"`: every other body row shaded.
 export function Striped() {
   return (
-    <div className="w-full max-w-lg">
+    <div className="flex w-full max-w-lg flex-col gap-2">
+      <p className="text-sm text-muted-foreground">Striped</p>
       <Customers label="Customers" appearance="striped" />
     </div>
   )

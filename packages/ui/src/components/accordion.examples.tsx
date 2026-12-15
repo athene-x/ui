@@ -15,30 +15,33 @@ import {
 // `appearance="outline"`: the accordion in a bordered box padded as a card.
 export function Outline() {
   return (
-    <Accordion
-      appearance="outline"
-      defaultValue={["shipping"]}
-      className="max-w-lg"
-    >
-      <AccordionItem value="shipping">
-        <AccordionTrigger>How long does shipping take?</AccordionTrigger>
-        <AccordionContent>
-          Orders ship within two working days and arrive in three to five.
-        </AccordionContent>
-      </AccordionItem>
-      <AccordionItem value="returns">
-        <AccordionTrigger>Can I return an item?</AccordionTrigger>
-        <AccordionContent>
-          Yes, within 14 days of delivery, in its original packaging.
-        </AccordionContent>
-      </AccordionItem>
-      <AccordionItem value="support">
-        <AccordionTrigger>How do I reach support?</AccordionTrigger>
-        <AccordionContent>
-          Write to support@example.com; we answer within a day.
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+    <div className="flex w-full max-w-lg flex-col gap-2">
+      <p className="text-sm text-muted-foreground">Outline</p>
+      <Accordion
+        appearance="outline"
+        defaultValue={["shipping"]}
+        className="w-full"
+      >
+        <AccordionItem value="shipping">
+          <AccordionTrigger>How long does shipping take?</AccordionTrigger>
+          <AccordionContent>
+            Orders ship within two working days and arrive in three to five.
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="returns">
+          <AccordionTrigger>Can I return an item?</AccordionTrigger>
+          <AccordionContent>
+            Yes, within 14 days of delivery, in its original packaging.
+          </AccordionContent>
+        </AccordionItem>
+        <AccordionItem value="support">
+          <AccordionTrigger>How do I reach support?</AccordionTrigger>
+          <AccordionContent>
+            Write to support@example.com; we answer within a day.
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
   )
 }
 
