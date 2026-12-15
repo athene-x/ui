@@ -270,9 +270,11 @@ const stepperItemVariants = cva(
       },
       narrow: {
         none: "",
-        shrink: "@max-md/stepper-list:flex-none",
+        shrink: "@max-md/stepper-list:flex-none @max-md/stepper-list:gap-x-0",
         grow: "@max-md/stepper-list:flex-auto",
-        hide: "@max-md/stepper-list:sr-only @max-md/stepper-list:flex-auto",
+        // Not sr-only: its trigger would stay in the tab order with no box to show
+        // a focus ring on.
+        hide: "@max-md/stepper-list:hidden @max-md/stepper-list:flex-auto",
       },
     },
   }
@@ -543,6 +545,11 @@ const stepperTriggerVariants = cva(
         true: "opacity-50",
         false: "",
       },
+      // On a narrow row the ends of the list must not overflow by the bleed.
+      orientation: {
+        horizontal: "@max-md/stepper-list:before:inset-x-0",
+        vertical: "",
+      },
     },
   }
 )
@@ -586,15 +593,19 @@ function StepperTrigger({
       }}
       {...props}
       className={cn(
-        stepperTitleVariants({
-          status,
-          narrow: orientation === "horizontal" && status !== "current",
-        }),
-        stepperTriggerVariants({ disabled: itemDisabled }),
+        stepperTitleVariants({ status, narrow: false }),
+        stepperTriggerVariants({ disabled: itemDisabled, orientation }),
         className
       )}
     >
-      {children}
+      {/* Only the words are hidden on a narrow list, so the button keeps its
+          place and its ::before still covers the step as click target and
+          focus ring. */}
+      {orientation === "horizontal" && status !== "current" ? (
+        <span className="@max-md/stepper-list:sr-only">{children}</span>
+      ) : (
+        children
+      )}
       <StatusText />
     </button>
   )

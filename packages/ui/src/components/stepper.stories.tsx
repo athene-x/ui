@@ -331,7 +331,26 @@ export const Narrow: Story = {
     const done = canvas.getByRole("button", {
       name: `${thaiSteps[0]} เสร็จแล้ว`,
     })
-    await expect(getComputedStyle(done).position).toBe("absolute")
+    // Only the words are hidden: the button stays in the layout, and its
+    // ::before is the step's click target and focus ring.
+    await expect(getComputedStyle(done).position).not.toBe("absolute")
+    await expect(
+      getComputedStyle(done.firstElementChild!).position
+    ).toBe("absolute")
+    const indicator = slot(done.closest("li")!, "stepper-indicator")
+    const at = box(indicator)
+    await expect(
+      document.elementFromPoint(
+        at.left + at.width / 2,
+        at.top + at.height / 2
+      )
+    ).toBe(done)
+    await expect(getComputedStyle(done, "::before").boxShadow).toBe("none")
+    await userEvent.tab()
+    await expect(done).toHaveFocus()
+    await expect(done.matches(":focus-visible")).toBe(true)
+    await expect(getComputedStyle(done, "::before").boxShadow).not.toBe("none")
+    done.blur()
     const current = canvas.getByRole("button", { name: thaiSteps[1] })
     await expect(getComputedStyle(current).position).not.toBe("absolute")
     await expect(box(current).width).toBeGreaterThan(40)
@@ -383,10 +402,15 @@ export const ManySteps: Story = {
     await expect(container.scrollWidth).toBe(container.clientWidth)
     const items = narrow!.querySelectorAll("li")
     await expect(items).toHaveLength(6)
-    await expect(getComputedStyle(items[0]!).position).toBe("absolute")
-    await expect(getComputedStyle(items[5]!).position).toBe("absolute")
+    // Taken out of the page, and so of the tab order: a step that only
+    // clipped itself would leave an invisible tab stop.
+    await expect(getComputedStyle(items[0]!).display).toBe("none")
+    await expect(getComputedStyle(items[5]!).display).toBe("none")
+    await expect(
+      canvas.queryByRole("button", { name: longFlow[0]! })
+    ).toBeNull()
     const current = items[2]!
-    await expect(getComputedStyle(current).position).not.toBe("absolute")
+    await expect(getComputedStyle(current).display).not.toBe("none")
     const count = slot(current, "stepper-count")
     await expect(count).toBeVisible()
     await expect(count).toHaveTextContent("ขั้นตอน 3 จาก 6")
@@ -398,7 +422,7 @@ export const ManySteps: Story = {
 
     await expect(slot(wide!, "stepper-count")).not.toBeVisible()
     for (const item of wide!.querySelectorAll("li")) {
-      await expect(getComputedStyle(item).position).not.toBe("absolute")
+      await expect(getComputedStyle(item).display).not.toBe("none")
     }
     await expect(box(wide!.lastElementChild!).right).toBeLessThanOrEqual(
       box(wide!).right
