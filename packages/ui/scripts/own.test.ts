@@ -544,6 +544,10 @@ const BORROWED_SLOTS: Record<string, Record<string, string>> = {
     "input-group-control":
       "Base UI's NumberField.Input renders its own <input>, and cn-input-group reads this slot for the focus ring, as on InputGroupInput",
   },
+  "src/components/data-table.tsx": {
+    "table-row":
+      "TableRow's own slot, set again on the row a ContextMenuTrigger renders, so that the trigger's slot does not replace it",
+  },
 }
 
 test("our own components set an upstream part's data-slot only with a reason", async () => {

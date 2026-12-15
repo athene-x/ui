@@ -18,14 +18,16 @@ import {
 } from "@tanstack/react-table"
 import { useState } from "react"
 import type * as React from "react"
-import { expect, fn, userEvent, waitFor, within } from "storybook/test"
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Checkbox } from "@athene-x/ui/components/checkbox"
+import { ContextMenuItem } from "@athene-x/ui/components/context-menu"
 import {
   DataTable,
   DataTablePagination,
   dataTableFeatures,
+  pageRange,
   type DataTableColumnMeta,
 } from "@athene-x/ui/components/data-table"
 import { Input } from "@athene-x/ui/components/input"
@@ -764,6 +766,343 @@ export const ManyRows: Story = {
   }),
 }
 
+function NumberedTable({ pageIndex = 4 }: { pageIndex?: number }) {
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex,
+    pageSize: 2,
+  })
+  const table = useTable({
+    features,
+    columns,
+    data: invoices,
+    state: { pagination },
+    onPaginationChange: setPagination,
+  })
+  return (
+    <DataTable
+      table={table}
+      label="Invoices"
+      pagination={
+        <DataTablePagination
+          table={table}
+          appearance="numbered"
+          showTotal={false}
+          showPageSize={false}
+          previousLabel="ก่อนหน้า"
+          nextLabel="ถัดไป"
+          moreLabel="หน้าอื่น"
+          formatPage={(page, count) => `หน้า ${page} จาก ${count}`}
+          formatPageLabel={(page) => `หน้า ${page}`}
+        />
+      }
+    />
+  )
+}
+
+export const NumberedPagination: Story = {
+  render: () => <NumberedTable />,
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    await expect(pageRange(5, 12)).toEqual([
+      1,
+      "ellipsis",
+      4,
+      5,
+      6,
+      "ellipsis",
+      12,
+    ])
+    await expect(pageRange(1, 5)).toEqual([1, 2, "ellipsis", 5])
+    await expect(pageRange(3, 5)).toEqual([1, 2, 3, 4, 5])
+    await expect(pageRange(1, 1)).toEqual([1])
+    await expect(pageRange(2, 0)).toEqual([])
+    const nav = canvas.getByRole("navigation", { name: "Pagination" })
+    await expect(within(nav).getByText("หน้า 5 จาก 12")).toBeVisible()
+    const current = within(nav).getByRole("button", { name: "หน้า 5" })
+    await expect(current).toHaveAttribute("aria-current", "page")
+    await expect(
+      within(nav).getByRole("button", { name: "หน้า 4" })
+    ).not.toHaveAttribute("aria-current")
+    // The gaps are read: upstream's ellipsis is aria-hidden by default.
+    const gaps = within(nav).getAllByText("หน้าอื่น")
+    await expect(gaps).toHaveLength(2)
+    for (const gap of gaps) {
+      await expect(gap.closest("[aria-hidden=true]")).toBeNull()
+    }
+    await expect(within(nav).queryByRole("combobox")).toBeNull()
+    await userEvent.click(within(nav).getByRole("button", { name: "หน้า 12" }))
+    await expect(within(nav).getByText("หน้า 12 จาก 12")).toBeVisible()
+    await expect(
+      within(nav).getByRole("button", { name: "ถัดไป" })
+    ).toHaveAttribute("aria-disabled", "true")
+    await userEvent.click(within(nav).getByRole("button", { name: "ก่อนหน้า" }))
+    await expect(within(nav).getByText("หน้า 11 จาก 12")).toBeVisible()
+    await expect(
+      within(nav).getByRole("button", { name: "ถัดไป" })
+    ).not.toHaveAttribute("aria-disabled")
+  }),
+}
+
+// Runs in every style: twelve numbered pages in a narrow column wrap inside
+// the navigation instead of widening it or the page.
+export const PaginationNarrow: Story = {
+  render: () => (
+    <div className="w-72">
+      <NumberedTable />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole("navigation", { name: "Pagination" })
+    await expect(box(nav).width).toBe(288)
+    await expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth)
+    await expect(document.documentElement.scrollWidth).toBe(
+      document.documentElement.clientWidth
+    )
+    for (const name of ["ก่อนหน้า", "ถัดไป", "หน้า 1", "หน้า 12"]) {
+      const button = within(nav).getByRole("button", { name })
+      await expect(button).toBeVisible()
+      await expect(box(button).left).toBeGreaterThanOrEqual(box(nav).left)
+      await expect(box(button).right).toBeLessThanOrEqual(box(nav).right)
+    }
+  },
+}
+
+function ServerPages({ label, count }: { label: string; count?: number }) {
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 2,
+    pageSize: 5,
+  })
+  const table = useTable({
+    features,
+    columns,
+    data: invoices.slice(0, 5),
+    manualPagination: true,
+    // -1: the server does not tell how many pages there are.
+    pageCount: count ?? -1,
+    state: { pagination },
+    onPaginationChange: setPagination,
+  })
+  return (
+    <DataTable
+      table={table}
+      label={label}
+      pagination={
+        <DataTablePagination
+          table={table}
+          appearance="numbered"
+          showTotal={false}
+          showPageSize={false}
+          navigationLabel={`${label} pages`}
+        />
+      }
+    />
+  )
+}
+
+export const UnknownPageCount: Story = {
+  render: () => (
+    <div className="grid gap-6">
+      <ServerPages label="Unknown" />
+      {/* The control: a known count shows its total and its page numbers. */}
+      <ServerPages label="Known" count={6} />
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const unknown = canvas.getByRole("navigation", { name: "Unknown pages" })
+    const known = canvas.getByRole("navigation", { name: "Known pages" })
+    await expect(within(known).getByText("Page 3 of 6")).toBeVisible()
+    await expect(
+      within(known).getByRole("button", { name: "Page 3" })
+    ).toHaveAttribute("aria-current", "page")
+    // Without a count there is no total and no page numbers to show.
+    await expect(within(unknown).getByText("Page 3")).toBeVisible()
+    await expect(within(unknown).queryByText(/ of /)).toBeNull()
+    await expect(
+      within(unknown).queryByRole("button", { name: "Page 3" })
+    ).toBeNull()
+    const next = within(unknown).getByRole("button", { name: "Next" })
+    await expect(next).not.toHaveAttribute("aria-disabled")
+    await userEvent.click(next)
+    await expect(within(unknown).getByText("Page 4")).toBeVisible()
+    await userEvent.click(
+      within(unknown).getByRole("button", { name: "Previous" })
+    )
+    await expect(within(unknown).getByText("Page 3")).toBeVisible()
+  }),
+}
+
+function archiveItem(id: string, onArchive: (id: string) => void) {
+  return (
+    <ContextMenuItem onClick={() => onArchive(id)}>
+      Archive {id}
+    </ContextMenuItem>
+  )
+}
+
+export const ToolbarRowActions: Story = {
+  render: function Example() {
+    const [search, setSearch] = useState("")
+    const [opened, setOpened] = useState<string | null>(null)
+    const [archived, setArchived] = useState<string | null>(null)
+    const needle = search.trim().toLowerCase()
+    const filtered = needle
+      ? invoices.filter((invoice) =>
+          invoice.customer.toLowerCase().includes(needle)
+        )
+      : invoices
+    return (
+      <div className="grid gap-3">
+        <InvoiceTable
+          data={filtered}
+          toolbar={
+            <Input
+              aria-label="Search customers"
+              placeholder="Search customers"
+              className="max-w-xs"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          }
+          onRowClick={(row) => setOpened(row.original.id)}
+          rowContextMenu={(row) => archiveItem(row.original.id, setArchived)}
+          rowClassName={(row) =>
+            row.original.status === "overdue" ? "bg-destructive/5" : undefined
+          }
+          rowMenuLabel="Invoice actions"
+        />
+        <output className="text-sm text-muted-foreground">
+          {opened ? `Opened ${opened}` : "Nothing opened"}
+          {archived ? ` · Archived ${archived}` : ""}
+        </output>
+        {/* The control for the colour rowClassName gives. */}
+        <div data-testid="overdue" className="bg-destructive/5">
+          Overdue
+        </div>
+        {/* The control for the row menu's user-select. */}
+        <InvoiceTable
+          label="Plain"
+          data={invoices.slice(0, 1)}
+          pagination={null}
+        />
+      </div>
+    )
+  },
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const table = canvas.getByRole("table", { name: "Invoices" })
+    const output = canvas.getByRole("status")
+    const row = within(table).getByRole("row", { name: /INV-003/ })
+    await expect(row).toHaveAttribute("data-clickable")
+    await expect(row).toHaveAttribute("data-slot", "table-row")
+    await expect(getComputedStyle(row).cursor).toBe("pointer")
+    const overdue = getComputedStyle(canvas.getByTestId("overdue"))
+    await expect(getComputedStyle(row).backgroundColor).toBe(
+      overdue.backgroundColor
+    )
+    await expect(
+      getComputedStyle(within(table).getByRole("row", { name: /INV-001/ }))
+        .backgroundColor
+    ).not.toBe(overdue.backgroundColor)
+    await userEvent.click(within(row).getByText("INV-003"))
+    await expect(output).toHaveTextContent("Opened INV-003")
+    // Another row: its right click opens the menu, not the row.
+    const other = within(table).getByRole("row", { name: /INV-002/ })
+    // Upstream's ContextMenuTrigger makes the row's text unselectable.
+    await expect(getComputedStyle(other).userSelect).toBe("none")
+    const plain = bodyRows(canvas.getByRole("table", { name: "Plain" }))[0]!
+    await expect(getComputedStyle(plain).userSelect).not.toBe("none")
+    const cell = within(other).getByText("INV-002")
+    const { left, top } = cell.getBoundingClientRect()
+    await userEvent.pointer({
+      keys: "[MouseRight]",
+      target: cell,
+      coords: { clientX: left + 10, clientY: top + 10 },
+    })
+    const menu = await screen.findByRole("menu", { name: "Invoice actions" })
+    await waitFor(() => expect(menu).toBeVisible())
+    await waitFor(() =>
+      expect(menu).toContainElement(document.activeElement as HTMLElement)
+    )
+    // The menu is portalled: the table body still holds only rows.
+    const body = table.querySelector("tbody")!
+    await expect(
+      [...body.children].every((child) => child.tagName === "TR")
+    ).toBe(true)
+    await userEvent.click(
+      within(menu).getByRole("menuitem", { name: "Archive INV-002" })
+    )
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+    await expect(output).toHaveTextContent("Opened INV-003 · Archived INV-002")
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Search customers" }),
+      "สยาม"
+    )
+    const rows = bodyRows(table)
+    await expect(rows.length).toBeGreaterThan(0)
+    for (const r of rows) await expect(r).toHaveTextContent("สยามพัฒนา")
+    await expect(canvas.getByText(/of 4$/)).toBeVisible()
+  }),
+}
+
+const rowOpened = fn()
+
+export const RowClickWithControls: Story = {
+  beforeEach: () => rowOpened.mockClear(),
+  render: function Example() {
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+    const table = useTable({
+      features,
+      columns: selectColumns,
+      data: invoices.slice(0, 3),
+      getRowId: (row) => row.id,
+      state: { rowSelection },
+      onRowSelectionChange: setRowSelection,
+    })
+    return (
+      <div className="grid gap-6">
+        <DataTable
+          table={table}
+          label="Invoices"
+          pagination={null}
+          onRowClick={(row, event) => rowOpened(row.original.id, event.type)}
+        />
+        {/* The control: without onRowClick a row is not focusable. */}
+        <InvoiceTable
+          label="Plain"
+          data={invoices.slice(0, 1)}
+          pagination={null}
+        />
+      </div>
+    )
+  },
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const table = canvas.getByRole("table", { name: "Invoices" })
+    const row = within(table).getByRole("row", { name: /INV-002/ })
+    // A control inside the row does its own thing, not the row's.
+    await userEvent.click(
+      within(row).getByRole("checkbox", { name: "Select INV-002" })
+    )
+    await expect(row).toHaveAttribute("data-state", "selected")
+    await expect(rowOpened).not.toHaveBeenCalled()
+
+    // The row can be reached and opened without a pointer.
+    await expect(row).toHaveAttribute("tabindex", "0")
+    const plain = bodyRows(canvas.getByRole("table", { name: "Plain" }))[0]!
+    await expect(plain).not.toHaveAttribute("tabindex")
+    await expect(plain).not.toHaveAttribute("data-clickable")
+    row.focus()
+    await expect(row).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await expect(rowOpened.mock.calls).toEqual([["INV-002", "click"]])
+    await userEvent.tab()
+    await expect(
+      within(row).getByRole("checkbox", { name: "Select INV-002" })
+    ).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await expect(rowOpened).toHaveBeenCalledOnce()
+    await userEvent.click(within(row).getByText("INV-002"))
+    await expect(rowOpened).toHaveBeenCalledTimes(2)
+  }),
+}
+
 const submitted = fn()
 
 export const InsideForm: Story = {
@@ -990,6 +1329,7 @@ export const DataTableClassNameWins: Story = {
         tableClassName="min-w-[50rem]"
         toolbar={<span>Toolbar</span>}
         tableColumns={ownColumns}
+        rowClassName={() => "bg-amber-100 text-black"}
       />
       <span data-testid="amber" className="bg-amber-100">
         Amber
@@ -1027,6 +1367,8 @@ export const DataTableClassNameWins: Story = {
         ),
         cell: getComputedStyle(first.cells[0]!),
         selected: second && getComputedStyle(second.cells[0]!),
+        row: getComputedStyle(first),
+        selectedRow: second && getComputedStyle(second),
       }
     }
     const plain = parts("plain")
@@ -1045,6 +1387,14 @@ export const DataTableClassNameWins: Story = {
     await expect(plain.selected?.backgroundColor).not.toBe(
       plain.cell.backgroundColor
     )
+    // rowClassName colours a row that is not selected; a selected row keeps
+    // TableRow's selected colour.
+    await expect(own.row.backgroundColor).toBe(amber)
+    await expect(plain.row.backgroundColor).not.toBe(amber)
+    await expect(own.selectedRow?.backgroundColor).toBe(
+      plain.selectedRow?.backgroundColor
+    )
+    await expect(own.selectedRow?.backgroundColor).not.toBe(amber)
     await expect(parts("plain narrow").head.position).toBe("relative")
     await expect(parts("own narrow").head.position).toBe("sticky")
   },
@@ -1062,6 +1412,7 @@ function PaginationCase(props: {
   custom?: boolean
   showTotal?: boolean
   showPageSize?: boolean
+  appearance?: "simple" | "numbered"
 }) {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 1,
@@ -1084,6 +1435,7 @@ function PaginationCase(props: {
           table={table}
           showTotal={props.showTotal}
           showPageSize={props.showPageSize}
+          appearance={props.appearance}
           {...(props.custom
             ? {
                 className: "justify-end",
@@ -1095,6 +1447,8 @@ function PaginationCase(props: {
                 formatTotal: ({ from, to, total }) =>
                   `${from} ถึง ${to} จาก ${total}`,
                 formatPage: (page, count) => `หน้า ${page} จาก ${count}`,
+                moreLabel: "หน้าอื่น",
+                formatPageLabel: (page) => `หน้า ${page}`,
               }
             : { navigationLabel: `${props.name} pages` })}
         />
@@ -1171,6 +1525,26 @@ export const Matrix: Story = {
         name="Pagination page count"
         showTotal={false}
         showPageSize={false}
+      />
+      <PaginationCase name="Pagination numbered" appearance="numbered" />
+      <PaginationCase
+        name="Pagination numbered custom"
+        appearance="numbered"
+        custom
+      />
+      {/* Clickable rows with a menu, one coloured by rowClassName. */}
+      <MatrixTable
+        name="Clickable"
+        pageSize={3}
+        pagination={null}
+        onRowClick={() => {}}
+        rowContextMenu={(row) => (
+          <ContextMenuItem>Archive {row.original.id}</ContextMenuItem>
+        )}
+        rowMenuLabel="Invoice actions"
+        rowClassName={(row) =>
+          row.original.status === "overdue" ? "bg-destructive/5" : undefined
+        }
       />
     </div>
   ),

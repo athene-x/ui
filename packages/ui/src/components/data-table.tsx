@@ -18,6 +18,11 @@ import { cn } from "cn"
 import type * as React from "react"
 
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+} from "@athene-x/ui/components/context-menu"
+import {
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -29,6 +34,10 @@ import {
 } from "@athene-x/ui/components/native-select"
 import {
   Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@athene-x/ui/components/pagination"
@@ -93,6 +102,44 @@ type DataTableProps<TFeatures extends TableFeatures, TData extends RowData> = {
   emptyDescription?: string
   /** Rendered below the table. Defaults to DataTablePagination; pass `null` for none. */
   pagination?: React.ReactNode
+  /**
+   * Called when a row is clicked, or Enter is pressed on it. Clicks on a
+   * control inside the row, such as a checkbox, a button or a link, are left
+   * to that control.
+   */
+  onRowClick?: (row: Row<TFeatures, TData>, event: React.MouseEvent) => void
+  /** Items for a context menu opened on a row, as ContextMenuItem elements. */
+  rowContextMenu?: (row: Row<TFeatures, TData>) => React.ReactNode
+  /**
+   * Classes for a row. A selected row keeps TableRow's selected colour over
+   * a background class of yours.
+   */
+  rowClassName?: (row: Row<TFeatures, TData>) => string | undefined
+  /** Accessible name of each row's context menu. */
+  rowMenuLabel?: string
+}
+
+// Hover comes from upstream's table row on every row; a clickable one adds
+// the pointer and a focus outline, as a row has no ring of its own.
+const rowVariants = cva("group/row", {
+  variants: {
+    clickable: {
+      true: "cursor-pointer outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
+      false: "",
+    },
+  },
+  defaultVariants: { clickable: false },
+})
+
+const rowControls =
+  "a[href], button, input, select, textarea, label, summary, [role=button], [role=checkbox], [role=switch], [role=radio], [role=link], [role=menuitem], [contenteditable=true]"
+
+/** Whether an event in a row came from a control inside it, such as a checkbox. */
+function fromRowControl(event: React.SyntheticEvent<HTMLElement>) {
+  const row = event.currentTarget
+  const control =
+    event.target instanceof Element ? event.target.closest(rowControls) : null
+  return control !== null && control !== row && row.contains(control)
 }
 
 // A pinned cell is opaque in the colour of its row, so the cells scrolled
@@ -195,6 +242,10 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
   emptyLabel = "No results",
   emptyDescription,
   pagination,
+  onRowClick,
+  rowContextMenu,
+  rowClassName,
+  rowMenuLabel = "Row actions",
 }: DataTableProps<TFeatures, TData>) {
   const table = tableProp as unknown as AnyTable<TData>
   const rows = table.getRowModel().rows
@@ -202,12 +253,41 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
   const skeletonRows = Math.min(paginationOf(table)?.pageSize ?? 5, 5)
 
   const renderRow = (row: AnyRow<TData>) => {
+    const typedRow = row as unknown as Row<TFeatures, TData>
     const selected = row.getIsSelected?.() ?? false
-    return (
+    const rowElement = (
       <TableRow
         key={row.id}
+        // The menu's trigger renders the row and would give it its own slot.
+        data-slot="table-row"
         {...(selected ? { "data-state": "selected" } : {})}
-        className="group/row"
+        data-clickable={onRowClick ? "" : undefined}
+        // Focusable so the row can be opened without a pointer.
+        tabIndex={onRowClick ? 0 : undefined}
+        className={cn(
+          rowVariants({ clickable: Boolean(onRowClick) }),
+          rowClassName?.(typedRow)
+        )}
+        onClick={
+          onRowClick
+            ? (event) => {
+                if (!fromRowControl(event)) onRowClick(typedRow, event)
+              }
+            : undefined
+        }
+        onKeyDown={
+          onRowClick
+            ? (event) => {
+                // A real click, so onRowClick gets the mouse event it expects.
+                if (
+                  event.key === "Enter" &&
+                  event.target === event.currentTarget
+                ) {
+                  event.currentTarget.click()
+                }
+              }
+            : undefined
+        }
       >
         {row.getAllCells().map((cell: AnyCell<TData>) => {
           const meta = metaOf(cell.column.columnDef.meta)
@@ -224,6 +304,15 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
           )
         })}
       </TableRow>
+    )
+    if (!rowContextMenu) return rowElement
+    return (
+      <ContextMenu key={row.id}>
+        <ContextMenuTrigger render={rowElement} />
+        <ContextMenuContent aria-label={rowMenuLabel} spacing="sm">
+          {rowContextMenu(typedRow)}
+        </ContextMenuContent>
+      </ContextMenu>
     )
   }
 
@@ -353,12 +442,42 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
   )
 }
 
+/**
+ * Page numbers to show around the current page, with `"ellipsis"` for gaps
+ * wider than one page.
+ */
+function pageRange(
+  page: number,
+  pageCount: number,
+  siblings = 1
+): (number | "ellipsis")[] {
+  if (!Number.isFinite(pageCount) || pageCount < 1) return []
+  const count = Math.floor(pageCount)
+  const current = Math.min(Math.max(Math.floor(page), 1), count)
+  const start = Math.max(2, current - siblings)
+  const end = Math.min(count - 1, current + siblings)
+  const range: (number | "ellipsis")[] = [1]
+  if (start > 2) {
+    if (start === 3) range.push(2)
+    else range.push("ellipsis")
+  }
+  for (let number = start; number <= end; number++) range.push(number)
+  if (end < count - 1) {
+    if (end === count - 2) range.push(count - 1)
+    else range.push("ellipsis")
+  }
+  if (count > 1) range.push(count)
+  return range
+}
+
 type DataTablePaginationProps<
   TFeatures extends TableFeatures,
   TData extends RowData,
 > = {
   table: ReactTable<TFeatures, TData>
   className?: string
+  /** `numbered` adds page number buttons around the current page. */
+  appearance?: "simple" | "numbered"
   /** Choices for the rows-per-page select. */
   pageSizes?: number[]
   showTotal?: boolean
@@ -368,18 +487,29 @@ type DataTablePaginationProps<
   pageSizeLabel?: string
   previousLabel?: string
   nextLabel?: string
+  /** Text of a gap between page numbers. */
+  moreLabel?: string
   /** Text for the current position; `from` and `to` are 1-based row numbers. */
   formatTotal?: (range: { from: number; to: number; total: number }) => string
   formatPage?: (page: number, pageCount: number) => string
+  /**
+   * A page number button's name, and the position when the page count is
+   * unknown.
+   */
+  formatPageLabel?: (page: number) => string
 }
 
-/** The rows-per-page select, the position and the previous and next buttons. */
+/**
+ * The rows-per-page select, the position, the previous and next buttons and,
+ * `numbered`, the page numbers.
+ */
 function DataTablePagination<
   TFeatures extends TableFeatures,
   TData extends RowData,
 >({
   table: tableProp,
   className,
+  appearance = "simple",
   pageSizes = [10, 20, 50, 100],
   showTotal = true,
   showPageSize = true,
@@ -387,8 +517,10 @@ function DataTablePagination<
   pageSizeLabel = "Rows per page",
   previousLabel = "Previous",
   nextLabel = "Next",
+  moreLabel = "More pages",
   formatTotal = ({ from, to, total }) => `${from}–${to} of ${total}`,
   formatPage = (page, pageCount) => `Page ${page} of ${pageCount}`,
+  formatPageLabel = (page) => `Page ${page}`,
 }: DataTablePaginationProps<TFeatures, TData>) {
   const table = tableProp as unknown as AnyTable<TData>
   const state = paginationOf(table)
@@ -400,13 +532,13 @@ function DataTablePagination<
   }
 
   // A `pageCount` of -1 is one the caller does not know: the page is not
-  // clamped and Next stays available.
+  // clamped, Next stays available, and there is no total or page numbers.
   const knownCount = table.getPageCount()
+  const unknownCount = knownCount === -1
   const pageCount = Math.max(1, knownCount)
-  const page =
-    knownCount === -1
-      ? state.pageIndex + 1
-      : Math.min(state.pageIndex + 1, pageCount)
+  const page = unknownCount
+    ? state.pageIndex + 1
+    : Math.min(state.pageIndex + 1, pageCount)
   const total = table.getRowCount()
   // From the clamped page, so the text matches the page shown after rows go
   // away (such as a delete on the last page of server data).
@@ -454,10 +586,13 @@ function DataTablePagination<
         <span aria-live="polite" className="text-muted-foreground">
           {showTotal
             ? formatTotal({ from, to, total })
-            : formatPage(page, pageCount)}
+            : unknownCount
+              ? formatPageLabel(page)
+              : formatPage(page, pageCount)}
         </span>
       </div>
-      <div className="flex items-center gap-1">
+      {/* The page numbers wrap between Previous and Next in a narrow space. */}
+      <div className="flex min-w-0 items-center gap-1">
         <PaginationPrevious
           variant="outline"
           size="icon-sm"
@@ -468,12 +603,38 @@ function DataTablePagination<
           disabled={page <= 1}
           onClick={() => table.setPageIndex(page - 2)}
         />
+        {appearance === "numbered" && !unknownCount && (
+          <PaginationContent className="min-w-0 flex-wrap">
+            {pageRange(page, pageCount).map((item, index) =>
+              item === "ellipsis" ? (
+                <PaginationItem key={`ellipsis-${index}`}>
+                  {/* Read, unlike upstream's default. */}
+                  <PaginationEllipsis
+                    aria-hidden={false}
+                    moreLabel={moreLabel}
+                  />
+                </PaginationItem>
+              ) : (
+                <PaginationItem key={item}>
+                  <PaginationLink
+                    size="icon-sm"
+                    isActive={item === page}
+                    aria-label={formatPageLabel(item)}
+                    onClick={() => table.setPageIndex(item - 1)}
+                  >
+                    {item}
+                  </PaginationLink>
+                </PaginationItem>
+              )
+            )}
+          </PaginationContent>
+        )}
         <PaginationNext
           variant="outline"
           size="icon-sm"
           showLabel={false}
           nextLabel={nextLabel}
-          disabled={knownCount !== -1 && page >= pageCount}
+          disabled={!unknownCount && page >= pageCount}
           onClick={() => table.setPageIndex(page)}
         />
       </div>
@@ -481,7 +642,7 @@ function DataTablePagination<
   )
 }
 
-export { DataTable, DataTablePagination, dataTableFeatures }
+export { DataTable, DataTablePagination, dataTableFeatures, pageRange }
 export type {
   DataTableColumnMeta,
   DataTableFeatures,
