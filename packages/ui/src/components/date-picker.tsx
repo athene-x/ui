@@ -290,12 +290,9 @@ function DatePicker(props: DatePickerProps) {
     }
   }
 
+  // Only a valid Date can open the calendar on its month.
   const defaultMonth =
-    value instanceof Date
-      ? value
-      : isValidDate(value?.from)
-        ? value.from
-        : undefined
+    single ?? (isValidDate(range?.from) ? range.from : undefined)
 
   const showClear = clearable && hasValue && !disabled
 

@@ -401,7 +401,12 @@ export const InvalidValueWarns: Story = {
   // placeholder on maia's outline Button is under 4.5:1.
   render: () => (
     <div className="w-64" hidden>
-      <DatePicker aria-label="Parsed" value={new Date("not a date")} />
+      <DatePicker
+        aria-label="Parsed"
+        value={new Date("not a date")}
+        defaultOpen
+        calendar={{ labels: dayLabels }}
+      />
     </div>
   ),
   play: referencePlay(async ({ canvas }) => {
@@ -410,6 +415,9 @@ export const InvalidValueWarns: Story = {
       hidden: true,
     })
     await expect(trigger).toHaveTextContent("Pick a date")
+    // The popup is open on the invalid value: it must render a calendar
+    // (an invalid defaultMonth throws a RangeError) instead of crashing.
+    await expect(await within(document.body).findByRole("grid")).toBeVisible()
     await expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining("invalid Date")
     )
