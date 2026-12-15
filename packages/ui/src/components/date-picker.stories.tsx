@@ -1474,3 +1474,45 @@ export const Matrix: Story = {
 }
 
 export const MatrixDark = inDark(Matrix)
+
+export const LabelWithoutIdWarns: Story = {
+  beforeEach: silenceWarnings,
+  // Hidden: without a label id the trigger is named by its value alone.
+  render: () => (
+    <div hidden>
+      <Field>
+        <FieldLabel htmlFor="no-id-date">Due date</FieldLabel>
+        <DatePicker id="no-id-date" defaultValue={day(12)} />
+      </Field>
+    </div>
+  ),
+  play: referencePlay(async () => {
+    await waitFor(() =>
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining("label has no `id`")
+      )
+    )
+  }),
+}
+
+export const LabelWithIdDoesNotWarn: Story = {
+  beforeEach: silenceWarnings,
+  render: () => (
+    <div className="w-64">
+      <Field>
+        <FieldLabel id="with-id-date-label" htmlFor="with-id-date">
+          Due date
+        </FieldLabel>
+        <DatePicker id="with-id-date" defaultValue={day(12)} />
+      </Field>
+    </div>
+  ),
+  play: referencePlay(async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("button", { name: /^Due date/ })
+    ).toBeVisible()
+    await expect(console.warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("label has no `id`")
+    )
+  }),
+}

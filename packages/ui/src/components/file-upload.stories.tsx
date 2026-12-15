@@ -1049,3 +1049,45 @@ export const Matrix: Story = {
 }
 
 export const MatrixDark = inDark(Matrix)
+
+export const LabelWithoutIdWarns: Story = {
+  beforeEach: silenceWarnings,
+  // Hidden: without a label id the button is named by the label alone, which
+  // is the failure the warning is about (WCAG 2.5.3, label in name).
+  render: () => (
+    <div hidden>
+      <Field>
+        <FieldLabel htmlFor="no-id-upload">Contract</FieldLabel>
+        <FileUpload id="no-id-upload" />
+      </Field>
+    </div>
+  ),
+  play: referencePlay(async () => {
+    await waitFor(() =>
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining("label has no `id`")
+      )
+    )
+  }),
+}
+
+export const LabelWithIdDoesNotWarn: Story = {
+  beforeEach: silenceWarnings,
+  render: () => (
+    <Field>
+      <FieldLabel id="with-id-label" htmlFor="with-id-upload">
+        Contract
+      </FieldLabel>
+      <FileUpload id="with-id-upload" />
+    </Field>
+  ),
+  play: referencePlay(async ({ canvas }) => {
+    // Same query as LabelWithoutIdWarns; the name proves the label arrived.
+    await expect(
+      await canvas.findByRole("button", { name: "Contract Choose files" })
+    ).toBeVisible()
+    await expect(console.warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("label has no `id`")
+    )
+  }),
+}

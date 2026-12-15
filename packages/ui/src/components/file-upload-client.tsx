@@ -7,7 +7,10 @@ import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
 import { EmptyMedia } from "@athene-x/ui/components/empty"
-import { useEnclosingField } from "@athene-x/ui/hooks/use-enclosing-field"
+import {
+  labelWithoutId,
+  useEnclosingField,
+} from "@athene-x/ui/hooks/use-enclosing-field"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { formatFileSize } from "@athene-x/ui/lib/file-size"
 import { warnOnce } from "@athene-x/ui/lib/warn"
@@ -203,6 +206,14 @@ function FileUpload({
     ]
       .filter(Boolean)
       .join(" ") || undefined
+
+  useEffect(() => {
+    if (labelWithoutId(buttonRef.current, { ariaLabel, ariaLabelledby })) {
+      warnOnce(
+        "FileUpload: its label has no `id`, so the label replaces the button's visible words in its name. Give `FieldLabel` an `id`."
+      )
+    }
+  })
 
   useEffect(() => {
     if (maxFiles !== undefined && maxFiles > 1 && !multiple) {

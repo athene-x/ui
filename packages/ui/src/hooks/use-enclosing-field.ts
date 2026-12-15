@@ -80,3 +80,25 @@ export function useEnclosingField(
 
   return field
 }
+
+/**
+ * True when a `<label for>` names the control but the control cannot use it:
+ * the Field has no label with an `id`, and the caller gave no `aria-label`
+ * or `aria-labelledby`. The control's own name (label plus value or button
+ * text) then drops the label, or the label drops the visible words.
+ */
+export function labelWithoutId(
+  control: HTMLElement | null,
+  named: { ariaLabel?: string; ariaLabelledby?: string }
+): boolean {
+  if (!control || named.ariaLabel !== undefined) return false
+  if (named.ariaLabelledby !== undefined) return false
+  if (!(control as HTMLButtonElement).labels?.length) return false
+  const root = control.closest('[data-slot="field"]')
+  const hasId = Array.from(
+    root?.querySelectorAll('[data-slot="field-label"]') ?? []
+  ).some(
+    (element) => element.id && element.closest('[data-slot="field"]') === root
+  )
+  return !hasId
+}

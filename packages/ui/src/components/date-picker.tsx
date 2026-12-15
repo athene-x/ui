@@ -2,7 +2,7 @@
 
 import { cva } from "class-variance-authority"
 import { cn } from "cn"
-import { useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import type * as React from "react"
 import type { DateRange } from "react-day-picker"
 
@@ -15,7 +15,10 @@ import {
   PopoverTrigger,
 } from "@athene-x/ui/components/popover"
 import { TimePicker } from "@athene-x/ui/components/time-picker"
-import { useEnclosingField } from "@athene-x/ui/hooks/use-enclosing-field"
+import {
+  labelWithoutId,
+  useEnclosingField,
+} from "@athene-x/ui/hooks/use-enclosing-field"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
@@ -214,6 +217,18 @@ function DatePicker(props: DatePickerProps) {
   ]
     .filter(Boolean)
     .join(" ")
+  useEffect(() => {
+    if (
+      labelWithoutId(triggerRef.current, {
+        ariaLabel,
+        ariaLabelledby: ariaLabelledBy,
+      })
+    ) {
+      warnOnce(
+        "DatePicker: its label has no `id`, so the label is not part of the trigger's name. Give `FieldLabel` an `id`."
+      )
+    }
+  })
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen ?? false)
   const open = openProp ?? uncontrolledOpen
   const setOpen = (next: boolean) => {
