@@ -7,6 +7,7 @@ import path from "node:path"
 import { test } from "node:test"
 
 import { a11yExceptions } from "../src/examples/a11y-exceptions.ts"
+import { ownA11yExceptions } from "../src/internal/own-a11y-exceptions.ts"
 import {
   exampleExports,
   exampleName,
@@ -121,6 +122,21 @@ test("every a11y exception key names an upstream example and a mode", async () =
   )
   const unknown = Object.keys(a11yExceptions).filter((key) => !keys.has(key))
   assert.ok(Object.keys(a11yExceptions).length > 0)
+  assert.deepEqual(unknown, [], "an exception that is never applied")
+})
+
+test("every own a11y exception key names an example of ours and a mode", async () => {
+  const keys = new Set(
+    (await oursWithSource()).flatMap(({ file, source }) =>
+      exampleExports(source).flatMap((example) =>
+        ["light", "dark"].map(
+          (mode) => `${exampleName(file)}/${example} ${mode}`
+        )
+      )
+    )
+  )
+  assert.ok(keys.has("TagInput/Basic light"))
+  const unknown = Object.keys(ownA11yExceptions).filter((key) => !keys.has(key))
   assert.deepEqual(unknown, [], "an exception that is never applied")
 })
 

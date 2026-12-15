@@ -242,8 +242,28 @@ test("only the smoke runner and the vendor script read a11y-exceptions", async (
       "a11y-exceptions",
       new Set([
         "src/examples/a11y-exceptions.ts",
+        "src/internal/own-a11y-exceptions.ts",
         "src/internal/smoke.test.tsx",
         "scripts/vendor-upstream.ts",
+      ])
+    ),
+    []
+  )
+})
+
+test("only the smoke runner reads own-a11y-exceptions", async () => {
+  // The exceptions of our own examples apply in the smoke suite only; a
+  // browser test, an example or a component that read them could turn axe
+  // off for itself.
+  const read = await codeFiles()
+  assert.ok("src/internal/own-a11y-exceptions.ts" in read)
+  assert.deepEqual(
+    readersOutside(
+      read,
+      "own-a11y-exceptions",
+      new Set([
+        "src/internal/own-a11y-exceptions.ts",
+        "src/internal/smoke.test.tsx",
       ])
     ),
     []
@@ -360,8 +380,8 @@ test("examples import no test code", async () => {
 /**
  * Why a source could narrow axe: a call of `axeViolations(` (which takes the
  * rules to turn off), a direct `axe.run(` or `axe.configure(`, or a rule set
- * to `enabled: false`. Exceptions are for upstream's examples only, in the
- * smoke suite; a browser test or an example of ours checks with
+ * to `enabled: false`, or a read of an exception list (upstream's or ours).
+ * Exceptions apply in the smoke suite only; a browser test or an example of ours checks with
  * `expectNoAxeViolations()`, which turns nothing off.
  */
 function axeNarrowing(source: string): string[] {
@@ -371,6 +391,7 @@ function axeNarrowing(source: string): string[] {
     found.push("runs or configures axe itself")
   }
   if (/enabled:\s*false/.test(source)) found.push("turns a rule off")
+  if (/a11y-exceptions/.test(source)) found.push("reads an exception list")
   return found
 }
 
@@ -381,6 +402,8 @@ test("axeNarrowing finds every way a test could turn an axe rule off", () => {
     'await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } })',
     "axe.configure({ rules: [] })",
     'const rules = { "color-contrast": { enabled: false } }',
+    'import { ownA11yExceptions } from "../internal/own-a11y-exceptions"',
+    'import { a11yExceptions } from "../examples/a11y-exceptions"',
   ]) {
     assert.notDeepEqual(axeNarrowing(source), [], source)
   }
@@ -403,6 +426,6 @@ test("only the smoke suite and test.tsx turn axe rules off", async () => {
   assert.deepEqual(
     found,
     [],
-    "exceptions are for upstream's examples only (src/examples/a11y-exceptions.ts, applied by the smoke suite); use expectNoAxeViolations()"
+    "exceptions apply in the smoke suite only (src/examples/a11y-exceptions.ts for upstream's examples, src/internal/own-a11y-exceptions.ts for ours); use expectNoAxeViolations()"
   )
 })

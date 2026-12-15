@@ -13,6 +13,7 @@ import { Button } from "@athene-x/ui/components/button"
 import { exampleName, MODES, shotId } from "../../scripts/examples.ts"
 import type { StyleName } from "../../scripts/styles.ts"
 import { a11yExceptions } from "../examples/a11y-exceptions"
+import { ownA11yExceptions } from "./own-a11y-exceptions"
 import { axeViolations, render } from "./test"
 
 // The literals must equal UPSTREAM_GLOB and OURS_GLOB (scripts/examples.ts):
@@ -32,6 +33,27 @@ type Case = {
   Example: ComponentType
   /** The key of an upstream example in a11y-exceptions.ts, without mode. */
   exceptionKey?: string
+}
+
+/**
+ * The exception list for a case and the key of its entry: upstream's
+ * (`<Name>Light`) or ours (`<Component>/<Example> light`).
+ */
+function exceptionsOf(
+  { component, example, exceptionKey }: Case,
+  mode: "light" | "dark"
+) {
+  return exceptionKey
+    ? {
+        key: `${exceptionKey}${mode === "light" ? "Light" : "Dark"}`,
+        list: a11yExceptions,
+        file: "src/examples/a11y-exceptions.ts",
+      }
+    : {
+        key: `${component}/${example} ${mode}`,
+        list: ownA11yExceptions,
+        file: "src/internal/own-a11y-exceptions.ts",
+      }
 }
 
 const cases: Case[] = [
@@ -108,7 +130,11 @@ async function documentSettled() {
  * Content that settles late, such as an avatar's fallback once its image
  * fails, is waited for.
  */
-async function expectExceptionsNeeded(key: string, rules: readonly string[]) {
+async function expectExceptionsNeeded(
+  key: string,
+  file: string,
+  rules: readonly string[]
+) {
   const stale = async () => {
     axe.reset()
     const result = await axe.run(
@@ -123,7 +149,7 @@ async function expectExceptionsNeeded(key: string, rules: readonly string[]) {
       .filter((rule) => !failing.has(rule))
       .map(
         (rule) =>
-          `${key} in ${__ATHENE_STYLE__}: axe finds no "${rule}" problem any more; remove it from src/examples/a11y-exceptions.ts (or drop "${__ATHENE_STYLE__}" from its styles)`
+          `${key} in ${__ATHENE_STYLE__}: axe finds no "${rule}" problem any more; remove it from ${file} (or drop "${__ATHENE_STYLE__}" from its styles)`
       )
   }
   // A loop, not Testing Library's waitFor: that calls back again while an
@@ -138,14 +164,14 @@ async function expectExceptionsNeeded(key: string, rules: readonly string[]) {
   expect(problems).toEqual([])
 }
 
-for (const { component, example, Example, exceptionKey } of cases) {
+for (const item of cases) {
+  const { component, example, Example } = item
   for (const mode of MODES) {
     test(`${component}/${example} ${mode}`, async () => {
       await render(<Example />, { theme: mode })
       await documentSettled()
-      const key =
-        exceptionKey && `${exceptionKey}${mode === "light" ? "Light" : "Dark"}`
-      const rules = ((key && a11yExceptions[key]) || [])
+      const { key, list, file } = exceptionsOf(item, mode)
+      const rules = (list[key] || [])
         .filter((exception) => exception.styles.includes(__ATHENE_STYLE__))
         .map((exception) => exception.rule)
       const violations = await axeViolations(document.body, rules)
@@ -155,7 +181,7 @@ for (const { component, example, Example, exceptionKey } of cases) {
             `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`
         )
       ).toEqual([])
-      if (key && rules.length > 0) await expectExceptionsNeeded(key, rules)
+      if (rules.length > 0) await expectExceptionsNeeded(key, file, rules)
       await shoot(
         `../../.smoke/${__ATHENE_STYLE__}/${shotId(component, example, mode)}.png`
       )
