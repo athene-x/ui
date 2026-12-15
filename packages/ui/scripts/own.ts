@@ -191,15 +191,33 @@ function slotValues(source: string): string[] {
 
 /**
  * The `data-slot` values a source reads: in a selector (`[data-slot=x]`,
- * `[data-slot="x"]`, `[data-slot='x']`) or a class under Tailwind's
- * `data-[slot=x]` variant (`has-data-[slot=x]:…`, `*:data-[slot=x]:…`).
+ * `[data-slot="x"]`, `[data-slot='x']`, the same with escaped quotes inside
+ * a string, and the operators `~=`, `|=`, `^=`, `$=` and `*=`), a class under
+ * Tailwind's `data-[slot=x]` variant (`has-data-[slot=x]:…`,
+ * `*:data-[slot=x]:…`), or a comparison of the attribute with a literal
+ * (`getAttribute("data-slot") === "x"`, `dataset.slot === "x"`). It reads
+ * comments and strings too.
  */
 export function slotReads(source: string): string[] {
+  const value = String.raw`(?:\\?"([^"\\\]]*)\\?"|\\?'([^'\\\]]*)\\?'|([^\]"'\\\s]+))`
+  const selector = new RegExp(
+    String.raw`\[data-slot[~|^$*]?=${value}\]|data-\[slot[~|^$*]?=${value}\]`,
+    "g"
+  )
+  const literal = String.raw`(?:"([^"]*)"|'([^']*)')`
+  const attribute = String.raw`(?:getAttribute\(\s*["']data-slot["']\s*\)|dataset(?:\.slot|\[\s*["']slot["']\s*\]))`
+  const compared = new RegExp(
+    String.raw`${attribute}\s*[!=]==?\s*${literal}|${literal}\s*[!=]==?\s*[\w$.?]*${attribute}`,
+    "g"
+  )
   return [
-    ...source.matchAll(
-      /\[data-slot=(?:"([^"]*)"|'([^']*)'|([^\]"'\s]+))\]|data-\[slot=(?:"([^"]*)"|'([^']*)'|([^\]"'\s]+))\]/g
+    ...[...source.matchAll(selector)].map((match) =>
+      match.slice(1).find((found) => found !== undefined)
     ),
-  ].map((match) => match.slice(1).find((value) => value !== undefined)!)
+    ...[...source.matchAll(compared)].map((match) =>
+      match.slice(1).find((found) => found !== undefined)
+    ),
+  ].filter((found): found is string => found !== undefined)
 }
 
 function cnNames(source: string): string[] {

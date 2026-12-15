@@ -289,6 +289,34 @@ test("slotReads reads selectors and leaves attributes", () => {
   )
 })
 
+test("slotReads reads comparisons, escaped quotes and attribute operators", () => {
+  assert.deepEqual(
+    slotReads(`
+      child.getAttribute("data-slot") === "stepper-item"
+      el.dataset.slot !== 'a'
+      "b" == el.getAttribute('data-slot')
+      el.dataset["slot"] === "c"
+    `),
+    ["stepper-item", "a", "b", "c"]
+  )
+  assert.deepEqual(
+    slotReads(
+      String.raw`"[data-slot=\"x\"]" '[data-slot^="p"]' "[data-slot*=q]" "[data-slot~='r']" "[data-slot$=s]" "[data-slot|=t]" has-data-[slot^=u]:y`
+    ),
+    ["x", "p", "q", "r", "s", "t", "u"]
+  )
+  // Setting a slot is not reading one, and a comparison with something that
+  // is not a literal names no slot.
+  assert.deepEqual(
+    slotReads(`
+      <div data-slot="own" />
+      child.getAttribute("data-slot") === name
+      child.getAttribute("role") === "x"
+    `),
+    []
+  )
+})
+
 test("a selector is not a slot a component sets", () => {
   const source = `"use client"
 function TagInput() {
