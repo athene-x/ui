@@ -10,11 +10,13 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-11-shadcn-standard-rebuild-design.md` (D3, D4, 6.3, 6.4 รวมประโยค 2026-12-15 เรื่อง directive และ `Field`, 6.5, 6.7, 6.8) แผนก่อนหน้า: `docs/superpowers/plans/2026-12-14-shadcn-rebuild-m3a.md` (M1–M12), `docs/superpowers/plans/2026-12-15-shadcn-rebuild-m3b.md` (N1–N14, Global Constraints) ledger `.superpowers/sdd/2026-12-15-shadcn-rebuild-m3b/progress.md` ที่ใดแผนนี้ต่าง แผนนี้ชนะ
 
-**ขอบเขต:** `data-table`, `kanban`, งานกลางใน Task 1–2 `apps/web` พังจนถึง M4 ไม่แตะ (มันใช้ `DataTable` `size`, `DataTablePagination` `variant` และ `Kanban*`: README "Renamed props" คือวิธีย้าย)
+**ขอบเขต:** `data-table`, `kanban`, งานกลางใน Task 1–2 `apps/web` พังจนถึง M4 ไม่แตะ (มันใช้ `DataTable` `size`, `DataTablePagination` `variant` และ `Kanban*`: README "Renamed props" คือวิธีย้าย) ยกเว้น gallery: `apps/web/src/features/gallery/catalog.tsx` และ `names.ts` ต้องมีทุก `*.examples.tsx` และทุก example (`scripts/gallery.test.ts` อยู่ใน `pnpm check`) Task 5–6 จึงแก้สองไฟล์นี้
 
 **ตรวจตอนเขียนแผน (ต่างจากที่คาด):** (1) `upstream/` ไม่มี data-table example และไม่มี import ของ TanStack (data table ของ shadcn เป็นคู่มือบนเว็บ ไม่ใช่ item) จึงไม่มีชื่อให้ทับ (2) inventory ไม่มีแถวของสามตัวนี้ (component ของเรา) แผนอ่าน legacy ตรง (3) `settled(element)` มี 6 สำเนาเหมือนกัน (`time-picker`, `date-picker`, `file-upload`, `number-field`, `tag-input`, `masked-input`) และเขียนในบรรทัดอีก 5 ไฟล์ (`direction`, `button`, `command`, `badge`, `sidebar`); `settled(count)` ของ `toast` เป็นคนละฟังก์ชัน; `box` ระดับบนมี 9 ไฟล์ (8 arrow + `page-header` แบบ function) (4) legacy ทั้งสองไม่มี virtualization: แผนไม่เพิ่ม Review Focus 1 ตรวจหน้าละ 100 แถวแทน
 
-**Workspace:** `.superpowers/sdd/2026-12-15-shadcn-rebuild-m3c/` (git ไม่ติดตาม) ก่อน Task 1 controller คัดลอก `recipe.md` ของ M3b (ส่วน A–F) แล้วเพิ่มส่วน G ตาม "สิ่งที่ recipe ต้องเปลี่ยน"
+**Workspace:** `.superpowers/sdd/2026-12-15-shadcn-rebuild-m3c/` (git ไม่ติดตาม) ก่อน Task 1 controller คัดลอก `recipe.md` ของ M3b (ส่วน A–F) แล้วเพิ่มส่วน G ตาม "สิ่งที่ recipe ต้องเปลี่ยน" ก่อน Task 5 controller ยกส่วน H และ I ของ `.superpowers/sdd/2026-12-15-drop-storybook/recipe.md` มาต่อท้าย (ชนะ A–G)
+
+**ทำต่อ (2026-12-16):** M3c ทำต่อจาก Task 5 บนวิธีใหม่ของแผน `docs/superpowers/plans/2026-12-15-drop-storybook.md`: ไม่มี Storybook แล้ว พฤติกรรมของเราอยู่ใน `*.browser.test.tsx` (nova, อยู่ใน `pnpm check`) หน้าตาและ contrast ทุก style อยู่ใน `*.examples.tsx` ที่ `pnpm --filter @athene-x/ui test:smoke` render ครบ 8 style ทั้ง light และ dark พร้อม axe และภาพ (contact sheet `packages/ui/.smoke/index.html`) และคนดู component ใน gallery ของ `apps/web` Task 1–4 เสร็จบน Storybook ก่อนแผนนั้น ข้อความของ Task 1–4 ด้านล่างเป็นบันทึก ไม่ทำซ้ำ (story ของ `data-table` ย้ายแล้วใน Task 3 ของแผนนั้น: `data-table.browser.test.tsx`, `data-table.examples.tsx`) ที่ใดข้อความเก่าในแผนนี้พูดถึง story, `referencePlay`, `Matrix`/`MatrixDark`, `stories.test.ts` หรือ "ทุก style" ให้ใช้วิธีใหม่ตาม Task 5–7 ที่เขียนใหม่ด้านล่าง
 
 **วิธีรัน:** รอเจ้าของงานตรวจ R1–R15 แล้วสั่ง subagent ทีละตัว ไม่มี worktree คู่ขนาน sonnet เป็นหลัก (Task 3, 5 ใช้ opus) review หนึ่งครั้งต่อ task ด้วย sonnet final review ด้วย fable ไม่ push ไม่แตะ `main`
 
@@ -61,53 +63,60 @@
 
 ## Global Constraints
 
-Global Constraints ของ M3a และ M3b ทั้งหมด (ย่อใน `recipe.md` ส่วน A–F) และ M1–M12 ยกเว้น M4 ที่ N1 แทน บทเรียนของ M3b เป็นข้อบังคับ:
+Global Constraints ของ M3a และ M3b ทั้งหมด (ย่อใน `recipe.md` ส่วน A–F) และ M1–M12 ยกเว้น M4 ที่ N1 แทน ข้อที่พูดถึง story ใน M3a/M3b ใช้ไม่ได้แล้ว: Global Constraints ของแผน drop-Storybook และ recipe ส่วน H, I ชนะ บทเรียนของ M3b เป็นข้อบังคับ:
 
+- **ไม่มี story:** component ของเรามี `src/components/<name>.browser.test.tsx` และ `<name>.examples.tsx` (guard `scripts/own.test.ts`) test ครอบเฉพาะพฤติกรรมหลักของเรา ไม่ครอบกรณีขอบ (owner scope cut 2026-12-15: IME, race, ข้อความ `warnOnce`, misuse, ref, rtl, ลำดับชนะของ prop, ...) example เป็นการใช้เล็ก ๆ ที่มีชื่อแบบหน้า docs ของ shadcn มี label ที่มองเห็น ไม่มี `Matrix`/`MatrixDark` หรือ grid ทุกค่าผสม ไม่มีแถว caption ไม่มี container `hidden`
 - **popup หรือเมนู: รอให้มองเห็นและ focus อยู่ข้างในก่อนกดแป้นหรือคลิก** (`await waitFor(() => expect(menu).toBeVisible())` แล้ว `toContainElement(document.activeElement)`) ไม่กดทันทีหลัง `findByRole` (Task 6 ของ M3b ล้ม 7 style)
-- **React context ข้าม portal:** `Field` ของ Base UI ที่ครอบ component ของเราจับ input ใน popup ของเราด้วย เว้นแต่กันขอบเขต (N9 ที่แก้) popup ของ M3c (`ContextMenuContent`) ไม่มี input; task ที่ใส่ input ใน popup ต้องมี story ใน `Field` ที่ต่อ Base UI
+- **React context ข้าม portal:** `Field` ของ Base UI ที่ครอบ component ของเราจับ input ใน popup ของเราด้วย เว้นแต่กันขอบเขต (N9 ที่แก้) popup ของ M3c (`ContextMenuContent`) ไม่มี input; task ที่ใส่ input ใน popup ต้องมี test ใน `Field` ที่ต่อ Base UI
 - **assertion ของ class หรือสีเทียบกับตัวคุม** ที่ render ข้างกัน หรือค่าที่ class ตั้ง และตัวคุมต่างจากอีกสถานะ ห้ามเทียบกับ `transparent` หรือสีที่ไม่เกี่ยวอย่างเดียว
-- **ความล้มในชุดเต็มที่รันเดี่ยวผ่าน** ตั้งชื่อ (story, style, ข้อความ) ในรายงานและรายการ ไม่ใช่ "flake ที่รู้จัก"
-- **รอบแก้ที่แตะ story รัน `pnpm --filter @athene-x/ui exec node --test scripts/stories.test.ts`**
+- **ความล้มในชุดเต็มที่รันเดี่ยวผ่าน** ตั้งชื่อ (test หรือ example, style, ข้อความ) ในรายงานและรายการ ไม่ใช่ "flake ที่รู้จัก"
+- **รอบแก้ที่แตะ test หรือ example รัน Node guard** `pnpm --filter @athene-x/ui exec node --test scripts/*.test.ts` (`tests.test.ts`, `smoke.test.ts`, `own.test.ts`, `gallery.test.ts` อยู่ในนั้น)
 - **ก่อนเขียนแถว `SOURCED_RULES` พิมพ์ class ที่คัดได้ครบ 8 style ด้วย `loadUpstreamStyleMap`:** ไม่ว่าง ไม่เหมือนกันทุก style และทุก prefix ของ `take`/`drop` ตรงอย่างน้อยหนึ่ง style
 - **วันที่เป็นค่าท้องถิ่น** (`new Date(y, m, d)`) ไม่ใช้ `toISOString`
-- **contrast ตามสูตร C:** ส่วนที่ล้มเพราะหน้าตาของต้นทางอยู่ใน container `hidden` พร้อม comment ไม่ทับกฎ ไม่มีข้อยกเว้น axe สีที่เราเลือกเอง (`emptyLabel` บน `bg-muted/50`, สีผสมของ cell ที่ pin) ต้องผ่าน axe ใน `Matrix`/`MatrixDark` ทั้งสองโหมด ถ้ากล่องว่างของ column ล้ม เติม `bg-background` (D5)
+- **contrast:** ทุก example ต้องผ่าน axe ใน smoke ครบ 8 style ทั้งสองโหมด สีที่เราเลือกเอง (`emptyLabel` บน `bg-muted/50`) ต้องผ่าน ถ้ากล่องว่างของ column ล้ม เติม `bg-background` (D5) ข้อยกเว้นของ example ของเราอยู่ใน `src/internal/own-a11y-exceptions.ts` ที่เดียว แยกต่อ style และโหมด เฉพาะ (a) example ที่ disabled (WCAG 1.4.3 ยกเว้น UI ที่ใช้ไม่ได้) หรือ (b) ความล้มที่พิสูจน์ว่ามาจากหน้าตาของต้นทาง (control ต้นทางเปล่าในสถานะเดียวกันล้มแบบเดียวกันใน style นั้น) นอกนั้นรายงานเป็นบั๊กถึงเจ้าของงาน ไม่ซ่อน
 
 เฉพาะ M3c:
 
-- **การลากใน story:** ทางแป้นพิมพ์ก่อน (Space, ลูกศร, Space) รอผลด้วย `waitFor` ที่ announcer หรือ output "Last move" ไม่ใช้ `wait()` ตายตัว; pointer ใช้ `userEvent.setup({ pointerEventsCheck: 0 })` แบบของเดิม
+- **การลากใน test:** ทางแป้นพิมพ์ก่อน (Space, ลูกศร, Space) ด้วย `userEvent` ของ `vitest/browser` (event จริง ยืนยันชื่อเมธอดใน `node_modules/@vitest/browser/context.d.ts` ก่อนใช้) รอผลด้วย `waitFor` ที่ announcer หรือ output "Last move" ไม่ใช้ `wait()` ตายตัว; ถ้าการลากด้วย pointer ต้องพึ่ง event สังเคราะห์ (`userEvent.setup({ pointerEventsCheck: 0 })` แบบของเดิม) ใช้ `@testing-library/user-event` 14.6.13 ที่เป็น devDependency อยู่แล้ว แล้วจดในรายงาน (กติกาของแผน drop-Storybook Task 1)
 - **TanStack v9 และ dnd-kit 0.5.3:** อ่าน type จาก `node_modules` ไม่เขียนจากความจำ
 - **lint a11y ที่อนุญาตล่วงหน้า:** card `<div role="button">` ใช้ `// oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a card holds block content, which a <button> may not`; ถ้า lint รายงานแถวที่ focus ได้ ใช้ disable พร้อมเหตุผล "a clickable row opens with Enter; controls in it keep their own events" (แบบ `breadcrumb.tsx`) disable อื่นต้องรายงาน
-- **markup ที่จงใจผิด** (ลิงก์ในการ์ดของ `MisuseWarns`) อยู่ใน container `hidden` พร้อม comment ไม่ปิดกฎ `nested-interactive` แบบ legacy
-- `RightToLeft` เป็น story ใหม่ของทั้งสองตัว (legacy ไม่มี)
-- ไม่แก้ `upstream/**`, `legacy/**`, `src/examples/**` หรือ component ต้นทาง (`table.tsx`, `pagination.tsx`, ...); ไม่ push ไม่แตะ `main`; code, README, UPSTREAM ภาษาอังกฤษ ไม่มีชื่อโปรเจกต์ภายใน
+- **markup ที่จงใจผิด** (การ์ดที่มีลิงก์แต่ไม่มี handle) ห้ามอยู่ใน example และไม่มี test ของมัน (`MisuseWarns` ตัดตาม scope cut)
+- ไม่มี `RightToLeft` (rtl เป็นกรณีขอบ ตัดตาม scope cut เหมือน `data-table`)
+- ไม่แก้ `upstream/**`, `legacy/**`, `src/examples/**` หรือ component ต้นทาง (`table.tsx`, `pagination.tsx`, ...); `*.examples.tsx` ไม่อยู่ใน registry item; ไม่ push ไม่แตะ `main`; code, README, UPSTREAM ภาษาอังกฤษ ไม่มีชื่อโปรเจกต์ภายใน
 
 ### ทุก component ของเราต้องอยู่ในรายการเหล่านี้
 
-รายการ 1–7 ของ M3a และ `READ_SLOTS` ของ M3b เพิ่ม: `dependencies` ใน `registry.json` (R10, Task 2 บังคับ); `ALLOWED_REACTIVE_ATTRIBUTES` เฉพาะ `data-table` (R5) ทั้งสองอยู่ใน `items` ของ client `themed-lyra` ใน `scripts/test-registry.ts` (ไม่อยู่ใน `serverSafe`) `registry:test` จึงติดตั้ง package ของ R10 จริง (ใช้ network เหมือนการติดตั้งอื่น)
+รายการ 1–7 ของ M3a และ `READ_SLOTS` ของ M3b เพิ่ม: `dependencies` ใน `registry.json` (R10, Task 2 บังคับ); `ALLOWED_REACTIVE_ATTRIBUTES` เฉพาะ `data-table` (R5) ทั้งสองอยู่ใน `items` ของ client `themed-lyra` ใน `scripts/test-registry.ts` (ไม่อยู่ใน `serverSafe`) `registry:test` จึงติดตั้ง package ของ R10 จริง (ใช้ network เหมือนการติดตั้งอื่น) และตั้งแต่ Task 5: `<name>.browser.test.tsx` กับ `<name>.examples.tsx` (`scripts/own.test.ts`) และ entry ใน `apps/web/src/features/gallery/catalog.tsx` กับ `names.ts` (`scripts/gallery.test.ts`)
 
 ## สิ่งที่ recipe ต้องเปลี่ยน
 
-ส่วน G ของ `recipe.md` (ชนะ A–F):
+ส่วน G ของ `recipe.md` (ชนะ A–F) ตั้งแต่ Task 5 ส่วน H และ I ของ `.superpowers/sdd/2026-12-15-drop-storybook/recipe.md` ชนะ G (H ข้อ 3–4 รูปของ example และ test, I scope cut):
 
-1. B0: อ่าน R1–R15, แถวในตารางสัญญา, Global Constraints M1–M12, N1, N6, N7 ยังใช้ ไม่ต้องมี `InField`/`InConnectedField` (R2) มี `InsideForm` แทน
+1. B0: อ่าน R1–R15, แถวในตารางสัญญา, Global Constraints M1–M12, N1, N6, N7 ยังใช้ ไม่ต้องมี `InField`/`InConnectedField` (R2) และไม่มี `InsideForm` (ตัดตาม scope cut)
 2. B1: อ่านกฎต้นทางตามตารางแหล่งของ R7 ครบ 8 style และ type ของ TanStack v9 กับ dnd-kit 0.5.3 จาก `node_modules`
 3. B5: พิมพ์ class ที่คัดได้ครบ 8 style ก่อนเขียนแถว
-4. B7: story ทุก style ตามชื่อใน task พร้อม `RightToLeft`, `InsideForm` และข้อบังคับเรื่องการลาก
+4. B7: test ใน nova (project `browser`) และ example ตามชื่อใน task พร้อมข้อบังคับเรื่องการลาก ไม่มี story
 5. B9: `dependencies` ของ R10 และแถว `ALLOWED_REACTIVE_ATTRIBUTES` ของ R5
-6. ส่วน C: ตัวช่วยกลางเพิ่ม `settled`, `box` (Task 1) ห้ามประกาศชื่อที่ `story.ts` export ซ้ำที่ระดับบนของไฟล์ story (`stories.test.ts` ล้ม)
-7. ส่วน C: บทเรียนแปดข้อของ M3b และข้อเฉพาะ M3c ใน Global Constraints รวม lint ที่อนุญาตล่วงหน้าและ container `hidden`
+6. ส่วน C: ตัวช่วยกลางอยู่ใน `src/internal/test.tsx` (`render`, `settled`, `box`, `resetWarnings`, `parkPointer`, `expectNoAxeViolations`, ...) ห้ามประกาศชื่อที่ไฟล์นั้น export ซ้ำที่ระดับบนของไฟล์ test (`scripts/tests.test.ts` ล้ม) example ห้าม import ของ test
+7. ส่วน C: บทเรียนแปดข้อของ M3b และข้อเฉพาะ M3c ใน Global Constraints รวม lint ที่อนุญาตล่วงหน้า (container `hidden` ไม่ใช้แล้ว)
 
 ## Review Focus
 
-1. **ข้อมูลจาก server และข้อมูลมาก (ชั้นรายการของ kit):** `manualSorting` ไม่เรียงเองแต่ `aria-sort` ตามสถานะ; `rowCount` กับหน้าที่เกินช่วง clamp ข้อความ; feature set ไม่มี selection แต่มี expanding ผ่าน typecheck และแสดงแถวลูก; หน้าละ 100 แถวโดยไม่มี virtualization → `ServerSorting`, `ServerDataShrinks`, `ListTableFeatures`, `ManyRows` (Task 3)
-2. **ลาก kanban ด้วยแป้นพิมพ์:** announcement ถูกชื่อและตำแหน่ง, Escape คืนที่เดิม, focus อยู่กับการ์ดหลังวาง (รวมเมื่อย้าย column), parent ไม่รับค่าแล้วการ์ดกลับ, ข้อความแปลได้ → `KeyboardMove`, `CancelWithEscape`, `FocusStaysOnDroppedCard`, `RejectedMove`, `Translated` (Task 5), `CustomCardsWithHandle` (Task 6)
-3. **`dir="rtl"`:** column ที่ pin ฝั่ง start ติดขอบขวาและอยู่ที่เดิมเมื่อเลื่อน; ลูกศรของ kanban ย้ายไปทางที่ตาเห็นและ announcement บอก column ที่ถูก → `RightToLeft` (Task 3, 5)
-4. **พื้นที่แคบ:** ตารางเลื่อนในกรอบไม่ทำให้หน้ากว้าง; pin ปล่อยตัวเมื่อแคบกว่า 42rem; pagination แบบเลขหน้าไม่ล้น; board เลื่อนแนวนอน การ์ดยาวตัดบรรทัด → `NarrowSpace`, `PinnedColumnWide` (Task 3), `PaginationNarrow` (Task 4), `LongContentNarrow` (Task 5)
-5. **control ในแถวหรือการ์ด และ popup:** checkbox ในแถวไม่เปิดแถว; เมนูของแถวรอให้มองเห็นก่อนเลือก; การ์ดที่มีลิงก์แต่ไม่มี handle เตือน; ปุ่มของเราไม่ submit ฟอร์ม → `RowClickWithControls`, `ToolbarRowActions` (Task 4), `MisuseWarns` (Task 5), `InsideForm` (Task 3, 6)
+1. **ข้อมูลจาก server (ชั้นรายการของ kit, เสร็จใน Task 3–4):** `manualSorting` ไม่เรียงเองแต่ `aria-sort` ตามสถานะ; feature set ไม่มี selection แต่มี expanding ผ่าน typecheck และแสดงแถวลูก; จำนวนจาก server → test `a list layer's feature set without selection shows child rows, the server's total and its sort state` ใน `data-table.browser.test.tsx` (`ServerDataShrinks`, `ManyRows` ตัดตาม scope cut)
+2. **ลาก kanban ด้วยแป้นพิมพ์:** announcement ถูกชื่อและตำแหน่ง, Escape คืนที่เดิม, focus อยู่กับการ์ดหลังวาง, ย้ายผ่าน handle แล้ว focus กลับที่ handle → test `Space, an arrow and Space move a card to the next column, announce it and keep focus on the card`, `Escape during a keyboard move puts the card back` (Task 5), `a card with a handle moves by its handle and focus returns to the handle` (Task 6)
+3. **หน้าตาตาม style:** column, title, การ์ด และ handle ได้หน้าตาจาก part ต้นทางที่ render ข้างกัน และ className ของผู้เรียกชนะ (เช็กใน nova) ส่วนทุก style มาจาก smoke ของ example → test `columns, titles, cards and the empty box take their look from Card, CardTitle and Item`, `a className on each part wins over ours`, `a focused card shows a ring` (Task 5), `a card handle is sized like a ghost icon button and its grip like the resizable handle's` (Task 6) และภาพ `Kanban/*` ใน contact sheet (Task 7)
+4. **control ในแถวหรือการ์ด และ popup:** checkbox ในแถวไม่เปิดแถว; เมนูของแถวรอให้มองเห็นก่อนเลือก → test `a clickable row opens on click or Enter, and a control inside it does not open it`, `a right click on a row opens its menu, whose item acts on that row` (Task 3–4); การ์ดที่มี control ใช้ handle → example `WithHandle` (Task 6) (`MisuseWarns`, `InsideForm`, `RightToLeft`, พื้นที่แคบ ตัดตาม scope cut)
 
 ## Tasks
 
-ทุก component task (3–6): TDD ตาม `recipe.md` ส่วน B ที่แก้แล้ว ชุดไฟล์ร่วม `src/components/<name>.tsx` และ `.stories.tsx`, 8 ไฟล์ style, `scripts/sourced-rules.test.ts`, `registry.json`, `UPSTREAM.md`, `.oxlintrc.json` (override ลำดับที่ 3), `README.md` ที่ root, `scripts/test-registry.ts` story ที่ย้าย: `referencePlay`, px ของ nova, attribute ที่ตัดเป็น "ไม่มี" พร้อมตัวคุมบวก, prop ของ part ต้นทางเป็นชื่อปัจจุบัน (`Skeleton shape`, `ContextMenuContent spacing`, `Badge` ตาม `badge.tsx`) เพิ่ม `Matrix` กับ `MatrixDark = inDark(Matrix)` ทุกค่าของทุก prop ในตารางสัญญา ไม่มี `play` ไม่ย้าย `Themed`, `SoftTheme`, `EditorialTheme` task แรกของคู่ (3, 5) ลงทะเบียนครบ ให้ `pnpm check` ผ่านทุก commit
+ทุก component task (5–6) ตั้งแต่ 2026-12-16: TDD ตาม `recipe.md` ส่วน B ที่แก้แล้ว โดยส่วน H และ I ชนะ ชุดไฟล์ร่วม `src/components/<name>.tsx`, `<name>.browser.test.tsx`, `<name>.examples.tsx`, 8 ไฟล์ style, `scripts/sourced-rules.test.ts`, `registry.json`, `UPSTREAM.md`, `.oxlintrc.json` (override ลำดับที่ 3), `README.md` ที่ root, `scripts/test-registry.ts`, `apps/web/src/features/gallery/catalog.tsx` และ `names.ts` test: `test("<behaviour in words>", async () => { const { canvas } = await render(<X />) … })` ภาษาอังกฤษ ชื่อเล่าสิ่งที่ assertion พิสูจน์ รันใน nova ใช้ px ของ nova attribute ที่ตัดเป็น "ไม่มี" พร้อมตัวคุมบวก ครอบเฉพาะพฤติกรรมหลักของเรา (ราวห้าหกตัวต่อ component) ไม่มี `.only`/`.skip`/`.todo`/`skipIf` example: `export function <PascalName>() { … }` ไม่รับ argument ไม่ import ของ test มี label ที่มองเห็น prop ของ part ต้นทางเป็นชื่อปัจจุบัน (`Skeleton shape`, `ContextMenuContent spacing`, `Badge` ตาม `badge.tsx`) ไม่มี `Matrix`/`MatrixDark` smoke render ทุก example ครบ 8 style ทั้ง light และ dark พร้อม axe ไม่ย้าย `Themed`, `SoftTheme`, `EditorialTheme` legacy ไม่แตะ จึงไม่มีการลบไฟล์ story แต่รายงานของ task มีตาราง mapping หนึ่งแถวต่อ `export const` ของ `legacy/components/kanban.stories.tsx` ที่ task นั้นรับ (รูปตาราง recipe ส่วน H ข้อ 5, เหตุผลที่ตัด "dropped — edge case (owner scope cut)") Task 5 ลงทะเบียนครบ ให้ `pnpm check` ผ่านทุก commit (Task 1–4 ด้านล่างทำบน Storybook ก่อนแผน drop-Storybook ข้อความเป็นบันทึก)
+
+คำสั่งของ Task 5–7 (รันจาก root):
+
+- test ที่แตะ: `pnpm --filter @athene-x/ui exec vitest run --project browser src/components/kanban.browser.test.tsx`
+- example ที่แตะ (nova + lyra พร้อมภาพ ใส่ path ในรายงาน): `pnpm --filter @athene-x/ui exec node scripts/smoke.ts --project smoke:nova --project smoke:lyra -t "Kanban/"` (รอบบางส่วน พิมพ์ว่า partial)
+- Node guard: `pnpm --filter @athene-x/ui exec node --test scripts/*.test.ts`
+- `pnpm --filter @athene-x/ui lint`, `pnpm --filter @athene-x/ui typecheck`, `pnpm format` แล้ว `pnpm format:check`; `pnpm check` เต็มตอนจบ task
 
 ### Task 1: ตัวช่วย story ของกลาง (sonnet)
 
@@ -190,38 +199,52 @@ type DataTablePaginationProps<TFeatures extends TableFeatures, TData extends Row
 
 ### Task 5: `kanban` board, column, การ์ด และการลงทะเบียน (opus)
 
-**Files:** Create: `packages/ui/src/components/kanban.tsx`, `kanban.stories.tsx` Modify: ชุดไฟล์ร่วม
+**Files:** Create: `packages/ui/src/components/kanban.tsx`, `kanban.browser.test.tsx`, `kanban.examples.tsx` Modify: ชุดไฟล์ร่วม (รวม `apps/web/src/features/gallery/catalog.tsx` และ `names.ts`)
 
 **Interfaces (Task 6 ใช้ต่อ):** `Kanban<T extends KanbanItem>`, `KanbanColumn`, `KanbanColumnHeader`, `KanbanColumnTitle`, `KanbanColumnContent`, `KanbanCard` และ type `KanbanItem`, `KanbanPosition`, `KanbanCardMove`, `KanbanAnnouncementInput`, `KanbanAnnouncements`, `KanbanProps`, `KanbanColumnProps`, `KanbanCardProps` (รูปเดียวกับ legacy); context ภายใน `CardContext = { setHandle: (element: Element | null) => void; handleProps: Record<string, unknown> }`
 
-- [ ] **Step 1: ย้าย** `KeyboardMove`, `CancelWithEscape`, `PointerDrag`, `ReorderInColumn`, `RejectedMove`, `EmptyAndSizing`, `DisabledColumn`, `Translated`, `LongContentNarrow`, `MisuseWarns`, `FocusStaysOnDroppedCard`: `waitFor` ที่ announcer หรือ "Last move"; `EmptyAndSizing` กว้าง 288, การ์ด `fontSize` `"14px"` `paddingTop` `"12px"`, `fontWeight` ของ title = `CardTitle` ข้างกัน (ของเดิม 600); `DisabledColumn` ไม่มี `data-disabled` ตัวคุมบวกคือ `opacity` `"0.7"` เทียบกับ column อื่น `"1"`; `MisuseWarns` การ์ดที่มีลิงก์อยู่ใน container `hidden` ไม่ปิดกฎ axe `CustomCardsWithHandle`, `ForwardedRefs`, `ForwardedHandleRef` ใช้ handle จึงอยู่ Task 6
-- [ ] **Step 2: ใหม่** `RightToLeft`: board ใน `dir="rtl"` โฟกัส "Write release notes" กด Space, `{ArrowLeft}`, Space → "Last move" `t1: todo[0] → doing[…]` และ announcer เอ่ย "Doing" ถ้า dnd-kit ย้ายตาม `{ArrowRight}` แทน หยุดแล้วรายงาน BLOCKED พร้อมค่าที่วัดได้
-- [ ] **Step 3: ทุก style** `KanbanFollowsStyle` (column `borderTopLeftRadius` = `Card` ข้างกัน และ `boxShadow` ไม่ใช่ `none`; title `fontWeight`, `textTransform`, `letterSpacing` = `CardTitle`; การ์ด `borderTopLeftRadius`, `fontSize` = `Item variant="outline"`; กล่องว่าง `borderTopLeftRadius` = การ์ด), `KanbanClassNameWins`, `KanbanCardFocusRing` (Tab ไปที่การ์ดแล้ว `boxShadow` ต่างจากก่อน focus)
-- [ ] **Step 4:** รันล้ม แล้ว `kanban.tsx` (`"use client"`) ตามแถว `Kanban` (ยังไม่มี handle) กับ R4, R5, R8 และ lint ที่อนุญาต ลงทะเบียน: กฎ 4 ชื่อครบ 8 style + `{ ours: "cn-kanban-column", from: "cn-card", take: ["rounded-", "ring-"] }`, `{ ours: "cn-kanban-column-title", from: "cn-card-title", take: ["font-", "tracking-", "uppercase"] }`, `{ ours: "cn-kanban-column-empty", from: "cn-item", take: ["rounded-"] }`, `{ ours: "cn-kanban-card", from: "cn-item", take: ["rounded-", "text-"] }` (ชื่อที่ห้าเข้า Task 6: แถวที่ไม่มีใครใช้ทำให้ `sourced-rules.test.ts` ล้ม); item `kanban` + `dependencies` (R10); `## Own components`; `.oxlintrc.json`; README แถวและ "Renamed props" (`data-disabled` ไม่มีแล้ว, หน้าตา column/การ์ด/title ตาม style, grip เป็นแท่ง); `test-registry.ts` `themed-lyra` `has: [useClient, "@dnd-kit/react"]`, `lacks: [/cn-kanban/]`
-- [ ] **Step 5:** ผ่านครบ 8 style; `pnpm check`, `registry:build`, `registry:test`; commit `feat: rebuild Kanban on the shadcn styles`
+- [ ] **Step 1: test ที่ล้ม** `kanban.browser.test.tsx` (nova) helper `Board` อยู่ในไฟล์ test (ยกจาก legacy: column "To do", "In progress", "Done" และ output "Last move" ซึ่งเป็น fixture ของ test จึงไม่อยู่ใน example) การลากตามข้อบังคับใน Global Constraints:
+  - `KeyboardMove` + `FocusStaysOnDroppedCard` → `Space, an arrow and Space move a card to the next column, announce it and keep focus on the card`: โฟกัส "Write release notes" กด Space, `{ArrowRight}`, Space → `waitFor` "Last move" `t1: todo[0] → doing[…]`, announcer เอ่ย "In progress", การ์ดยังมี focus
+  - `CancelWithEscape` → `Escape during a keyboard move puts the card back`
+  - `PointerDrag` → `dragging a card with the pointer moves it to another column`
+  - `ReorderInColumn` → `a card moves up and down within its column`
+- [ ] **Step 2: test ใน nova ที่เดิมตั้งใจรันทุก style** (หน้าตาทุก style มาจาก smoke ของ example แล้ว):
+  - `KanbanFollowsStyle` → `columns, titles, cards and the empty box take their look from Card, CardTitle and Item` (column `borderTopLeftRadius` = `Card` ข้างกัน และ `boxShadow` ไม่ใช่ `none`; title `fontWeight`, `textTransform`, `letterSpacing` = `CardTitle`; การ์ด `borderTopLeftRadius`, `fontSize` = `Item variant="outline"`; กล่องว่าง `borderTopLeftRadius` = การ์ด)
+  - `KanbanClassNameWins` → `a className on each part wins over ours`
+  - `KanbanCardFocusRing` → `a focused card shows a ring` (Tab ไปที่การ์ดแล้ว `boxShadow` ต่างจากก่อน focus)
+- [ ] **Step 3: example** `kanban.examples.tsx` (การใช้เล็ก ๆ แบบหน้า docs ของ shadcn ไม่มี `Matrix` ไม่มีแถว caption ไม่มี `hidden`):
+  - `Basic`: สาม column "To do", "In progress", "Done" มี `Badge` จำนวนการ์ดใน header และ "Done" ว่างจึงแสดง "No cards" (จาก `EmptyAndSizing`; assertion px ตัด)
+  - `DisabledColumn`: column "In progress" ล็อก (`disabled`) จางกว่า column อื่น (จาก `DisabledColumn`; test ตัด) ถ้า axe ล้มเฉพาะส่วนที่ disabled ใส่ข้อยกเว้นตามข้อ (a) ของ contrast
+  - ที่เหลือ: `RejectedMove`, `Translated`, `LongContentNarrow`, `MisuseWarns` → dropped — edge case (owner scope cut); `Themed` → dropped (ไม่ย้ายตามเดิม); `CustomCardsWithHandle`, `ForwardedRefs`, `ForwardedHandleRef` ใช้ handle จึงอยู่ Task 6; `RightToLeft` (story ใหม่ของแผนเดิม) ไม่เขียน
+- [ ] **Step 4:** รันล้ม (`--project browser`) แล้ว `kanban.tsx` (`"use client"`) ตามแถว `Kanban` (ยังไม่มี handle) กับ R4, R5, R8 และ lint ที่อนุญาต ลงทะเบียน: กฎ 4 ชื่อครบ 8 style + `{ ours: "cn-kanban-column", from: "cn-card", take: ["rounded-", "ring-"] }`, `{ ours: "cn-kanban-column-title", from: "cn-card-title", take: ["font-", "tracking-", "uppercase"] }`, `{ ours: "cn-kanban-column-empty", from: "cn-item", take: ["rounded-"] }`, `{ ours: "cn-kanban-card", from: "cn-item", take: ["rounded-", "text-"] }` (ชื่อที่ห้าเข้า Task 6: แถวที่ไม่มีใครใช้ทำให้ `sourced-rules.test.ts` ล้ม); item `kanban` + `dependencies` (R10); `## Own components`; `.oxlintrc.json`; README แถวและ "Renamed props" (`data-disabled` ไม่มีแล้ว, หน้าตา column/การ์ด/title ตาม style, grip เป็นแท่ง); `test-registry.ts` `themed-lyra` `has: [useClient, "@dnd-kit/react"]`, `lacks: [/cn-kanban/]`; gallery `catalog.tsx` (`kanban: { ours: KanbanExamples, upstream: [] }`) และ `names.ts` (`ours: ["Basic", "DisabledColumn"]`)
+- [ ] **Step 5:** test ที่แตะผ่าน; smoke บางส่วน nova + lyra ของ `Kanban/` ผ่านพร้อมภาพ (แนบ path ในรายงาน); Node guard; `pnpm check`, `registry:build`, `registry:test`; commit `feat: rebuild Kanban on the shadcn styles`
 
 ### Task 6: handle ของการ์ด kanban (sonnet)
 
-**Files:** Modify: `packages/ui/src/components/kanban.tsx`, `kanban.stories.tsx`, 8 ไฟล์ style, `packages/ui/scripts/sourced-rules.test.ts`, `packages/ui/UPSTREAM.md`, `README.md`
+**Files:** Modify: `packages/ui/src/components/kanban.tsx`, `kanban.browser.test.tsx`, `kanban.examples.tsx`, 8 ไฟล์ style, `packages/ui/scripts/sourced-rules.test.ts`, `packages/ui/UPSTREAM.md`, `README.md`, `apps/web/src/features/gallery/names.ts`
 
 **Interfaces:** Consumes `CardContext` (Task 5) Produces `KanbanCardHandle` (`Omit<React.ComponentProps<typeof Button>, "variant" | "size"> & { "aria-label": string }`, `ref` รวมกับ `setHandle` ด้วย `useMergedRefs`)
 
-- [ ] **Step 1: ย้าย** `CustomCardsWithHandle`, `ForwardedRefs`, `ForwardedHandleRef` (helper `IssueBoard`, `RefBoard`): การ์ดที่มี handle ไม่มี `role` และ `cursor` `"auto"`; handle มี `aria-roledescription`; ย้ายด้วยแป้นผ่าน handle แล้ว focus กลับที่ handle
-- [ ] **Step 2: ใหม่** `InsideForm` (คลิก handle → submit ไม่ถูกเรียก, `FormData` ว่าง); `KanbanHandleMatchesButton` ทุก style (ขนาดและ `borderTopLeftRadius` = `Button variant="ghost" size="icon-sm"` ข้างกัน; แท่ง กว้าง สูง `borderTopLeftRadius` = ลูกแรกของ `ResizableHandle withHandle` ข้างกัน); `Matrix` เพิ่มการ์ดที่มี handle
-- [ ] **Step 3:** รันล้ม แล้วเขียน `KanbanCardHandle` (`data-slot="kanban-card-handle"` บน `Button`, แท่ง `cn-kanban-card-handle-icon` ผ่าน `cva`), กฎครบ 8 style + `{ ours: "cn-kanban-card-handle-icon", from: "cn-resizable-handle-icon" }`, เติมบรรทัด `## Own components` และแถว README; `pnpm check`; commit `feat: add the Kanban card handle`
+- [ ] **Step 1: test ที่ล้ม** ใน `kanban.browser.test.tsx` (nova):
+  - `CustomCardsWithHandle` → `a card with a handle moves by its handle and focus returns to the handle` (helper `IssueBoard` ในไฟล์ test: การ์ดที่มี handle ไม่มี `role` และ `cursor` `"auto"`; handle มี `aria-roledescription`; Space, ลูกศร, Space ผ่าน handle แล้ว focus กลับที่ handle)
+  - `KanbanHandleMatchesButton` → `a card handle is sized like a ghost icon button and its grip like the resizable handle's` (ขนาดและ `borderTopLeftRadius` = `Button variant="ghost" size="icon-sm"` ข้างกัน; แท่ง กว้าง สูง `borderTopLeftRadius` = ลูกแรกของ `ResizableHandle withHandle` ข้างกัน)
+  - `ForwardedRefs`, `ForwardedHandleRef` → dropped — edge case (owner scope cut); `InsideForm` ไม่เขียน (ตัดแบบ `data-table`)
+- [ ] **Step 2: example** `WithHandle` ใน `kanban.examples.tsx`: board ของ issue ที่การ์ดมี title, ผู้รับผิดชอบ และ `Badge` ความสำคัญ ลากผ่าน `KanbanCardHandle aria-label="Move <title>"` (จาก `IssueBoard`) ไม่มีลิงก์ในการ์ดที่ไม่มี handle; `names.ts` เพิ่ม `"WithHandle"`
+- [ ] **Step 3:** รันล้ม แล้วเขียน `KanbanCardHandle` (`data-slot="kanban-card-handle"` บน `Button`, แท่ง `cn-kanban-card-handle-icon` ผ่าน `cva`), กฎครบ 8 style + `{ ours: "cn-kanban-card-handle-icon", from: "cn-resizable-handle-icon" }`, เติมบรรทัด `## Own components` และแถว README; test ที่แตะ, smoke บางส่วน nova + lyra ของ `Kanban/` พร้อมภาพ, Node guard, `pnpm check`; commit `feat: add the Kanban card handle`
 
 ### Task 7: ตรวจรวม เอกสาร final review (sonnet แล้ว fable)
 
 - [ ] spec 6.5 เพิ่มหนึ่งประโยคพร้อมวันที่ใต้ข้อ "dependency ระหว่าง item": item ของเราใส่ใน `dependencies` ทุก package ที่ import เป็นค่านอกเหนือ `tokens` พร้อมรุ่นที่ `package.json` pin (Task 2; เพิ่มอย่างเดียว) และบันทึกใต้ D4 ว่า `gantt` อยู่ใน M3d
 - [ ] inventory `## ยกไปแผนถัดไป` เพิ่ม `### ผลของ M3c (<วันที่>)`: ruling ระหว่างทาง, ความล้มที่รันเดี่ยวผ่าน (ตั้งชื่อ), คำถามถึงเจ้าของงาน R1–R15, minor ที่ผู้ใช้เห็นผลที่เลื่อนไว้
 - [ ] `pnpm check`, `registry:build`, `registry:test` (client ติดตั้ง package ของ R10, ไม่มี `cn-*` หรือ `IconPlaceholder` เหลือ), `upstream:compare`
-- [ ] final review (fable) บนช่วงของแผนนี้ แก้รอบเดียว (sonnet) แล้ว re-review แบบจำกัดขอบเขต; commit
+- [ ] `pnpm --filter @athene-x/ui test:smoke` เต็มรอบ (ไม่ใส่ `--project` หรือ `-t`) ต้อง PASS ทุก style ทั้งสองโหมดและไม่มีภาพขาด จด path ของ contact sheet `packages/ui/.smoke/index.html` ลงรายงาน
+- [ ] final review (fable) บนช่วงของแผนนี้ ตั้งแต่ Task 5 โดยให้ contact sheet และตาราง mapping ของ Task 5–6 แก้รอบเดียว (sonnet) แล้ว re-review แบบจำกัดขอบเขต; commit
 
 ## ลำดับ
 
-1 → 2 → 3 → 4 → 5 → 6 → 7 ทีละตัว (1 ก่อน story ใหม่ทุกไฟล์ที่ import `settled`/`box`; 2 ก่อน item แรกที่มี npm dependency; `data-table` ก่อน `kanban` เพราะประกอบจาก part ต้นทางล้วน จึงพิสูจน์ R5, R7, R15 ก่อนงานลากที่เสี่ยงกว่า)
+1 → 2 → 3 → 4 → 5 → 6 → 7 ทีละตัว (1 ก่อน story ใหม่ทุกไฟล์ที่ import `settled`/`box`; 2 ก่อน item แรกที่มี npm dependency; `data-table` ก่อน `kanban` เพราะประกอบจาก part ต้นทางล้วน จึงพิสูจน์ R5, R7, R15 ก่อนงานลากที่เสี่ยงกว่า) Task 1–4 เสร็จแล้ว ทำต่อที่ 5 → 6 → 7 บนวิธีใหม่ (ไม่มี story)
 
 ## Roadmap หลัง M3c
 
-- **M3d: `gantt`** (ราว 5–6 task + final review) แผนต้องตอบ: item `gantt` กับ lib (`src/lib/gantt.ts` มีแล้วพร้อม `scripts/gantt.test.ts` แต่ไม่อยู่ใน `registry.json`; `registry:lib` แบบ `mask`); `dependencies` `date-fns` (`calendar` ของต้นทางใส่แบบไม่ pin); วันที่ท้องถิ่นทุกจุด; `variant` สีห้าค่า (`neutral`, `brand`, `success`, `warning`, `destructive`) ตั้ง `data-variant` ซึ่ง scan บอกว่าต้นทางตอบสนอง จึงต้องตัดหรือเปลี่ยนชื่อ (`data-column`, `data-weekend`, `data-virtualized`, `data-scale`, `data-row-id`, `data-offscreen`, `data-non-working`, `data-list-collapsed` ไม่ตอบสนอง); ข้อความ `emptyLabel`, `todayLabel`, `continuesBeforeLabel`, `continuesAfterLabel`, `baselineLabel`, `markersLabel`, `progressLabel`, `nonWorkingLabel`, `periodLabel`, `quarterLabel`; virtualization แบบ near-view (`VirtualizedRows`, `VirtualizedOff`), print, `Tooltip`, `Collapsible`; ไอคอน `ChevronLeftIcon`/`ChevronRightIcon` (มีชุดในต้นทาง); story 48 ตัว (ไม่ย้าย `Themed`)
+- **M3d: `gantt`** (ราว 5–6 task + final review) แผนต้องตอบ: item `gantt` กับ lib (`src/lib/gantt.ts` มีแล้วพร้อม `scripts/gantt.test.ts` แต่ไม่อยู่ใน `registry.json`; `registry:lib` แบบ `mask`); `dependencies` `date-fns` (`calendar` ของต้นทางใส่แบบไม่ pin); วันที่ท้องถิ่นทุกจุด; `variant` สีห้าค่า (`neutral`, `brand`, `success`, `warning`, `destructive`) ตั้ง `data-variant` ซึ่ง scan บอกว่าต้นทางตอบสนอง จึงต้องตัดหรือเปลี่ยนชื่อ (`data-column`, `data-weekend`, `data-virtualized`, `data-scale`, `data-row-id`, `data-offscreen`, `data-non-working`, `data-list-collapsed` ไม่ตอบสนอง); ข้อความ `emptyLabel`, `todayLabel`, `continuesBeforeLabel`, `continuesAfterLabel`, `baselineLabel`, `markersLabel`, `progressLabel`, `nonWorkingLabel`, `periodLabel`, `quarterLabel`; virtualization แบบ near-view (`VirtualizedRows`, `VirtualizedOff`), print, `Tooltip`, `Collapsible`; ไอคอน `ChevronLeftIcon`/`ChevronRightIcon` (มีชุดในต้นทาง); story ของ legacy 48 ตัว แปลงเป็น test และ example ตาม recipe drop-Storybook ส่วน H, I (ไม่ย้าย `Themed`)
 - **M4 (ฝั่ง branch):** render component ที่ไม่มี directive ใน server component จริงของ `apps/web`; ย้าย `apps/web` ตาม "Renamed props" รวม `DataTable` `spacing`, `DataTablePagination` `appearance`, `Kanban`; แจ้ง `ListTable` ของ kit เรื่องสองชื่อนั้น; ไม่มี item `code-block-copy-button`
