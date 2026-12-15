@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { cn } from "@athene-x/ui/lib/utils"
+
 import { GalleryExample } from "@/features/gallery/components/gallery-example"
 import { galleryExamples, galleryTitle } from "@/features/gallery/names"
 
@@ -31,8 +33,16 @@ export default async function ExamplePage({
     notFound()
   }
 
+  // Upstream's examples bring their own padded, screen-high wrapper; padding
+  // around it would make the page taller than any frame it is given.
+  const upstream = entry.upstream.includes(example)
   return (
-    <div className="bg-background p-4 font-sans text-foreground antialiased">
+    <div
+      className={cn(
+        "bg-background font-sans text-foreground antialiased",
+        !upstream && "p-4"
+      )}
+    >
       <GalleryExample name={name} id={example} />
     </div>
   )

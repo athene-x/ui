@@ -40,7 +40,8 @@ function useFitToContent(frame: React.RefObject<HTMLIFrameElement | null>) {
       cancelAnimationFrame(pending)
       pending = requestAnimationFrame(() => {
         const viewport = document.documentElement.clientHeight
-        const content = document.documentElement.scrollHeight
+        // The body, not the root: the root is never shorter than the frame.
+        const content = document.body.scrollHeight
         let next = holdsFixed(document)
           ? Math.max(content, FIXED_MIN_HEIGHT)
           : content
@@ -116,19 +117,23 @@ function ExampleFrame({
           <span className="sr-only">{title} in a new tab</span>
         </a>
       </div>
-      {/* oxlint-disable-next-line react/iframe-missing-sandbox -- our own page, which the gallery reads to size the frame */}
-      <iframe
-        ref={frame}
-        src={src}
-        title={title}
-        loading="lazy"
-        onLoad={() => {
-          detach.current?.()
-          detach.current = attach()
-        }}
-        style={{ height: height ?? 240 }}
-        className="w-full rounded-lg border bg-background"
-      />
+      {/* The border sits on a wrapper so the frame's viewport is exactly
+          the height set on it. */}
+      <div className="overflow-hidden rounded-lg border bg-background">
+        {/* oxlint-disable-next-line react/iframe-missing-sandbox -- our own page, which the gallery reads to size the frame */}
+        <iframe
+          ref={frame}
+          src={src}
+          title={title}
+          loading="lazy"
+          onLoad={() => {
+            detach.current?.()
+            detach.current = attach()
+          }}
+          style={{ height: height ?? 240 }}
+          className="block w-full"
+        />
+      </div>
     </section>
   )
 }
