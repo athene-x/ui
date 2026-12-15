@@ -6,7 +6,8 @@
 //     contrast; (b) upstream's own styling fails the rule, shown by axe
 //     failing the same rule on the bare upstream component in the same state
 //     (Input, InputGroup or outline Button with a value inside an invalid
-//     upstream Field; Avatar with a fallback), in the same styles and mode.
+//     upstream Field; Avatar with a fallback; Kbd), in the same styles and
+//     mode.
 //     A failure our styling causes gets no entry.
 // Each comment names the failing selector. An entry that finds nothing any
 // more fails the smoke run, as upstream's do.
@@ -44,4 +45,8 @@ export const ownA11yExceptions: Record<string, readonly A11yException[]> = {
   // .bg-muted). A bare upstream Avatar size="sm" with an AvatarFallback fails
   // the same in every style, light only, as upstream's AvatarLight does.
   "Timeline/WithAvatars light": contrast(STYLES),
+  // (b) The key caps (kbd[data-slot=kbd], .bg-muted), default and lg. A bare
+  // upstream KbdGroup of Kbd fails the same in every style, light only, as
+  // upstream's KbdLight does; `lg` changes only the cap's height and width.
+  "Kbd/Sizes light": contrast(STYLES),
 }

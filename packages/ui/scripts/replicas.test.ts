@@ -142,35 +142,19 @@ async function storiesFiles(): Promise<string[]> {
  * `…MatchesUpstream` story when the owner's scope cut (recipe section I)
  * drops that story: badge's went in Task 1, the buttons' and inputs' in
  * Task 4, the overlays' and pickers' in Task 5, the menus' and
- * navigation's in Task 6.
+ * navigation's in Task 6, the content and layout ones' in Task 7.
  */
 const REPLICATED: readonly string[] = [
-  "components/accordion accordion Accordion AccordionItem AccordionTrigger AccordionContent",
-  "components/alert alert alertVariants Alert AlertTitle AlertDescription AlertAction",
-  "components/aspect-ratio aspect-ratio AspectRatio",
   "components/attachment attachment attachmentVariants Attachment attachmentMediaVariants AttachmentMedia AttachmentContent AttachmentTitle AttachmentDescription AttachmentActions AttachmentAction AttachmentTrigger AttachmentGroup",
-  "components/avatar avatar Avatar AvatarImage AvatarFallback AvatarBadge AvatarGroup AvatarGroupCount",
   "components/bubble bubble BubbleGroup bubbleVariants Bubble BubbleContent bubbleReactionsVariants BubbleReactions",
-  "components/card card Card CardHeader CardTitle CardDescription CardAction CardContent CardFooter",
   "components/carousel carousel CarouselContext useCarousel Carousel CarouselContent CarouselItem CarouselPrevious CarouselNext",
   "components/chart chart THEMES INITIAL_DIMENSION ChartContext useChart ChartContainer ChartStyle ChartTooltipContent ChartLegendContent getPayloadConfigFromPayload",
   "components/code-block code-block codeBlockVariants CodeBlock CodeBlockHeader CodeBlockTitle CodeBlockActions CodeBlockCopyButton CodeBlockContent codeBlockLineVariants CodeBlockLine CodeBlockFooter",
-  "components/collapsible collapsible Collapsible CollapsibleTrigger CollapsibleContent",
-  "components/empty empty Empty EmptyHeader emptyMediaVariants EmptyMedia EmptyTitle EmptyDescription EmptyContent",
-  "components/item item ItemGroup ItemSeparator itemVariants Item itemMediaVariants ItemMedia ItemContent ItemTitle ItemDescription ItemActions ItemHeader ItemFooter",
-  "components/kbd kbd Kbd KbdGroup",
   "components/marker marker markerVariants Marker MarkerIcon MarkerContent",
   "components/message-scroller message-scroller MessageScrollerProvider MessageScroller MessageScrollerViewport MessageScrollerContent MessageScrollerItem MessageScrollerButton",
   "components/message message MessageGroup Message MessageAvatar MessageContent MessageHeader MessageFooter",
-  "components/progress progress Progress ProgressTrack ProgressIndicator ProgressLabel ProgressValue",
   "components/questionnaire button buttonVariants Button",
   "components/questionnaire questionnaire Questionnaire QuestionnaireProgress QuestionnaireItem QuestionnaireTitle QuestionnaireDescription QuestionnaireChoices QuestionnaireChoice QuestionnaireChoiceDescription QuestionnaireInput QuestionnaireError QuestionnaireActions QuestionnairePrevious QuestionnaireSkip QuestionnaireNext QuestionnaireSubmit",
-  "components/resizable resizable ResizablePanelGroup ResizablePanel ResizableHandle",
-  "components/scroll-area scroll-area ScrollArea ScrollBar",
-  "components/separator separator Separator",
-  "components/skeleton skeleton Skeleton",
-  "components/spinner spinner Spinner",
-  "components/table table Table TableHeader TableBody TableFooter TableRow TableHead TableCell TableCaption",
   "components/trace collapsible Collapsible CollapsibleTrigger CollapsibleContent",
   "components/trace trace Trace TraceLine TraceIcon TraceTitle TraceDescription TraceCollapsible TraceCollapsibleTrigger TraceCollapsibleContent",
 ]
@@ -268,32 +252,17 @@ test("every copy of upstream's code in our stories matches upstream", async () =
   assert.deepEqual(problems, [])
   // The pilots each have one; a component converted later adds its own.
   for (const name of [
-    "accordion",
-    "alert",
-    "aspect-ratio",
     "attachment",
-    "avatar",
     "bubble",
     "button",
-    "card",
     "carousel",
     "chart",
     "code-block",
     "collapsible",
-    "empty",
-    "item",
-    "kbd",
     "marker",
     "message",
     "message-scroller",
-    "progress",
     "questionnaire",
-    "resizable",
-    "scroll-area",
-    "separator",
-    "skeleton",
-    "spinner",
-    "table",
     "trace",
   ]) {
     assert.ok(covered.has(name), `a replica of upstream's ${name}`)
