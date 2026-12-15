@@ -199,7 +199,8 @@ async function sourcedRuleProblems(
 /**
  * The prefixes of `take` and the classes of `drop` that match nothing in any
  * of the styles' sources: a row that names them copies what it says it does
- * not. `drop` is matched against the classes `take` leaves.
+ * not. `drop` is matched against the classes `take` leaves, and a
+ * `renameSlots` key against the classes that remain.
  */
 function filterProblems(
   styles: { ours: Record<string, string>; upstream: Record<string, string> }[],
@@ -223,6 +224,18 @@ function filterProblems(
       ...(rule.drop ?? [])
         .filter((c) => !left.includes(c))
         .map((c) => `${rule.ours}: drop ${c} matches nothing in any style`),
+      ...Object.keys(rule.renameSlots ?? {})
+        .filter(
+          (slot) =>
+            !left.some(
+              (c) =>
+                !(rule.drop ?? []).includes(c) && c.includes(`slot=${slot}]`)
+            )
+        )
+        .map(
+          (slot) =>
+            `${rule.ours}: renameSlots ${slot} renames nothing in any style`
+        ),
     ]
   })
 }
@@ -576,6 +589,35 @@ test("filterProblems reports a take or drop that matches nothing in any style", 
       ]
     ),
     ["cn-x: drop font-medium matches nothing in any style"]
+  )
+})
+
+test("filterProblems reports a renameSlots key that renames nothing", () => {
+  const rule: SourcedRule = {
+    ours: "cn-x",
+    from: "cn-y",
+    renameSlots: { "combobox-chip": "x-tag", "combobox-gone": "x-gone" },
+  }
+  const upstream = { "cn-y": "*:data-[slot=combobox-chip]:px-1 p-2" }
+  assert.deepEqual(
+    filterProblems([{ ours: {}, upstream }], [rule]),
+    ["cn-x: renameSlots combobox-gone renames nothing in any style"]
+  )
+  // A key that renames in one style only is not reported.
+  assert.deepEqual(
+    filterProblems(
+      [
+        { ours: {}, upstream: { "cn-y": "p-2" } },
+        {
+          ours: {},
+          upstream: {
+            "cn-y": "*:data-[slot=combobox-chip]:px-1 *:data-[slot=combobox-gone]:p-1",
+          },
+        },
+      ],
+      [rule]
+    ),
+    []
   )
 })
 
