@@ -514,7 +514,6 @@ function StepperTitle({
     state: { slot: "stepper-title" },
     props: mergeProps<"span">(
       {
-        id: titleId(id, step),
         "aria-current": status === "current" ? "step" : undefined,
         className: cn(
           stepperTitleVariants({
@@ -530,7 +529,9 @@ function StepperTitle({
           </>
         ),
       },
-      props
+      props,
+      // Last: the panel's `aria-labelledby` points at this id.
+      { id: titleId(id, step) }
     ),
   })
 }
@@ -584,7 +585,6 @@ function StepperTrigger({
     <button
       data-slot="stepper-trigger"
       type="button"
-      id={titleId(id, step)}
       aria-current={status === "current" ? "step" : undefined}
       disabled={disabled}
       onClick={(event) => {
@@ -592,6 +592,8 @@ function StepperTrigger({
         if (!event.defaultPrevented) setValue(step)
       }}
       {...props}
+      // After the spread: the panel's `aria-labelledby` points at this id.
+      id={titleId(id, step)}
       className={cn(
         stepperTitleVariants({ status, narrow: false }),
         stepperTriggerVariants({ disabled: itemDisabled, orientation }),

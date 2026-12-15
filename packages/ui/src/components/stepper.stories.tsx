@@ -754,6 +754,39 @@ export const NonLinear: Story = {
   }),
 }
 
+// The panel is named by the step's title through an id of ours, so an `id` a
+// caller puts on the trigger or the title must not replace it.
+export const CallerIdKeepsPanelName: Story = {
+  render: () => (
+    <Stepper linear={false} className="w-[36rem]">
+      <StepperList aria-label="Checkout">
+        <StepperItem step={0}>
+          <StepperIndicator />
+          <StepperTrigger id="my-cart">Cart</StepperTrigger>
+          <StepperSeparator />
+        </StepperItem>
+        <StepperItem step={1}>
+          <StepperIndicator />
+          <StepperTitle id="my-shipping">Shipping</StepperTitle>
+        </StepperItem>
+      </StepperList>
+      <StepperContent step={0}>Cart items</StepperContent>
+      <StepperContent step={1}>Shipping form</StepperContent>
+    </Stepper>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas, canvasElement }) => {
+    const trigger = canvas.getByRole("button", { name: "Cart" })
+    const panel = canvas.getByRole("group", { name: "Cart" })
+    await expect(trigger.id).not.toBe("my-cart")
+    await expect(panel).toHaveAttribute("aria-labelledby", trigger.id)
+    const title = canvas.getByText("Shipping", { selector: "[data-slot=stepper-title]" })
+    await expect(title.id).not.toBe("my-shipping")
+    await expect(
+      canvasElement.querySelector("[data-slot=stepper-content][data-step='1']")
+    ).toHaveAttribute("aria-labelledby", title.id)
+  }),
+}
+
 export const UnmountHidden: Story = {
   render: () => (
     <Stepper linear={false} className="w-[36rem]">
