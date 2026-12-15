@@ -138,7 +138,10 @@ interface Client {
   files: FileCheck[]
   /** Files under src/lib/athene-x the items must bring along. */
   lib?: string[]
-  /** Hooks under src/hooks/athene-x, installed by name besides the items. */
+  /**
+   * Hooks under src/hooks/athene-x that must arrive with the items through
+   * registryDependencies; they are not installed by name.
+   */
   hooks?: string[]
   /** --primary and --background in the browser, light and with .dark set. */
   colors: (tokens: Tokens) => { light: string[]; dark: string[] }
@@ -291,10 +294,7 @@ async function checkClient(
       ],
       packageDir
     )
-  await add([
-    ...client.items,
-    ...(client.hooks ?? []).map((file) => file.replace(/\.ts$/, "")),
-  ])
+  await add(client.items)
   // A second add writes the tokens CSS again; it must merge, not duplicate.
   await add(["badge"])
   await run("npm", ["install", "--no-audit", "--no-fund"], dir)
