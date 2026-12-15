@@ -69,4 +69,7 @@ test("the trigger reports the panel's state, a collapsed offcanvas panel is iner
   await expect(root).toHaveAttribute("data-state", "expanded")
   await expect(trigger).toHaveAttribute("aria-expanded", "true")
   await expect(inner).not.toHaveAttribute("inert")
+  // The control for the check above: expanded, the same button takes focus.
+  settings.focus()
+  await expect(settings).toHaveFocus()
 })

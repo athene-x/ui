@@ -52,16 +52,19 @@ export function Compact() {
 // read as a disabled option of the list.
 export function Empty() {
   return (
-    <Card className="w-80 p-0">
-      <CardContent className="p-0">
-        <Command label="Search customers">
-          <CommandInput placeholder="Search customers" />
-          <CommandList>
-            <CommandEmpty emptyLabel="No customers found" />
-          </CommandList>
-        </Command>
-      </CardContent>
-    </Card>
+    <div className="grid gap-2">
+      <p className="text-sm text-muted-foreground">Nothing matches</p>
+      <Card className="w-80 p-0">
+        <CardContent className="p-0">
+          <Command label="Search customers">
+            <CommandInput placeholder="Search customers" />
+            <CommandList>
+              <CommandEmpty emptyLabel="No customers found" />
+            </CommandList>
+          </Command>
+        </CardContent>
+      </Card>
+    </div>
   )
 }
 
@@ -69,15 +72,18 @@ export function Empty() {
 // beside the list, not in it.
 export function Loading() {
   return (
-    <Card className="w-80 p-0">
-      <CardContent className="p-0">
-        <Command label="Search orders">
-          <CommandInput placeholder="Search orders" />
-          <CommandList aria-busy="true" />
-          <CommandLoading loadingLabel="Loading orders" />
-        </Command>
-      </CardContent>
-    </Card>
+    <div className="grid gap-2">
+      <p className="text-sm text-muted-foreground">Results on their way</p>
+      <Card className="w-80 p-0">
+        <CardContent className="p-0">
+          <Command label="Search orders">
+            <CommandInput placeholder="Search orders" />
+            <CommandList aria-busy="true" />
+            <CommandLoading loadingLabel="Loading orders" />
+          </Command>
+        </CardContent>
+      </Card>
+    </div>
   )
 }
 

@@ -63,7 +63,7 @@ export function Compact() {
       <Menubar aria-label="Editor" className="w-fit">
         <MenubarMenu defaultOpen>
           <MenubarTrigger>File</MenubarTrigger>
-          <MenubarContent spacing="sm" className="w-56">
+          <MenubarContent spacing="sm" className="w-64">
             <MenubarItem>
               New tab <MenubarShortcut>⌘T</MenubarShortcut>
             </MenubarItem>
