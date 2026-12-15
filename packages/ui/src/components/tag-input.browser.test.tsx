@@ -16,7 +16,7 @@ import { box, render, settled, spyOnConsole } from "../internal/test"
 
 // The main behaviour of the tag input: typing, pasting and the keyboard add
 // and remove tags, validation refuses one, and a form submits them. Edge
-// cases the stories had were cut with the owner's scope (recipe section I).
+// cases were cut with the owner's scope (recipe section I).
 //
 // `vitest/browser`'s userEvent drives the page with real events. Its paste
 // takes no text, so a paste of text goes through Testing Library's

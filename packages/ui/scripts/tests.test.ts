@@ -1,8 +1,7 @@
 // Guards of the browser tests (src/**/*.browser.test.tsx), their helpers
 // (src/internal/test.tsx), the smoke suite (src/internal/smoke.test.tsx) and
 // our examples (src/components/*.examples.tsx). The alert and helper rules
-// are copies of the story rules in scripts/stories.test.ts, which goes with
-// Storybook.
+// came from the guards of the Storybook stories these tests replaced.
 import assert from "node:assert/strict"
 import { glob, readFile } from "node:fs/promises"
 import path from "node:path"

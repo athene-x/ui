@@ -17,7 +17,7 @@ import { render } from "../internal/test"
 // message-scroller.examples.tsx. This test keeps the a11y fix no screenshot
 // can show: upstream's primitive blurs the jump button it hides, which drops
 // the focus to the page; ours hands it to the viewport. Edge cases the
-// stories had were cut with the owner's scope (recipe section I).
+// were cut with the owner's scope (recipe section I).
 
 test("a jump button that held the focus hands it to the viewport, and one that did not leaves the focus alone", async () => {
   const { canvas } = await render(

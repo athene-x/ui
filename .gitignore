@@ -12,7 +12,6 @@ node_modules
 
 # testing
 coverage
-storybook-static/
 packages/ui/.smoke/
 packages/ui/.vitest/
 

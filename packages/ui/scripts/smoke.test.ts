@@ -47,7 +47,11 @@ test("exampleName follows vendor naming", () => {
   assert.equal(exampleName("../examples/button-example.tsx"), "Button")
   assert.equal(exampleName("input-otp-example.tsx"), "InputOtp")
   assert.equal(exampleName("../components/tag-input.examples.tsx"), "TagInput")
-  for (const file of ["button.tsx", "button.stories.tsx", "a11y-exceptions.ts"])
+  for (const file of [
+    "button.tsx",
+    "button.browser.test.tsx",
+    "a11y-exceptions.ts",
+  ])
     assert.throws(() => exampleName(file), /not an examples file/, file)
 })
 

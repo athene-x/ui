@@ -19,7 +19,7 @@ import { render } from "../internal/test"
 // keeps the a11y fix we add that no example can show: the trigger says what
 // it opens and whether it is open, a collapsed offcanvas panel leaves the tab
 // order, and the rail, kept outside it, still brings it back. Edge cases the
-// stories had were cut with the owner's scope (recipe section I).
+// were cut with the owner's scope (recipe section I).
 
 test("the trigger reports the panel's state, a collapsed offcanvas panel is inert and the rail reopens it", async () => {
   const { canvas } = await render(

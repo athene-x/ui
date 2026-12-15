@@ -13,7 +13,7 @@ import { box, render } from "../internal/test"
 // The main behaviour of the description list: terms and their details side
 // by side in two columns, stacked when the list is narrow, a grid of columns
 // when vertical, and empty details marked as not provided. Edge cases the
-// stories had were cut with the owner's scope (recipe section I).
+// were cut with the owner's scope (recipe section I).
 
 const customer = [
   ["Name", "Jane Cooper"],

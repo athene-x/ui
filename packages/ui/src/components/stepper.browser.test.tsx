@@ -24,7 +24,7 @@ import { render, spyOnConsole } from "../internal/test"
 // keyboard while later ones stay disabled, Next's onClick can keep people on
 // a step, an error marks a step, a non-linear stepper lets any step be
 // chosen, and a narrow one shows only the current step with a count. Edge
-// cases the stories had were cut with the owner's scope (recipe section I).
+// cases were cut with the owner's scope (recipe section I).
 
 const checkout = ["Cart", "Shipping", "Payment"]
 

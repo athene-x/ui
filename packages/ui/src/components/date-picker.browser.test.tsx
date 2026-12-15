@@ -17,7 +17,7 @@ import { expectClosed, render, spyOnConsole } from "../internal/test"
 // The main behaviour of the date picker: a click or the keyboard picks a
 // date, a range or a date and time in the popup, the clear button empties
 // it, a form submits the local dates, and a connected Field names and
-// describes it. Edge cases the stories had were cut with the owner's scope
+// describes it. Edge cases were cut with the owner's scope
 // (recipe section I).
 //
 // The trigger holds more than the value, so its text is matched with

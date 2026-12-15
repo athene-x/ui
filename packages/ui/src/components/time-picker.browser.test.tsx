@@ -10,7 +10,7 @@ import { render, settled } from "../internal/test"
 
 // The main behaviour of the time picker: a native time input in an
 // InputGroup, which a caller can control, limit and submit. Edge cases the
-// stories had were cut with the owner's scope (recipe section I).
+// were cut with the owner's scope (recipe section I).
 
 const groupOf = (input: Element) =>
   input.closest<HTMLElement>('[data-slot="input-group"]')!

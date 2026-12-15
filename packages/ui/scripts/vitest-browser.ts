@@ -1,6 +1,5 @@
 // What every Vitest browser project shares: vitest.config.ts (the browser
-// tests, and the Storybook projects until they go) and vitest.smoke.config.ts
-// (the all-style smoke suite).
+// tests) and vitest.smoke.config.ts (the all-style smoke suite).
 import { playwright } from "@vitest/browser-playwright"
 import type { BrowserConfigOptions } from "vitest/node"
 
@@ -46,7 +45,7 @@ export const OPTIMIZE_DEPS: string[] = [
 
 /**
  * Headless Chromium, one instance, with the network locked to localhost, at
- * the 1200 × 900 viewport Storybook's addon-vitest set for every story: below
+ * a 1200 × 900 viewport: below
  * 768px wide upstream's sidebar turns into a sheet and wide tables scroll,
  * which changes what axe finds.
  */

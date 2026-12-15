@@ -105,8 +105,7 @@ function runningAnimations(): Animation[] {
 }
 
 /**
- * Waits as Storybook's addon-a11y did before axe ran (waitForAnimations in
- * storybook/preview-api): 100ms for animations to start, then for every
+ * Waits before axe runs: 100ms for animations to start, then for every
  * running finite animation in the document, again for any started meanwhile,
  * for at most 5 seconds in all. Endless ones (a spinner) never finish and
  * are not waited for; an animation that sits running without progress

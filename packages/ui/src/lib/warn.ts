@@ -1,5 +1,5 @@
-// The messages already logged. The registry's own stories clear the set
-// between runs through this global key; nothing is exported, so a client has
+// The messages already logged. The registry's own browser tests clear the set
+// between tests through this global key; nothing is exported, so a client has
 // no reset to call by accident.
 const warned: Set<string> = ((
   globalThis as { [key: symbol]: Set<string> | undefined }

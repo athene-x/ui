@@ -1,5 +1,5 @@
 // Resolves packages/ui's cn-* style names at build time, the way an install
-// does: the same transformStyle and style map that Storybook's atheneStyle
+// does: the same transformStyle and style map that the tests' atheneStyle
 // plugin uses (packages/ui/scripts/vite-style-plugin.ts). On a .css file it
 // replaces the marker with `@source inline(...)` listing the style's classes,
 // since Tailwind reads no classes from the style sheets' @apply lists.

@@ -1,4 +1,4 @@
-// No imports: story code in the browser reads this list too.
+// No imports: code in the browser reads this list too.
 export const STYLES = [
   "vega",
   "nova",

@@ -15,7 +15,7 @@ import { box, render } from "../internal/test"
 // The main behaviour of the timeline: a list of events, each with an
 // indicator hidden from screen readers (a dot when empty, a circle around an
 // icon), the time at the end of the title's row and under it when narrow, and
-// a line joining each event to the next. Edge cases the stories had were cut
+// a line joining each event to the next. Edge cases were cut
 // with the owner's scope (recipe section I).
 
 const slot = (root: Element, name: string) =>

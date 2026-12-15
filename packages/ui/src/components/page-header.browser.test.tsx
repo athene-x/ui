@@ -13,7 +13,7 @@ import { box, render } from "../internal/test"
 // The main behaviour of the page header: the title is the page's h1, the
 // description sits under it, and the actions sit at the end of the title's
 // row, or under the description when the header is narrow. Edge cases the
-// stories had were cut with the owner's scope (recipe section I).
+// were cut with the owner's scope (recipe section I).
 
 function Header() {
   return (

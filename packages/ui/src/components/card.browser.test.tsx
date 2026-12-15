@@ -18,7 +18,7 @@ import { render } from "../internal/test"
 // This test keeps the behaviour of CardLink that no screenshot can show: its
 // cover makes the whole card the link while the card's own buttons stay on
 // top and clickable, and the card, not the link, shows keyboard focus. Edge
-// cases the stories had were cut with the owner's scope (recipe section I).
+// cases were cut with the owner's scope (recipe section I).
 
 test("a card link covers the whole card, leaves the action button clickable and puts its focus ring on the card", async () => {
   const onMore = vi.fn()

@@ -3,9 +3,6 @@ packages:
   - "packages/*"
 
 catalog:
-  "@storybook/addon-a11y": ^10.6.9
-  "@storybook/addon-vitest": ^10.6.9
-  "@storybook/react-vite": ^10.6.9
   "@tabler/icons-react": ^3.56.0
   "@tailwindcss/postcss": ^4.3.5
   "@tanstack/react-table": ^9.3.1
@@ -19,7 +16,6 @@ catalog:
   playwright: ^1.65.2
   react: 19.3.1
   react-dom: 19.3.1
-  storybook: ^10.6.9
   tailwindcss: ^4.3.5
   typescript: ^7.0.2
   vite: ^8.4.2
@@ -30,8 +26,3 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   msw: false
-
-peerDependencyRules:
-  allowedVersions:
-    # tsconfck (via Storybook's Vite plugin) only parses tsconfig; TS 7 works fine
-    tsconfck>typescript: "7"

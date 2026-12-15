@@ -16,7 +16,7 @@ import { afterEach, expect, vi } from "vitest"
 import "./test.css"
 
 export type Rendered = {
-  /** The element the test's UI is mounted in, as Storybook's canvasElement. */
+  /** The element the test's UI is mounted in. */
   container: HTMLElement
   /** Testing Library's queries bound to `container`. */
   canvas: BoundFunctions<typeof queries>
@@ -45,7 +45,7 @@ async function inAct(work: () => void) {
   }
 }
 
-/** The page decoration every test renders in (as .storybook/preview.tsx). */
+/** The page decoration every test renders in. */
 function Page({ children }: { children: React.ReactNode }) {
   return (
     <div className="bg-background p-4 font-sans text-foreground antialiased">
@@ -291,8 +291,8 @@ const EXAMPLE_TITLE = '[data-slot="example"] > div:not([data-slot])'
 
 /**
  * Axe's violations inside `context`, without the Example scaffold's title.
- * The rule set is axe's default but `region`, as Storybook's addon-a11y ran
- * it: a component rendered alone sits in no landmark. `disabledRules` is for
+ * The rule set is axe's default but `region`: a component rendered alone
+ * sits in no landmark. `disabledRules` is for
  * the smoke suite's recorded exceptions of upstream's examples only.
  */
 export async function axeViolations(

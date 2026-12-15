@@ -34,7 +34,6 @@ test("ownComponents lists our component files that upstream has no file for", as
       "button.tsx",
       "button-client.tsx",
       "timeline.tsx",
-      "timeline.stories.tsx",
       "timeline.browser.test.tsx",
       "timeline.examples.tsx",
       "timeline-client.tsx",
@@ -400,7 +399,6 @@ test("ownCodeFiles reads our components, client parts, hooks and lib", async () 
       ["src/components/button.tsx", "patched"],
       ["src/components/timeline.tsx", "a"],
       ["src/components/timeline-client.tsx", "b"],
-      ["src/components/timeline.stories.tsx", "story"],
       ["src/components/timeline.browser.test.tsx", "test"],
       ["src/components/timeline.examples.tsx", "examples"],
       ["src/hooks/use-mobile.ts", "upstream's hook"],
@@ -616,8 +614,7 @@ test("our own code reads an upstream part's data-slot only with a reason", async
 })
 
 /**
- * What an own component lacks: while stories move to browser tests, it keeps
- * its `<name>.stories.tsx` or has both `<name>.browser.test.tsx` and
+ * What an own component lacks of `<name>.browser.test.tsx` and
  * `<name>.examples.tsx`. `has` says whether a file exists.
  */
 function missingTestFiles(
@@ -626,16 +623,14 @@ function missingTestFiles(
 ): string[] {
   return components.flatMap((file) => {
     const stem = file.replace(/\.tsx$/, "")
-    if (has(`${stem}.stories.tsx`)) return []
     return [`${stem}.browser.test.tsx`, `${stem}.examples.tsx`].filter(
       (needed) => !has(needed)
     )
   })
 }
 
-test("missingTestFiles accepts stories or both test files", () => {
+test("missingTestFiles asks for both test files", () => {
   const files = new Set([
-    "src/components/a.stories.tsx",
     "src/components/b.browser.test.tsx",
     "src/components/b.examples.tsx",
     "src/components/c.browser.test.tsx",
@@ -651,6 +646,8 @@ test("missingTestFiles accepts stories or both test files", () => {
       (file) => files.has(file)
     ),
     [
+      "src/components/a.browser.test.tsx",
+      "src/components/a.examples.tsx",
       "src/components/c.examples.tsx",
       "src/components/d.browser.test.tsx",
       "src/components/d.examples.tsx",
@@ -658,7 +655,7 @@ test("missingTestFiles accepts stories or both test files", () => {
   )
 })
 
-test("every own component has tests and examples, or its stories", async () => {
+test("every own component has tests and examples", async () => {
   const components = await ownComponents()
   assert.ok(components.includes("src/components/tag-input.tsx"))
   assert.deepEqual(

@@ -1,8 +1,9 @@
-// Story name -> axe rules turned off for that story in upstream.stories.tsx.
-// Only for failures in upstream's own components or examples, which we do not
-// patch (D5): each comment names the rule, the style(s) where it fails and the
+// Smoke key (`<Name>Light`, `<Name>Dark`) -> axe rules turned off for that
+// upstream example in the smoke suite (src/internal/smoke.test.tsx). Only for
+// failures in upstream's own components or examples, which we do not patch
+// (D5): each comment names the rule, the style(s) where it fails and the
 // failing selector(s). The Example scaffold's title is excluded from axe for
-// every story in .storybook/preview.tsx, so it never appears here.
+// every render (src/internal/test.tsx), so it never appears here.
 // An exception applies only in the styles it lists.
 import { STYLES, type StyleName } from "../../scripts/styles.ts"
 

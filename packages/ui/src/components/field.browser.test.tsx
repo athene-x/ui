@@ -14,7 +14,7 @@ import { render } from "../internal/test"
 
 // Field is a wrapper: its look shows in field.examples.tsx. This test keeps
 // the behaviour our connected Field adds and no example can show: Base UI's
-// validation, wired to upstream's markup. The other stories were cut with
+// validation, wired to upstream's markup. Other cases were cut with
 // the owner's scope (recipe section I).
 
 test("a connected Field validates on blur, shows and links the matching error, and clears it once valid", async () => {

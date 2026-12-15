@@ -10,7 +10,7 @@ import { box, render, settled, spyOnConsole } from "../internal/test"
 
 // The main behaviour of the file upload: the button and a drop add files,
 // the files it refuses are listed, and a list of items follows the limit.
-// Edge cases the stories had were cut with the owner's scope (recipe
+// Edge cases were cut with the owner's scope (recipe
 // section I).
 //
 // The files are set through Testing Library's user-event, whose upload can

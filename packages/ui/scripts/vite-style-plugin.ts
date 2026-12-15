@@ -14,20 +14,19 @@ import {
 export { STYLE_CLASSES_MARKER }
 
 const src = `${path.resolve(import.meta.dirname, "../src")}${path.sep}`
-// The two sheets every rendered page loads: Storybook's, and the browser
-// tests' and smoke suite's (src/internal/test.tsx imports it).
+// The sheet every rendered page loads: the browser tests' and smoke suite's
+// (src/internal/test.tsx imports it).
 const pageSheets = [
-  path.resolve(import.meta.dirname, "../.storybook/preview.css"),
   path.resolve(import.meta.dirname, "../src/internal/test.css"),
 ]
 
 /**
- * Throws when Storybook's preview.css or the tests' test.css lacks the
- * marker: without the `@source inline(...)` it stands for, Tailwind
- * generates only the style classes that some scanned file happens to spell
- * out, and most stories and tests render half-styled without failing.
+ * Throws when the tests' test.css lacks the marker: without the
+ * `@source inline(...)` it stands for, Tailwind generates only the style
+ * classes that some scanned file happens to spell out, and most tests render
+ * half-styled without failing.
  */
-export function checkPreviewCss(file: string, code: string): void {
+export function checkPageCss(file: string, code: string): void {
   if (pageSheets.includes(file) && !code.includes(STYLE_CLASSES_MARKER)) {
     throw new Error(
       `${file} must contain ${STYLE_CLASSES_MARKER}, which atheneStyle replaces with the style's classes`
@@ -66,7 +65,7 @@ export function atheneStyle(options: {
   return {
     name: "athene-style",
     enforce: "pre",
-    // Story code reads the style (a11y exceptions are scoped per style).
+    // Test code reads the style (a11y exceptions are scoped per style).
     config: () => ({
       define: { __ATHENE_STYLE__: JSON.stringify(options.style) },
     }),
@@ -84,13 +83,13 @@ export function atheneStyle(options: {
       // Vite serves a module's last transform result before any plugin runs,
       // and no module imports the sheets, so none is invalidated for us.
       server?.moduleGraph.invalidateAll()
-      // The classes are baked into preview.css and every transformed module,
+      // The classes are baked into test.css and every transformed module,
       // so a partial HMR update would leave stale styles behind.
       server?.ws.send({ type: "full-reload" })
     },
     async transform(code, id) {
       const file = id.split("?", 1)[0] ?? id
-      checkPreviewCss(file, code)
+      checkPageCss(file, code)
       if (file.endsWith(".css") && code.includes(STYLE_CLASSES_MARKER)) {
         const list = styleClasses(await getStyleMap())
         return {

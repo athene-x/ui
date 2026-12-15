@@ -17,7 +17,7 @@ import { render } from "../internal/test"
 
 // The main behaviour of the checkbox group: its checkboxes share one array
 // value, a parent checkbox selects them all, and `horizontal` lays them in a
-// row. Edge cases the stories had were cut with the owner's scope (recipe
+// row. Edge cases were cut with the owner's scope (recipe
 // section I).
 
 const channels = [

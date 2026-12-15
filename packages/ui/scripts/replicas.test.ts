@@ -1,8 +1,8 @@
-// Our stories and browser tests show that a component used with upstream's props renders as
-// upstream's (the `…MatchesUpstream` stories) by rendering it next to a copy
-// of upstream's component. A copy does not move with the next pin, so this
-// test keeps each one equal to upstream's source. A copy sits between two
-// comments in the stories or test file:
+// A browser test can show that a component used with upstream's props
+// renders as upstream's by rendering it next to a copy of upstream's
+// component. A copy does not move with the next pin, so this test keeps each
+// one equal to upstream's source. A copy sits between two comments in the
+// test file:
 //
 //   // upstream-replica: <file> <Name> <Name> …
 //   function UpstreamName(…) { … }   (upstream's declarations, in that order)
@@ -24,7 +24,7 @@ const packageDir = path.resolve(import.meta.dirname, "..")
 const srcDir = path.join(packageDir, "src")
 
 type Replica = {
-  /** The stories file or browser test, relative to src. */
+  /** The browser test, relative to src. */
   file: string
   /** upstream/base/ui/<upstream>.tsx */
   upstream: string
@@ -36,7 +36,7 @@ type Replica = {
 const START = /^\/\/ upstream-replica: ([a-z0-9-]+)((?: [A-Za-z_$][\w$]*)+)\s*$/
 const END = /^\/\/ end upstream-replica\s*$/
 
-/** The marked copies in a stories file. Throws on an unclosed marker. */
+/** The marked copies in a test file. Throws on an unclosed marker. */
 function replicasIn(file: string, source: string): Replica[] {
   const replicas: Replica[] = []
   let open: { upstream: string; names: string[]; lines: string[] } | undefined
@@ -123,34 +123,13 @@ async function replicaProblems(
   ]
 }
 
-/** The stories files and browser tests that may hold a copy, relative to src. */
-async function storiesFiles(): Promise<string[]> {
+/** The browser tests that may hold a copy, relative to src. */
+async function testFiles(): Promise<string[]> {
   const found: string[] = []
-  for (const pattern of ["**/*.stories.tsx", "**/*.browser.test.tsx"]) {
-    for await (const f of glob(pattern, { cwd: srcDir })) {
-      if (!f.startsWith("examples/")) found.push(f.split(path.sep).join("/"))
-    }
+  for await (const f of glob("**/*.browser.test.tsx", { cwd: srcDir })) {
+    found.push(f.split(path.sep).join("/"))
   }
   return found
-}
-
-/**
- * `<file> <upstream> <Name…>` of every copy there was when stories began to
- * move to browser tests, with <file> relative to src and without its
- * `.stories.tsx` or `.browser.test.tsx`, so that a copy may move from one to
- * the other but not be lost on the way. A wrapper's copy goes only with its
- * `…MatchesUpstream` story when the owner's scope cut (recipe section I)
- * drops that story: badge's went in Task 1, the buttons' and inputs' in
- * Task 4, the overlays' and pickers' in Task 5, the menus' and
- * navigation's in Task 6, the content and layout ones' in Task 7, and the
- * chat, code and media ones' in Task 8, which left none.
- */
-const REPLICATED: readonly string[] = []
-
-/** The REPLICATED form of a copy found in `file`. */
-function replicatedEntry(replica: Replica): string {
-  const stem = replica.file.replace(/\.(?:stories|browser\.test)\.tsx$/, "")
-  return [stem, replica.upstream, ...replica.names].join(" ")
 }
 
 const UPSTREAM_BADGE = `import { cva } from "class-variance-authority"
@@ -184,13 +163,13 @@ function UpstreamBadge({ className, variant = "default", ...props }) {
 `
 
 test("a copy matches upstream's source when only the names differ", async () => {
-  const [replica] = replicasIn("x.stories.tsx", COPY)
+  const [replica] = replicasIn("x.browser.test.tsx", COPY)
   assert.deepEqual(replica!.names, ["badgeVariants", "Badge"])
   assert.deepEqual(await replicaProblems(replica!, UPSTREAM_BADGE), [])
 })
 
 test("a copy no longer matches when upstream changes a class", async () => {
-  const [replica] = replicasIn("x.stories.tsx", COPY)
+  const [replica] = replicasIn("x.browser.test.tsx", COPY)
   const problems = await replicaProblems(
     replica!,
     UPSTREAM_BADGE.replace("cn-badge inline-flex", "cn-badge inline-grid")
@@ -202,7 +181,7 @@ test("a copy no longer matches when upstream changes a class", async () => {
 
 test("a copy names declarations upstream has", async () => {
   const [replica] = replicasIn(
-    "x.stories.tsx",
+    "x.browser.test.tsx",
     COPY.replace("badgeVariants Badge", "badgeVariants Badge BadgeGroup")
   )
   assert.deepEqual(await replicaProblems(replica!, UPSTREAM_BADGE), [
@@ -210,9 +189,9 @@ test("a copy names declarations upstream has", async () => {
   ])
 })
 
-test("every copy of upstream's code in our stories matches upstream", async () => {
+test("every copy of upstream's code in our browser tests matches upstream", async () => {
   const problems: string[] = []
-  for (const file of await storiesFiles()) {
+  for (const file of await testFiles()) {
     const source = await readFile(path.join(srcDir, file), "utf8")
     const replicas = replicasIn(file, source)
     for (const replica of replicas) {
@@ -236,29 +215,4 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     }
   }
   assert.deepEqual(problems, [])
-})
-
-test("replicatedEntry ignores whether the copy sits in stories or a test", () => {
-  const [replica] = replicasIn("components/badge.browser.test.tsx", COPY)
-  assert.equal(
-    replicatedEntry(replica!),
-    "components/badge badge badgeVariants Badge"
-  )
-  const [story] = replicasIn("components/badge.stories.tsx", COPY)
-  assert.equal(replicatedEntry(story!), replicatedEntry(replica!))
-})
-
-test("replica coverage does not shrink", async () => {
-  const found = new Set<string>()
-  for (const file of await storiesFiles()) {
-    const source = await readFile(path.join(srcDir, file), "utf8")
-    for (const replica of replicasIn(file, source)) {
-      found.add(replicatedEntry(replica))
-    }
-  }
-  assert.deepEqual(
-    REPLICATED.filter((entry) => !found.has(entry)),
-    [],
-    "a copy of upstream's code that a story had is in no story or test"
-  )
 })

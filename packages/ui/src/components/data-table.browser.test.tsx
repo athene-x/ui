@@ -37,7 +37,7 @@ import { render } from "../internal/test"
 // footer pages, checkboxes select rows, a clickable row opens by click or
 // Enter, a right click opens the row's menu, numbered pagination jumps to a
 // page, and a server feature set without selection (a list layer's) still
-// types and renders. Edge cases the stories had were cut with the owner's
+// types and renders. Edge cases were cut with the owner's
 // scope (recipe section I).
 
 const features = tableFeatures({

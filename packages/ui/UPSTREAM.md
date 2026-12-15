@@ -56,7 +56,7 @@ script adds files but never deletes any), for example
    - `package.json` dependencies: every package the components import, at the
      version upstream's `_registry.ts` items ask for (for example
      `recharts@3.8.0`), then `pnpm install`. The built items carry upstream's
-     `dependencies` as they are; `package.json` is what Storybook, the tests
+     `dependencies` as they are; `package.json` is what the tests, the demo app
      and the typecheck use.
    - `shadcn` stays pinned to one exact version. If the new styles need a
      newer CLI, update it on purpose and check `CLI_NAMES` in
@@ -69,13 +69,12 @@ script adds files but never deletes any), for example
    ```
 
 5. Merge each file into `src/` with `git merge-file` (base `$B`, ours `src/`,
-   theirs `$N`). A file new upstream is copied. `examples/upstream.stories.tsx`
-   is generated, so it is copied, not merged. A file upstream removed is
+   theirs `$N`). A file new upstream is copied. A file upstream removed is
    reported: delete it from `src/` along with anything that uses it.
 
    ```sh
    (cd $N && find . -type f) | while read -r f; do
-     if [ "$f" = ./examples/upstream.stories.tsx ] || [ ! -e "$B/$f" ]; then
+     if [ ! -e "$B/$f" ]; then
        cp "$N/$f" "src/$f"
      else
        git merge-file "src/$f" "$B/$f" "$N/$f" || echo "conflict: src/$f"
@@ -90,11 +89,12 @@ script adds files but never deletes any), for example
    upstream made unnecessary, add one for each new change with its reason.
 
 6. Re-derive the axe exceptions. `src/examples/a11y-exceptions.ts` turns off
-   rules per story and per style, only for failures in upstream's own
-   components and examples. Empty the `a11yExceptions` object, run every
-   story test (`pnpm exec vitest run`), and add back one entry per failing
-   story with the styles where it fails and a comment naming the rule, the
-   styles and the failing selectors.
+   rules per example key (`<Name>Light`, `<Name>Dark`) and per style, only
+   for failures in upstream's own components and examples. Empty the
+   `a11yExceptions` object, run the smoke suite (`pnpm test:smoke`, every
+   example in all 8 styles), and add back one entry per failing key with the
+   styles where it fails and a comment naming the rule, the styles and the
+   failing selectors. The suite also fails on an entry that no longer fails.
 
 7. Verify, from the repo root (`cd ../..`):
 
@@ -167,7 +167,8 @@ whether it starts with `"use client"`. They are not under Patches: there is no
 upstream file to stay additive to, merge with or compare with. The guards
 treat them like the files we patch. `scripts/own.test.ts` fails when this list
 differs from the `src/components/*.tsx` files that `upstream/base/ui` has no
-file of the same name for (stories, type tests and client parts aside), when
+file of the same name for (type tests, browser tests, examples and client
+parts aside), when
 one of them is not a `registry.json` item of its own (`registry:ui`, that one
 file), and when one reuses a name upstream already uses: an item name, an
 export, a `data-slot` named `<name>` or `<name>-*`, or a `cn-<name>*` style

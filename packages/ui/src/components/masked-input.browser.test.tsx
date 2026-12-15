@@ -11,7 +11,7 @@ import { render } from "../internal/test"
 
 // The main behaviour of the masked input: typing, editing and pasting follow
 // the mask, the caller gets the raw value, and a form submits the masked
-// one. Edge cases the stories had were cut with the owner's scope (recipe
+// one. Edge cases were cut with the owner's scope (recipe
 // section I).
 //
 // `vitest/browser`'s userEvent drives the page with real events. Its paste

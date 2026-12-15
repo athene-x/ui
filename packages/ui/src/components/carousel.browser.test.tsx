@@ -16,8 +16,8 @@ import { render } from "../internal/test"
 // This test keeps the a11y fix no screenshot can show: upstream disables an
 // arrow once it cannot scroll, so the browser drops its focus to the page,
 // where the carousel's arrow keys no longer reach. Ours stays focusable
-// (aria-disabled) and looks as disabled as upstream's. Edge cases the stories
-// had were cut with the owner's scope (recipe section I).
+// (aria-disabled) and looks as disabled as upstream's. Edge cases
+// were cut with the owner's scope (recipe section I).
 
 /** Whether most of the slide is inside the carousel's viewport. */
 function inView(slide: Element) {

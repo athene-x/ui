@@ -4,7 +4,7 @@ A Next.js app that uses the components from `packages/ui` straight from source.
 
 ## Style
 
-The components carry shadcn's `cn-*` style names. As with an install, they are resolved at build time to one of shadcn's styles. `style-loader.mjs` runs packages/ui's own transform (the one Storybook uses) over `packages/ui/src` and adds that style's classes to Tailwind. The `STYLE` environment variable picks the style for a dev server or a build:
+The components carry shadcn's `cn-*` style names. As with an install, they are resolved at build time to one of shadcn's styles. `style-loader.mjs` runs packages/ui's own transform (the one its browser tests use) over `packages/ui/src` and adds that style's classes to Tailwind. The `STYLE` environment variable picks the style for a dev server or a build:
 
 ```sh
 pnpm --filter web dev                # nova, the default
@@ -20,7 +20,7 @@ Turbopack keeps transforms in a cache on disk that survives restarts and does no
 rm -rf apps/web/.next/dev/cache apps/web/.next/cache/turbopack
 ```
 
-Unlike an install, the names the shadcn CLI resolves itself (`cn-font-heading`, `cn-rtl-flip`, `cn-menu-target`, `cn-menu-translucent`, `cn-logical-sides`) stay unresolved, as in Storybook and the tests.
+Unlike an install, the names the shadcn CLI resolves itself (`cn-font-heading`, `cn-rtl-flip`, `cn-menu-target`, `cn-menu-translucent`, `cn-logical-sides`) stay unresolved, as in the tests.
 
 Light and dark mode switch at runtime from the header.
 

@@ -11,8 +11,6 @@
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "test": "vitest run && node --test scripts/*.test.ts",
     "test:smoke": "node scripts/smoke.ts",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build",
     "registry:build": "node scripts/build-registry.ts",
     "registry:test": "node scripts/test-registry.ts",
     "upstream:compare": "node scripts/compare-upstream.ts",
@@ -46,9 +44,6 @@
     "react-dom": "^19"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "catalog:",
-    "@storybook/addon-vitest": "catalog:",
-    "@storybook/react-vite": "catalog:",
     "@tailwindcss/postcss": "catalog:",
     "@testing-library/dom": "10.4.2",
     "@testing-library/user-event": "14.6.13",
@@ -64,7 +59,6 @@
     "playwright": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "storybook": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

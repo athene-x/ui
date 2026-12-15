@@ -11,7 +11,7 @@ import { render, spyOnConsole } from "../internal/test"
 // Button is a wrapper: its look shows in button.examples.tsx. These two tests
 // keep the behaviour we add that no example can show: `loading` blocks the
 // button and announces itself, and `render` keeps a link a link. Edge cases
-// the stories had were cut with the owner's scope (recipe section I).
+// were cut with the owner's scope (recipe section I).
 
 function SaveButton({ onSave }: { onSave: () => void }) {
   const [loading, setLoading] = useState(false)

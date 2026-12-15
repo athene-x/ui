@@ -475,20 +475,18 @@ test("our items list the packages they import", async () => {
   )
 })
 
-/** The paths of registry items that are test, example or story files. */
+/** The paths of registry items that are test or example files. */
 function shippedTestFiles(
   items: readonly { name: string; files?: readonly { path: string }[] }[]
 ): string[] {
   return items.flatMap((item) =>
     (item.files ?? [])
-      .filter((file) =>
-        /\.(browser\.test|examples|stories)\.tsx$/.test(file.path)
-      )
+      .filter((file) => /\.(?:test|examples)\.tsx?$/.test(file.path))
       .map((file) => `${item.name}: ${file.path}`)
   )
 }
 
-test("shippedTestFiles finds a test, an example and a story file", () => {
+test("shippedTestFiles finds a test and an example file", () => {
   assert.deepEqual(
     shippedTestFiles([
       {
@@ -497,7 +495,7 @@ test("shippedTestFiles finds a test, an example and a story file", () => {
           { path: "src/components/x.tsx" },
           { path: "src/components/x.browser.test.tsx" },
           { path: "src/components/x.examples.tsx" },
-          { path: "src/components/x.stories.tsx" },
+          { path: "src/internal/smoke.test.tsx" },
           { path: "src/lib/examples.ts" },
         ],
       },
@@ -505,12 +503,12 @@ test("shippedTestFiles finds a test, an example and a story file", () => {
     [
       "x: src/components/x.browser.test.tsx",
       "x: src/components/x.examples.tsx",
-      "x: src/components/x.stories.tsx",
+      "x: src/internal/smoke.test.tsx",
     ]
   )
 })
 
-test("no item ships a test, example or story file", async () => {
+test("no item ships a test or example file", async () => {
   const registry = JSON.parse(
     await readFile(path.join(import.meta.dirname, "../registry.json"), "utf8")
   ) as { items: { name: string; files?: { path: string }[] }[] }

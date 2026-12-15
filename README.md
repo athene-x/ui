@@ -2,7 +2,7 @@
 
 A React component library built on [Base UI](https://base-ui.com) and Tailwind CSS v4, served as a [shadcn](https://ui.shadcn.com) registry.
 
-- `packages/ui`: the components, hooks, tokens and themes (`@athene-x/ui`), with Storybook.
+- `packages/ui`: the components, hooks, tokens and themes (`@athene-x/ui`), with their browser tests and examples.
 - `apps/web`: a Next.js demo app that uses the components and serves the registry.
 
 ## Using components
@@ -17,7 +17,7 @@ Other projects install components from the registry (see [Registry](#registry)).
 
 ## Components
 
-77 components, each with stories in `packages/ui/src/components/<name>.stories.tsx`.
+77 components. Their examples render in the demo app's gallery (see [Tests and examples](#tests-and-examples)).
 
 | Group                 | Components                                                                                                                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -210,14 +210,22 @@ pnpm format   # let oxfmt fix formatting and sort imports
 
 Each package also has its own `pnpm check`. Lint rules live in `.oxlintrc.json` and formatting in `.oxfmtrc.json` at the root. oxfmt also sorts imports: packages first, then `@athene-x/ui`, then the app's `@/` imports, then relative ones. Shared dependency versions live in the `catalog:` in `pnpm-workspace.yaml`.
 
-## Storybook and tests
+## Tests and examples
 
-Storybook lives in `packages/ui`. Put each story next to its component (`button.stories.tsx` beside `button.tsx`). A story's `play` function is also its test: `@storybook/addon-vitest` runs every story in headless Chromium.
+`packages/ui` tests with Vitest browser mode in headless Chromium (Playwright), with the network locked to localhost:
+
+- **Browser tests** (`src/**/*.browser.test.tsx`, Vitest project `browser`) check the behaviour of our own logic in the `nova` style, such as a tag input adding a tag or a data table sorting. They run in `pnpm check`. Shared helpers (`render`, `expectNoAxeViolations`, …) live in `src/internal/test.tsx`.
+- **Examples** (`src/components/<name>.examples.tsx`) are plain components with no test code: what a docs page shows, each use and variant. shadcn's own examples are vendored in `src/examples/<name>-example.tsx`.
+- **Smoke suite** (`vitest.smoke.config.ts`) renders every example, ours and shadcn's, in all 8 styles, light and dark, runs axe on each and takes a screenshot. It is not part of `pnpm check`; run it at the end of a milestone. It writes a contact sheet, `packages/ui/.smoke/index.html`, a row per example and a column per style. Axe exceptions for shadcn's examples live in `src/examples/a11y-exceptions.ts`.
+- **Gallery**: the demo app shows every component's examples at `/components`, in the style `STYLE` names (see `apps/web/README.md`).
 
 ```bash
 pnpm --filter @athene-x/ui exec playwright install chromium   # once per machine
-pnpm --filter @athene-x/ui storybook                          # http://localhost:6006
-pnpm test                                                      # run stories as tests
+pnpm check                                                     # includes the browser tests
+pnpm --filter @athene-x/ui exec vitest run --project browser   # the browser tests alone
+pnpm --filter @athene-x/ui test:smoke                          # every example, every style; writes .smoke/index.html
+pnpm --filter @athene-x/ui test:smoke --project smoke:nova -t "Badge/"   # part of it
+STYLE=lyra pnpm --filter web dev                               # gallery at http://localhost:3000/components
 ```
 
 ## Themes

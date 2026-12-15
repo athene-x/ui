@@ -1,6 +1,6 @@
 @import "../styles/globals.css";
 
-/* The page sheet of the browser tests and the smoke suite (imported by test.tsx), as .storybook/preview.css is Storybook's. Tailwind's automatic source detection scans the whole package. legacy/ (the old components, kept for reference) and upstream/ (shadcn's style sheets) would add classes no src component uses, which can hide a style class that is missing. Paths are relative to this file. */
+/* The page sheet of the browser tests and the smoke suite (imported by test.tsx). Tailwind's automatic source detection scans the whole package. legacy/ (the old components, kept for reference) and upstream/ (shadcn's style sheets) would add classes no src component uses, which can hide a style class that is missing. Paths are relative to this file. */
 @source not "../../legacy";
 @source not "../../upstream";
 

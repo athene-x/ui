@@ -20,7 +20,7 @@ import { expectClosed, render } from "../internal/test"
 // AlertDialog is a wrapper: its look shows in alert-dialog.examples.tsx. This
 // test keeps the behaviour we add that no example can show: an action whose
 // onClick returns a promise holds the dialog open, loading, until it settles.
-// Edge cases the stories had were cut with the owner's scope (recipe
+// Edge cases were cut with the owner's scope (recipe
 // section I).
 
 test("an action that returns a promise loads and blocks Cancel and Escape until it resolves, then closes", async () => {

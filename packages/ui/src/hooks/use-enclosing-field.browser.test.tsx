@@ -19,7 +19,7 @@ import { render, spyOnConsole } from "../internal/test"
 // The main behaviour of the hook: a control Base UI does not wire reads its
 // Field's label, description, error, invalid and disabled, from a plain Field
 // with the caller's ids or from a connected one, and follows them as they
-// change. Edge cases the stories had were cut with the owner's scope (recipe
+// change. Edge cases were cut with the owner's scope (recipe
 // section I).
 
 /** A control Base UI does not wire, which takes everything from the hook. */

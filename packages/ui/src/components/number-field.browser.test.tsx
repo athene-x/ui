@@ -9,7 +9,7 @@ import { box, render, settled } from "../internal/test"
 
 // The main behaviour of the number field: the steppers, the keys and typing
 // change the number within its bounds, in the caller's locale and format,
-// and a form submits it. Edge cases the stories had were cut with the
+// and a form submits it. Edge cases were cut with the
 // owner's scope (recipe section I).
 
 const groupOf = (input: Element) =>
