@@ -122,3 +122,7 @@ Passing tests do not prove the look: Storybook's accordion `InCard` story passes
 - Known look bug to carry over, not fix here: accordion `InCard` badge with `ms-auto` floats mid-row (recorded for the owner).
 
 Owner approved removal on 2026-12-15 ("ขอร้องล่ะ เอามันออก").
+
+## Scope cut (owner, 2026-12-15)
+
+"ไม่ต้องใส่ test ครอบคลุมกรณีแปลกพวกนั้น เอาแบบที่ shadcn แสดงพอ": examples show what a shadcn docs page shows; browser tests cover only the main behaviour of our own components; edge-case story tests are dropped, not ported; wrappers get examples only. This replaces Goal 2's "every behaviour of ours stays tested" and the first anti-goal.
