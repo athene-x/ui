@@ -19,7 +19,7 @@ import {
 } from "@athene-x/ui/components/page-header"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-import { inDark, referencePlay } from "../internal/story"
+import { box, inDark, referencePlay } from "../internal/story"
 
 const meta = {
   title: "Components/PageHeader",
@@ -28,10 +28,6 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
-
-function box(element: Element) {
-  return element.getBoundingClientRect()
-}
 
 export const TitleOnly: Story = {
   render: () => (

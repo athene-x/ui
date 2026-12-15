@@ -78,6 +78,7 @@ import {
   parkPointer,
   referencePlay,
   releasePointer,
+  settled,
   snapshot,
 } from "../internal/story"
 
@@ -405,9 +406,7 @@ export const DialogInWorkspace: Story = {
       '[data-slot="dialog-overlay"]'
     )
     await expect(overlay).toBeInTheDocument()
-    await Promise.all(
-      overlay!.getAnimations().map((animation) => animation.finished)
-    )
+    await settled(overlay!)
     await expect(overlay).toBeVisible()
     await userEvent.keyboard("{Escape}")
     await expectClosed()

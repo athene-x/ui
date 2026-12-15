@@ -14,7 +14,13 @@ import { Input } from "@athene-x/ui/components/input"
 import { MaskedInput } from "@athene-x/ui/components/masked-input"
 import { applyMask, isValidThaiId, masks, unmask } from "@athene-x/ui/lib/mask"
 
-import { inDark, referencePlay, silenceWarnings, wait } from "../internal/story"
+import {
+  inDark,
+  referencePlay,
+  settled,
+  silenceWarnings,
+  wait,
+} from "../internal/story"
 
 const meta = {
   title: "Components/MaskedInput",
@@ -528,11 +534,6 @@ export const LiteralDigits: Story = {
     await expect(branch).toHaveValue("00-45")
     await expect(literalChange).toHaveBeenLastCalledWith("045")
   }),
-}
-
-/** Waits for the transitions running on `element`, so that colours are final. */
-async function settled(element: Element) {
-  await Promise.all(element.getAnimations().map((motion) => motion.finished))
 }
 
 const controlSizes = ["default", "lg"] as const

@@ -20,8 +20,10 @@ import {
 import { TagInput } from "@athene-x/ui/components/tag-input"
 
 import {
+  box,
   inDark,
   referencePlay,
+  settled,
   silenceWarnings,
   spyOnConsole,
 } from "../internal/story"
@@ -34,7 +36,6 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const box = (element: Element) => element.getBoundingClientRect()
 const rootsOf = (root: HTMLElement) => [
   ...root.querySelectorAll<HTMLElement>("[data-slot=tag-input]"),
 ]
@@ -44,11 +45,6 @@ const tagsOf = (root: HTMLElement) =>
   )
 const announcer = (root: HTMLElement) =>
   root.querySelector("[data-slot=tag-input-announcer]")!
-
-/** Waits for the transitions running on `element`, so that colours are final. */
-async function settled(element: Element) {
-  await Promise.all(element.getAnimations().map((motion) => motion.finished))
-}
 
 /** What a root shows for rest, focus and invalid: borders, ring and fill. */
 function look(element: Element) {

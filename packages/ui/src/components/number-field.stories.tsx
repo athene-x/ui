@@ -19,8 +19,10 @@ import { NumberField } from "@athene-x/ui/components/number-field"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
 import {
+  box,
   inDark,
   referencePlay,
+  settled,
   silenceWarnings,
   spyOnConsole,
 } from "../internal/story"
@@ -36,12 +38,6 @@ const groupOf = (input: Element) =>
   input.closest<HTMLElement>('[data-slot="input-group"]')!
 const rootOf = (input: Element) =>
   input.closest<HTMLElement>('[data-slot="number-field"]')!
-const box = (element: Element) => element.getBoundingClientRect()
-
-/** Waits for the transitions running on `element`, so that colours are final. */
-async function settled(element: Element) {
-  await Promise.all(element.getAnimations().map((motion) => motion.finished))
-}
 
 const sizes = ["default", "lg"] as const
 

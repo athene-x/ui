@@ -25,6 +25,19 @@ export function wait(ms: number) {
 }
 
 /**
+ * Waits for the animations and transitions running on `element` itself (not
+ * on the elements inside it), so that its colours are final.
+ */
+export async function settled(element: Element): Promise<void> {
+  await Promise.all(element.getAnimations().map((motion) => motion.finished))
+}
+
+/** The element's border box, relative to the viewport. */
+export function box(element: Element): DOMRect {
+  return element.getBoundingClientRect()
+}
+
+/**
  * Forgets the messages `warnOnce` has logged, so a story that expects a
  * warning sees it whatever ran before, and again when it runs twice. The set
  * lives under a global symbol (src/lib/warn.ts) rather than an export, so
@@ -84,11 +97,11 @@ export function snapshot(root: HTMLElement): Snapshot {
     const style = getComputedStyle(part)
     const values: Record<string, string> = {}
     for (const name of style) values[name] = style.getPropertyValue(name)
-    const box = part.getBoundingClientRect()
+    const rect = part.getBoundingClientRect()
     return {
       tag: part.tagName,
       slot: part.dataset.slot,
-      box: [box.x - origin.x, box.y - origin.y, box.width, box.height].map(
+      box: [rect.x - origin.x, rect.y - origin.y, rect.width, rect.height].map(
         Math.round
       ),
       values,

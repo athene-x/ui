@@ -681,7 +681,7 @@ function AddMatrix() {
   return null
 }
 
-async function settled(count: number) {
+async function toastsSettled(count: number) {
   const viewport = await screen.findByRole("region")
   await waitFor(() =>
     expect(viewport.querySelectorAll("[data-slot=toast]")).toHaveLength(count)
@@ -707,7 +707,7 @@ export const Matrix: Story = {
     </StoryToaster>
   ),
   // Not a check of behaviour: axe must not read a toast while it fades in.
-  play: () => settled(matrix.length),
+  play: () => toastsSettled(matrix.length),
 }
 export const MatrixDark = inDark(Matrix)
 
@@ -751,7 +751,7 @@ export const ToastMatchesUpstream: Story = {
   play: async ({ canvas, canvasElement }) => {
     const read = async () => {
       await userEvent.click(canvas.getByRole("button", { name: "Add" }))
-      await settled(compared.length)
+      await toastsSettled(compared.length)
       const viewport = screen.getByRole("region", { name: "Notifications" })
       const result = {
         names: attributeNames(viewport),

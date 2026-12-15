@@ -29,6 +29,7 @@ import {
 import { TraceLine } from "@athene-x/ui/components/trace"
 
 import {
+  box,
   inDark,
   referencePlay,
   silenceWarnings,
@@ -46,7 +47,6 @@ type Story = StoryObj<typeof meta>
 
 const checkout = ["Cart", "Shipping", "Payment"]
 
-const box = (element: Element) => element.getBoundingClientRect()
 const dataNames = (element: Element) =>
   element
     .getAttributeNames()

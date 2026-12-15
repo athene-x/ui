@@ -21,8 +21,10 @@ import {
 } from "@athene-x/ui/components/file-upload"
 
 import {
+  box,
   inDark,
   referencePlay,
+  settled,
   silenceWarnings,
   spyOnConsole,
 } from "../internal/story"
@@ -36,7 +38,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const MB = 1024 * 1024
-const box = (element: Element) => element.getBoundingClientRect()
 
 function file(name: string, bytes: number, type: string) {
   return new File([new Uint8Array(bytes)], name, { type })
@@ -51,11 +52,6 @@ const inputOf = (root: HTMLElement) =>
   root.querySelector<HTMLInputElement>("input[type=file]")!
 const contentOf = (zone: Element) =>
   zone.querySelector<HTMLElement>("[data-slot=file-upload-content]")!
-
-/** Waits for the transitions running on `element`, so that colours are final. */
-async function settled(element: Element) {
-  await Promise.all(element.getAnimations().map((motion) => motion.finished))
-}
 
 /** What a zone shows for rest, drag and invalid: the border and the fill. */
 function look(element: Element) {

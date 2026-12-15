@@ -19,7 +19,7 @@ import {
   TabsTrigger,
 } from "@athene-x/ui/components/tabs"
 
-import { inDark, referencePlay } from "../internal/story"
+import { inDark, referencePlay, settled } from "../internal/story"
 
 const meta = {
   title: "Components/Direction",
@@ -211,9 +211,7 @@ export const PopupSide: Story = {
     const trigger = canvas.getByRole("button", { name: "التفاصيل" })
     await userEvent.click(trigger)
     const panel = await screen.findByRole("dialog", { name: "تفاصيل العميل" })
-    await Promise.all(
-      panel.getAnimations().map((animation) => animation.finished)
-    )
+    await settled(panel)
     await expect(getComputedStyle(panel).direction).toBe("rtl")
     const positioner = panel.parentElement!
     await expect(positioner).toHaveAttribute("data-side", "inline-end")

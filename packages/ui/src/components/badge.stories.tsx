@@ -14,6 +14,7 @@ import {
   parkPointer,
   referencePlay,
   releasePointer,
+  settled,
   silenceWarnings,
   snapshot,
 } from "../internal/story"
@@ -455,7 +456,7 @@ export const HoveredSolidLink: Story = {
     await waitFor(() =>
       expect(getComputedStyle(link).backgroundColor).not.toBe(resting)
     )
-    await Promise.all(link.getAnimations().map((motion) => motion.finished))
+    await settled(link)
   },
 }
 

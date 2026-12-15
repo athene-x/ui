@@ -258,3 +258,61 @@ test("stories wait for an alert to leave", async () => {
     'write await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())'
   )
 })
+
+/**
+ * The `"<line>: <name>"` of each of `names` declared again at column 0 of a
+ * source, as `function`, `async function` or `const <name> =`: a story file
+ * imports the helpers src/internal/story.ts exports instead of keeping a
+ * copy. Lines are counted in the source as written; declarations inside a
+ * story (indented) are not this rule's.
+ */
+function topLevelRedefinitions(
+  source: string,
+  names: readonly string[]
+): string[] {
+  const found: string[] = []
+  for (const [index, line] of source.split("\n").entries()) {
+    const name = /^(?:(?:async )?function (\w+)|const (\w+) =)/.exec(line)
+    const declared = name?.[1] ?? name?.[2]
+    if (declared && names.includes(declared)) {
+      found.push(`${index + 1}: ${declared}`)
+    }
+  }
+  return found
+}
+
+test("topLevelRedefinitions finds a shared helper written again at the top level", () => {
+  assert.deepEqual(
+    topLevelRedefinitions("async function settled(e) {}", ["settled"]),
+    ["1: settled"]
+  )
+  assert.deepEqual(
+    topLevelRedefinitions("  const box = el.getBoundingClientRect()", ["box"]),
+    []
+  )
+  assert.deepEqual(
+    topLevelRedefinitions('import { box, settled } from "../internal/story"', [
+      "box",
+      "settled",
+    ]),
+    []
+  )
+})
+
+test("stories do not redefine a shared helper", async () => {
+  const helpers = await readFile(path.join(srcDir, "internal/story.ts"), "utf8")
+  const names = [
+    ...helpers.matchAll(/export (?:async )?function (\w+)/g),
+    ...helpers.matchAll(/export const (\w+)/g),
+  ].map((match) => match[1]!)
+  assert.ok(names.includes("settled") && names.includes("box"))
+  const stories = await files("**/*.stories.tsx")
+  assert.ok(stories.includes("components/stepper.stories.tsx"))
+  const found: string[] = []
+  for (const f of stories) {
+    const source = await readFile(path.join(srcDir, f), "utf8")
+    for (const at of topLevelRedefinitions(source, names))
+      found.push(`${f}:${at}`)
+  }
+  assert.deepEqual(found, [], "import it from src/internal/story.ts instead")
+})

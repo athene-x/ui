@@ -19,7 +19,7 @@ import {
 } from "@athene-x/ui/components/timeline"
 import { TraceLine } from "@athene-x/ui/components/trace"
 
-import { inDark, referencePlay } from "../internal/story"
+import { box, inDark, referencePlay } from "../internal/story"
 
 const meta = {
   title: "Components/Timeline",
@@ -29,7 +29,6 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const box = (element: Element) => element.getBoundingClientRect()
 const dataNames = (element: Element) =>
   element
     .getAttributeNames()

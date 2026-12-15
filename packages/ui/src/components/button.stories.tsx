@@ -16,6 +16,7 @@ import {
   parkPointer,
   referencePlay,
   releasePointer,
+  settled,
   silenceWarnings,
   snapshot,
   spyOnConsole,
@@ -793,7 +794,7 @@ function hovered(variant: "success" | "brand"): Story {
       await waitFor(() =>
         expect(getComputedStyle(button).backgroundColor).not.toBe(resting)
       )
-      await Promise.all(button.getAnimations().map((motion) => motion.finished))
+      await settled(button)
     },
   }
 }

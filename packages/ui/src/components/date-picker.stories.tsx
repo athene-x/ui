@@ -25,9 +25,11 @@ import {
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
 import {
+  box,
   expectClosed,
   inDark,
   referencePlay,
+  settled,
   silenceWarnings,
   spyOnConsole,
   wait,
@@ -60,18 +62,12 @@ const dayLabels: CalendarLabels = {
     `${date.getDate()}, ${labelDayButton(date, modifiers, options, dateLib)}`,
 }
 
-const box = (element: Element) => element.getBoundingClientRect()
 const rootOf = (trigger: HTMLElement) =>
   trigger.closest<HTMLElement>("[data-slot=date-picker]")!
 const valueOf = (trigger: HTMLElement) =>
   trigger.querySelector<HTMLElement>("[data-slot=date-picker-value]")!
 const clearOf = (trigger: HTMLElement) =>
   rootOf(trigger).querySelector<HTMLElement>("[data-slot=date-picker-clear]")!
-
-/** Waits for the transitions running on `element`, so that colours are final. */
-async function settled(element: Element) {
-  await Promise.all(element.getAnimations().map((motion) => motion.finished))
-}
 
 /** What a trigger shows for rest, focus and invalid: borders, ring and fill. */
 function look(element: Element) {

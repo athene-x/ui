@@ -19,7 +19,7 @@ import {
 import { Item, ItemTitle } from "@athene-x/ui/components/item"
 import { Skeleton } from "@athene-x/ui/components/skeleton"
 
-import { inDark, REFERENCE_STYLE, referencePlay } from "../internal/story"
+import { box, inDark, REFERENCE_STYLE, referencePlay } from "../internal/story"
 
 const meta = {
   title: "Components/DescriptionList",
@@ -48,8 +48,6 @@ function Customer(props: React.ComponentProps<typeof DescriptionList>) {
     </DescriptionList>
   )
 }
-
-const box = (element: Element) => element.getBoundingClientRect()
 
 export const Horizontal: Story = {
   render: () => (

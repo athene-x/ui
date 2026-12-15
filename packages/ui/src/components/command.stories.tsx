@@ -34,6 +34,7 @@ import {
   expectSameSnapshot,
   inDark,
   referencePlay,
+  settled,
   snapshot,
 } from "../internal/story"
 
@@ -354,9 +355,7 @@ export const DialogProps: Story = {
     const trigger = button("Open palette")
     const opened = async () => {
       const popup = await screen.findByRole("dialog", { name: "ไปที่หน้า" })
-      await Promise.all(
-        popup.getAnimations().map((animation) => animation.finished)
-      )
+      await settled(popup)
       return popup
     }
     const close = async () => {
