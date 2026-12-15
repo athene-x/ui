@@ -75,12 +75,23 @@ function look(element: Element) {
   }
 }
 
+/**
+ * Waits for the popup to be shown with focus in its calendar. Until then it
+ * may not take a click or Escape yet: the dialog node appears before it fades
+ * in and before its dismiss listeners and focus are in place.
+ */
+async function shownPopup(name = "Choose a date") {
+  const popup = await screen.findByRole("dialog", { name })
+  await waitFor(() => expect(popup).toBeVisible())
+  await waitFor(() =>
+    expect(popup).toContainElement(document.activeElement as HTMLElement)
+  )
+  return popup
+}
+
 async function openPicker(trigger: HTMLElement, name = "Choose a date") {
   await userEvent.click(trigger)
-  const popup = await screen.findByRole("dialog", { name })
-  // The popup fades in, so wait until it is visible before acting on it.
-  await waitFor(() => expect(popup).toBeVisible())
-  return popup
+  return shownPopup(name)
 }
 
 export const Single: Story = {
@@ -147,7 +158,7 @@ export const Keyboard: Story = {
     await expect(trigger).toHaveTextContent("Nov 13, 2026")
     await expect(trigger).toHaveFocus()
     await userEvent.keyboard("{Enter}")
-    await screen.findByRole("dialog")
+    await shownPopup()
     await userEvent.keyboard("{Escape}")
     await expectClosed()
     await expect(trigger).toHaveTextContent("Nov 13, 2026")
@@ -460,8 +471,7 @@ export const ControlledOpen: Story = {
   },
   play: referencePlay(async ({ canvas }) => {
     const trigger = canvas.getByRole("button", { name: /^Renewal/ })
-    const popup = await screen.findByRole("dialog", { name: "Choose a date" })
-    await waitFor(() => expect(popup).toBeVisible())
+    const popup = await shownPopup()
     await expect(trigger).toHaveAttribute("aria-expanded", "true")
     await expect(openChange).not.toHaveBeenCalled()
     await userEvent.click(
@@ -474,7 +484,7 @@ export const ControlledOpen: Story = {
     await expect(openChange).toHaveBeenLastCalledWith(false)
     await expect(trigger).toHaveAttribute("aria-expanded", "false")
     await userEvent.keyboard("{Enter}")
-    await screen.findByRole("dialog")
+    await shownPopup()
     await expect(openChange).toHaveBeenLastCalledWith(true)
     await userEvent.keyboard("{Escape}")
     await expectClosed()
@@ -704,6 +714,13 @@ export const ClearDoesNotCoverValue: Story = {
 // description, error, invalid and disabled arrive by themselves. The trigger
 // is not a Base UI control, so the Field's `name` is not the picker's: the
 // date is submitted under the picker's `name` only. The play ends valid.
+// November 5th at the edge of the day that UTC puts on another date in the
+// runner's zone: midnight east of UTC, 23:59 west of it. A form that took the
+// date from toISOString() would submit the 4th or the 6th. (In UTC itself the
+// two agree, and nothing tells them apart.)
+const zoneEdge =
+  day(5).getTimezoneOffset() > 0 ? new Date(2026, 10, 5, 23, 59) : day(5)
+
 export const InConnectedField: Story = {
   beforeEach: spyOnConsole,
   render: function Connected() {
@@ -715,7 +732,7 @@ export const InConnectedField: Story = {
           <DatePicker
             id="connected-start"
             name="startDate"
-            defaultValue={day(5)}
+            defaultValue={zoneEdge}
             calendar={{ defaultMonth: november }}
           />
           <FieldDescription>The first day the plan is billed.</FieldDescription>
@@ -765,11 +782,16 @@ export const InConnectedField: Story = {
     // The picker's name alone is submitted. The disabled Field's date is not.
     const form = canvas.getByTestId("connected-form") as HTMLFormElement
     const data = new FormData(form)
+    // The local date, whatever the runner's zone.
     await expect([...data.entries()]).toEqual([["startDate", "2026-11-05"]])
+    if (zoneEdge.getTimezoneOffset() !== 0) {
+      // Guards against a value toISOString() would give as well.
+      await expect(zoneEdge.toISOString().slice(0, 10)).not.toBe("2026-11-05")
+    }
 
     // A click on the label reaches the trigger, which opens the popup.
     await userEvent.click(label)
-    await screen.findByRole("dialog", { name: "Choose a date" })
+    await shownPopup()
     await userEvent.keyboard("{Escape}")
     await expectClosed()
     await expect(trigger).toHaveFocus()
