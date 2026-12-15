@@ -7,10 +7,12 @@ import { loadStyleMap, styleSource, type StyleName } from "./style.ts"
 
 const src = `${path.resolve(import.meta.dirname, "../src")}${path.sep}`
 const packageRoot = path.resolve(import.meta.dirname, "..")
-const previewCss = path.resolve(
-  import.meta.dirname,
-  "../.storybook/preview.css"
-)
+// The two sheets every rendered page loads: Storybook's, and the browser
+// tests' and smoke suite's (src/internal/test.tsx imports it).
+const pageSheets = [
+  path.resolve(import.meta.dirname, "../.storybook/preview.css"),
+  path.resolve(import.meta.dirname, "../src/internal/test.css"),
+]
 
 // A CSS file that holds this comment gets it replaced by
 // `@source inline("...")` listing every class of the style. Tailwind does not
@@ -19,15 +21,15 @@ const previewCss = path.resolve(
 export const STYLE_CLASSES_MARKER = "/* athene-style: classes */"
 
 /**
- * Throws when Storybook's preview.css lacks the marker: without the
- * `@source inline(...)` it stands for, Tailwind generates only the style
- * classes that some scanned file happens to spell out, and most stories
- * render half-styled without failing.
+ * Throws when Storybook's preview.css or the tests' test.css lacks the
+ * marker: without the `@source inline(...)` it stands for, Tailwind
+ * generates only the style classes that some scanned file happens to spell
+ * out, and most stories and tests render half-styled without failing.
  */
 export function checkPreviewCss(file: string, code: string): void {
-  if (file === previewCss && !code.includes(STYLE_CLASSES_MARKER)) {
+  if (pageSheets.includes(file) && !code.includes(STYLE_CLASSES_MARKER)) {
     throw new Error(
-      `${previewCss} must contain ${STYLE_CLASSES_MARKER}, which atheneStyle replaces with the style's classes`
+      `${file} must contain ${STYLE_CLASSES_MARKER}, which atheneStyle replaces with the style's classes`
     )
   }
 }

@@ -1,8 +1,8 @@
-// Our stories show that a component used with upstream's props renders as
+// Our stories and browser tests show that a component used with upstream's props renders as
 // upstream's (the `…MatchesUpstream` stories) by rendering it next to a copy
 // of upstream's component. A copy does not move with the next pin, so this
 // test keeps each one equal to upstream's source. A copy sits between two
-// comments in the stories file:
+// comments in the stories or test file:
 //
 //   // upstream-replica: <file> <Name> <Name> …
 //   function UpstreamName(…) { … }   (upstream's declarations, in that order)
@@ -24,7 +24,7 @@ const packageDir = path.resolve(import.meta.dirname, "..")
 const srcDir = path.join(packageDir, "src")
 
 type Replica = {
-  /** The stories file, relative to src. */
+  /** The stories file or browser test, relative to src. */
   file: string
   /** upstream/base/ui/<upstream>.tsx */
   upstream: string
@@ -123,12 +123,97 @@ async function replicaProblems(
   ]
 }
 
+/** The stories files and browser tests that may hold a copy, relative to src. */
 async function storiesFiles(): Promise<string[]> {
   const found: string[] = []
-  for await (const f of glob("**/*.stories.tsx", { cwd: srcDir })) {
-    if (!f.startsWith("examples/")) found.push(f)
+  for (const pattern of ["**/*.stories.tsx", "**/*.browser.test.tsx"]) {
+    for await (const f of glob(pattern, { cwd: srcDir })) {
+      if (!f.startsWith("examples/")) found.push(f.split(path.sep).join("/"))
+    }
   }
   return found
+}
+
+/**
+ * `<file> <upstream> <Name…>` of every copy there was when stories began to
+ * move to browser tests, with <file> relative to src and without its
+ * `.stories.tsx` or `.browser.test.tsx`, so that a copy may move from one to
+ * the other but not be lost on the way. A wrapper's copy goes only with its
+ * `…MatchesUpstream` story when the owner's scope cut (recipe section I)
+ * drops that story: badge's went in Task 1.
+ */
+const REPLICATED: readonly string[] = [
+  "components/accordion accordion Accordion AccordionItem AccordionTrigger AccordionContent",
+  "components/alert-dialog alert-dialog AlertDialog AlertDialogPortal AlertDialogOverlay AlertDialogContent AlertDialogHeader AlertDialogFooter AlertDialogTitle AlertDialogDescription AlertDialogAction AlertDialogCancel",
+  "components/alert alert alertVariants Alert AlertTitle AlertDescription AlertAction",
+  "components/aspect-ratio aspect-ratio AspectRatio",
+  "components/attachment attachment attachmentVariants Attachment attachmentMediaVariants AttachmentMedia AttachmentContent AttachmentTitle AttachmentDescription AttachmentActions AttachmentAction AttachmentTrigger AttachmentGroup",
+  "components/avatar avatar Avatar AvatarImage AvatarFallback AvatarBadge AvatarGroup AvatarGroupCount",
+  "components/breadcrumb breadcrumb Breadcrumb BreadcrumbList BreadcrumbItem BreadcrumbLink BreadcrumbPage BreadcrumbSeparator BreadcrumbEllipsis",
+  "components/bubble bubble BubbleGroup bubbleVariants Bubble BubbleContent bubbleReactionsVariants BubbleReactions",
+  "components/button-group button-group buttonGroupVariants ButtonGroup ButtonGroupText ButtonGroupSeparator",
+  "components/button button buttonVariants Button",
+  "components/calendar calendar Calendar CalendarDayButton",
+  "components/card card Card CardHeader CardTitle CardDescription CardAction CardContent CardFooter",
+  "components/carousel carousel CarouselContext useCarousel Carousel CarouselContent CarouselItem CarouselPrevious CarouselNext",
+  "components/chart chart THEMES INITIAL_DIMENSION ChartContext useChart ChartContainer ChartStyle ChartTooltipContent ChartLegendContent getPayloadConfigFromPayload",
+  "components/checkbox checkbox Checkbox",
+  "components/code-block code-block codeBlockVariants CodeBlock CodeBlockHeader CodeBlockTitle CodeBlockActions CodeBlockCopyButton CodeBlockContent codeBlockLineVariants CodeBlockLine CodeBlockFooter",
+  "components/collapsible collapsible Collapsible CollapsibleTrigger CollapsibleContent",
+  "components/combobox combobox Combobox ComboboxValue ComboboxTrigger ComboboxClear ComboboxInput ComboboxContent ComboboxList ComboboxItem ComboboxGroup ComboboxLabel ComboboxCollection ComboboxEmpty ComboboxSeparator ComboboxChips ComboboxChip ComboboxChipsInput",
+  "components/command command Command CommandDialog CommandInput CommandList CommandEmpty CommandItem",
+  "components/context-menu context-menu ContextMenuContent ContextMenuSubContent",
+  "components/dialog dialog DialogPortal DialogOverlay DialogContent",
+  "components/drawer drawer DrawerContext Drawer DrawerPortal DrawerOverlay DrawerSwipeHandle DrawerContent",
+  "components/dropdown-menu dropdown-menu DropdownMenuContent DropdownMenuSubContent",
+  "components/empty empty Empty EmptyHeader emptyMediaVariants EmptyMedia EmptyTitle EmptyDescription EmptyContent",
+  "components/field field FieldSet FieldLegend fieldVariants Field FieldContent FieldLabel FieldDescription FieldError",
+  "components/hover-card hover-card HoverCardContent",
+  "components/input-group input-group InputGroup inputGroupAddonVariants InputGroupAddon inputGroupButtonVariants InputGroupButton InputGroupText InputGroupInput InputGroupTextarea",
+  "components/input-otp input-otp InputOTP InputOTPGroup InputOTPSlot InputOTPSeparator",
+  "components/input input Input",
+  "components/item item ItemGroup ItemSeparator itemVariants Item itemMediaVariants ItemMedia ItemContent ItemTitle ItemDescription ItemActions ItemHeader ItemFooter",
+  "components/kbd kbd Kbd KbdGroup",
+  "components/label label Label",
+  "components/marker marker markerVariants Marker MarkerIcon MarkerContent",
+  "components/menubar dropdown-menu DropdownMenuContent DropdownMenuSubContent",
+  "components/menubar menubar Menubar MenubarTrigger MenubarContent MenubarSubContent",
+  "components/message-scroller message-scroller MessageScrollerProvider MessageScroller MessageScrollerViewport MessageScrollerContent MessageScrollerItem MessageScrollerButton",
+  "components/message message MessageGroup Message MessageAvatar MessageContent MessageHeader MessageFooter",
+  "components/native-select native-select NativeSelect",
+  "components/navigation-menu navigation-menu NavigationMenu NavigationMenuList NavigationMenuItem navigationMenuTriggerStyle NavigationMenuTrigger NavigationMenuContent NavigationMenuPositioner NavigationMenuLink NavigationMenuIndicator",
+  "components/pagination pagination Pagination PaginationContent PaginationItem PaginationLink PaginationPrevious PaginationNext PaginationEllipsis",
+  "components/popover popover PopoverContent",
+  "components/progress progress Progress ProgressTrack ProgressIndicator ProgressLabel ProgressValue",
+  "components/questionnaire button buttonVariants Button",
+  "components/questionnaire questionnaire Questionnaire QuestionnaireProgress QuestionnaireItem QuestionnaireTitle QuestionnaireDescription QuestionnaireChoices QuestionnaireChoice QuestionnaireChoiceDescription QuestionnaireInput QuestionnaireError QuestionnaireActions QuestionnairePrevious QuestionnaireSkip QuestionnaireNext QuestionnaireSubmit",
+  "components/radio-group radio-group RadioGroup RadioGroupItem",
+  "components/resizable resizable ResizablePanelGroup ResizablePanel ResizableHandle",
+  "components/scroll-area scroll-area ScrollArea ScrollBar",
+  "components/select select Select SelectGroup SelectValue SelectTrigger SelectContent SelectLabel SelectItem SelectSeparator SelectScrollUpButton SelectScrollDownButton",
+  "components/separator separator Separator",
+  "components/sheet sheet SheetPortal SheetOverlay SheetContent",
+  "components/sidebar sidebar SIDEBAR_COOKIE_NAME SIDEBAR_COOKIE_MAX_AGE SIDEBAR_WIDTH SIDEBAR_WIDTH_MOBILE SIDEBAR_WIDTH_ICON SIDEBAR_KEYBOARD_SHORTCUT SidebarContext useSidebar SidebarProvider Sidebar SidebarTrigger SidebarRail SidebarInset sidebarMenuButtonVariants SidebarMenuButton",
+  "components/skeleton skeleton Skeleton",
+  "components/slider slider Slider",
+  "components/spinner spinner Spinner",
+  "components/switch switch Switch",
+  "components/table table Table TableHeader TableBody TableFooter TableRow TableHead TableCell TableCaption",
+  "components/tabs tabs Tabs tabsListVariants TabsList TabsTrigger TabsContent",
+  "components/textarea textarea Textarea",
+  "components/toast toast ToastProvider ToastPortal ToastViewport Toast ToastContent ToastTitle ToastDescription ToastAction ToastClose ToastIcon ToastList Toaster",
+  "components/toggle-group toggle toggleVariants",
+  "components/toggle-group toggle-group ToggleGroupContext ToggleGroup ToggleGroupItem",
+  "components/toggle toggle toggleVariants Toggle",
+  "components/tooltip tooltip TooltipContent",
+  "components/trace collapsible Collapsible CollapsibleTrigger CollapsibleContent",
+  "components/trace trace Trace TraceLine TraceIcon TraceTitle TraceDescription TraceCollapsible TraceCollapsibleTrigger TraceCollapsibleContent",
+]
+
+/** The REPLICATED form of a copy found in `file`. */
+function replicatedEntry(replica: Replica): string {
+  const stem = replica.file.replace(/\.(?:stories|browser\.test)\.tsx$/, "")
+  return [stem, replica.upstream, ...replica.names].join(" ")
 }
 
 const UPSTREAM_BADGE = `import { cva } from "class-variance-authority"
@@ -224,7 +309,6 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     "aspect-ratio",
     "attachment",
     "avatar",
-    "badge",
     "breadcrumb",
     "bubble",
     "button",
@@ -283,4 +367,29 @@ test("every copy of upstream's code in our stories matches upstream", async () =
   ]) {
     assert.ok(covered.has(name), `a replica of upstream's ${name}`)
   }
+})
+
+test("replicatedEntry ignores whether the copy sits in stories or a test", () => {
+  const [replica] = replicasIn("components/badge.browser.test.tsx", COPY)
+  assert.equal(
+    replicatedEntry(replica!),
+    "components/badge badge badgeVariants Badge"
+  )
+  const [story] = replicasIn("components/badge.stories.tsx", COPY)
+  assert.equal(replicatedEntry(story!), replicatedEntry(replica!))
+})
+
+test("replica coverage does not shrink", async () => {
+  const found = new Set<string>()
+  for (const file of await storiesFiles()) {
+    const source = await readFile(path.join(srcDir, file), "utf8")
+    for (const replica of replicasIn(file, source)) {
+      found.add(replicatedEntry(replica))
+    }
+  }
+  assert.deepEqual(
+    REPLICATED.filter((entry) => !found.has(entry)),
+    [],
+    "a copy of upstream's code that a story had is in no story or test"
+  )
 })

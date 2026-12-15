@@ -12,19 +12,6 @@ async function files(pattern: string): Promise<string[]> {
   return found
 }
 
-test("only upstream.stories.tsx reads the a11y exceptions", async () => {
-  const allowed = new Set([
-    "examples/upstream.stories.tsx",
-    "examples/a11y-exceptions.ts",
-  ])
-  const readers: string[] = []
-  for (const f of [...(await files("**/*.ts")), ...(await files("**/*.tsx"))]) {
-    const text = await readFile(path.join(srcDir, f), "utf8")
-    if (text.includes("a11y-exceptions") && !allowed.has(f)) readers.push(f)
-  }
-  assert.deepEqual(readers, [])
-})
-
 /** A source without its comments. */
 function code(text: string): string {
   return text
@@ -33,11 +20,14 @@ function code(text: string): string {
 }
 
 /**
- * Files under src that may name `a11y`: the generated example stories, which
- * turn off the rules their exceptions list, and the exceptions themselves.
+ * Files under src that may name `a11y`: the smoke suite, which turns off the
+ * rules the exceptions list for upstream's examples, the test helpers that
+ * run axe, and the exceptions themselves. Who may read the exceptions is
+ * guarded in scripts/tests.test.ts.
  */
 const A11Y_TOKEN_EXEMPT: ReadonlySet<string> = new Set([
-  "examples/upstream.stories.tsx",
+  "internal/smoke.test.tsx",
+  "internal/test.tsx",
   "examples/a11y-exceptions.ts",
 ])
 
@@ -128,10 +118,11 @@ export const Quiet = { parameters: { ...quiet } }
     }),
     ["internal/quiet.ts: an a11y token"]
   )
-  // The generated example stories and the exceptions they read may name it.
+  // The smoke suite and the exceptions it reads may name it.
   assert.deepEqual(
     axeOffenders({
-      "examples/upstream.stories.tsx": "parameters: { a11y: {} }",
+      "internal/smoke.test.tsx":
+        'import { a11yExceptions } from "../examples/a11y-exceptions"',
       "examples/a11y-exceptions.ts": "export const a11yExceptions = {}",
       "examples/button-example.tsx": "const a11y = 1",
     }),
@@ -144,7 +135,7 @@ test("our stories never turn axe off, narrow it or leave the test run", async ()
   for (const f of [...(await files("**/*.ts")), ...(await files("**/*.tsx"))]) {
     sources[f] = await readFile(path.join(srcDir, f), "utf8")
   }
-  assert.ok("components/button.stories.tsx" in sources)
+  assert.ok("internal/story.stories.tsx" in sources)
   assert.deepEqual(axeOffenders(sources), [])
 })
 
@@ -246,7 +237,7 @@ test("unawaitedAlertChecks finds a check that does not wait", () => {
 
 test("stories wait for an alert to leave", async () => {
   const stories = await files("**/*.stories.tsx")
-  assert.ok(stories.includes("components/field.stories.tsx"))
+  assert.ok(stories.includes("internal/story.stories.tsx"))
   const found: string[] = []
   for (const f of stories) {
     const source = await readFile(path.join(srcDir, f), "utf8")
@@ -307,7 +298,7 @@ test("stories do not redefine a shared helper", async () => {
   ].map((match) => match[1]!)
   assert.ok(names.includes("settled") && names.includes("box"))
   const stories = await files("**/*.stories.tsx")
-  assert.ok(stories.includes("components/stepper.stories.tsx"))
+  assert.ok(stories.includes("internal/story.stories.tsx"))
   const found: string[] = []
   for (const f of stories) {
     const source = await readFile(path.join(srcDir, f), "utf8")

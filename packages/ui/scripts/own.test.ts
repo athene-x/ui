@@ -2,6 +2,7 @@
 // add have no upstream file, so they are not under Patches, and each must be
 // a registry item of its own that reuses no name upstream already uses.
 import assert from "node:assert/strict"
+import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -34,6 +35,8 @@ test("ownComponents lists our component files that upstream has no file for", as
       "button-client.tsx",
       "timeline.tsx",
       "timeline.stories.tsx",
+      "timeline.browser.test.tsx",
+      "timeline.examples.tsx",
       "timeline-client.tsx",
       "badge.type-test.tsx",
     ]) {
@@ -398,6 +401,8 @@ test("ownCodeFiles reads our components, client parts, hooks and lib", async () 
       ["src/components/timeline.tsx", "a"],
       ["src/components/timeline-client.tsx", "b"],
       ["src/components/timeline.stories.tsx", "story"],
+      ["src/components/timeline.browser.test.tsx", "test"],
+      ["src/components/timeline.examples.tsx", "examples"],
       ["src/hooks/use-mobile.ts", "upstream's hook"],
       ["src/hooks/use-x.ts", "c"],
       ["src/lib/utils.ts", "upstream's lib"],
@@ -607,5 +612,59 @@ test("our own code reads an upstream part's data-slot only with a reason", async
     ),
     [],
     "a read ties our look or behaviour to an upstream part's markup (N7)"
+  )
+})
+
+/**
+ * What an own component lacks: while stories move to browser tests, it keeps
+ * its `<name>.stories.tsx` or has both `<name>.browser.test.tsx` and
+ * `<name>.examples.tsx`. `has` says whether a file exists.
+ */
+function missingTestFiles(
+  components: readonly string[],
+  has: (file: string) => boolean
+): string[] {
+  return components.flatMap((file) => {
+    const stem = file.replace(/\.tsx$/, "")
+    if (has(`${stem}.stories.tsx`)) return []
+    return [`${stem}.browser.test.tsx`, `${stem}.examples.tsx`].filter(
+      (needed) => !has(needed)
+    )
+  })
+}
+
+test("missingTestFiles accepts stories or both test files", () => {
+  const files = new Set([
+    "src/components/a.stories.tsx",
+    "src/components/b.browser.test.tsx",
+    "src/components/b.examples.tsx",
+    "src/components/c.browser.test.tsx",
+  ])
+  assert.deepEqual(
+    missingTestFiles(
+      [
+        "src/components/a.tsx",
+        "src/components/b.tsx",
+        "src/components/c.tsx",
+        "src/components/d.tsx",
+      ],
+      (file) => files.has(file)
+    ),
+    [
+      "src/components/c.examples.tsx",
+      "src/components/d.browser.test.tsx",
+      "src/components/d.examples.tsx",
+    ]
+  )
+})
+
+test("every own component has tests and examples, or its stories", async () => {
+  const components = await ownComponents()
+  assert.ok(components.includes("src/components/tag-input.tsx"))
+  assert.deepEqual(
+    missingTestFiles(components, (file) =>
+      existsSync(path.join(packageDir, file))
+    ),
+    []
   )
 })

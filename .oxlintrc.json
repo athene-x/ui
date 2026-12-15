@@ -24,6 +24,7 @@
     "**/.turbo/**",
     "**/coverage/**",
     "**/storybook-static/**",
+    "packages/ui/.smoke/**",
     "**/next-env.d.ts",
     "packages/ui/upstream/**",
     "packages/ui/legacy/**"

@@ -22,8 +22,8 @@ function sorted(values: Iterable<string>): string[] {
 /**
  * `src/components/<name>.tsx` for every `.tsx` file in `componentsDir` that
  * `upstreamUiDir` has no file of the same name for, sorted. Stories, type
- * tests and client parts (`<name>-client.tsx`, part of their `<name>.tsx`)
- * are not components.
+ * tests, browser tests, examples and client parts (`<name>-client.tsx`, part
+ * of their `<name>.tsx`) are not components.
  */
 export async function ownComponents(
   componentsDir: string = path.join(packageDir, "src/components"),
@@ -35,7 +35,7 @@ export async function ownComponents(
       .filter((name) => name.endsWith(".tsx"))
       .filter(
         (name) =>
-          !/\.(?:stories|type-test)\.tsx$/.test(name) &&
+          !/\.(?:stories|browser\.test|examples|type-test)\.tsx$/.test(name) &&
           !name.endsWith("-client.tsx")
       )
       .filter((name) => !upstream.has(name))
@@ -99,7 +99,10 @@ export async function ownCodeFiles(
     )
     for (const name of await readdir(path.join(root, "src", folder))) {
       if (!pattern.test(name) || upstream.has(name)) continue
-      if (/\.(?:test|stories|type-test)\.tsx?$/.test(name)) continue
+      if (
+        /\.(?:test|stories|browser\.test|examples|type-test)\.tsx?$/.test(name)
+      )
+        continue
       files.push(`src/${folder}/${name}`)
     }
   }

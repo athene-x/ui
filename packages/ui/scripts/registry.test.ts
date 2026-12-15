@@ -121,8 +121,8 @@ test("toRegistryTarget keeps the file name and extension", () => {
     "lib/athene-x/highlighter.tsx"
   )
   assert.equal(
-    toRegistryTarget("src/components/data-table.stories.tsx"),
-    "components/athene-x/data-table.stories.tsx"
+    toRegistryTarget("src/components/data-table.browser.test.tsx"),
+    "components/athene-x/data-table.browser.test.tsx"
   )
 })
 
@@ -473,4 +473,47 @@ test("our items list the packages they import", async () => {
     imported.get("data-table")?.includes("@tanstack/react-table"),
     "data-table's import of @tanstack/react-table is not seen"
   )
+})
+
+/** The paths of registry items that are test, example or story files. */
+function shippedTestFiles(
+  items: readonly { name: string; files?: readonly { path: string }[] }[]
+): string[] {
+  return items.flatMap((item) =>
+    (item.files ?? [])
+      .filter((file) =>
+        /\.(browser\.test|examples|stories)\.tsx$/.test(file.path)
+      )
+      .map((file) => `${item.name}: ${file.path}`)
+  )
+}
+
+test("shippedTestFiles finds a test, an example and a story file", () => {
+  assert.deepEqual(
+    shippedTestFiles([
+      {
+        name: "x",
+        files: [
+          { path: "src/components/x.tsx" },
+          { path: "src/components/x.browser.test.tsx" },
+          { path: "src/components/x.examples.tsx" },
+          { path: "src/components/x.stories.tsx" },
+          { path: "src/lib/examples.ts" },
+        ],
+      },
+    ]),
+    [
+      "x: src/components/x.browser.test.tsx",
+      "x: src/components/x.examples.tsx",
+      "x: src/components/x.stories.tsx",
+    ]
+  )
+})
+
+test("no item ships a test, example or story file", async () => {
+  const registry = JSON.parse(
+    await readFile(path.join(import.meta.dirname, "../registry.json"), "utf8")
+  ) as { items: { name: string; files?: { path: string }[] }[] }
+  assert.ok(registry.items.length > 0)
+  assert.deepEqual(shippedTestFiles(registry.items), [])
 })

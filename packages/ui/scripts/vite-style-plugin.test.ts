@@ -23,6 +23,17 @@ test("checkPreviewCss throws when preview.css lost the marker", () => {
   )
 })
 
+test("checkPreviewCss throws when test.css lost the marker", () => {
+  const testCss = path.resolve(import.meta.dirname, "../src/internal/test.css")
+  assert.throws(
+    () => checkPreviewCss(testCss, '@import "../styles/globals.css";'),
+    /must contain/
+  )
+  assert.doesNotThrow(() =>
+    checkPreviewCss(testCss, `@import "x.css";\n${STYLE_CLASSES_MARKER}\n`)
+  )
+})
+
 test("checkPreviewCss ignores every other file", () => {
   assert.doesNotThrow(() =>
     checkPreviewCss(

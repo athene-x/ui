@@ -13,6 +13,8 @@ node_modules
 # testing
 coverage
 storybook-static/
+packages/ui/.smoke/
+packages/ui/.vitest/
 
 # shadcn registry output (pnpm --filter @athene-x/ui registry:build)
 apps/web/public/r/

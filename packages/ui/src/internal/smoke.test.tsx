@@ -1,0 +1,280 @@
+// The smoke suite, one Vitest project per style (vitest.smoke.config.ts):
+// every upstream example and every example of ours, in light and dark mode,
+// rendered, checked by axe and photographed for the contact sheet that
+// scripts/smoke.ts writes. Run it with `pnpm --filter @athene-x/ui test:smoke`.
+/// <reference types="vite/client" />
+import axe from "axe-core"
+import type { ComponentType } from "react"
+import { expect, test } from "vitest"
+import { page } from "vitest/browser"
+
+import { Button } from "@athene-x/ui/components/button"
+
+import { exampleName, MODES, shotId } from "../../scripts/examples.ts"
+import type { StyleName } from "../../scripts/styles.ts"
+import { a11yExceptions } from "../examples/a11y-exceptions"
+import { axeViolations, render } from "./test"
+
+// The literals must equal UPSTREAM_GLOB and OURS_GLOB (scripts/examples.ts):
+// Vite reads them at build time, and scripts/smoke.test.ts compares them.
+const upstream = import.meta.glob<{ default: ComponentType }>(
+  "../examples/*-example.tsx",
+  { eager: true }
+)
+const ours = import.meta.glob<Record<string, unknown>>(
+  "../components/*.examples.tsx",
+  { eager: true }
+)
+
+type Case = {
+  component: string
+  example: string
+  Example: ComponentType
+  /** The key of an upstream example in a11y-exceptions.ts, without mode. */
+  exceptionKey?: string
+}
+
+const cases: Case[] = [
+  ...Object.entries(upstream).map(([file, module]) => {
+    const name = exampleName(file)
+    return {
+      component: name,
+      example: `${name}Example`,
+      Example: module.default,
+      exceptionKey: name,
+    }
+  }),
+  ...Object.entries(ours).flatMap(([file, module]) =>
+    Object.entries(module as Record<string, unknown>).map(
+      ([example, Example]) => {
+        // An export that is not a component would otherwise be skipped.
+        if (typeof Example !== "function") {
+          throw new Error(`${file}: export ${example} is not a component`)
+        }
+        return {
+          component: exampleName(file),
+          example,
+          Example: Example as ComponentType,
+        }
+      }
+    )
+  ),
+]
+
+// A glob that matches nothing would leave a green run with nothing checked.
+if (Object.keys(upstream).length === 0 || Object.keys(ours).length === 0) {
+  throw new Error("the smoke suite found no upstream examples or none of ours")
+}
+
+/** The finite animations running in the document. */
+function runningAnimations(): Animation[] {
+  return document
+    .getAnimations()
+    .filter(
+      (animation) =>
+        animation.playState === "running" &&
+        animation.effect?.getTiming().iterations !== Infinity
+    )
+}
+
+/**
+ * Waits as Storybook's addon-a11y did before axe ran (waitForAnimations in
+ * storybook/preview-api): 100ms for animations to start, then for every
+ * running finite animation in the document, again for any started meanwhile,
+ * for at most 5 seconds in all. Endless ones (a spinner) never finish and
+ * are not waited for; an animation that sits running without progress
+ * (Attachment's example has one) would otherwise hold the test forever.
+ */
+async function documentSettled() {
+  const deadline = Date.now() + 5000
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    let left = runningAnimations()
+    while (left.length > 0 && Date.now() < deadline) {
+      await Promise.allSettled(left.map((animation) => animation.finished))
+      left = runningAnimations()
+    }
+  }
+  await Promise.race([
+    settle(),
+    new Promise((resolve) => setTimeout(resolve, 5000)),
+  ])
+}
+
+/**
+ * Fails when a rule this example turns off in this style finds nothing any
+ * more, so that a11y-exceptions.ts keeps only exceptions that are still
+ * needed. axe runs on those rules only, over what the smoke check covers.
+ * Content that settles late, such as an avatar's fallback once its image
+ * fails, is waited for.
+ */
+async function expectExceptionsNeeded(key: string, rules: readonly string[]) {
+  const stale = async () => {
+    axe.reset()
+    const result = await axe.run(
+      {
+        include: document.body,
+        exclude: ['[data-slot="example"] > div:not([data-slot])'],
+      },
+      { runOnly: { type: "rule", values: [...rules] } }
+    )
+    const failing = new Set(result.violations.map((violation) => violation.id))
+    return rules
+      .filter((rule) => !failing.has(rule))
+      .map(
+        (rule) =>
+          `${key} in ${__ATHENE_STYLE__}: axe finds no "${rule}" problem any more; remove it from src/examples/a11y-exceptions.ts (or drop "${__ATHENE_STYLE__}" from its styles)`
+      )
+  }
+  // A loop, not Testing Library's waitFor: that calls back again while an
+  // axe run is still going, and a second run (or its axe.reset) never lets
+  // the first one finish.
+  const deadline = Date.now() + 2000
+  let problems = await stale()
+  while (problems.length > 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    problems = await stale()
+  }
+  expect(problems).toEqual([])
+}
+
+for (const { component, example, Example, exceptionKey } of cases) {
+  for (const mode of MODES) {
+    test(`${component}/${example} ${mode}`, async () => {
+      await render(<Example />, { theme: mode })
+      await documentSettled()
+      const key =
+        exceptionKey && `${exceptionKey}${mode === "light" ? "Light" : "Dark"}`
+      const rules = ((key && a11yExceptions[key]) || [])
+        .filter((exception) => exception.styles.includes(__ATHENE_STYLE__))
+        .map((exception) => exception.rule)
+      const violations = await axeViolations(document.body, rules)
+      expect(
+        violations.map(
+          (violation) =>
+            `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`
+        )
+      ).toEqual([])
+      if (key && rules.length > 0) await expectExceptionsNeeded(key, rules)
+      await page.screenshot({
+        path: `../../.smoke/${__ATHENE_STYLE__}/${shotId(component, example, mode)}.png`,
+      })
+    })
+  }
+}
+
+type Measured = {
+  borderRadius: string
+  height: string
+  paddingLeft: string
+  fontSize: string
+  fontWeight: string
+  textTransform: string
+  outlineBackground: string
+}
+
+/**
+ * A default and an outline Button, measured in each style at the default
+ * --radius (0.625rem = 10px). Every style differs from every other in at
+ * least one value. The values are computed styles, never class names:
+ * Tailwind scans this file, so a class written here would be generated even
+ * when the style's classes are missing.
+ */
+const expected: Record<StyleName, Measured> = {
+  vega: {
+    borderRadius: "8px",
+    height: "36px",
+    paddingLeft: "10px",
+    fontSize: "14px",
+    fontWeight: "500",
+    textTransform: "none",
+    outlineBackground: "oklch(1 0 0)",
+  },
+  nova: {
+    borderRadius: "10px",
+    height: "32px",
+    paddingLeft: "10px",
+    fontSize: "14px",
+    fontWeight: "500",
+    textTransform: "none",
+    outlineBackground: "oklch(1 0 0)",
+  },
+  maia: {
+    borderRadius: "26px",
+    height: "36px",
+    paddingLeft: "12px",
+    fontSize: "14px",
+    fontWeight: "500",
+    textTransform: "none",
+    outlineBackground: "oklab(0.922 0 0 / 0.3)",
+  },
+  lyra: {
+    borderRadius: "0px",
+    height: "32px",
+    paddingLeft: "10px",
+    fontSize: "12px",
+    fontWeight: "500",
+    textTransform: "none",
+    outlineBackground: "oklch(1 0 0)",
+  },
+  mira: {
+    borderRadius: "8px",
+    height: "28px",
+    paddingLeft: "8px",
+    fontSize: "12px",
+    fontWeight: "500",
+    textTransform: "none",
+    outlineBackground: "rgba(0, 0, 0, 0)",
+  },
+  luma: {
+    borderRadius: "26px",
+    height: "36px",
+    paddingLeft: "12px",
+    fontSize: "14px",
+    fontWeight: "500",
+    textTransform: "none",
+    outlineBackground: "oklch(1 0 0)",
+  },
+  sera: {
+    borderRadius: "0px",
+    height: "40px",
+    paddingLeft: "24px",
+    fontSize: "12px",
+    fontWeight: "600",
+    textTransform: "uppercase",
+    outlineBackground: "rgba(0, 0, 0, 0)",
+  },
+  rhea: {
+    borderRadius: "18px",
+    height: "32px",
+    paddingLeft: "12px",
+    fontSize: "14px",
+    fontWeight: "500",
+    textTransform: "none",
+    outlineBackground: "oklch(1 0 0)",
+  },
+}
+
+// Proves that each smoke project renders its own style (__ATHENE_STYLE__, set
+// by the atheneStyle plugin). A missing style list is caught first by
+// atheneStyle, which throws when test.css lacks its marker.
+test("renders its own style", async () => {
+  const { container } = await render(
+    <div className="flex gap-2">
+      <Button>Default</Button>
+      <Button variant="outline">Outline</Button>
+    </div>
+  )
+  const [solid, outline] = [...container.querySelectorAll("button")].map(
+    (button) => getComputedStyle(button)
+  )
+  expect({
+    borderRadius: solid!.borderTopLeftRadius,
+    height: solid!.height,
+    paddingLeft: solid!.paddingLeft,
+    fontSize: solid!.fontSize,
+    fontWeight: solid!.fontWeight,
+    textTransform: solid!.textTransform,
+    outlineBackground: outline!.backgroundColor,
+  }).toEqual(expected[__ATHENE_STYLE__])
+})
