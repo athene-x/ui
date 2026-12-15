@@ -270,7 +270,7 @@ const stepperItemVariants = cva(
       },
       narrow: {
         none: "",
-        shrink: "@max-md/stepper-list:flex-none @max-md/stepper-list:gap-x-0",
+        shrink: "@max-md/stepper-list:flex-none",
         grow: "@max-md/stepper-list:flex-auto",
         // Not sr-only: its trigger would stay in the tab order with no box to show
         // a focus ring on.
@@ -382,7 +382,6 @@ function StepperItem({
         {current && many && (
           <span
             data-slot="stepper-count"
-            aria-hidden
             className="col-start-3 row-start-1 hidden min-h-(--stepper-indicator-size) items-center justify-self-end text-xs whitespace-nowrap text-muted-foreground @max-md/stepper-list:flex"
           >
             {stepLabel(step + 1, total)}

@@ -334,16 +334,13 @@ export const Narrow: Story = {
     // Only the words are hidden: the button stays in the layout, and its
     // ::before is the step's click target and focus ring.
     await expect(getComputedStyle(done).position).not.toBe("absolute")
-    await expect(
-      getComputedStyle(done.firstElementChild!).position
-    ).toBe("absolute")
+    await expect(getComputedStyle(done.firstElementChild!).position).toBe(
+      "absolute"
+    )
     const indicator = slot(done.closest("li")!, "stepper-indicator")
     const at = box(indicator)
     await expect(
-      document.elementFromPoint(
-        at.left + at.width / 2,
-        at.top + at.height / 2
-      )
+      document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2)
     ).toBe(done)
     await expect(getComputedStyle(done, "::before").boxShadow).toBe("none")
     await userEvent.tab()
@@ -414,7 +411,9 @@ export const ManySteps: Story = {
     const count = slot(current, "stepper-count")
     await expect(count).toBeVisible()
     await expect(count).toHaveTextContent("ขั้นตอน 3 จาก 6")
-    await expect(count).toHaveAttribute("aria-hidden", "true")
+    // Read, not hidden: the other steps are out of the page, and this is
+    // the only place that says where the current one is.
+    await expect(count).not.toHaveAttribute("aria-hidden")
     await expect(
       getComputedStyle(slot(current, "stepper-separator")).display
     ).toBe("none")
@@ -779,7 +778,9 @@ export const CallerIdKeepsPanelName: Story = {
     const panel = canvas.getByRole("group", { name: "Cart" })
     await expect(trigger.id).not.toBe("my-cart")
     await expect(panel).toHaveAttribute("aria-labelledby", trigger.id)
-    const title = canvas.getByText("Shipping", { selector: "[data-slot=stepper-title]" })
+    const title = canvas.getByText("Shipping", {
+      selector: "[data-slot=stepper-title]",
+    })
     await expect(title.id).not.toBe("my-shipping")
     await expect(
       canvasElement.querySelector("[data-slot=stepper-content][data-step='1']")
