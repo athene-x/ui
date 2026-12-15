@@ -104,7 +104,7 @@ Global Constraints ของ M3a และ M3b ทั้งหมด (ย่อ�
 
 1. **ข้อมูลจาก server (ชั้นรายการของ kit, เสร็จใน Task 3–4):** `manualSorting` ไม่เรียงเองแต่ `aria-sort` ตามสถานะ; feature set ไม่มี selection แต่มี expanding ผ่าน typecheck และแสดงแถวลูก; จำนวนจาก server → test `a list layer's feature set without selection shows child rows, the server's total and its sort state` ใน `data-table.browser.test.tsx` (`ServerDataShrinks`, `ManyRows` ตัดตาม scope cut)
 2. **ลาก kanban ด้วยแป้นพิมพ์:** announcement ถูกชื่อและตำแหน่ง, Escape คืนที่เดิม, focus อยู่กับการ์ดหลังวาง, ย้ายผ่าน handle แล้ว focus กลับที่ handle → test `Space, an arrow and Space move a card to the next column, announce it and keep focus on the card`, `Escape during a keyboard move puts the card back` (Task 5), `a card with a handle moves by its handle and focus returns to the handle` (Task 6)
-3. **หน้าตาตาม style:** column, title, การ์ด และ handle ได้หน้าตาจาก part ต้นทางที่ render ข้างกัน และ className ของผู้เรียกชนะ (เช็กใน nova) ส่วนทุก style มาจาก smoke ของ example → test `columns, titles, cards and the empty box take their look from Card, CardTitle and Item`, `a className on each part wins over ours`, `a focused card shows a ring` (Task 5), `a card handle is sized like a ghost icon button and its grip like the resizable handle's` (Task 6) และภาพ `Kanban/*` ใน contact sheet (Task 7)
+3. **หน้าตาตาม style:** column, title, การ์ด และ handle ได้หน้าตาจาก part ต้นทางครบ 8 style ทั้งสองโหมด → ภาพ `Kanban/*` ใน contact sheet และ axe ของ smoke (Task 7) ไม่มี test หน้าตาใน nova (ตามแบบ `data-table`)
 4. **control ในแถวหรือการ์ด และ popup:** checkbox ในแถวไม่เปิดแถว; เมนูของแถวรอให้มองเห็นก่อนเลือก → test `a clickable row opens on click or Enter, and a control inside it does not open it`, `a right click on a row opens its menu, whose item acts on that row` (Task 3–4); การ์ดที่มี control ใช้ handle → example `WithHandle` (Task 6) (`MisuseWarns`, `InsideForm`, `RightToLeft`, พื้นที่แคบ ตัดตาม scope cut)
 
 ## Tasks
@@ -208,10 +208,7 @@ type DataTablePaginationProps<TFeatures extends TableFeatures, TData extends Row
   - `CancelWithEscape` → `Escape during a keyboard move puts the card back`
   - `PointerDrag` → `dragging a card with the pointer moves it to another column`
   - `ReorderInColumn` → `a card moves up and down within its column`
-- [ ] **Step 2: test ใน nova ที่เดิมตั้งใจรันทุก style** (หน้าตาทุก style มาจาก smoke ของ example แล้ว):
-  - `KanbanFollowsStyle` → `columns, titles, cards and the empty box take their look from Card, CardTitle and Item` (column `borderTopLeftRadius` = `Card` ข้างกัน และ `boxShadow` ไม่ใช่ `none`; title `fontWeight`, `textTransform`, `letterSpacing` = `CardTitle`; การ์ด `borderTopLeftRadius`, `fontSize` = `Item variant="outline"`; กล่องว่าง `borderTopLeftRadius` = การ์ด)
-  - `KanbanClassNameWins` → `a className on each part wins over ours`
-  - `KanbanCardFocusRing` → `a focused card shows a ring` (Tab ไปที่การ์ดแล้ว `boxShadow` ต่างจากก่อน focus)
+- [ ] **Step 2: ไม่มี test หน้าตา** `KanbanFollowsStyle`, `KanbanClassNameWins`, `KanbanCardFocusRing` (เดิมรันทุก style) → dropped — edge case (owner scope cut) ตามแบบ `data-table` หน้าตาทุก style มาจาก smoke ของ example ทั้ง light และ dark
 - [ ] **Step 3: example** `kanban.examples.tsx` (การใช้เล็ก ๆ แบบหน้า docs ของ shadcn ไม่มี `Matrix` ไม่มีแถว caption ไม่มี `hidden`):
   - `Basic`: สาม column "To do", "In progress", "Done" มี `Badge` จำนวนการ์ดใน header และ "Done" ว่างจึงแสดง "No cards" (จาก `EmptyAndSizing`; assertion px ตัด)
   - `DisabledColumn`: column "In progress" ล็อก (`disabled`) จางกว่า column อื่น (จาก `DisabledColumn`; test ตัด) ถ้า axe ล้มเฉพาะส่วนที่ disabled ใส่ข้อยกเว้นตามข้อ (a) ของ contrast
@@ -227,8 +224,7 @@ type DataTablePaginationProps<TFeatures extends TableFeatures, TData extends Row
 
 - [ ] **Step 1: test ที่ล้ม** ใน `kanban.browser.test.tsx` (nova):
   - `CustomCardsWithHandle` → `a card with a handle moves by its handle and focus returns to the handle` (helper `IssueBoard` ในไฟล์ test: การ์ดที่มี handle ไม่มี `role` และ `cursor` `"auto"`; handle มี `aria-roledescription`; Space, ลูกศร, Space ผ่าน handle แล้ว focus กลับที่ handle)
-  - `KanbanHandleMatchesButton` → `a card handle is sized like a ghost icon button and its grip like the resizable handle's` (ขนาดและ `borderTopLeftRadius` = `Button variant="ghost" size="icon-sm"` ข้างกัน; แท่ง กว้าง สูง `borderTopLeftRadius` = ลูกแรกของ `ResizableHandle withHandle` ข้างกัน)
-  - `ForwardedRefs`, `ForwardedHandleRef` → dropped — edge case (owner scope cut); `InsideForm` ไม่เขียน (ตัดแบบ `data-table`)
+  - `KanbanHandleMatchesButton` (เดิมรันทุก style), `ForwardedRefs`, `ForwardedHandleRef` → dropped — edge case (owner scope cut); `InsideForm` ไม่เขียน (ตัดแบบ `data-table`)
 - [ ] **Step 2: example** `WithHandle` ใน `kanban.examples.tsx`: board ของ issue ที่การ์ดมี title, ผู้รับผิดชอบ และ `Badge` ความสำคัญ ลากผ่าน `KanbanCardHandle aria-label="Move <title>"` (จาก `IssueBoard`) ไม่มีลิงก์ในการ์ดที่ไม่มี handle; `names.ts` เพิ่ม `"WithHandle"`
 - [ ] **Step 3:** รันล้ม แล้วเขียน `KanbanCardHandle` (`data-slot="kanban-card-handle"` บน `Button`, แท่ง `cn-kanban-card-handle-icon` ผ่าน `cva`), กฎครบ 8 style + `{ ours: "cn-kanban-card-handle-icon", from: "cn-resizable-handle-icon" }`, เติมบรรทัด `## Own components` และแถว README; test ที่แตะ, smoke บางส่วน nova + lyra ของ `Kanban/` พร้อมภาพ, Node guard, `pnpm check`; commit `feat: add the Kanban card handle`
 
