@@ -57,11 +57,16 @@ export function CustomMask() {
   )
 }
 
+// A plain Field has no ids of its own: `htmlFor` and `id` name the input.
 export function InField() {
   return (
     <Field className="w-72">
-      <FieldLabel>National ID</FieldLabel>
-      <MaskedInput mask={masks.thaiId} defaultValue="1103700000003" />
+      <FieldLabel htmlFor="example-national-id">National ID</FieldLabel>
+      <MaskedInput
+        id="example-national-id"
+        mask={masks.thaiId}
+        defaultValue="1103700000003"
+      />
       <FieldDescription>The 13 digits on the ID card.</FieldDescription>
     </Field>
   )
