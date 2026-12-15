@@ -343,13 +343,28 @@
   - `NumberField` คัด class ของ `Input`/`InputGroupInput` มาไว้เอง ต้องแก้ตามใน merge เดียวกันเมื่อ `input.tsx` หรือ `input-group.tsx` ของต้นทางเปลี่ยน
   - ปุ่ม stepper ใช้ `focusableWhenDisabled` (`aria-disabled` แทน `disabled`) และเขียนหน้าตา disabled ของ `Button` ซ้ำ; ปุ่มของช่อง read-only จึงจางแล้ว ซึ่งของเดิมไม่จาง ถ้ากลับให้จางเฉพาะที่สุดขอบ
 - ค้างจาก M3a ที่ควรเข้าแผน:
-  - M3b ต้องรับเป็น task จริง (ติดมาจากของเดิม ยังไม่ได้ reproduce): `MaskedInput` กับ `form.reset()` ของ browser (state แบบ uncontrolled ไม่ reset) และ `MaskedInput` กับ IME composition (ยังไม่จัดการ)
+  - M3b ต้องรับเป็น task จริง (ติดมาจากของเดิม ยังไม่ได้ reproduce): `MaskedInput` กับ `form.reset()` ของ browser (state แบบ uncontrolled ไม่ reset) และ `MaskedInput` กับ IME composition (ยังไม่จัดการ) **ปิดแล้วใน M3b Task 2 (f5f4222, eb1b3fa)**
   - วิธีย้ายใน M4 ต้องบอกว่า `add code-block-copy-button` หา item ไม่เจอ: `CodeBlockCopyButton` มากับ item `code-block`
   - `DescriptionList` แนวนอน: ค่าที่ขึ้นต้นด้วย avatar ไม่มีข้อความเหลื่อมจาก term ราว 7px (`items-baseline` เหมือนของเดิม ผู้เรียกใช้ `items-center` ได้)
   - `PageHeader` ที่ซ้อนกัน: actions ของตัวในทำให้ตัวนอกเป็นสองคอลัมน์ด้วย
-  - `MaskedInput` `InConnectedField` ไม่ assert ว่า `name` ของ `Field` ถึง `FormData`
-  - guard: ตัวคุมบวกของ `guardedComponents` ครอบเฉพาะสาขา patched; guard ของ attribute และ a11y อ่านเฉพาะ `.tsx` ชั้นบน; `upstreamNames(dir)` ใช้ `dir` ไม่ครบ; การตรวจ rtl ที่ได้ 0 ไฟล์นับ `ui` กับ `hooks` และ `lib` รวมกัน และอ่านเฉพาะลูกชั้นแรก; CLI ตัด backslash หนึ่งตัวใน class (ยังไม่มีกรณีจริง); `sourced-rules` ไม่รายงาน prefix หรือ `drop` ที่ไม่ตรงอะไรเลยทั้ง 8 style และเทียบเฉพาะ class ใน `@apply` ชั้นบน
+  - `MaskedInput` `InConnectedField` ไม่ assert ว่า `name` ของ `Field` ถึง `FormData` **ปิดแล้วใน M3b Task 2: assert `getAll("mobile")` และ keys ของ `FormData` แล้ว (FormData ผ่านตั้งแต่ครั้งแรก เก็บเป็น regression test)**
+  - guard: ตัวคุมบวกของ `guardedComponents` ครอบเฉพาะสาขา patched; guard ของ attribute และ a11y อ่านเฉพาะ `.tsx` ชั้นบน; `upstreamNames(dir)` ใช้ `dir` ไม่ครบ; การตรวจ rtl ที่ได้ 0 ไฟล์นับ `ui` กับ `hooks` และ `lib` รวมกัน และอ่านเฉพาะลูกชั้นแรก; CLI ตัด backslash หนึ่งตัวใน class (ยังไม่มีกรณีจริง); `sourced-rules` ไม่รายงาน prefix หรือ `drop` ที่ไม่ตรงอะไรเลยทั้ง 8 style และเทียบเฉพาะ class ใน `@apply` ชั้นบน **ปิดบางส่วนใน M3b: ตัวคุมบวกของสาขา own ใน `guardedComponents` (Task 1, 5227312) และ `sourced-rules` รายงาน prefix กับ `drop` ที่ไม่ตรงอะไร (Task 3, 0ce75bd); ที่เหลือ (guard อ่านเฉพาะ `.tsx` ชั้นบน, `upstreamNames(dir)`, การนับ 0 ไฟล์ของ rtl, backslash ของ CLI, `@apply` ชั้นบน) ยังเปิด**
 - M4: ส่วนของ README ที่ยังเป็นของเดิม (Component API, Styling hooks, Close buttons, Renamed props ซึ่งยังไม่มีค่าที่เปลี่ยนของ M2d เช่น `Alert` `info` เป็น `brand`; ข้อ `size` ใน `README.md` บรรทัด 42 ยังบอกว่า `size` ของ Drawer คือระยะภายใน ซึ่งขัดกับ `spacing` ใน "Additions to shadcn" ด้านล่าง); ขนาดตัวอักษร 9px ของ Badge `sm` ใน sera; ระยะหลบปุ่ม X ของ `DialogBody` (2.5rem) ที่ตั้งตาม sera ในทุก style; ring ตอน focus ของ body ที่จางใน mira, sera, luma, rhea
+
+### ผลของ M3b (2026-12-15)
+
+- story ที่ reproduce ได้ใน Task 2: `NativeFormReset` (`form.reset()` ไม่ reset MaskedInput แบบ uncontrolled) และ `ImeComposition` (mask ตัดตัวอักษรระหว่าง composition) แก้แล้ว; `FormData` ใน `InConnectedField` ผ่านตั้งแต่ครั้งแรก IME ทดสอบด้วย event สังเคราะห์ ยังไม่ได้ลอง IME จริง
+- ความล้มที่รันเดี่ยวผ่าน (เห็นครั้งเดียวใน Task 7 ไม่เห็นอีก): `drawer.stories.tsx` "Close Button In Every Style" ใน style maia: `Expected the element not to have attribute: data-starting-style` เมื่อรันทั้งชุด
+- คำถามถึงเจ้าของงาน: N1–N14 ใช้ค่าตั้งต้นของแผนทั้งหมด (กลับได้) และมีคำตัดสินระหว่างทางที่แก้หรือเพิ่ม:
+  - N9 แก้: ที่ว่างปุ่มล้างที่ `lg` เป็น `pe-10` (ไม่ใช่ `pe-9`); มีคู่ rtl `rtl:has-data-[icon=inline-start]:pl-8/pl-10`; `text-start` บน span ของค่า; ช่องเวลาใน popup เป็น `Field` ที่ต่อ Base UI พร้อม `invalid={false}` (`Field` ธรรมดาไม่สร้าง root ของ Base UI ทำให้ช่องเวลาไปลงทะเบียนกับ `Field` ด้านนอกข้าม portal)
+  - placeholder ของ DatePicker ใน maia ได้ contrast 4.42:1 จาก `data-placeholder:text-muted-foreground` คงไว้ตามหน้าตาต้นทาง ไม่มี override และไม่มี story ที่แสดงค่าว่าง
+  - ใน N2/N3 `aria-invalid` หรือ `invalid` ที่ผู้เรียกส่งมาแม้เป็น `false` ชนะ `Field` (`refused || (aria-invalid ?? field.invalid)`)
+  - `cn-timeline-title` และ `cn-stepper-title` ตัด `tracking-` ที่ไม่มีผลออกจาก take (ไม่มี style ไหนมีกฎนั้น ผลลัพธ์เท่าเดิมทั้ง 8 style)
+  - ไอคอน error ของ Stepper ใช้ `text-background` แทน `text-white` (dark ต้องการ 3:1)
+  - คลิก label เปิด popup ของ DatePicker
+  - `Next` ของ Stepper ไม่ดู `linear`, `disabled` หรือ `error` (ไม่ได้อยู่ในสัญญา; ต้องตัดสินว่าจะให้ดูหรือไม่)
+- สิ่งที่ Task 1 ไม่ได้ตรวจใน Firefox และ WebKit (ไม่ได้ติดตั้ง): `unicode-bidi: plaintext` มีผลกับ inner editor ของ `<input>` และ `::placeholder` หรือไม่ (WebKit เคยไม่ใช้บน placeholder); ลำดับที่ตาเห็นของ placeholder ไม่ได้วัดแม้ใน Chromium (วัดได้เฉพาะ value และค่าที่คำนวณ)
+- minor ที่เลื่อนไว้ (m1–m49) อยู่ใน ledger ของ M3b (`.superpowers/sdd/2026-12-15-shadcn-rebuild-m3b/progress.md`) และส่งให้ final review ตัดสิน ไม่คัดมาที่นี่
 
 ## วิธีทำรายการ
 
