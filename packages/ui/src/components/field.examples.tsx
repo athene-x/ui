@@ -16,17 +16,18 @@ import { RadioGroup, RadioGroupItem } from "@athene-x/ui/components/radio-group"
 // value in it below 4.5:1 in maia, luma and rhea.
 
 export function Validation() {
+  // `match` shows the message while the field is invalid.
   return (
-    <Field name="email" validationMode="onBlur" className="w-72">
+    <Field name="email" invalid className="w-72">
       <FieldLabel>Email</FieldLabel>
-      <Input type="email" defaultValue="ada@example.com" />
+      <Input type="email" />
       <FieldDescription>Used to send account updates.</FieldDescription>
-      <FieldError match="typeMismatch">Enter a valid email address.</FieldError>
+      <FieldError match>Enter a valid email address.</FieldError>
     </Field>
   )
 }
 
-export function Invalid() {
+export function ServerErrors() {
   return (
     <Field name="username" invalid className="w-72">
       <FieldLabel>Username</FieldLabel>

@@ -48,8 +48,9 @@ export function List() {
       <NativeSelect
         id="native-select-list"
         multiple
-        size={3}
+        size={4}
         className="w-full"
+        selectClassName="[&_option:checked]:bg-accent [&_option:checked]:text-accent-foreground"
         defaultValue={["sales", "ops"]}
       >
         {workspaces}

@@ -44,16 +44,21 @@ export function Sizes() {
   )
 }
 
-// Open, to show the option `emptyLabel` adds when there are none.
+// Open, to show the option `emptyLabel` adds when there are none. The list
+// opens below the trigger so that both show.
 export function EmptyList() {
   return (
     <div className="grid h-40 w-56 content-start gap-2">
       <Label id="select-empty-label">Assignee</Label>
       <Select items={{}} defaultOpen>
-        <SelectTrigger aria-labelledby="select-empty-label">
+        <SelectTrigger aria-labelledby="select-empty-label" className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent emptyLabel="No people found" listLabel="People" />
+        <SelectContent
+          alignItemWithTrigger={false}
+          emptyLabel="No people found"
+          listLabel="People"
+        />
       </Select>
     </div>
   )
