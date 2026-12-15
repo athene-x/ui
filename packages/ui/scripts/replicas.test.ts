@@ -142,22 +142,10 @@ async function storiesFiles(): Promise<string[]> {
  * `…MatchesUpstream` story when the owner's scope cut (recipe section I)
  * drops that story: badge's went in Task 1, the buttons' and inputs' in
  * Task 4, the overlays' and pickers' in Task 5, the menus' and
- * navigation's in Task 6, the content and layout ones' in Task 7.
+ * navigation's in Task 6, the content and layout ones' in Task 7, and the
+ * chat, code and media ones' in Task 8, which left none.
  */
-const REPLICATED: readonly string[] = [
-  "components/attachment attachment attachmentVariants Attachment attachmentMediaVariants AttachmentMedia AttachmentContent AttachmentTitle AttachmentDescription AttachmentActions AttachmentAction AttachmentTrigger AttachmentGroup",
-  "components/bubble bubble BubbleGroup bubbleVariants Bubble BubbleContent bubbleReactionsVariants BubbleReactions",
-  "components/carousel carousel CarouselContext useCarousel Carousel CarouselContent CarouselItem CarouselPrevious CarouselNext",
-  "components/chart chart THEMES INITIAL_DIMENSION ChartContext useChart ChartContainer ChartStyle ChartTooltipContent ChartLegendContent getPayloadConfigFromPayload",
-  "components/code-block code-block codeBlockVariants CodeBlock CodeBlockHeader CodeBlockTitle CodeBlockActions CodeBlockCopyButton CodeBlockContent codeBlockLineVariants CodeBlockLine CodeBlockFooter",
-  "components/marker marker markerVariants Marker MarkerIcon MarkerContent",
-  "components/message-scroller message-scroller MessageScrollerProvider MessageScroller MessageScrollerViewport MessageScrollerContent MessageScrollerItem MessageScrollerButton",
-  "components/message message MessageGroup Message MessageAvatar MessageContent MessageHeader MessageFooter",
-  "components/questionnaire button buttonVariants Button",
-  "components/questionnaire questionnaire Questionnaire QuestionnaireProgress QuestionnaireItem QuestionnaireTitle QuestionnaireDescription QuestionnaireChoices QuestionnaireChoice QuestionnaireChoiceDescription QuestionnaireInput QuestionnaireError QuestionnaireActions QuestionnairePrevious QuestionnaireSkip QuestionnaireNext QuestionnaireSubmit",
-  "components/trace collapsible Collapsible CollapsibleTrigger CollapsibleContent",
-  "components/trace trace Trace TraceLine TraceIcon TraceTitle TraceDescription TraceCollapsible TraceCollapsibleTrigger TraceCollapsibleContent",
-]
+const REPLICATED: readonly string[] = []
 
 /** The REPLICATED form of a copy found in `file`. */
 function replicatedEntry(replica: Replica): string {
@@ -224,12 +212,10 @@ test("a copy names declarations upstream has", async () => {
 
 test("every copy of upstream's code in our stories matches upstream", async () => {
   const problems: string[] = []
-  const covered = new Set<string>()
   for (const file of await storiesFiles()) {
     const source = await readFile(path.join(srcDir, file), "utf8")
     const replicas = replicasIn(file, source)
     for (const replica of replicas) {
-      covered.add(replica.upstream)
       const upstream = await readFile(
         path.join(packageDir, "upstream/base/ui", `${replica.upstream}.tsx`),
         "utf8"
@@ -250,23 +236,6 @@ test("every copy of upstream's code in our stories matches upstream", async () =
     }
   }
   assert.deepEqual(problems, [])
-  // The pilots each have one; a component converted later adds its own.
-  for (const name of [
-    "attachment",
-    "bubble",
-    "button",
-    "carousel",
-    "chart",
-    "code-block",
-    "collapsible",
-    "marker",
-    "message",
-    "message-scroller",
-    "questionnaire",
-    "trace",
-  ]) {
-    assert.ok(covered.has(name), `a replica of upstream's ${name}`)
-  }
 })
 
 test("replicatedEntry ignores whether the copy sits in stories or a test", () => {
