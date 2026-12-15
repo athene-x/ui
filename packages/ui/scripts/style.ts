@@ -18,6 +18,24 @@ export const CLI_NAMES: ReadonlySet<string> = new Set([
   "cn-font-heading",
 ])
 
+// A CSS file that holds this comment gets it replaced by
+// `@source inline("...")` listing every class of the style (atheneStyle in
+// vite-style-plugin.ts, and the demo app's style-loader.mjs). Tailwind does
+// not extract candidates from .css files, so `@source` on the style sheets
+// does not reach the classes inside their @apply lists.
+export const STYLE_CLASSES_MARKER = "/* athene-style: classes */"
+
+/**
+ * The two sheets a style's map is built from: upstream's, then ours (which
+ * may not exist yet). Watchers use it to rebuild the map on an edit.
+ */
+export function styleSheets(style: StyleName): [string, string] {
+  return [
+    path.join(packageDir, `upstream/styles/style-${style}.css`),
+    path.join(packageDir, `src/styles/athene/style-${style}.css`),
+  ]
+}
+
 // Each sheet gets its own map. Concatenating the CSS would mix the classes of
 // two rules with the same name instead of letting ours replace upstream's.
 export function buildStyleMap(
@@ -42,10 +60,7 @@ async function readIfExists(file: string): Promise<string | undefined> {
 }
 
 function readUpstreamSheet(style: StyleName): Promise<string> {
-  return readFile(
-    path.join(packageDir, `upstream/styles/style-${style}.css`),
-    "utf8"
-  )
+  return readFile(styleSheets(style)[0], "utf8")
 }
 
 /** Upstream's rules alone, before ours replace or add any. */
@@ -59,9 +74,7 @@ export async function loadStyleMap(
   style: StyleName
 ): Promise<Record<string, string>> {
   const upstream = await readUpstreamSheet(style)
-  const ours = await readIfExists(
-    path.join(packageDir, `src/styles/athene/style-${style}.css`)
-  )
+  const ours = await readIfExists(styleSheets(style)[1])
   return buildStyleMap(upstream, ours)
 }
 

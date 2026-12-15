@@ -4,6 +4,7 @@
     "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"],
+      "@athene-x/ui/scripts/*": ["../../packages/ui/scripts/*"],
       "@athene-x/ui/*": ["../../packages/ui/src/*"]
     },
     "plugins": [

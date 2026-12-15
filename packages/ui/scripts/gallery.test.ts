@@ -130,6 +130,25 @@ test("galleryExamples lists every example of each entry in catalog order", async
     const expectedUpstream = entry.upstream.map(
       (name) => `${exampleName(`${fileOf.get(name)!}.tsx`)}Example`
     )
+    // Each entry holds its own component's files: ours is
+    // `<key>.examples`, and an upstream example is `<key>-example` or a
+    // variant of it (`sidebar-floating-example` under "sidebar").
+    if (entry.ours !== "{}") {
+      assert.equal(
+        fileOf.get(entry.ours),
+        `@athene-x/ui/components/${entry.key}.examples`,
+        entry.key
+      )
+    }
+    for (const name of entry.upstream) {
+      assert.match(
+        fileOf.get(name)!,
+        new RegExp(
+          `^@athene-x/ui/examples/${entry.key}(-[a-z0-9-]+)?-example$`
+        ),
+        entry.key
+      )
+    }
     // The upstream binding is named after its id, so a reader of the
     // catalog sees the same name as the route.
     assert.deepEqual(entry.upstream, expectedUpstream, entry.key)

@@ -12,7 +12,11 @@ STYLE=lyra pnpm --filter web dev
 STYLE=maia pnpm --filter web build
 ```
 
-Valid names: `vega`, `nova`, `maia`, `lyra`, `mira`, `luma`, `sera`, `rhea`. An unknown name stops the app at startup with the list of valid names. Light and dark mode switch at runtime from the header.
+Valid names: `vega`, `nova`, `maia`, `lyra`, `mira`, `luma`, `sera`, `rhea`. An unknown name stops the app at startup with the list of valid names. An edit to a style sheet (`packages/ui/upstream/styles/style-<name>.css` or `packages/ui/src/styles/athene/style-<name>.css`) reaches a running dev server.
+
+Unlike an install, the names the shadcn CLI resolves itself (`cn-font-heading`, `cn-rtl-flip`, `cn-menu-target`, `cn-menu-translucent`, `cn-logical-sides`) stay unresolved, as in Storybook and the tests.
+
+Light and dark mode switch at runtime from the header.
 
 ## Component gallery
 

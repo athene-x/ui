@@ -1,11 +1,12 @@
 import type { NextConfig } from "next"
 
-import { STYLES, type StyleName } from "../../packages/ui/scripts/styles.ts"
+import { STYLES, type StyleName } from "@athene-x/ui/scripts/styles"
 
 // One shadcn style per build or dev server, as in an install:
 // STYLE=lyra pnpm --filter web dev
 function styleFromEnv(): StyleName {
-  const style = process.env.STYLE ?? "nova"
+  // An empty STYLE counts as unset.
+  const style = process.env.STYLE || "nova"
   if (!(STYLES as readonly string[]).includes(style)) {
     throw new Error(`STYLE must be one of ${STYLES.join(", ")}; got "${style}"`)
   }

@@ -3,16 +3,43 @@
 // plugin uses (packages/ui/scripts/vite-style-plugin.ts). On a .css file it
 // replaces the marker with `@source inline(...)` listing the style's classes,
 // since Tailwind reads no classes from the style sheets' @apply lists.
-import { loadStyleMap, styleSource } from "../../packages/ui/scripts/style.ts"
-import { STYLE_CLASSES_MARKER } from "../../packages/ui/scripts/vite-style-plugin.ts"
+import {
+  buildStyleMap,
+  STYLE_CLASSES_MARKER,
+  styleSheets,
+  styleSource,
+} from "@athene-x/ui/scripts/style"
 
+// Maps by the sheets' text, so an edited sheet builds a new one.
 const maps = new Map()
 
-function styleMap(style) {
-  let map = maps.get(style)
+/**
+ * Reads a sheet through the loader's file system, not node:fs: Turbopack
+ * tracks the files a loader reads this way and transforms again when one
+ * changes (it ignores addDependency). A missing sheet is undefined.
+ */
+function readSheet(loader, file) {
+  return new Promise((resolve, reject) => {
+    loader.fs.readFile(file, (error, data) => {
+      if (error) {
+        if (error.code === "ENOENT") resolve(undefined)
+        else reject(error)
+      } else resolve(String(data))
+    })
+  })
+}
+
+async function styleMap(loader, style) {
+  const [upstreamSheet, ourSheet] = styleSheets(style)
+  const upstream = await readSheet(loader, upstreamSheet)
+  if (upstream === undefined) throw new Error(`${upstreamSheet} is missing`)
+  const ours = await readSheet(loader, ourSheet)
+  const key = `${style}\0${upstream}\0${ours ?? ""}`
+  let map = maps.get(key)
   if (!map) {
-    map = loadStyleMap(style)
-    maps.set(style, map)
+    map = buildStyleMap(upstream, ours)
+    maps.clear()
+    maps.set(key, map)
   }
   return map
 }
@@ -31,10 +58,19 @@ export default function styleLoader(source) {
   const loader = this
   const callback = loader.async()
   const { style } = loader.getOptions()
-  styleMap(style)
+  // Every result depends on the sheets: webpack learns it from these, and
+  // Turbopack from the reads in styleMap.
+  for (const sheet of styleSheets(style)) loader.addDependency(sheet)
+  styleMap(loader, style)
     .then(async (map) => {
       if (loader.resourcePath.endsWith(".css")) {
-        if (!source.includes(STYLE_CLASSES_MARKER)) return source
+        // Without the marker Tailwind generates only the style classes some
+        // scanned file spells out, and the demo renders half-styled.
+        if (!source.includes(STYLE_CLASSES_MARKER)) {
+          throw new Error(
+            `${loader.resourcePath} must contain ${STYLE_CLASSES_MARKER}, which style-loader.mjs replaces with the style's classes`
+          )
+        }
         return source.replace(
           STYLE_CLASSES_MARKER,
           `@source inline("${styleClasses(map)}");`

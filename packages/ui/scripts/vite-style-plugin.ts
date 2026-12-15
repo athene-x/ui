@@ -3,22 +3,23 @@ import path from "node:path"
 
 import type { Plugin, ViteDevServer } from "vite"
 
-import { loadStyleMap, styleSource, type StyleName } from "./style.ts"
+import {
+  loadStyleMap,
+  STYLE_CLASSES_MARKER,
+  styleSheets,
+  styleSource,
+  type StyleName,
+} from "./style.ts"
+
+export { STYLE_CLASSES_MARKER }
 
 const src = `${path.resolve(import.meta.dirname, "../src")}${path.sep}`
-const packageRoot = path.resolve(import.meta.dirname, "..")
 // The two sheets every rendered page loads: Storybook's, and the browser
 // tests' and smoke suite's (src/internal/test.tsx imports it).
 const pageSheets = [
   path.resolve(import.meta.dirname, "../.storybook/preview.css"),
   path.resolve(import.meta.dirname, "../src/internal/test.css"),
 ]
-
-// A CSS file that holds this comment gets it replaced by
-// `@source inline("...")` listing every class of the style. Tailwind does not
-// extract candidates from .css files, so `@source` on the style sheets does
-// not reach the classes inside their @apply lists.
-export const STYLE_CLASSES_MARKER = "/* athene-style: classes */"
 
 /**
  * Throws when Storybook's preview.css or the tests' test.css lacks the
@@ -56,10 +57,7 @@ export function atheneStyle(options: {
   let styleMap: Promise<Record<string, string>> | undefined
   const getStyleMap = () => (styleMap ??= loadMap(options.style))
   // The two sheets that make up this style. The second may not exist yet.
-  const sheets = [
-    path.join(packageRoot, "upstream/styles", `style-${options.style}.css`),
-    path.join(packageRoot, "src/styles/athene", `style-${options.style}.css`),
-  ]
+  const sheets: string[] = styleSheets(options.style)
   let server: ViteDevServer | undefined
   // Bumped when a sheet changes, so a transform that already holds the old map
   // does not put its result into the freshly cleared cache.

@@ -35,22 +35,14 @@ function useFitToContent(frame: React.RefObject<HTMLIFrameElement | null>) {
     if (!document?.body) return undefined
     let pending = 0
     let current = 0
-    let lastGrowth = 0
     const measure = () => {
       cancelAnimationFrame(pending)
       pending = requestAnimationFrame(() => {
-        const viewport = document.documentElement.clientHeight
         // The body, not the root: the root is never shorter than the frame.
         const content = document.body.scrollHeight
-        let next = holdsFixed(document)
+        const next = holdsFixed(document)
           ? Math.max(content, FIXED_MIN_HEIGHT)
           : content
-        // A page as tall as its viewport (min-h-screen, a sidebar's
-        // min-h-svh) plus the frame's padding outgrows any height by the
-        // same few pixels each time: stop at the second equal step.
-        const growth = next - viewport
-        if (growth > 0 && growth === lastGrowth) next = current
-        lastGrowth = growth > 0 ? growth : 0
         if (next !== current) {
           current = next
           setHeight(next)
@@ -60,10 +52,20 @@ function useFitToContent(frame: React.RefObject<HTMLIFrameElement | null>) {
     const resize = new ResizeObserver(measure)
     resize.observe(document.body)
     const mutation = new MutationObserver(measure)
+    // Only the attributes that open, hide or restyle something.
     mutation.observe(document.body, {
       subtree: true,
       childList: true,
       attributes: true,
+      attributeFilter: [
+        "class",
+        "style",
+        "hidden",
+        "open",
+        "data-open",
+        "data-closed",
+        "data-state",
+      ],
     })
     measure()
     return () => {
@@ -74,6 +76,35 @@ function useFitToContent(frame: React.RefObject<HTMLIFrameElement | null>) {
   }, [frame])
 
   return { height, attach }
+}
+
+/**
+ * Keeps the page where it is while a frame starts up. An example that opens
+ * on load focuses or scrolls something into view, and the browser scrolls
+ * every ancestor document with it, so the page would jump to that frame. A
+ * scroll the reader makes (wheel, touch, keys, pointer) is kept. The hold
+ * ends after `ms`, or when the returned function is called.
+ */
+function holdScroll(window: Window, ms: number): () => void {
+  let y = window.scrollY
+  let userUntil = 0
+  const byUser = () => {
+    userUntil = Date.now() + 1000
+  }
+  const onScroll = () => {
+    if (Date.now() < userUntil) y = window.scrollY
+    else if (window.scrollY !== y) window.scrollTo(window.scrollX, y)
+  }
+  const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const
+  for (const type of inputs) window.addEventListener(type, byUser)
+  window.addEventListener("scroll", onScroll)
+  const release = () => {
+    window.clearTimeout(timer)
+    for (const type of inputs) window.removeEventListener(type, byUser)
+    window.removeEventListener("scroll", onScroll)
+  }
+  const timer = window.setTimeout(release, ms)
+  return release
 }
 
 function ExampleFrame({
@@ -89,6 +120,10 @@ function ExampleFrame({
   const { height, attach } = useFitToContent(frame)
   const detach = React.useRef<(() => void) | undefined>(undefined)
   const src = `/examples/${name}/${id}`
+
+  // From mount, since an example may open before its load event, and again
+  // when a frame further down loads as the reader scrolls to it.
+  React.useEffect(() => holdScroll(window, 5000), [])
 
   React.useEffect(() => {
     // The frame may have loaded before this page hydrated, and then its
@@ -127,6 +162,7 @@ function ExampleFrame({
           title={title}
           loading="lazy"
           onLoad={() => {
+            holdScroll(window, 2000)
             detach.current?.()
             detach.current = attach()
           }}

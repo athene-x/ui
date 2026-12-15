@@ -78,6 +78,8 @@
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
     "./internal/*": "./src/internal/*.tsx",
-    "./examples/*": "./src/examples/*.tsx"
+    "./examples/*": "./src/examples/*.tsx",
+    "./scripts/style": "./scripts/style.ts",
+    "./scripts/styles": "./scripts/styles.ts"
   }
 }
