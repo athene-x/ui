@@ -1002,7 +1002,7 @@ export const WithTimeInConnectedField: Story = {
     ])
     await userEvent.click(within(popup).getByRole("button", { name: "Done" }))
     await expectClosed()
-    await expect(canvas.queryByRole("alert")).toBeNull()
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())
     await expect(console.error).not.toHaveBeenCalled()
     await expect(console.warn).not.toHaveBeenCalled()
   },
