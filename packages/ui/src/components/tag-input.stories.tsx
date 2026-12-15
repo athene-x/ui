@@ -295,11 +295,17 @@ export const PasteAcrossMax: Story = {
   render: () => (
     <div className="w-96">
       <TagInput aria-label="Reviewers" max={2} />
+      <TagInput aria-label="Emails" validate={(tag) => email.test(tag)} />
     </div>
   ),
   play: referencePlay(async ({ canvas, canvasElement }) => {
     const input = canvas.getByRole("textbox", { name: "Reviewers" })
     const [field] = rootsOf(canvasElement)
+    // The control: a refused tag does mark its field invalid.
+    const emails = canvas.getByRole("textbox", { name: "Emails" })
+    await userEvent.click(emails)
+    await userEvent.paste("a@x.com, broken")
+    await expect(emails).toHaveAttribute("aria-invalid", "true")
     await userEvent.click(input)
     await userEvent.paste("Preeya, Somchai, Wanida")
     await expect(tagsOf(field!)).toEqual(["Preeya", "Somchai"])

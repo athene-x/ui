@@ -14,12 +14,7 @@ import { Input } from "@athene-x/ui/components/input"
 import { MaskedInput } from "@athene-x/ui/components/masked-input"
 import { applyMask, isValidThaiId, masks, unmask } from "@athene-x/ui/lib/mask"
 
-import {
-  inDark,
-  referencePlay,
-  silenceWarnings,
-  wait,
-} from "../internal/story"
+import { inDark, referencePlay, silenceWarnings, wait } from "../internal/story"
 
 const meta = {
   title: "Components/MaskedInput",

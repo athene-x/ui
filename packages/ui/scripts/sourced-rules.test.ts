@@ -599,10 +599,9 @@ test("filterProblems reports a renameSlots key that renames nothing", () => {
     renameSlots: { "combobox-chip": "x-tag", "combobox-gone": "x-gone" },
   }
   const upstream = { "cn-y": "*:data-[slot=combobox-chip]:px-1 p-2" }
-  assert.deepEqual(
-    filterProblems([{ ours: {}, upstream }], [rule]),
-    ["cn-x: renameSlots combobox-gone renames nothing in any style"]
-  )
+  assert.deepEqual(filterProblems([{ ours: {}, upstream }], [rule]), [
+    "cn-x: renameSlots combobox-gone renames nothing in any style",
+  ])
   // A key that renames in one style only is not reported.
   assert.deepEqual(
     filterProblems(
@@ -611,7 +610,8 @@ test("filterProblems reports a renameSlots key that renames nothing", () => {
         {
           ours: {},
           upstream: {
-            "cn-y": "*:data-[slot=combobox-chip]:px-1 *:data-[slot=combobox-gone]:p-1",
+            "cn-y":
+              "*:data-[slot=combobox-chip]:px-1 *:data-[slot=combobox-gone]:p-1",
           },
         },
       ],

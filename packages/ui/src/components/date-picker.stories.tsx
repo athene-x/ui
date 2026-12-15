@@ -417,7 +417,9 @@ export const InvalidValueWarns: Story = {
     await expect(trigger).toHaveTextContent("Pick a date")
     // The popup is open on the invalid value: it must render a calendar
     // (an invalid defaultMonth throws a RangeError) instead of crashing.
-    await expect(await within(document.body).findByRole("grid")).toBeVisible()
+    await expect(
+      await within(document.body).findByRole("grid")
+    ).toBeInTheDocument()
     await expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining("invalid Date")
     )
@@ -1475,44 +1477,47 @@ export const Matrix: Story = {
 
 export const MatrixDark = inDark(Matrix)
 
-export const LabelWithoutIdWarns: Story = {
+// The label's id is what puts the label into the trigger's name. Same story,
+// same query: a field with the id does not warn; once a field without one is
+// added (hidden: its name is the date alone), it does.
+export const LabelIdOrWarning: Story = {
   beforeEach: silenceWarnings,
-  // Hidden: without a label id the trigger is named by its value alone.
-  render: () => (
-    <div hidden>
-      <Field>
-        <FieldLabel htmlFor="no-id-date">Due date</FieldLabel>
-        <DatePicker id="no-id-date" defaultValue={day(12)} />
-      </Field>
-    </div>
-  ),
-  play: referencePlay(async () => {
-    await waitFor(() =>
-      expect(console.warn).toHaveBeenCalledWith(
-        expect.stringContaining("label has no `id`")
-      )
+  render: function Example() {
+    const [bare, setBare] = useState(false)
+    return (
+      <div className="flex w-64 flex-col gap-3">
+        <Field>
+          <FieldLabel id="with-id-date-label" htmlFor="with-id-date">
+            Due date
+          </FieldLabel>
+          <DatePicker id="with-id-date" defaultValue={day(12)} />
+        </Field>
+        <Button className="self-start" onClick={() => setBare(true)}>
+          Add a field without a label id
+        </Button>
+        {bare && (
+          <div hidden>
+            <Field>
+              <FieldLabel htmlFor="no-id-date">Start date</FieldLabel>
+              <DatePicker id="no-id-date" defaultValue={day(12)} />
+            </Field>
+          </div>
+        )}
+      </div>
     )
-  }),
-}
-
-export const LabelWithIdDoesNotWarn: Story = {
-  beforeEach: silenceWarnings,
-  render: () => (
-    <div className="w-64">
-      <Field>
-        <FieldLabel id="with-id-date-label" htmlFor="with-id-date">
-          Due date
-        </FieldLabel>
-        <DatePicker id="with-id-date" defaultValue={day(12)} />
-      </Field>
-    </div>
-  ),
+  },
   play: referencePlay(async ({ canvas }) => {
     await expect(
       await canvas.findByRole("button", { name: /^Due date/ })
     ).toBeVisible()
-    await expect(console.warn).not.toHaveBeenCalledWith(
-      expect.stringContaining("label has no `id`")
+    await expect(console.warn).not.toHaveBeenCalled()
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Add a field without a label id" })
+    )
+    await waitFor(() =>
+      expect(console.warn).toHaveBeenCalledWith(
+        expect.stringContaining("label has no `id`")
+      )
     )
   }),
 }

@@ -296,6 +296,9 @@ export const BlockedDropIsKept: Story = {
       await expect(drop.defaultPrevented).toBe(true)
     }
     await expect(args.onFilesAdd).not.toHaveBeenCalled()
+    // The control: the same drop on the open zone is taken.
+    send(open!, "drop")
+    await expect(args.onFilesAdd).toHaveBeenCalledTimes(1)
     // A drop that carries no file is left to the browser and adds nothing.
     const text = new DataTransfer()
     text.setData("text/plain", "words")
@@ -306,7 +309,7 @@ export const BlockedDropIsKept: Story = {
     })
     open!.dispatchEvent(textDrop)
     await expect(textDrop.defaultPrevented).toBe(false)
-    await expect(args.onFilesAdd).not.toHaveBeenCalled()
+    await expect(args.onFilesAdd).toHaveBeenCalledTimes(1)
   }),
 }
 
@@ -1100,44 +1103,48 @@ export const Matrix: Story = {
 
 export const MatrixDark = inDark(Matrix)
 
-export const LabelWithoutIdWarns: Story = {
+// The label's id is what keeps the visible words in the button's name. Same
+// story, same query: a field with the id does not warn; once a field without
+// one is added (hidden, since its name is the failure being warned about),
+// it does.
+export const LabelIdOrWarning: Story = {
   beforeEach: silenceWarnings,
-  // Hidden: without a label id the button is named by the label alone, which
-  // is the failure the warning is about (WCAG 2.5.3, label in name).
-  render: () => (
-    <div hidden>
-      <Field>
-        <FieldLabel htmlFor="no-id-upload">Contract</FieldLabel>
-        <FileUpload id="no-id-upload" />
-      </Field>
-    </div>
-  ),
-  play: referencePlay(async () => {
-    await waitFor(() =>
+  render: function Example() {
+    const [bare, setBare] = useState(false)
+    return (
+      <div className="flex flex-col gap-3">
+        <Field>
+          <FieldLabel id="with-id-label" htmlFor="with-id-upload">
+            Contract
+          </FieldLabel>
+          <FileUpload id="with-id-upload" />
+        </Field>
+        <Button className="self-start" onClick={() => setBare(true)}>
+          Add a field without a label id
+        </Button>
+        {bare && (
+          <div hidden>
+            <Field>
+              <FieldLabel htmlFor="no-id-upload">Proof</FieldLabel>
+              <FileUpload id="no-id-upload" />
+            </Field>
+          </div>
+        )}
+      </div>
+    )
+  },
+  play: referencePlay(async ({ canvas }) => {
+    const warned = () =>
       expect(console.warn).toHaveBeenCalledWith(
         expect.stringContaining("label has no `id`")
       )
-    )
-  }),
-}
-
-export const LabelWithIdDoesNotWarn: Story = {
-  beforeEach: silenceWarnings,
-  render: () => (
-    <Field>
-      <FieldLabel id="with-id-label" htmlFor="with-id-upload">
-        Contract
-      </FieldLabel>
-      <FileUpload id="with-id-upload" />
-    </Field>
-  ),
-  play: referencePlay(async ({ canvas }) => {
-    // Same query as LabelWithoutIdWarns; the name proves the label arrived.
     await expect(
       await canvas.findByRole("button", { name: "Contract Choose files" })
     ).toBeVisible()
-    await expect(console.warn).not.toHaveBeenCalledWith(
-      expect.stringContaining("label has no `id`")
+    await expect(console.warn).not.toHaveBeenCalled()
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Add a field without a label id" })
     )
+    await waitFor(warned)
   }),
 }
