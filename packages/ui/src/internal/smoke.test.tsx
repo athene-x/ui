@@ -8,6 +8,11 @@ import type { ComponentType } from "react"
 import { expect, test } from "vitest"
 import { page } from "vitest/browser"
 
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@athene-x/ui/components/avatar"
 import { Button } from "@athene-x/ui/components/button"
 
 import { exampleName, MODES, shotId } from "../../scripts/examples.ts"
@@ -108,6 +113,7 @@ function runningAnimations(): Animation[] {
  * (Attachment's example has one) would otherwise hold the test forever.
  */
 async function documentSettled() {
+  await imagesSettled()
   const deadline = Date.now() + 5000
   const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve, 100))
@@ -120,6 +126,59 @@ async function documentSettled() {
   await Promise.race([
     settle(),
     new Promise((resolve) => setTimeout(resolve, 5000)),
+  ])
+}
+
+/** Resolves when `image` has loaded or failed. */
+function loaded(image: HTMLImageElement) {
+  return image.complete
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => {
+        image.addEventListener("load", () => resolve(), { once: true })
+        image.addEventListener("error", () => resolve(), { once: true })
+      })
+}
+
+/**
+ * Every image made with `new Image()` since the page loaded. Base UI's Avatar
+ * loads its picture in such a detached image and puts the <img> in the page
+ * only once it has loaded, so until then the document holds no <img> to wait
+ * for, only the fallback. Wrapping the constructor lets the smoke suite wait
+ * for those loads too.
+ */
+const detachedImages: HTMLImageElement[] = []
+const NativeImage = window.Image
+window.Image = new Proxy(NativeImage, {
+  construct(target, args: [number?, number?]) {
+    const image = new target(...args)
+    detachedImages.push(image)
+    return image
+  },
+})
+
+/**
+ * Waits, for at most 5 seconds, until every image the page is loading has
+ * loaded (or failed): first the detached ones (each then needs a render to
+ * reach the page), then every <img> in the document, decoded.
+ */
+async function imagesSettled() {
+  const deadline = Date.now() + 5000
+  const timeout = new Promise((resolve) =>
+    setTimeout(resolve, Math.max(0, deadline - Date.now()))
+  )
+  const pending = detachedImages.splice(0).filter((image) => !image.complete)
+  if (pending.length > 0) {
+    await Promise.race([Promise.all(pending.map(loaded)), timeout])
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  await Promise.race([
+    Promise.all(
+      [...document.images].map(async (image) => {
+        await loaded(image)
+        await image.decode().catch(() => {})
+      })
+    ),
+    timeout,
   ])
 }
 
@@ -381,4 +440,28 @@ test("renders its own style", async () => {
     textTransform: solid!.textTransform,
     outlineBackground: outline!.backgroundColor,
   }).toEqual(expected[__ATHENE_STYLE__])
+})
+
+// An avatar whose image arrives late shows its fallback until then: Base UI
+// loads the image in a detached `new Image()` and puts the <img> in the page
+// only once it has loaded. axe has to run on the loaded avatar (upstream's
+// light fallback fails contrast). The image is served a second late by the
+// smoke-slow-image plugin (vitest.smoke.config.ts); a query string keeps the
+// browser from reusing it between styles.
+test("axe runs after an avatar's late image has replaced its fallback", async () => {
+  await render(
+    <Avatar size="lg">
+      <AvatarImage
+        src={`/__smoke/slow-image.svg?${Math.random()}`}
+        alt="Jane Cooper"
+      />
+      <AvatarFallback>JC</AvatarFallback>
+    </Avatar>,
+    { theme: "light" }
+  )
+  await documentSettled()
+  expect(document.querySelector('[data-slot="avatar-fallback"]')).toBeNull()
+  expect(document.querySelector('[data-slot="avatar-image"]')).not.toBeNull()
+  const violations = await axeViolations(document.body, [])
+  expect(violations.map((violation) => violation.id)).toEqual([])
 })
