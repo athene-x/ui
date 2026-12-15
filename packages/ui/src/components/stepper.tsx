@@ -15,6 +15,7 @@ import {
 } from "react"
 import type * as React from "react"
 
+import { Button } from "@athene-x/ui/components/button"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
@@ -38,6 +39,7 @@ type StepperContextValue = {
   completeLabel: string
   errorLabel: string
   optionalLabel: string
+  rootRef: React.RefObject<HTMLElement | null>
 }
 
 const StepperContext = createContext<StepperContextValue | null>(null)
@@ -151,6 +153,7 @@ function Stepper({
   const [reached, setReached] = useState(value)
   if (value > reached) setReached(value)
   const [total, setTotal] = useState(0)
+  const rootRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!(Number.isInteger(value) && value >= 0)) {
@@ -169,6 +172,7 @@ function Stepper({
   const element = useRender({
     defaultTagName: "div",
     render,
+    ref: rootRef,
     state: { slot: "stepper" },
     props: mergeProps<"div">(
       {
@@ -195,6 +199,7 @@ function Stepper({
         completeLabel,
         errorLabel,
         optionalLabel,
+        rootRef,
       }}
     >
       {element}
@@ -670,12 +675,135 @@ function StepperSeparator({
   )
 }
 
+type StepperContentProps = RenderProps<"div"> & {
+  /** Index of the step this panel belongs to. */
+  step: number
+  /**
+   * Keep the panel in the page while hidden, so form fields keep their values
+   * and still submit with the form.
+   */
+  keepMounted?: boolean
+}
+
+/**
+ * The panel for one step, shown while it is the current step. When the step
+ * changes from inside the stepper, focus moves to the new panel so keyboard
+ * and screen-reader users land at its start.
+ */
+function StepperContent({
+  step,
+  keepMounted = true,
+  className,
+  render,
+  ...props
+}: StepperContentProps) {
+  const { id, value, rootRef } = useStepper("StepperContent")
+  const active = step === value
+  const ref = useRef<HTMLElement>(null)
+  const wasActive = useRef(active)
+
+  useLayoutEffect(() => {
+    if (active && !wasActive.current) {
+      const focused = document.activeElement
+      // The Next button that changed the step is usually in the panel that
+      // just hid, which drops focus to <body>.
+      if (
+        focused === document.body ||
+        (focused && rootRef.current?.contains(focused))
+      ) {
+        ref.current?.focus({ preventScroll: true })
+      }
+    }
+    wasActive.current = active
+  }, [active, rootRef])
+
+  const element = useRender({
+    defaultTagName: "div",
+    render,
+    ref,
+    state: { slot: "stepper-content" },
+    props: mergeProps<"div">(
+      {
+        // A number is not a state, so it is not left to `state`.
+        "data-step": step,
+        role: "group",
+        "aria-labelledby": titleId(id, step),
+        tabIndex: -1,
+        hidden: !active,
+        className: cn("min-w-0 outline-none", className),
+      } as React.ComponentProps<"div">,
+      props
+    ),
+  })
+
+  return active || keepMounted ? element : null
+}
+
+type StepperButtonProps = React.ComponentProps<typeof Button>
+
+/**
+ * Goes to the next step. Call `event.preventDefault()` in `onClick` to stay,
+ * such as when the step's fields are invalid. Disabled on the last step, so
+ * put the form's submit button there instead.
+ */
+function StepperNext({
+  children,
+  nextLabel = "Next",
+  disabled,
+  onClick,
+  ...props
+}: StepperButtonProps & { nextLabel?: string }) {
+  const { value, total, setValue } = useStepper("StepperNext")
+  return (
+    <Button
+      data-slot="stepper-next"
+      disabled={disabled || (total > 0 && value >= total - 1)}
+      onClick={(event) => {
+        onClick?.(event)
+        if (!event.defaultPrevented) setValue(value + 1)
+      }}
+      {...props}
+    >
+      {children ?? nextLabel}
+    </Button>
+  )
+}
+
+/** Goes back one step. Disabled on the first step. */
+function StepperPrevious({
+  children,
+  previousLabel = "Back",
+  variant = "outline",
+  disabled,
+  onClick,
+  ...props
+}: StepperButtonProps & { previousLabel?: string }) {
+  const { value, setValue } = useStepper("StepperPrevious")
+  return (
+    <Button
+      data-slot="stepper-previous"
+      variant={variant}
+      disabled={disabled || value === 0}
+      onClick={(event) => {
+        onClick?.(event)
+        if (!event.defaultPrevented) setValue(value - 1)
+      }}
+      {...props}
+    >
+      {children ?? previousLabel}
+    </Button>
+  )
+}
+
 export {
   Stepper,
+  StepperContent,
   StepperDescription,
   StepperIndicator,
   StepperItem,
   StepperList,
+  StepperNext,
+  StepperPrevious,
   StepperSeparator,
   StepperTitle,
   StepperTrigger,

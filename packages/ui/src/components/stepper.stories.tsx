@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { IconTruck } from "@tabler/icons-react"
-import { expect, userEvent, waitFor } from "storybook/test"
+import { useState } from "react"
+import { expect, fn, userEvent, waitFor, within } from "storybook/test"
 
+import { Button } from "@athene-x/ui/components/button"
 import {
   Card,
   CardContent,
@@ -9,20 +11,29 @@ import {
   CardTitle,
 } from "@athene-x/ui/components/card"
 import { Direction } from "@athene-x/ui/components/direction"
+import { Input } from "@athene-x/ui/components/input"
 import { Item, ItemDescription, ItemTitle } from "@athene-x/ui/components/item"
 import {
   Stepper,
+  StepperContent,
   StepperDescription,
   StepperIndicator,
   StepperItem,
   StepperList,
+  StepperNext,
+  StepperPrevious,
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
 } from "@athene-x/ui/components/stepper"
 import { TraceLine } from "@athene-x/ui/components/trace"
 
-import { inDark, referencePlay, silenceWarnings } from "../internal/story"
+import {
+  inDark,
+  referencePlay,
+  silenceWarnings,
+  spyOnConsole,
+} from "../internal/story"
 
 const meta = {
   title: "Components/Stepper",
@@ -494,6 +505,355 @@ export const Misuse: Story = {
   }),
 }
 
+export const Wizard: Story = {
+  beforeEach: spyOnConsole,
+  render: () => (
+    <Stepper className="w-[36rem]">
+      <Steps names={checkout} />
+      {checkout.map((name, step) => (
+        <StepperContent key={name} step={step} className="flex flex-col gap-3">
+          <p>{name} details</p>
+          <Input aria-label={`${name} note`} />
+          <div className="flex gap-2">
+            <StepperPrevious />
+            {step < checkout.length - 1 && <StepperNext />}
+          </div>
+        </StepperContent>
+      ))}
+    </Stepper>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const cart = canvas.getByRole("button", { name: "Cart" })
+    const shipping = canvas.getByRole("button", { name: "Shipping" })
+    const indicator = slot(cart.closest("li")!, "stepper-indicator")
+    await expect(box(indicator).height).toBe(32)
+    await expect(getComputedStyle(cart).fontSize).toBe("14px")
+    await expect(cart).toHaveAttribute("aria-current", "step")
+    await expect(shipping).toBeDisabled()
+    await expect(canvas.getAllByRole("group")).toHaveLength(1)
+    await expect(canvas.getByRole("button", { name: "Back" })).toBeDisabled()
+
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Cart note" }),
+      "Gift"
+    )
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }))
+    const panel = canvas.getByRole("group", { name: "Shipping" })
+    await waitFor(() => expect(panel).toHaveFocus())
+    await expect(panel).toHaveTextContent("Shipping details")
+    await expect(shipping).toHaveAttribute("aria-current", "step")
+    await expect(
+      canvas.getByRole("button", { name: "Cart Completed" })
+    ).toBeEnabled()
+    await expect(indicator.querySelector("svg")).not.toBeNull()
+    await expect(getComputedStyle(indicator).backgroundColor).not.toBe(
+      "rgba(0, 0, 0, 0)"
+    )
+    const separator = slot(cart.closest("li")!, "stepper-separator")
+    await waitFor(() =>
+      expect(getComputedStyle(separator).backgroundColor).toBe(
+        getComputedStyle(indicator).backgroundColor
+      )
+    )
+    await expect(canvas.getByRole("button", { name: "Payment" })).toBeDisabled()
+
+    await userEvent.click(
+      slot(canvas.getByRole("group", { name: "Shipping" }), "stepper-previous")
+    )
+    await expect(canvas.getByRole("group", { name: "Cart" })).toBeVisible()
+    await expect(
+      canvas.getByRole("textbox", { name: "Cart note" })
+    ).toHaveValue("Gift")
+    await expect(shipping).toBeEnabled()
+    await expect(shipping.closest("li")).toHaveAttribute(
+      "data-step-status",
+      "upcoming"
+    )
+    await expect(canvas.getByRole("button", { name: "Payment" })).toBeDisabled()
+    await userEvent.click(shipping)
+    await expect(canvas.getByRole("group", { name: "Shipping" })).toBeVisible()
+    await expect(console.warn).not.toHaveBeenCalled()
+    await expect(console.error).not.toHaveBeenCalled()
+  }),
+}
+
+export const Controlled: Story = {
+  beforeEach: spyOnConsole,
+  args: { onValueChange: fn() },
+  render: function ControlledStepper(args) {
+    const [step, setStep] = useState(0)
+    const [name, setName] = useState("")
+    const [error, setError] = useState(false)
+    return (
+      <Stepper
+        {...args}
+        value={step}
+        onValueChange={(value) => {
+          setStep(value)
+          args.onValueChange?.(value)
+        }}
+        className="w-[36rem]"
+      >
+        <StepperList aria-label="Add customer">
+          <StepperItem step={0} error={error}>
+            <StepperIndicator />
+            <StepperTrigger>Contact</StepperTrigger>
+            <StepperDescription>Name and email</StepperDescription>
+            <StepperSeparator />
+          </StepperItem>
+          <StepperItem step={1}>
+            <StepperIndicator />
+            <StepperTrigger>Company</StepperTrigger>
+            <StepperDescription>Billing details</StepperDescription>
+          </StepperItem>
+        </StepperList>
+        <StepperContent step={0} className="flex flex-col gap-3">
+          <Input
+            aria-label="Name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Button
+            className="self-start"
+            onClick={() => {
+              setError(!name)
+              if (name) setStep(1)
+            }}
+          >
+            Continue
+          </Button>
+        </StepperContent>
+        <StepperContent step={1}>Company form</StepperContent>
+      </Stepper>
+    )
+  },
+  play: referencePlay<Story["play"]>(async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Continue" }))
+    const contact = canvas.getByRole("button", {
+      name: "Contact Needs attention",
+    })
+    const item = contact.closest("li")!
+    await expect(item).toHaveAttribute("data-error")
+    const indicator = slot(item, "stepper-indicator")
+    await expect(getComputedStyle(indicator).backgroundColor).not.toBe(
+      getComputedStyle(item.parentElement!).backgroundColor
+    )
+    await expect(canvas.getByRole("button", { name: "Company" })).toBeDisabled()
+
+    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), "Jane")
+    await userEvent.click(canvas.getByRole("button", { name: "Continue" }))
+    await expect(item).not.toHaveAttribute("data-error")
+    await waitFor(() =>
+      expect(canvas.getByRole("group", { name: "Company" })).toHaveFocus()
+    )
+    // The parent moved the step itself, so it is not reported as a choice.
+    await expect(args.onValueChange).not.toHaveBeenCalled()
+
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Contact Completed" })
+    )
+    await expect(args.onValueChange).toHaveBeenCalledWith(0)
+    await expect(canvas.getByRole("textbox", { name: "Name" })).toHaveValue(
+      "Jane"
+    )
+    await expect(console.warn).not.toHaveBeenCalled()
+    await expect(console.error).not.toHaveBeenCalled()
+  }),
+}
+
+export const NonLinear: Story = {
+  render: () => (
+    <Stepper linear={false} className="w-[36rem]">
+      <StepperList aria-label="Profile">
+        {["Account", "Notifications", "Privacy"].map((name, step, all) => (
+          <StepperItem
+            key={name}
+            step={step}
+            disabled={step === 1}
+            completed={step === 2}
+          >
+            <StepperIndicator />
+            <StepperTrigger>{name}</StepperTrigger>
+            {step < all.length - 1 && <StepperSeparator />}
+          </StepperItem>
+        ))}
+      </StepperList>
+      <StepperContent step={0}>Account settings</StepperContent>
+      <StepperContent step={1}>Notification settings</StepperContent>
+      <StepperContent step={2}>Privacy settings</StepperContent>
+    </Stepper>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const notifications = canvas.getByRole("button", { name: "Notifications" })
+    await expect(notifications).toBeDisabled()
+    await expect(getComputedStyle(notifications).opacity).toBe("0.5")
+    const privacy = canvas.getByRole("button", { name: "Privacy Completed" })
+    await expect(
+      privacy.closest("li")!.querySelector("[data-slot=stepper-indicator] svg")
+    ).not.toBeNull()
+    await userEvent.click(privacy)
+    await expect(canvas.getByRole("group", { name: "Privacy" })).toBeVisible()
+    await expect(privacy).toHaveAccessibleName("Privacy")
+    const account = canvas.getByRole("button", { name: "Account" })
+    await expect(account.closest("li")).toHaveAttribute(
+      "data-step-status",
+      "upcoming"
+    )
+    await userEvent.click(account)
+    await expect(privacy).toHaveAccessibleName("Privacy Completed")
+  }),
+}
+
+export const UnmountHidden: Story = {
+  render: () => (
+    <Stepper className="w-[36rem]">
+      <Steps names={checkout} />
+      <StepperContent step={0}>Cart items</StepperContent>
+      <StepperContent step={1} keepMounted={false}>
+        Shipping form
+      </StepperContent>
+    </Stepper>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    await expect(canvas.queryByText("Shipping form")).toBeNull()
+    // Positive control: a panel that keeps its default stays in the page,
+    // though hidden.
+    await expect(canvas.getByText("Cart items")).toBeVisible()
+  }),
+}
+
+export const Validation: Story = {
+  beforeEach: spyOnConsole,
+  args: { onValueChange: fn() },
+  render: function Example(args) {
+    const [name, setName] = useState("")
+    return (
+      <Stepper className="w-[36rem]" onValueChange={args.onValueChange}>
+        <StepperList aria-label="Add customer">
+          <StepperItem step={0}>
+            <StepperIndicator />
+            <StepperTrigger>Details</StepperTrigger>
+            <StepperSeparator />
+          </StepperItem>
+          <StepperItem step={1}>
+            <StepperIndicator />
+            <StepperTrigger onClick={(event) => event.preventDefault()}>
+              Review
+            </StepperTrigger>
+          </StepperItem>
+        </StepperList>
+        <StepperContent step={0} className="flex flex-col gap-3">
+          <Input
+            aria-label="Customer name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <StepperNext
+            nextLabel="Continue"
+            className="self-start"
+            onClick={(event) => {
+              if (!name) event.preventDefault()
+            }}
+          />
+        </StepperContent>
+        <StepperContent step={1} className="flex gap-2">
+          <StepperPrevious previousLabel="Edit details" />
+          <StepperNext />
+        </StepperContent>
+      </Stepper>
+    )
+  },
+  play: referencePlay<Story["play"]>(async ({ args, canvas }) => {
+    const next = canvas.getByRole("button", { name: "Continue" })
+    await expect(next).toHaveAttribute("data-slot", "stepper-next")
+    // preventDefault() in onClick keeps people on the step.
+    await userEvent.click(next)
+    await expect(canvas.getByRole("group", { name: "Details" })).toBeVisible()
+    await expect(args.onValueChange).not.toHaveBeenCalled()
+
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Customer name" }),
+      "Acme"
+    )
+    await userEvent.click(next)
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(1)
+    await waitFor(() =>
+      expect(canvas.getByRole("group", { name: "Review" })).toHaveFocus()
+    )
+    // Nothing comes after the last step.
+    await expect(canvas.getByRole("button", { name: "Next" })).toBeDisabled()
+
+    const previous = canvas.getByRole("button", { name: "Edit details" })
+    await expect(previous).toHaveAttribute("data-slot", "stepper-previous")
+    await userEvent.click(previous)
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(0)
+    await expect(
+      canvas.getByRole("textbox", { name: "Customer name" })
+    ).toHaveValue("Acme")
+
+    // The step was reached, so its trigger is enabled, but its own onClick
+    // can still veto the move.
+    const review = canvas.getByRole("button", { name: "Review" })
+    await expect(review).toBeEnabled()
+    await userEvent.click(review)
+    await expect(canvas.getByRole("group", { name: "Details" })).toBeVisible()
+    await expect(args.onValueChange).toHaveBeenCalledTimes(2)
+    await expect(console.warn).not.toHaveBeenCalled()
+    await expect(console.error).not.toHaveBeenCalled()
+  }),
+}
+
+// A value past the last step shows no panel and raises no error, and there
+// is nowhere to go next. A stepper in range beside it is the positive control.
+export const OutOfRange: Story = {
+  beforeEach: spyOnConsole,
+  render: () => (
+    <div className="flex w-[36rem] flex-col gap-8">
+      {[1, 7].map((value) => (
+        <Stepper key={value} value={value} onValueChange={() => {}}>
+          <StepperList aria-label={`Checkout at ${value}`}>
+            {checkout.map((name, step) => (
+              <StepperItem key={name} step={step}>
+                <StepperIndicator />
+                <StepperTrigger>{name}</StepperTrigger>
+                {step < checkout.length - 1 && <StepperSeparator />}
+              </StepperItem>
+            ))}
+          </StepperList>
+          {checkout.map((name, step) => (
+            <StepperContent key={name} step={step}>
+              {name} at {value}
+              <StepperPrevious previousLabel={`Back from ${value}`} />
+              <StepperNext nextLabel={`Next from ${value}`} />
+            </StepperContent>
+          ))}
+        </Stepper>
+      ))}
+    </div>
+  ),
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    const inRange = canvas.getByRole("list", { name: "Checkout at 1" })
+    const lost = canvas.getByRole("list", { name: "Checkout at 7" })
+    const rootOf = (list: HTMLElement) =>
+      list.closest<HTMLElement>("[data-slot=stepper]")!
+
+    // Control: in range, one panel shows and Next works.
+    await expect(within(rootOf(inRange)).getAllByRole("group")).toHaveLength(1)
+    await expect(
+      within(rootOf(inRange)).getByRole("button", { name: "Next from 1" })
+    ).toBeEnabled()
+
+    // Out of range: panels stay in the page, hidden, and Next is disabled.
+    const panels = rootOf(lost).querySelectorAll("[data-slot=stepper-content]")
+    await expect(panels).toHaveLength(3)
+    for (const panel of panels) await expect(panel).not.toBeVisible()
+    await expect(within(rootOf(lost)).queryAllByRole("group")).toHaveLength(0)
+    await expect(slot(rootOf(lost), "stepper-next")).toBeDisabled()
+    await expect(console.warn).not.toHaveBeenCalled()
+    await expect(console.error).not.toHaveBeenCalled()
+  }),
+}
+
 // The size, orientation and state reach the parts through context, not
 // through data attributes.
 export const NoStateAttributes: Story = {
@@ -689,6 +1049,32 @@ export const Matrix: Story = {
           )
         )
       )}
+      {/* Panels and navigation: kept and unmounted, default and set texts. */}
+      {[true, false].map((keepMounted) => (
+        <Stepper key={String(keepMounted)} className="w-[36rem]">
+          <StepperList
+            aria-label={`Panels ${keepMounted ? "kept" : "dropped"}`}
+          >
+            <StepperItem step={0}>
+              <StepperIndicator />
+              <StepperTrigger>First</StepperTrigger>
+              <StepperSeparator />
+            </StepperItem>
+            <StepperItem step={1}>
+              <StepperIndicator />
+              <StepperTrigger>Second</StepperTrigger>
+            </StepperItem>
+          </StepperList>
+          <StepperContent step={0} keepMounted={keepMounted}>
+            <StepperPrevious />
+            <StepperNext />
+          </StepperContent>
+          <StepperContent step={1} keepMounted={keepMounted}>
+            <StepperPrevious previousLabel="Go back" />
+            <StepperNext nextLabel="Go on" />
+          </StepperContent>
+        </Stepper>
+      ))}
       {/* Too narrow for every step: the current one and the count. */}
       <div className="w-80">
         <Every orientation="horizontal" size="default" linear exposed />
