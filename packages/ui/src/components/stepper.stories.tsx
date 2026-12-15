@@ -33,6 +33,7 @@ import {
   referencePlay,
   silenceWarnings,
   spyOnConsole,
+  wait,
 } from "../internal/story"
 
 const meta = {
@@ -509,6 +510,8 @@ export const Wizard: Story = {
   beforeEach: spyOnConsole,
   render: () => (
     <Stepper className="w-[36rem]">
+      {/* The colour a finished step's indicator is filled with. */}
+      <span data-testid="primary" className="size-1 bg-primary" />
       <Steps names={checkout} />
       {checkout.map((name, step) => (
         <StepperContent key={name} step={step} className="flex flex-col gap-3">
@@ -529,8 +532,18 @@ export const Wizard: Story = {
     await expect(box(indicator).height).toBe(32)
     await expect(getComputedStyle(cart).fontSize).toBe("14px")
     await expect(cart).toHaveAttribute("aria-current", "step")
+    // The same indicator while it is the current step, to compare with.
+    const currentFill = getComputedStyle(indicator).backgroundColor
+    const primary = getComputedStyle(
+      canvas.getByTestId("primary")
+    ).backgroundColor
+    await expect(currentFill).not.toBe(primary)
     await expect(shipping).toBeDisabled()
     await expect(canvas.getAllByRole("group")).toHaveLength(1)
+    await expect(canvas.getAllByRole("group")[0]).toHaveAttribute(
+      "data-step",
+      "0"
+    )
     await expect(canvas.getByRole("button", { name: "Back" })).toBeDisabled()
 
     await userEvent.type(
@@ -546,8 +559,8 @@ export const Wizard: Story = {
       canvas.getByRole("button", { name: "Cart Completed" })
     ).toBeEnabled()
     await expect(indicator.querySelector("svg")).not.toBeNull()
-    await expect(getComputedStyle(indicator).backgroundColor).not.toBe(
-      "rgba(0, 0, 0, 0)"
+    await waitFor(() =>
+      expect(getComputedStyle(indicator).backgroundColor).toBe(primary)
     )
     const separator = slot(cart.closest("li")!, "stepper-separator")
     await waitFor(() =>
@@ -594,6 +607,8 @@ export const Controlled: Story = {
         }}
         className="w-[36rem]"
       >
+        {/* The colour of a step with an error. */}
+        <span data-testid="destructive" className="size-1 bg-destructive" />
         <StepperList aria-label="Add customer">
           <StepperItem step={0} error={error}>
             <StepperIndicator />
@@ -628,6 +643,17 @@ export const Controlled: Story = {
     )
   },
   play: referencePlay<Story["play"]>(async ({ args, canvas }) => {
+    // The same indicator before it has an error, to compare with.
+    const before = getComputedStyle(
+      slot(
+        canvas.getByRole("button", { name: "Contact" }).closest("li")!,
+        "stepper-indicator"
+      )
+    ).backgroundColor
+    const destructive = getComputedStyle(
+      canvas.getByTestId("destructive")
+    ).backgroundColor
+    await expect(before).not.toBe(destructive)
     await userEvent.click(canvas.getByRole("button", { name: "Continue" }))
     const contact = canvas.getByRole("button", {
       name: "Contact Needs attention",
@@ -635,8 +661,8 @@ export const Controlled: Story = {
     const item = contact.closest("li")!
     await expect(item).toHaveAttribute("data-error")
     const indicator = slot(item, "stepper-indicator")
-    await expect(getComputedStyle(indicator).backgroundColor).not.toBe(
-      getComputedStyle(item.parentElement!).backgroundColor
+    await waitFor(() =>
+      expect(getComputedStyle(indicator).backgroundColor).toBe(destructive)
     )
     await expect(canvas.getByRole("button", { name: "Company" })).toBeDisabled()
 
@@ -800,6 +826,55 @@ export const Validation: Story = {
     await expect(args.onValueChange).toHaveBeenCalledTimes(2)
     await expect(console.warn).not.toHaveBeenCalled()
     await expect(console.error).not.toHaveBeenCalled()
+  }),
+}
+
+// Focus moves to a panel only when the step changes from inside the stepper
+// (or focus is on <body>), never from outside it and never on first render.
+export const FocusStaysOutside: Story = {
+  render: function Example() {
+    const [step, setStep] = useState(0)
+    return (
+      <div className="flex w-[36rem] flex-col gap-3">
+        <Button onClick={() => setStep(1)}>Outside next</Button>
+        <Input aria-label="Outside field" />
+        <Stepper value={step} onValueChange={setStep}>
+          <Steps names={checkout} />
+          {checkout.map((name, index) => (
+            <StepperContent key={name} step={index}>
+              {name} details
+              <StepperNext />
+            </StepperContent>
+          ))}
+        </Stepper>
+      </div>
+    )
+  },
+  play: referencePlay<Story["play"]>(async ({ canvas }) => {
+    // On first render, no panel takes focus.
+    await expect(document.activeElement).toBe(document.body)
+    for (const panel of canvas.getAllByRole("group")) {
+      await expect(panel).not.toHaveFocus()
+    }
+
+    // The value changes from outside while an outside field holds focus.
+    const field = canvas.getByRole("textbox", { name: "Outside field" })
+    await userEvent.click(field)
+    await expect(field).toHaveFocus()
+    const outside = canvas.getByRole("button", { name: "Outside next" })
+    // Click without moving focus off the field: a keyboard-free dispatch.
+    outside.click()
+    await waitFor(() =>
+      expect(canvas.getByRole("group", { name: "Shipping" })).toBeVisible()
+    )
+    await wait(100)
+    await expect(field).toHaveFocus()
+
+    // Control: the same change from inside the stepper moves focus.
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }))
+    await waitFor(() =>
+      expect(canvas.getByRole("group", { name: "Payment" })).toHaveFocus()
+    )
   }),
 }
 

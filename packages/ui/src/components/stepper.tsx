@@ -706,7 +706,8 @@ function StepperContent({
     if (active && !wasActive.current) {
       const focused = document.activeElement
       // The Next button that changed the step is usually in the panel that
-      // just hid, which drops focus to <body>.
+      // just hid: it is still the active element now, inside the stepper, and
+      // the browser would drop focus to <body> once it is hidden.
       if (
         focused === document.body ||
         (focused && rootRef.current?.contains(focused))
@@ -757,7 +758,7 @@ function StepperNext({
   return (
     <Button
       data-slot="stepper-next"
-      disabled={disabled || (total > 0 && value >= total - 1)}
+      disabled={disabled || total === 0 || value >= total - 1}
       onClick={(event) => {
         onClick?.(event)
         if (!event.defaultPrevented) setValue(value + 1)
@@ -783,7 +784,7 @@ function StepperPrevious({
     <Button
       data-slot="stepper-previous"
       variant={variant}
-      disabled={disabled || value === 0}
+      disabled={disabled || value <= 0}
       onClick={(event) => {
         onClick?.(event)
         if (!event.defaultPrevented) setValue(value - 1)
