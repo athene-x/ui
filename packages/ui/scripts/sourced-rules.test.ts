@@ -90,6 +90,20 @@ const SOURCED_RULES: SourcedRule[] = [
     why: "lg is as high as Combobox chips at lg (B2), a rule of ours",
   },
   { ours: "cn-file-upload", from: "cn-empty" },
+  { ours: "cn-stepper", from: "cn-trace-line", take: ["text-"] },
+  {
+    ours: "cn-stepper-title",
+    from: "cn-item-title",
+    take: ["font-", "leading-", "uppercase"],
+  },
+  {
+    ours: "cn-stepper-description",
+    from: "cn-item-description",
+    take: ["text-"],
+    drop: ["text-left"],
+    add: ["text-start"],
+    why: "our own components are logical (M12)",
+  },
 ]
 
 /**

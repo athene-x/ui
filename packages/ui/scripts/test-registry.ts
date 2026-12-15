@@ -626,6 +626,7 @@ try {
         "masked-input",
         "tag-input",
         "date-picker",
+        "stepper",
       ],
       files: [
         {
@@ -703,6 +704,16 @@ try {
             /import \{[^}]*\bIconArrowUp\b[^}]*\} from "@tabler\/icons-react"/,
           ],
           lacks: [/icon-placeholder|IconPlaceholder/],
+        },
+        // The step icons are the client's own icon library's, and the rules
+        // reach the installed file as the style's classes.
+        {
+          file: "stepper",
+          has: [
+            useClient,
+            /import \{[^}]*\bIconCheck\b[^}]*\} from "@tabler\/icons-react"/,
+          ],
+          lacks: [/cn-stepper/, /icon-placeholder|IconPlaceholder/],
         },
         // The clock is the client's own icon library's.
         {

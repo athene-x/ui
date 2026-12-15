@@ -486,4 +486,18 @@
   .cn-file-upload {
     @apply gap-4 border-dashed p-12;
   }
+
+  /* MARK: Stepper */
+  .cn-stepper {
+    @apply text-sm;
+  }
+
+  .cn-stepper-title {
+    @apply leading-snug font-semibold uppercase;
+  }
+
+  /* Logical (text-start for text-left) */
+  .cn-stepper-description {
+    @apply text-start text-sm text-muted-foreground;
+  }
 }

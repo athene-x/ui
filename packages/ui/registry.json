@@ -194,6 +194,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "stepper",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/stepper.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }
