@@ -89,6 +89,7 @@ const SOURCED_RULES: SourcedRule[] = [
     fromOurs: true,
     why: "lg is as high as Combobox chips at lg (B2), a rule of ours",
   },
+  { ours: "cn-file-upload", from: "cn-empty" },
 ]
 
 /**

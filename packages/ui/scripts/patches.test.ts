@@ -1060,6 +1060,20 @@ test("guardedComponents reads our own components against an empty file", async (
   assert.equal(timeline.theirs, "")
   assert.notEqual(timeline.ours, "")
   assert.equal(timeline.client, undefined)
+  // A component of ours with a client part reads it with the component, and
+  // its own file has no directive.
+  const fileUpload = guarded.find(
+    (component) => component.file === "src/components/file-upload.tsx"
+  )
+  assert.ok(fileUpload, "file-upload.tsx is guarded")
+  assert.equal(fileUpload.own, true)
+  assert.equal(fileUpload.theirs, "")
+  assert.ok(fileUpload.client, "file-upload-client.tsx is read with it")
+  assert.ok(
+    startsWithUseClient(fileUpload.client),
+    "the client part's directive"
+  )
+  assert.equal(startsWithUseClient(fileUpload.ours), false)
   assert.deepEqual(
     sorted(
       guarded

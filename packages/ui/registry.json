@@ -164,6 +164,36 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "file-size",
+      "type": "registry:lib",
+      "files": [
+        {
+          "path": "src/lib/file-size.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "file-upload-client",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/file-upload-client.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "file-upload",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/file-upload.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

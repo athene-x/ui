@@ -546,6 +546,7 @@ try {
     "checkbox-group",
     "time-picker",
     "number-field",
+    "file-upload",
   ]
 
   await checkClient(
@@ -693,6 +694,16 @@ try {
           ],
           lacks: [/icon-placeholder|IconPlaceholder/],
         },
+        // The upload arrow is the client's own icon library's. The drop zone
+        // is the client part; the file that lists items has no directive.
+        {
+          file: "file-upload-client",
+          has: [
+            useClient,
+            /import \{[^}]*\bIconArrowUp\b[^}]*\} from "@tabler\/icons-react"/,
+          ],
+          lacks: [/icon-placeholder|IconPlaceholder/],
+        },
         // The clock is the client's own icon library's.
         {
           file: "time-picker",
@@ -718,7 +729,7 @@ try {
           ],
         },
       ],
-      lib: ["warn.ts", "refs.ts", "mask.ts"],
+      lib: ["warn.ts", "refs.ts", "mask.ts", "file-size.ts"],
       hooks: ["use-enclosing-field.ts"],
       // Its un-layered :root sets --primary for light and dark alike.
       colors: (defaultTokens) => ({

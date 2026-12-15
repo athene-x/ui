@@ -479,4 +479,10 @@
   .cn-tag-input-size-lg {
     @apply min-h-9;
   }
+
+  /* MARK: FileUpload */
+  /* Empty's rule: the drop zone is an Empty with a border */
+  .cn-file-upload {
+    @apply gap-4 rounded-3xl border-dashed p-12;
+  }
 }
