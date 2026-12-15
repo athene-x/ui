@@ -62,9 +62,15 @@ export function Vertical() {
 export function Sizes() {
   return (
     <div className="flex w-[36rem] flex-col gap-8">
-      {(["default", "sm"] as const).map((size) => (
-        <Stepper key={size} size={size} defaultValue={1}>
-          <StepperList aria-label={`Checkout, size ${size}`}>
+      {(
+        [
+          ["default", "Default"],
+          ["sm", "Small"],
+        ] as const
+      ).map(([size, label]) => (
+        <Stepper key={size} size={size} defaultValue={1} className="gap-2">
+          <p className="text-sm font-medium">{label}</p>
+          <StepperList aria-label={`Checkout, ${label.toLowerCase()}`}>
             {checkout.map((name, step) => (
               <StepperItem key={name} step={step}>
                 <StepperIndicator />
@@ -188,7 +194,10 @@ export function WithError() {
 // Any step can be chosen in any order, except a disabled one.
 export function NonLinear() {
   return (
-    <Stepper linear={false} className="w-[36rem]">
+    <Stepper linear={false} className="w-[36rem] gap-2">
+      <p className="text-sm">
+        Steps can be chosen in any order. Notifications is disabled.
+      </p>
       <StepperList aria-label="Profile">
         {["Account", "Notifications", "Privacy"].map((name, step, all) => (
           <StepperItem
@@ -237,16 +246,23 @@ const longFlow = ["Contact", "Company", "Address", "Documents", "Contract"]
 // Too narrow for every step: the current one shows with a count.
 export function ManySteps() {
   return (
-    <Stepper defaultValue={2} className="w-80">
-      <StepperList aria-label="Add customer">
-        {longFlow.map((name, step) => (
-          <StepperItem key={name} step={step}>
-            <StepperIndicator />
-            <StepperTrigger>{name}</StepperTrigger>
-            {step < longFlow.length - 1 && <StepperSeparator />}
-          </StepperItem>
-        ))}
-      </StepperList>
-    </Stepper>
+    <div className="grid w-80 gap-2">
+      <p className="text-sm">
+        In a narrow container only the current step shows, with a count.
+      </p>
+      <div className="rounded-md border border-dashed p-3">
+        <Stepper defaultValue={2}>
+          <StepperList aria-label="Add customer">
+            {longFlow.map((name, step) => (
+              <StepperItem key={name} step={step}>
+                <StepperIndicator />
+                <StepperTrigger>{name}</StepperTrigger>
+                {step < longFlow.length - 1 && <StepperSeparator />}
+              </StepperItem>
+            ))}
+          </StepperList>
+        </Stepper>
+      </div>
+    </div>
   )
 }

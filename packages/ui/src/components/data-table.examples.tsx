@@ -108,8 +108,49 @@ const selectColumns = helper.columns([
   ...columns,
 ])
 
-const actionColumns = helper.columns([
-  ...columns,
+const emails = [
+  "billing@northpeak.example",
+  "accounts@bluefern.example",
+  "finance@lumenworks.example",
+  "ap@harborline.example",
+  "account@siampattana.example",
+]
+
+// More columns than the frame holds, so the table scrolls sideways.
+const wideColumns = helper.columns([
+  helper.accessor("id", {
+    header: "Invoice",
+    meta: { pinned: "start", cellClassName: "font-medium" },
+  }),
+  helper.accessor("customer", { header: "Customer" }),
+  helper.display({
+    id: "email",
+    header: "Billing email",
+    cell: ({ row }) => emails[customers.indexOf(row.original.customer)],
+  }),
+  helper.display({
+    id: "issued",
+    header: "Issued",
+    cell: ({ row }) => `${row.index + 1} Nov 2026`,
+  }),
+  helper.display({
+    id: "due",
+    header: "Due",
+    cell: ({ row }) => `${row.index + 1} Dec 2026`,
+  }),
+  helper.accessor("amount", {
+    header: "Amount",
+    cell: ({ getValue }) => baht.format(getValue()),
+    meta: {
+      headerClassName: "text-end",
+      cellClassName: "text-end tabular-nums",
+    },
+  }),
+  helper.accessor("status", {
+    header: "Status",
+    enableSorting: false,
+    cell: ({ getValue }) => <span className="capitalize">{getValue()}</span>,
+  }),
   helper.display({
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
@@ -118,7 +159,7 @@ const actionColumns = helper.columns([
         Open
       </Button>
     ),
-    meta: { pinned: "end" },
+    meta: { pinned: "end", headerClassName: "w-0", cellClassName: "w-0" },
   }),
 ])
 
@@ -180,7 +221,8 @@ export function SelectableRows() {
 
 export function Small() {
   return (
-    <div className="w-[48rem]">
+    <div className="grid w-[48rem] gap-2">
+      <p className="text-sm">Small spacing</p>
       <InvoiceTable spacing="sm" />
     </div>
   )
@@ -188,7 +230,8 @@ export function Small() {
 
 export function Loading() {
   return (
-    <div className="w-[48rem]">
+    <div className="grid w-[48rem] gap-2">
+      <p className="text-sm">While the rows load</p>
       <InvoiceTable
         isLoading
         loadingLabel="Loading invoices"
@@ -253,17 +296,15 @@ export function ClickableRows() {
   )
 }
 
-// The first column stays put and the actions stay at the end while the
-// rest scrolls sideways.
+// The first column and the actions stay put while the rest scrolls
+// sideways.
 export function PinnedColumns() {
   return (
-    <div className="w-[44rem]">
-      <InvoiceTable
-        tableColumns={actionColumns}
-        tableClassName="min-w-[64rem]"
-        pageSize={3}
-        pagination={null}
-      />
+    <div className="grid w-[44rem] gap-2">
+      <p className="text-sm">
+        Scroll the table sideways: the invoice number and Open stay in place.
+      </p>
+      <InvoiceTable tableColumns={wideColumns} pageSize={3} pagination={null} />
     </div>
   )
 }

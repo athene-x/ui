@@ -106,30 +106,33 @@ export function WithAvatars() {
 
 export function Small() {
   return (
-    <Timeline size="sm" aria-label="Activity" className="w-[32rem]">
-      <TimelineItem>
-        <TimelineIndicator />
-        <TimelineTitle>Preeya submitted the request</TimelineTitle>
-        <TimelineTime dateTime="2026-11-12T09:14">12 Nov, 09:14</TimelineTime>
-      </TimelineItem>
-      <TimelineItem>
-        <TimelineIndicator variant="brand">
-          <IconMessage />
-        </TimelineIndicator>
-        <TimelineTitle>Somchai commented</TimelineTitle>
-        <TimelineTime dateTime="2026-11-13T15:02">13 Nov, 15:02</TimelineTime>
-        <TimelineDescription>
-          Please attach the supplier quote before finance reviews it.
-        </TimelineDescription>
-      </TimelineItem>
-      <TimelineItem>
-        <TimelineIndicator variant="success">
-          <IconCheck />
-        </TimelineIndicator>
-        <TimelineTitle>Wanida approved</TimelineTitle>
-        <TimelineTime dateTime="2026-11-14T10:30">14 Nov, 10:30</TimelineTime>
-      </TimelineItem>
-    </Timeline>
+    <div className="grid w-[32rem] gap-2">
+      <p className="text-sm font-medium">Small</p>
+      <Timeline size="sm" aria-label="Activity">
+        <TimelineItem>
+          <TimelineIndicator />
+          <TimelineTitle>Preeya submitted the request</TimelineTitle>
+          <TimelineTime dateTime="2026-11-12T09:14">12 Nov, 09:14</TimelineTime>
+        </TimelineItem>
+        <TimelineItem>
+          <TimelineIndicator variant="brand">
+            <IconMessage />
+          </TimelineIndicator>
+          <TimelineTitle>Somchai commented</TimelineTitle>
+          <TimelineTime dateTime="2026-11-13T15:02">13 Nov, 15:02</TimelineTime>
+          <TimelineDescription>
+            Please attach the supplier quote before finance reviews it.
+          </TimelineDescription>
+        </TimelineItem>
+        <TimelineItem>
+          <TimelineIndicator variant="success">
+            <IconCheck />
+          </TimelineIndicator>
+          <TimelineTitle>Wanida approved</TimelineTitle>
+          <TimelineTime dateTime="2026-11-14T10:30">14 Nov, 10:30</TimelineTime>
+        </TimelineItem>
+      </Timeline>
+    </div>
   )
 }
 

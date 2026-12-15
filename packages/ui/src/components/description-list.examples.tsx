@@ -61,14 +61,17 @@ export function Divided() {
 
 export function Small() {
   return (
-    <DescriptionList appearance="divided" spacing="sm" className="w-[32rem]">
-      {customer.map(([term, details]) => (
-        <DescriptionListItem key={term}>
-          <DescriptionListTerm>{term}</DescriptionListTerm>
-          <DescriptionListDetails>{details}</DescriptionListDetails>
-        </DescriptionListItem>
-      ))}
-    </DescriptionList>
+    <div className="grid w-[32rem] gap-2">
+      <p className="text-sm font-medium">Small spacing</p>
+      <DescriptionList appearance="divided" spacing="sm">
+        {customer.map(([term, details]) => (
+          <DescriptionListItem key={term}>
+            <DescriptionListTerm>{term}</DescriptionListTerm>
+            <DescriptionListDetails>{details}</DescriptionListDetails>
+          </DescriptionListItem>
+        ))}
+      </DescriptionList>
+    </div>
   )
 }
 

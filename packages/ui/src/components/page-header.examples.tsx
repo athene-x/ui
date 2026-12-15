@@ -84,15 +84,20 @@ export function WithBreadcrumb() {
 // Below its breakpoint the actions move under the description.
 export function Narrow() {
   return (
-    <div className="w-80">
-      <PageHeader>
-        <PageHeaderTitle>Invoices</PageHeaderTitle>
-        <PageHeaderDescription>All invoices this year.</PageHeaderDescription>
-        <PageHeaderActions>
-          <Button variant="outline">Export</Button>
-          <Button>New invoice</Button>
-        </PageHeaderActions>
-      </PageHeader>
+    <div className="grid w-80 gap-2">
+      <p className="text-sm">
+        In a narrow container the actions move under the description.
+      </p>
+      <div className="rounded-md border border-dashed p-3">
+        <PageHeader>
+          <PageHeaderTitle>Invoices</PageHeaderTitle>
+          <PageHeaderDescription>All invoices this year.</PageHeaderDescription>
+          <PageHeaderActions>
+            <Button variant="outline">Export</Button>
+            <Button>New invoice</Button>
+          </PageHeaderActions>
+        </PageHeader>
+      </div>
     </div>
   )
 }
