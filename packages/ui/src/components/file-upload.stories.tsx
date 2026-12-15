@@ -260,6 +260,56 @@ export const NonFileDrag: Story = {
   }),
 }
 
+// A zone that takes no files still stops the browser from opening a dropped
+// file in place of the page.
+export const BlockedDropIsKept: Story = {
+  args: { onFilesAdd: fn() },
+  render: (args) => (
+    <div className="flex w-[28rem] flex-col gap-3">
+      <FileUpload {...args} />
+      <FileUpload {...args} maxFiles={1} fileCount={1} />
+      <FileUpload {...args} disabled />
+    </div>
+  ),
+  play: referencePlay(async ({ args, canvasElement }) => {
+    const [open, full, disabled] = canvasElement.querySelectorAll<HTMLElement>(
+      "[data-slot=file-upload]"
+    )
+    const send = (zone: Element, type: string) => {
+      const data = new DataTransfer()
+      data.items.add(file("a.pdf", 1, "application/pdf"))
+      const event = new DragEvent(type, {
+        dataTransfer: data,
+        bubbles: true,
+        cancelable: true,
+      })
+      zone.dispatchEvent(event)
+      return event
+    }
+    // The control: an open zone takes the drag.
+    const control = send(open!, "dragover")
+    await expect(control.defaultPrevented).toBe(true)
+    for (const zone of [full!, disabled!]) {
+      const over = send(zone, "dragover")
+      await expect(over.defaultPrevented).toBe(true)
+      const drop = send(zone, "drop")
+      await expect(drop.defaultPrevented).toBe(true)
+    }
+    await expect(args.onFilesAdd).not.toHaveBeenCalled()
+    // A drop that carries no file is left to the browser and adds nothing.
+    const text = new DataTransfer()
+    text.setData("text/plain", "words")
+    const textDrop = new DragEvent("drop", {
+      dataTransfer: text,
+      bubbles: true,
+      cancelable: true,
+    })
+    open!.dispatchEvent(textDrop)
+    await expect(textDrop.defaultPrevented).toBe(false)
+    await expect(args.onFilesAdd).not.toHaveBeenCalled()
+  }),
+}
+
 export const SingleFile: Story = {
   args: { onFilesAdd: fn(), multiple: false },
   render: (args) => (

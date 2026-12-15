@@ -268,10 +268,11 @@ function FileUpload({
       }}
       onDragOver={(event) => {
         onDragOver?.(event)
-        if (blocked || !event.dataTransfer.types.includes("Files")) return
-        // Without this the browser opens the file instead of dropping it.
+        if (!event.dataTransfer.types.includes("Files")) return
+        // Without this the browser opens the file instead of dropping it, and
+        // a zone that takes no files must still keep it from doing so.
         event.preventDefault()
-        event.dataTransfer.dropEffect = "copy"
+        event.dataTransfer.dropEffect = blocked ? "none" : "copy"
       }}
       onDragLeave={(event) => {
         onDragLeave?.(event)
@@ -281,10 +282,11 @@ function FileUpload({
         if (depth.current === 0) setDragging(false)
       }}
       onDrop={(event) => {
-        if (blocked) return
+        if (!event.dataTransfer.types.includes("Files")) return
         event.preventDefault()
         depth.current = 0
         setDragging(false)
+        if (blocked || event.dataTransfer.files.length === 0) return
         take(event.dataTransfer.files)
       }}
       className={cn(fileUploadVariants({ size, blocked }), className)}
