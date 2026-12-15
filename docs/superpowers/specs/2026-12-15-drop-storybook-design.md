@@ -112,3 +112,12 @@ M3c is paused at Task 4 (`4d0e413`) until this lands.
 - Coverage proof is a per-batch mapping file checked by the batch reviewer.
 - First smoke run must be green; no component look fixes in this work.
 - Speed: measure before/after; browser project under a third of `pnpm check`.
+
+## Visual check (added after the owner showed passing stories that look broken)
+
+Passing tests do not prove the look: Storybook's accordion `InCard` story passes while its badge floats mid-row. So:
+- The smoke suite also saves a screenshot of every example in every style and writes one contact-sheet HTML page per run (git-ignored), for the owner and the final reviewer to look at.
+- Any task that changes how something looks attaches the screenshots of its examples (nova, plus one other style) to its report, and its reviewer opens them.
+- Known look bug to carry over, not fix here: accordion `InCard` badge with `ms-auto` floats mid-row (recorded for the owner).
+
+Owner approved removal on 2026-12-15 ("ขอร้องล่ะ เอามันออก").
