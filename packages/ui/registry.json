@@ -154,6 +154,16 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "date-picker",
+      "type": "registry:ui",
+      "files": [
+        {
+          "path": "src/components/date-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

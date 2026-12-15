@@ -113,6 +113,7 @@
         "packages/ui/src/components/masked-input.tsx",
         "packages/ui/src/components/time-picker.tsx",
         "packages/ui/src/components/tag-input.tsx",
+        "packages/ui/src/components/date-picker.tsx",
         "packages/ui/src/components/number-field.tsx",
         "packages/ui/src/components/pagination.tsx",
         "packages/ui/src/components/popover.tsx",

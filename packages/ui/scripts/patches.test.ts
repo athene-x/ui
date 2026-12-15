@@ -67,6 +67,14 @@ const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
   // reads it for the focus ring, as on InputGroupInput. The meaning is
   // upstream's.
   "src/components/number-field.tsx": ["data-slot=input-group-control"],
+  // data-icon on the trigger's calendar and chevron icons: upstream's date
+  // picker example sets data-icon="inline-start" on the calendar icon so that
+  // Button trims its padding beside the icon (has-data-[icon=inline-start]),
+  // and inline-end is the same rule for the chevron. The meaning is upstream's.
+  "src/components/date-picker.tsx": [
+    "data-icon=inline-start",
+    "data-icon=inline-end",
+  ],
 }
 
 let tempDir = ""

@@ -624,6 +624,7 @@ try {
         "sidebar",
         "masked-input",
         "tag-input",
+        "date-picker",
       ],
       files: [
         {
@@ -680,6 +681,17 @@ try {
             "pr-0",
             /icon-placeholder|IconPlaceholder/,
           ],
+        },
+        // The icons are the client's own icon library's, and the room for the
+        // clear button reaches the installed file with the rtl twin kept.
+        {
+          file: "date-picker",
+          has: [
+            useClient,
+            /import \{[^}]*\bIconCalendar\b[^}]*\} from "@tabler\/icons-react"/,
+            "rtl:has-data-[icon=inline-start]:pl-8",
+          ],
+          lacks: [/icon-placeholder|IconPlaceholder/],
         },
         // The clock is the client's own icon library's.
         {
