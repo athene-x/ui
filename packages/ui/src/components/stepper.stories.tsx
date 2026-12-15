@@ -756,7 +756,7 @@ export const NonLinear: Story = {
 
 export const UnmountHidden: Story = {
   render: () => (
-    <Stepper className="w-[36rem]">
+    <Stepper linear={false} className="w-[36rem]">
       <Steps names={checkout} />
       <StepperContent step={0}>Cart items</StepperContent>
       <StepperContent step={1} keepMounted={false}>
@@ -769,6 +769,12 @@ export const UnmountHidden: Story = {
     // Positive control: a panel that keeps its default stays in the page,
     // though hidden.
     await expect(canvas.getByText("Cart items")).toBeVisible()
+    // Mounting on a step change from inside still takes focus to the panel.
+    await userEvent.click(canvas.getByRole("button", { name: "Shipping" }))
+    const panel = await canvas.findByRole("group", { name: "Shipping" })
+    await waitFor(() => expect(panel).toHaveFocus())
+    await expect(canvas.getByText("Shipping form")).toBeVisible()
+    await expect(canvas.queryByText("Cart items")).not.toBeVisible()
   }),
 }
 
