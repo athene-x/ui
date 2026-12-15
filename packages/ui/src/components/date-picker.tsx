@@ -4,14 +4,17 @@ import { cva } from "class-variance-authority"
 import { cn } from "cn"
 import { useId, useRef, useState } from "react"
 import type * as React from "react"
+import type { DateRange } from "react-day-picker"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Calendar } from "@athene-x/ui/components/calendar"
+import { Field, FieldLabel } from "@athene-x/ui/components/field"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@athene-x/ui/components/popover"
+import { TimePicker } from "@athene-x/ui/components/time-picker"
 import { useEnclosingField } from "@athene-x/ui/hooks/use-enclosing-field"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { warnOnce } from "@athene-x/ui/lib/warn"
@@ -37,9 +40,9 @@ type CommonProps = {
   formatOptions?: Intl.DateTimeFormatOptions
   /** Lets the person clear the value from the trigger. */
   clearable?: boolean
-  /** Closes the popup once a value has been picked. */
+  /** Closes the popup once a complete value has been picked. */
   closeOnSelect?: boolean
-  /** Submits the value as a hidden input, as the local date `YYYY-MM-DD`. */
+  /** Submits the value as hidden inputs, as local dates (`YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm` with `withTime`): `name` for a date, `name[from]` and `name[to]` for a range. */
   name?: string
   /** Inside a Field it follows the Field unless set. */
   disabled?: boolean
@@ -54,6 +57,14 @@ type CommonProps = {
   onOpenChange?: (open: boolean) => void
   /** Accessible name of the popup. */
   popupLabel?: string
+  /** Adds time fields under the calendar. The value then carries the time, and the popup closes with the done button. */
+  withTime?: boolean
+  /** Time given to a newly picked day, as `HH:mm`. */
+  defaultTime?: string
+  timeLabel?: string
+  startTimeLabel?: string
+  endTimeLabel?: string
+  doneLabel?: string
 }
 
 type SingleProps = CommonProps & {
@@ -61,11 +72,23 @@ type SingleProps = CommonProps & {
   value?: Date | null
   defaultValue?: Date
   onValueChange?: (value: Date | undefined) => void
+  numberOfMonths?: never
   /** Props for the calendar inside the popup, such as disabled days or month bounds. */
   calendar?: CalendarPassthrough<"single">
 }
 
-type DatePickerProps = SingleProps
+type RangeProps = CommonProps & {
+  mode: "range"
+  value?: DateRange | null
+  defaultValue?: DateRange
+  onValueChange?: (value: DateRange | undefined) => void
+  /** Months shown side by side. Two by default, so a range can span a month boundary. */
+  numberOfMonths?: number
+  /** Props for the calendar inside the popup. `min` defaults to 1, so the first click starts the range and the second completes it. */
+  calendar?: CalendarPassthrough<"range">
+}
+
+type DatePickerProps = SingleProps | RangeProps
 
 // The clear button sits over the trigger's end, so the trigger leaves room
 // for it: the widest the button and its inset are in any style at each size
@@ -93,19 +116,48 @@ function isValidDate(date: Date | undefined | null): date is Date {
 const pad = (n: number) => String(n).padStart(2, "0")
 
 // Local calendar date, so a form never submits the previous day in UTC.
-function toInputValue(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+function toInputValue(date: Date, withTime: boolean) {
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  return withTime ? `${day}T${toTimeValue(date)}` : day
+}
+
+function toTimeValue(date: Date) {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function withTimeOf(date: Date, time: Date | string | undefined) {
+  const next = new Date(date)
+  if (time instanceof Date && isValidDate(time)) {
+    next.setHours(time.getHours(), time.getMinutes(), 0, 0)
+  } else if (typeof time === "string" && /^\d{2}:\d{2}$/.test(time)) {
+    const [hours, minutes] = time.split(":").map(Number) as [number, number]
+    next.setHours(hours, minutes, 0, 0)
+  }
+  return next
+}
+
+function formatValue(
+  formatter: Intl.DateTimeFormat,
+  value: Date | DateRange | undefined
+) {
+  if (!value) return undefined
+  if (value instanceof Date) {
+    return isValidDate(value) ? formatter.format(value) : undefined
+  }
+  if (!isValidDate(value.from)) return undefined
+  if (!isValidDate(value.to)) return `${formatter.format(value.from)} –`
+  return formatter.formatRange(value.from, value.to)
 }
 
 /**
- * A button that shows a date and opens a calendar to pick one. The trigger is
+ * A button that shows a date or a range and opens a calendar to pick it. The trigger is
  * upstream's outline `Button`, so it looks like one in every style.
  */
 function DatePicker(props: DatePickerProps) {
   const {
     className,
     size = "default",
-    placeholder = "Pick a date",
+    placeholder = props.mode === "range" ? "Pick a date range" : "Pick a date",
     clearLabel = "Clear date",
     popupLabel = "Choose a date",
     locale,
@@ -122,6 +174,12 @@ function DatePicker(props: DatePickerProps) {
     open: openProp,
     defaultOpen,
     onOpenChange,
+    withTime = false,
+    defaultTime = "09:00",
+    timeLabel = "Time",
+    startTimeLabel = "Start time",
+    endTimeLabel = "End time",
+    doneLabel = "Done",
   } = props
 
   const generatedId = useId()
@@ -134,6 +192,9 @@ function DatePicker(props: DatePickerProps) {
   const id = idProp ?? generatedId
   const labelId = `${generatedId}label`
   const valueId = `${generatedId}value`
+  const timeId = `${generatedId}time`
+  const startTimeId = `${generatedId}start`
+  const endTimeId = `${generatedId}end`
   // The visible value is part of the name, so assistive tech reads the label
   // and the chosen date together and the name always matches the text shown.
   const labelledBy = [
@@ -149,12 +210,16 @@ function DatePicker(props: DatePickerProps) {
     onOpenChange?.(next)
   }
 
-  const [uncontrolledValue, setUncontrolledValue] = useState(props.defaultValue)
+  const [uncontrolledValue, setUncontrolledValue] = useState<
+    Date | DateRange | undefined
+  >(props.defaultValue)
   const value =
     props.value === undefined ? uncontrolledValue : (props.value ?? undefined)
 
   if (process.env.NODE_ENV !== "production") {
-    if (value !== undefined && !isValidDate(value)) {
+    const dates =
+      value instanceof Date ? [value] : value ? [value.from, value.to] : []
+    if (dates.some((date) => date !== undefined && !isValidDate(date))) {
       warnOnce(
         "DatePicker: the value contains an invalid Date, so the placeholder is shown instead. Check how the date is parsed."
       )
@@ -163,17 +228,60 @@ function DatePicker(props: DatePickerProps) {
 
   const formatter = new Intl.DateTimeFormat(
     locale,
-    formatOptions ?? { dateStyle: "medium" }
+    formatOptions ??
+      (withTime
+        ? { dateStyle: "medium", timeStyle: "short" }
+        : { dateStyle: "medium" })
   )
-  const selected = isValidDate(value) ? value : undefined
-  const text = selected ? formatter.format(selected) : undefined
+  const text = formatValue(formatter, value)
   const hasValue = text !== undefined
 
-  const commit = (next: Date | undefined) => {
+  // With time fields, picking a day must not close the popup.
+  const autoClose = closeOnSelect && !withTime
+  const commit = (next: Date | DateRange | undefined) => {
     if (props.value === undefined) setUncontrolledValue(next)
-    props.onValueChange?.(next)
-    if (closeOnSelect && next) setOpen(false)
+    if (props.mode === "range") {
+      props.onValueChange?.(next as DateRange | undefined)
+      if (autoClose && next && !(next instanceof Date) && next.to) {
+        setOpen(false)
+      }
+    } else {
+      props.onValueChange?.(next as Date | undefined)
+      if (autoClose && next) setOpen(false)
+    }
   }
+
+  const range = value instanceof Date ? undefined : value
+  const single = value instanceof Date && isValidDate(value) ? value : undefined
+  // A picked day keeps the time already chosen, so changing the date never resets the time.
+  const pickSingle = (next: Date | undefined) =>
+    commit(next && withTime ? withTimeOf(next, single ?? defaultTime) : next)
+  const pickRange = (next: DateRange | undefined) =>
+    commit(
+      next && withTime
+        ? {
+            from:
+              next.from && withTimeOf(next.from, range?.from ?? defaultTime),
+            to: next.to && withTimeOf(next.to, range?.to ?? defaultTime),
+          }
+        : next
+    )
+  const setSingleTime = (time: string) => {
+    if (single && time) commit(withTimeOf(single, time))
+  }
+  const setRangeTime = (edge: "from" | "to", time: string) => {
+    const date = range?.[edge]
+    if (range && date && time) {
+      commit({ ...range, [edge]: withTimeOf(date, time) })
+    }
+  }
+
+  const defaultMonth =
+    value instanceof Date
+      ? value
+      : isValidDate(value?.from)
+        ? value.from
+        : undefined
 
   const showClear = clearable && hasValue && !disabled
 
@@ -236,17 +344,87 @@ function DatePicker(props: DatePickerProps) {
           align="start"
           className="w-auto p-0"
         >
-          <Calendar
-            {...props.calendar}
-            mode="single"
-            // oxlint-disable-next-line jsx-a11y/no-autofocus -- moves focus into the popup's calendar, where keyboard users expect it
-            autoFocus
-            size={size}
-            selected={selected}
-            onSelect={commit}
-            defaultMonth={selected ?? props.calendar?.defaultMonth}
-            className="border-0 bg-transparent shadow-none"
-          />
+          {props.mode === "range" ? (
+            <Calendar
+              min={withTime ? 0 : 1}
+              {...props.calendar}
+              mode="range"
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- moves focus into the popup's calendar, where keyboard users expect it
+              autoFocus
+              size={size}
+              numberOfMonths={props.numberOfMonths ?? 2}
+              selected={range}
+              onSelect={pickRange}
+              defaultMonth={defaultMonth ?? props.calendar?.defaultMonth}
+              className="border-0 bg-transparent shadow-none"
+            />
+          ) : (
+            <Calendar
+              {...props.calendar}
+              mode="single"
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- moves focus into the popup's calendar, where keyboard users expect it
+              autoFocus
+              size={size}
+              selected={single}
+              onSelect={pickSingle}
+              defaultMonth={defaultMonth ?? props.calendar?.defaultMonth}
+              className="border-0 bg-transparent shadow-none"
+            />
+          )}
+          {withTime && (
+            <div
+              data-slot="date-picker-time"
+              className="flex flex-wrap items-end gap-3 border-t p-3"
+            >
+              {props.mode === "range" ? (
+                <>
+                  <Field className="w-auto">
+                    <FieldLabel htmlFor={startTimeId}>
+                      {startTimeLabel}
+                    </FieldLabel>
+                    <TimePicker
+                      id={startTimeId}
+                      controlSize={size}
+                      className="w-32"
+                      disabled={!range?.from}
+                      value={range?.from ? toTimeValue(range.from) : ""}
+                      onValueChange={(time) => setRangeTime("from", time)}
+                    />
+                  </Field>
+                  <Field className="w-auto">
+                    <FieldLabel htmlFor={endTimeId}>{endTimeLabel}</FieldLabel>
+                    <TimePicker
+                      id={endTimeId}
+                      controlSize={size}
+                      className="w-32"
+                      disabled={!range?.to}
+                      value={range?.to ? toTimeValue(range.to) : ""}
+                      onValueChange={(time) => setRangeTime("to", time)}
+                    />
+                  </Field>
+                </>
+              ) : (
+                <Field className="w-auto">
+                  <FieldLabel htmlFor={timeId}>{timeLabel}</FieldLabel>
+                  <TimePicker
+                    id={timeId}
+                    controlSize={size}
+                    className="w-32"
+                    disabled={!single}
+                    value={single ? toTimeValue(single) : ""}
+                    onValueChange={setSingleTime}
+                  />
+                </Field>
+              )}
+              <Button
+                type="button"
+                className="ms-auto"
+                onClick={() => setOpen(false)}
+              >
+                {doneLabel}
+              </Button>
+            </div>
+          )}
         </PopoverContent>
       </Popover>
       {showClear && (
@@ -274,17 +452,37 @@ function DatePicker(props: DatePickerProps) {
           />
         </Button>
       )}
-      {name && selected && (
+      {name && value instanceof Date && isValidDate(value) && (
         <input
           type="hidden"
           name={name}
-          value={toInputValue(selected)}
+          value={toInputValue(value, withTime)}
           disabled={disabled}
         />
+      )}
+      {name && value && !(value instanceof Date) && (
+        <>
+          {isValidDate(value.from) && (
+            <input
+              type="hidden"
+              name={`${name}[from]`}
+              value={toInputValue(value.from, withTime)}
+              disabled={disabled}
+            />
+          )}
+          {isValidDate(value.to) && (
+            <input
+              type="hidden"
+              name={`${name}[to]`}
+              value={toInputValue(value.to, withTime)}
+              disabled={disabled}
+            />
+          )}
+        </>
       )}
     </div>
   )
 }
 
 export { DatePicker }
-export type { DatePickerProps }
+export type { DatePickerProps, DateRange }

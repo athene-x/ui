@@ -1,11 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { Fragment, useState, type ComponentProps } from "react"
 import { labelDayButton } from "react-day-picker"
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test"
+import { th } from "react-day-picker/locale"
+import {
+  expect,
+  fireEvent,
+  fn,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test"
 
 import { Button } from "@athene-x/ui/components/button"
 import type { Calendar } from "@athene-x/ui/components/calendar"
-import { DatePicker } from "@athene-x/ui/components/date-picker"
+import { DatePicker, type DateRange } from "@athene-x/ui/components/date-picker"
 import { Direction } from "@athene-x/ui/components/direction"
 import {
   Field,
@@ -491,6 +500,507 @@ export const ControlledOpen: Story = {
   }),
 }
 
+// Starts and ends on a value (see Single). The range is cleared first, so the
+// first click starts a new range and the second completes it.
+export const Range: Story = {
+  render: () => (
+    <div className="w-72">
+      <DatePicker
+        mode="range"
+        aria-label="Reporting period"
+        defaultValue={{ from: day(3), to: day(6) }}
+        calendar={{ defaultMonth: november }}
+      />
+    </div>
+  ),
+  play: referencePlay(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Reporting period/ })
+    await expect(trigger).toHaveTextContent("Nov 3 – 6, 2026")
+    await userEvent.click(canvas.getByRole("button", { name: "Clear date" }))
+    await expect(trigger).toHaveTextContent("Pick a date range")
+    const popup = await openPicker(trigger)
+    await expect(within(popup).getAllByRole("grid")).toHaveLength(2)
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(10) })
+    )
+    await expect(popup).toBeVisible()
+    await expect(trigger).toHaveTextContent("Nov 10, 2026 –")
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(14) })
+    )
+    await expectClosed()
+    await expect(trigger).toHaveTextContent("Nov 10 – 14, 2026")
+    await expect(trigger).toHaveFocus()
+  }),
+}
+
+export const WithTime: Story = {
+  render: () => (
+    <div className="w-72">
+      <DatePicker
+        withTime
+        aria-label="Appointment"
+        defaultTime="10:00"
+        defaultValue={day(5)}
+        calendar={{ defaultMonth: november }}
+      />
+    </div>
+  ),
+  play: referencePlay(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Appointment/ })
+    await userEvent.click(canvas.getByRole("button", { name: "Clear date" }))
+    const popup = await openPicker(trigger)
+    const time = within(popup).getByLabelText("Time") as HTMLInputElement
+    // Without a day there is no time to set.
+    await expect(time).toBeDisabled()
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(12) })
+    )
+    await expect(popup).toBeVisible()
+    await expect(time).toBeEnabled()
+    await expect(time).toHaveValue("10:00")
+    await expect(trigger).toHaveTextContent("Nov 12, 2026, 10:00 AM")
+    await fireEvent.change(time, { target: { value: "14:30" } })
+    await expect(trigger).toHaveTextContent("Nov 12, 2026, 2:30 PM")
+    // Changing the day keeps the time already chosen.
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(13) })
+    )
+    await expect(trigger).toHaveTextContent("Nov 13, 2026, 2:30 PM")
+    await userEvent.click(within(popup).getByRole("button", { name: "Done" }))
+    await expectClosed()
+    await expect(trigger).toHaveFocus()
+  }),
+}
+
+export const RangeWithTime: Story = {
+  render: function Example() {
+    const [submitted, setSubmitted] = useState("")
+    return (
+      <form
+        className="grid w-80 gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          setSubmitted(
+            [...data.entries()]
+              .map(([key, value]) => `${key}=${value}`)
+              .join(" ")
+          )
+        }}
+      >
+        <DatePicker
+          mode="range"
+          withTime
+          name="shift"
+          aria-label="Shift"
+          startTimeLabel="เริ่ม"
+          endTimeLabel="สิ้นสุด"
+          doneLabel="ตกลง"
+          defaultValue={{ from: day(3), to: day(4) }}
+          calendar={{ defaultMonth: november }}
+        />
+        <Button type="submit" size="sm" className="justify-self-start">
+          Submit
+        </Button>
+        <output className="text-sm wrap-anywhere text-muted-foreground">
+          {submitted}
+        </output>
+      </form>
+    )
+  },
+  play: referencePlay(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Shift/ })
+    await userEvent.click(canvas.getByRole("button", { name: "Clear date" }))
+    const popup = await openPicker(trigger)
+    // A same-day range is valid once times are involved.
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(10) })
+    )
+    await expect(trigger).toHaveTextContent("Nov 10, 2026, 9:00 AM")
+    const start = within(popup).getByLabelText("เริ่ม")
+    const end = within(popup).getByLabelText("สิ้นสุด")
+    await fireEvent.change(start, { target: { value: "08:00" } })
+    await fireEvent.change(end, { target: { value: "17:00" } })
+    await expect(trigger).toHaveTextContent("Nov 10, 2026, 8:00 AM – 5:00 PM")
+    await userEvent.click(within(popup).getByRole("button", { name: "ตกลง" }))
+    await expectClosed()
+    await userEvent.click(canvas.getByRole("button", { name: "Submit" }))
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "shift[from]=2026-11-10T08:00 shift[to]=2026-11-10T17:00"
+    )
+  }),
+}
+
+export const Controlled: Story = {
+  render: function Example() {
+    const [range, setRange] = useState<DateRange | undefined>({
+      from: day(3),
+      to: day(6),
+    })
+    return (
+      <div className="grid w-72 gap-3">
+        <DatePicker
+          mode="range"
+          aria-label="Trip"
+          value={range ?? null}
+          onValueChange={setRange}
+          closeOnSelect={false}
+        />
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setRange({ from: day(20), to: day(27) })}
+          >
+            Last week of November
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setRange(undefined)}
+          >
+            Reset
+          </Button>
+        </div>
+        <output className="text-sm text-muted-foreground">
+          {range?.from && range.to
+            ? `${range.to.getDate() - range.from.getDate() + 1} days`
+            : "No trip planned"}
+        </output>
+      </div>
+    )
+  },
+  play: referencePlay(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Trip/ })
+    const output = canvas.getByRole("status")
+    await expect(trigger).toHaveTextContent("Nov 3 – 6, 2026")
+    await expect(output).toHaveTextContent("4 days")
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Last week of November" })
+    )
+    await expect(trigger).toHaveTextContent("Nov 20 – 27, 2026")
+    await expect(output).toHaveTextContent("8 days")
+    const popup = await openPicker(trigger)
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(2) })
+    )
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(4) })
+    )
+    await expect(popup).toBeVisible()
+    await expect(output).toHaveTextContent("3 days")
+    await userEvent.keyboard("{Escape}")
+    await expectClosed()
+    // Reset empties the picker, which ends on a value again below.
+    await userEvent.click(canvas.getByRole("button", { name: "Reset" }))
+    await expect(output).toHaveTextContent("No trip planned")
+    await expect(trigger).toHaveTextContent("Pick a date range")
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Last week of November" })
+    )
+    await expect(trigger).toHaveTextContent("Nov 20 – 27, 2026")
+  }),
+}
+
+export const Translated: Story = {
+  render: () => (
+    <div className="w-72">
+      <DatePicker
+        mode="range"
+        aria-label="ช่วงเวลารายงาน"
+        locale="th"
+        placeholder="เลือกช่วงวันที่"
+        clearLabel="ล้างวันที่"
+        popupLabel="เลือกวันที่"
+        defaultValue={{ from: day(3), to: day(6) }}
+        calendar={{
+          locale: th,
+          defaultMonth: november,
+          previousMonthLabel: "เดือนก่อนหน้า",
+          nextMonthLabel: "เดือนถัดไป",
+        }}
+      />
+    </div>
+  ),
+  play: referencePlay(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^ช่วงเวลารายงาน/ })
+    await userEvent.click(canvas.getByRole("button", { name: "ล้างวันที่" }))
+    await expect(trigger).toHaveTextContent("เลือกช่วงวันที่")
+    const popup = await openPicker(trigger, "เลือกวันที่")
+    await waitFor(() =>
+      expect(
+        within(popup).getByRole("button", { name: "เดือนถัดไป" })
+      ).toBeVisible()
+    )
+    const grids = within(popup).getAllByRole("grid")
+    await expect(grids[0]).toHaveAccessibleName(/พฤศจิกายน/)
+    // The grids are rendered again after the first click, so they and the
+    // days are looked up again.
+    const dayButtons = () =>
+      within(within(popup).getAllByRole("grid")[0]!).getAllByRole("button")
+    await userEvent.click(dayButtons()[0]!)
+    await expect(trigger).toHaveTextContent(/–/)
+    await userEvent.click(dayButtons()[3]!)
+    await expectClosed()
+    // Thai dates use the Buddhist era, so 2026 shows as 2569.
+    await expect(trigger).toHaveTextContent(/2569/)
+    await expect(trigger).toHaveTextContent(/พ\.ย\./)
+  }),
+}
+
+// A Field with Base UI's Field.Root props, around a range. The Field is
+// invalid while the range is incomplete, and the trigger follows it. Starts
+// and ends valid and filled (see InField): clearing is what makes it invalid.
+export const InFieldAutomatic: Story = {
+  render: function Example() {
+    const [range, setRange] = useState<DateRange | undefined>({
+      from: day(3),
+      to: day(6),
+    })
+    const invalid = !range?.to
+    return (
+      <Field className="w-72" name="billing" invalid={invalid}>
+        <FieldLabel>Billing period</FieldLabel>
+        <DatePicker
+          mode="range"
+          value={range ?? null}
+          onValueChange={setRange}
+          calendar={{ defaultMonth: november }}
+        />
+        <FieldDescription>Both days are billed.</FieldDescription>
+        <FieldError>Choose the last day.</FieldError>
+      </Field>
+    )
+  },
+  play: referencePlay(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Billing period/ })
+    await waitFor(() =>
+      expect(trigger).toHaveAccessibleName("Billing period Nov 3 – 6, 2026")
+    )
+    await expect(trigger).not.toHaveAttribute("aria-invalid")
+    await expect(trigger).toHaveAccessibleDescription("Both days are billed.")
+    await userEvent.click(canvas.getByRole("button", { name: "Clear date" }))
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-invalid", "true"))
+    await expect(trigger).toHaveAccessibleName(
+      "Billing period Pick a date range"
+    )
+    await waitFor(() =>
+      expect(trigger).toHaveAccessibleDescription(
+        "Both days are billed. Choose the last day."
+      )
+    )
+    const popup = await openPicker(trigger)
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(2) })
+    )
+    // One end is still not a range.
+    await expect(trigger).toHaveAttribute("aria-invalid", "true")
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(6) })
+    )
+    await expectClosed()
+    await waitFor(() => expect(trigger).not.toHaveAttribute("aria-invalid"))
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull())
+    await expect(trigger).toHaveAccessibleDescription("Both days are billed.")
+    await expect(trigger).toHaveAccessibleName("Billing period Nov 2 – 6, 2026")
+  }),
+}
+
+export const NarrowWidth: Story = {
+  render: () => (
+    <div className="w-40">
+      <DatePicker
+        mode="range"
+        aria-label="Period"
+        defaultValue={{
+          from: new Date(2026, 0, 15),
+          to: new Date(2027, 5, 30),
+        }}
+        formatOptions={{ dateStyle: "long" }}
+      />
+    </div>
+  ),
+  play: referencePlay(async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: /^Period/ })
+    const text = valueOf(trigger)
+    await expect(box(trigger).width).toBe(160)
+    await expect(text.scrollWidth).toBeGreaterThan(text.clientWidth)
+    await expect(getComputedStyle(text).textOverflow).toBe("ellipsis")
+    await expect(trigger.scrollWidth).toBe(trigger.clientWidth)
+    // The value stops before the clear button.
+    await expect(box(text).right).toBeLessThanOrEqual(
+      box(clearOf(trigger)).left
+    )
+  }),
+}
+
+// The 1st at midnight and the 30th at 23:59 are the edges the runner's zone
+// moves to another date in UTC: east of UTC the first, west of it the second.
+// A form that took the dates from toISOString() would submit another one in
+// either zone.
+export const FormSubmission: Story = {
+  render: function Example() {
+    const [submitted, setSubmitted] = useState("")
+    return (
+      <form
+        className="grid w-72 gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          setSubmitted(
+            [...data.entries()]
+              .map(([key, value]) => `${key}=${value}`)
+              .join(" ")
+          )
+        }}
+      >
+        <DatePicker
+          mode="range"
+          name="period"
+          aria-label="Period"
+          defaultValue={{ from: day(1), to: new Date(2026, 10, 30, 23, 59) }}
+        />
+        <DatePicker
+          name="issued"
+          aria-label="Issued"
+          defaultValue={day(9)}
+          calendar={{ defaultMonth: november }}
+        />
+        <Button type="submit" size="sm" className="justify-self-start">
+          Submit
+        </Button>
+        <output className="text-sm wrap-anywhere text-muted-foreground">
+          {submitted}
+        </output>
+      </form>
+    )
+  },
+  play: referencePlay(async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Submit" }))
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "period[from]=2026-11-01 period[to]=2026-11-30 issued=2026-11-09"
+    )
+    await userEvent.click(
+      canvas.getAllByRole("button", { name: "Clear date" })[1]!
+    )
+    await userEvent.click(canvas.getByRole("button", { name: "Submit" }))
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      /^period\[from\]=2026-11-01 period\[to\]=2026-11-30$/
+    )
+    // The control: the hidden dates are the local ones, which the ISO ones
+    // are not in any zone but UTC.
+    const edge = new Date(2026, 10, 30, 23, 59)
+    if (edge.getTimezoneOffset() !== 0) {
+      await expect(
+        [day(1), edge].map((date) => date.toISOString().slice(0, 10))
+      ).not.toEqual(["2026-11-01", "2026-11-30"])
+    }
+    // Ends on a value: put the cleared date back.
+    const popup = await openPicker(
+      canvas.getByRole("button", { name: /^Issued/ })
+    )
+    await userEvent.click(
+      within(popup).getByRole("button", { name: dayName(9) })
+    )
+    await expectClosed()
+  }),
+}
+
+export const DisabledInForm: Story = {
+  render: () => (
+    <form aria-label="Plan" className="grid w-64 gap-3">
+      <DatePicker
+        name="start"
+        aria-label="Start"
+        defaultValue={day(5)}
+        disabled
+      />
+      <DatePicker name="end" aria-label="End" defaultValue={day(9)} withTime />
+      <DatePicker
+        mode="range"
+        name="stay"
+        aria-label="Stay"
+        defaultValue={{ from: day(1), to: day(2) }}
+        disabled
+      />
+    </form>
+  ),
+  play: referencePlay(async ({ canvas }) => {
+    const form = canvas.getByRole<HTMLFormElement>("form", { name: "Plan" })
+    const data = new FormData(form)
+    // A disabled picker submits nothing, like a disabled input.
+    await expect(data.has("start")).toBe(false)
+    await expect(data.has("stay[from]")).toBe(false)
+    await expect(data.has("stay[to]")).toBe(false)
+    await expect(data.get("end")).toBe("2026-11-09T00:00")
+    // A disabled button takes no pointer events, so the click is forced.
+    await userEvent.click(canvas.getByRole("button", { name: /^Start/ }), {
+      pointerEventsCheck: 0,
+    })
+    await expect(screen.queryByRole("dialog")).toBeNull()
+  }),
+}
+
+// Runs in every style. The time fields in the popup are as high as a Button
+// of the picker's size, and their labels are a Field's, at both sizes.
+export const TimeFieldsFollowStyle: Story = {
+  render: () => (
+    <div className="grid w-72 gap-3">
+      {sizes.map((size) => (
+        <Fragment key={size}>
+          <DatePicker
+            size={size}
+            withTime
+            aria-label={`Time ${size}`}
+            defaultValue={new Date(2026, 10, 5, 9, 0)}
+            calendar={{ defaultMonth: november }}
+          />
+          <Button variant="outline" size={size} data-reference={size}>
+            Reference
+          </Button>
+        </Fragment>
+      ))}
+      <Field>
+        <FieldLabel data-reference="label">Reference label</FieldLabel>
+      </Field>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const reference = canvasElement.querySelector<HTMLElement>(
+      "[data-reference=label]"
+    )!
+    const labelStyle = (element: Element) => {
+      const style = getComputedStyle(element)
+      return {
+        fontSize: style.fontSize,
+        fontWeight: style.fontWeight,
+        lineHeight: style.lineHeight,
+      }
+    }
+    const heights: number[] = []
+    for (const size of sizes) {
+      const button = canvasElement.querySelector<HTMLElement>(
+        `[data-reference=${size}]`
+      )!
+      const popup = await openPicker(
+        canvas.getByRole("button", { name: new RegExp(`^Time ${size}`) })
+      )
+      // The popup zooms in, which scales what is measured until it is done.
+      await settled(popup)
+      const time = popup.querySelector<HTMLElement>("[data-slot=input-group]")!
+      await expect(box(time).height, size).toBe(box(button).height)
+      const label = within(popup).getByText("Time", { selector: "label" })
+      await expect(labelStyle(label), size).toEqual(labelStyle(reference))
+      heights.push(box(time).height)
+      await userEvent.keyboard("{Escape}")
+      await expectClosed()
+    }
+    // Guards against a size that reaches neither.
+    await expect(heights[1]).toBeGreaterThan(heights[0]!)
+  },
+}
+
 const CalendarIcon = () => (
   <IconPlaceholder
     lucide="CalendarIcon"
@@ -853,6 +1363,28 @@ export const Matrix: Story = {
             aria-label={`${size} disabled`}
             defaultValue={day(5)}
             disabled
+          />
+          <DatePicker
+            size={size}
+            mode="range"
+            aria-label={`${size} range`}
+            defaultValue={{ from: day(3), to: day(6) }}
+          />
+          <DatePicker
+            size={size}
+            withTime
+            aria-label={`${size} time`}
+            defaultValue={new Date(2026, 10, 5, 9, 0)}
+          />
+          <DatePicker
+            size={size}
+            mode="range"
+            withTime
+            aria-label={`${size} range time`}
+            defaultValue={{
+              from: new Date(2026, 10, 3, 9, 0),
+              to: new Date(2026, 10, 6, 17, 0),
+            }}
           />
           <DatePicker
             size={size}
