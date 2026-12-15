@@ -75,6 +75,10 @@ const ALLOWED_REACTIVE_ATTRIBUTES: Record<string, string[]> = {
     "data-icon=inline-start",
     "data-icon=inline-end",
   ],
+  // data-state="selected" on a selected row: upstream's cn-table-row colours
+  // it (data-[state=selected]:bg-muted), and shadcn's data table guide sets
+  // the same value. The meaning is upstream's.
+  "src/components/data-table.tsx": ["data-state=selected"],
 }
 
 let tempDir = ""

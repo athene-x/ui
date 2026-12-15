@@ -627,6 +627,7 @@ try {
         "tag-input",
         "date-picker",
         "stepper",
+        "data-table",
       ],
       files: [
         {
@@ -714,6 +715,13 @@ try {
             /import \{[^}]*\bIconCheck\b[^}]*\} from "@tabler\/icons-react"/,
           ],
           lacks: [/cn-stepper/, /icon-placeholder|IconPlaceholder/],
+        },
+        // The sort icons are the client's own icon library's, and the frame's
+        // corner reaches the installed file as the style's classes.
+        {
+          file: "data-table",
+          has: [useClient, "IconArrowUp"],
+          lacks: [/cn-data-table/, /icon-placeholder|IconPlaceholder/],
         },
         // The clock is the client's own icon library's.
         {

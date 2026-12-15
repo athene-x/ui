@@ -454,15 +454,23 @@ test("our items list the packages they import", async () => {
     "react-dom",
   ])
   const problems: string[] = []
+  const imported = new Map<string, string[]>()
   for (const item of items) {
     const sources = await Promise.all(
       (item.files ?? []).map((file) =>
         readFile(path.join(packageDir, file.path), "utf8")
       )
     )
+    imported.set(item.name, sources.flatMap(packageImports))
     problems.push(
       ...dependencyProblems(item, sources, provided, packageJson.dependencies)
     )
   }
   assert.deepEqual(problems, [])
+  // Not vacuous: the items were read, and an import outside the set is seen.
+  assert.ok(items.length > 0, "registry.json lists no items")
+  assert.ok(
+    imported.get("data-table")?.includes("@tanstack/react-table"),
+    "data-table's import of @tanstack/react-table is not seen"
+  )
 })

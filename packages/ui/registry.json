@@ -204,6 +204,17 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "data-table",
+      "type": "registry:ui",
+      "dependencies": ["@tanstack/react-table@^9"],
+      "files": [
+        {
+          "path": "src/components/data-table.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

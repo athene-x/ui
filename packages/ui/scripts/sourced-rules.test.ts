@@ -104,6 +104,7 @@ const SOURCED_RULES: SourcedRule[] = [
     add: ["text-start"],
     why: "our own components are logical (M12)",
   },
+  { ours: "cn-data-table-frame", from: "cn-item", take: ["rounded-"] },
 ]
 
 /**

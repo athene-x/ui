@@ -499,4 +499,9 @@
   .cn-stepper-description {
     @apply text-start text-sm text-muted-foreground;
   }
+
+  /* MARK: DataTable */
+  .cn-data-table-frame {
+    @apply rounded-2xl;
+  }
 }
