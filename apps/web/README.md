@@ -13,3 +13,7 @@ STYLE=maia pnpm --filter web build
 ```
 
 Valid names: `vega`, `nova`, `maia`, `lyra`, `mira`, `luma`, `sera`, `rhea`. An unknown name stops the app at startup with the list of valid names. Light and dark mode switch at runtime from the header.
+
+## Component gallery
+
+`/components` lists every component that has examples, and `/components/<name>` shows each of its examples: ours (`packages/ui/src/components/<name>.examples.tsx`) and shadcn's (`packages/ui/src/examples/<name>-example.tsx`). Each example renders in its own frame from `/examples/<name>/<example>`, so a dialog or menu that opens on load stays inside it. `src/features/gallery/catalog.tsx` imports every examples file and `names.ts` lists the names and example ids; `packages/ui/scripts/gallery.test.ts` fails when either misses a file or an export.
