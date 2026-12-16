@@ -2,7 +2,7 @@
 
 import { Accessibility } from "@dnd-kit/dom"
 import { OptimisticSortingPlugin } from "@dnd-kit/dom/sortable"
-import { move } from "@dnd-kit/helpers"
+import { arrayMove } from "@dnd-kit/helpers"
 import { DragDropProvider, useDroppable } from "@dnd-kit/react"
 import { isSortable, useSortable } from "@dnd-kit/react/sortable"
 import { cva } from "class-variance-authority"
@@ -119,6 +119,8 @@ function useReducedMotion() {
 type ProviderProps = React.ComponentProps<typeof DragDropProvider>
 type DragStartEvent = Parameters<NonNullable<ProviderProps["onDragStart"]>>[0]
 type DragOverEvent = Parameters<NonNullable<ProviderProps["onDragOver"]>>[0]
+type DragMoveEvent = Parameters<NonNullable<ProviderProps["onDragMove"]>>[0]
+type DragManager = Parameters<NonNullable<ProviderProps["onDragMove"]>>[1]
 type DragEndEvent = Parameters<NonNullable<ProviderProps["onDragEnd"]>>[0]
 
 // Skips the inert copy dnd-kit leaves in the card's old place while the drop
@@ -127,6 +129,31 @@ function cardElement(board: HTMLElement | null, cardId: string) {
   return board?.querySelector<HTMLElement>(
     `[data-slot=kanban-card][data-card-id="${CSS.escape(cardId)}"]:not([data-dnd-placeholder])`
   )
+}
+
+/**
+ * `value` with the card taken out and put at `index` of `column`. In its own
+ * column the card takes that slot and the cards between shift by one.
+ */
+function placeCard<T extends KanbanItem>(
+  value: Record<string, T[]>,
+  cardId: string,
+  column: string,
+  index: number
+): Record<string, T[]> {
+  const from = positionOf(value, cardId)
+  const items = value[column]
+  if (!from || !items) return value
+  if (from.column === column) {
+    if (from.index === index) return value
+    return { ...value, [column]: arrayMove(items, from.index, index) }
+  }
+  const card = value[from.column]![from.index]!
+  return {
+    ...value,
+    [from.column]: value[from.column]!.filter((item) => item.id !== cardId),
+    [column]: [...items.slice(0, index), card, ...items.slice(index)],
+  }
 }
 
 function positionOf(value: Record<string, KanbanItem[]>, cardId: string) {
@@ -185,9 +212,11 @@ function Kanban<T extends KanbanItem>({
   const id = useId()
   const [cardLabels] = useState(() => new Map<string, string>())
   const [columnLabels] = useState(() => new Map<string, string>())
-  // While a card is dragged, the announcements, positions and
-  // the empty state read this copy. The caller still renders the cards from
-  // its own `value`, so they move only when the drop is committed.
+  // Where the dragged card would land. The announcements, the drop and the
+  // empty state read this copy; the caller still renders the cards from its
+  // own `value`, so they stay in place and move only when the drop commits.
+  // Each step is worked out from that unmoved `value`: by pointer, from the
+  // card the pointer is over; by keyboard, from the arrow pressed.
   const [preview, setPreview] = useState<Record<string, T[]> | null>(null)
   const previewRef = useRef<Record<string, T[]> | null>(null)
   const [announcement, setAnnouncement] = useState("")
@@ -195,6 +224,7 @@ function Kanban<T extends KanbanItem>({
   const boardRef = useRef<HTMLDivElement | null>(null)
   const mergedRef = useMergedRefs(boardRef, ref)
   const focusedPart = useRef<"card" | "handle" | null>(null)
+  const keyboardDrag = useRef(false)
 
   // The browser drops focus when React moves the card's element, or renders
   // a new one in another column, which would send keyboard users back to
@@ -212,7 +242,7 @@ function Kanban<T extends KanbanItem>({
     pendingFocus.current = null
     const { cardId, part } = pending
     let frame = 0
-    let tries = 0
+    const until = performance.now() + 1000
     function attempt() {
       const active = document.activeElement
       if (active && active !== document.body) return
@@ -225,8 +255,8 @@ function Kanban<T extends KanbanItem>({
       // While dnd-kit animates the drop, a card that stayed in its column is
       // a closed popover, which can't take focus yet; and a caller that
       // updates `value` a little later has not rendered the card yet. Both
-      // get about a second.
-      if (document.activeElement !== target && tries++ < 60) {
+      // get a second.
+      if (document.activeElement !== target && performance.now() < until) {
         frame = requestAnimationFrame(attempt)
       }
     }
@@ -268,32 +298,180 @@ function Kanban<T extends KanbanItem>({
         : "card"
       : null
     pendingFocus.current = null
+    keyboardDrag.current = event.nativeEvent instanceof KeyboardEvent
     updatePreview(value)
     announce("start", value, cardId)
   }
 
-  function handleDragOver(event: DragOverEvent) {
-    const current = previewRef.current
-    const { source } = event.operation
-    if (!current || !source || !isSortable(source)) return
-    const next = move(current, event)
-    if (next === current) return
-    const cardId = String(source.id)
-    const before = positionOf(current, cardId)
+  function showStep(next: Record<string, T[]>, cardId: string) {
+    const before = positionOf(previewRef.current ?? value, cardId)
     const after = positionOf(next, cardId)
-    updatePreview(next)
     if (
-      after &&
-      (before?.column !== after.column || before.index !== after.index)
+      !after ||
+      (before?.column === after.column && before.index === after.index)
     ) {
-      announce("over", next, cardId)
+      return
     }
+    updatePreview(next)
+    announce("over", next, cardId)
+  }
+
+  // A pointer drag lands where the card is over in the unmoved board, however
+  // it got there: on a card of its own column it takes that card's slot; on
+  // a card of another column it goes before or after it, by which half the
+  // pointer is in (checked on every move, not only when the target changes);
+  // on its own slot it goes home.
+  function placeByPointer(
+    operation: DragOverEvent["operation"],
+    point: { x: number; y: number }
+  ) {
+    const { source, target } = operation
+    if (keyboardDrag.current || !previewRef.current) return
+    if (!source || !isSortable(source) || !target) return
+    const cardId = String(source.id)
+    const targetId = String(target.id)
+    const below = target.shape ? point.y > target.shape.center.y : false
+    if (targetId === cardId) return showStep(value, cardId)
+    const from = positionOf(value, cardId)
+    if (!from) return
+    if (isSortable(target)) {
+      const over = positionOf(value, targetId)
+      if (!over) return
+      const index =
+        over.column === from.column ? over.index : over.index + (below ? 1 : 0)
+      return showStep(placeCard(value, cardId, over.column, index), cardId)
+    }
+    if (!(targetId in value)) return
+    // Over the column itself, which is also the gap between two cards: keep
+    // the place the card has in that column, or enter at the top or bottom.
+    if (positionOf(previewRef.current, cardId)?.column === targetId) return
+    const others = value[targetId]!.filter((item) => item.id !== cardId)
+    showStep(
+      placeCard(value, cardId, targetId, below ? others.length : 0),
+      cardId
+    )
+  }
+
+  function handleDragOver(event: DragOverEvent) {
+    placeByPointer(event.operation, event.operation.position.current)
+  }
+
+  // dnd-kit's keyboard sorting reads a card's place from the DOM, which here
+  // keeps the unmoved order for the whole drag, so after one step it starts
+  // again from the card's own slot. An arrow instead moves the card one place
+  // in the preview: up or down within its column, or left or right to the
+  // same place in the next column that takes cards.
+  function handleDragMove(event: DragMoveEvent, manager: DragManager) {
+    const { source, position } = event.operation
+    if (!keyboardDrag.current) {
+      // The event comes before the move is applied, so it carries where the
+      // pointer goes.
+      const { x, y } = position.current
+      const point = event.to ?? {
+        x: x + (event.by?.x ?? 0),
+        y: y + (event.by?.y ?? 0),
+      }
+      return placeByPointer(event.operation, point)
+    }
+    if (!event.by) return
+    if (!(event.nativeEvent instanceof KeyboardEvent)) return
+    event.preventDefault()
+    const current = previewRef.current
+    if (!current || !source || !isSortable(source)) return
+    const cardId = String(source.id)
+    const at = positionOf(current, cardId)
+    if (!at) return
+    const { x, y } = event.by
+    let column = at.column
+    let index = at.index
+    if (x !== 0) {
+      const next = nextColumn(manager, at.column, Math.sign(x))
+      if (!next) return
+      column = next
+      index = Math.min(at.index, current[next]?.length ?? 0)
+    } else {
+      index = Math.min(Math.max(at.index + Math.sign(y), 0), at.total - 1)
+    }
+    const next = placeCard(current, cardId, column, index)
+    if (next === current) return
+    showStep(next, cardId)
+    // The KeyboardSensor's own move was cancelled above; this one moves the
+    // dragged card over the slot it would land in.
+    const box = manager.dragOperation.shape?.current.boundingRectangle
+    const slot = slotRect(column, index, cardId, manager)
+    if (box && slot) {
+      manager.actions.move({
+        by: { x: slot.left - box.left, y: slot.top - box.top },
+      })
+    }
+  }
+
+  /** The enabled column next to `column` on screen, in direction `step`. */
+  function nextColumn(manager: DragManager, column: string, step: number) {
+    const columns = [...manager.registry.droppables]
+      .filter(
+        (droppable) =>
+          droppable.type === "column" &&
+          !droppable.disabled &&
+          droppable.element &&
+          String(droppable.id) in value
+      )
+      .map((droppable) => ({
+        id: String(droppable.id),
+        left: droppable.element!.getBoundingClientRect().left,
+      }))
+    // A fresh array from map(), so sorting it in place is safe.
+    // oxlint-disable-next-line unicorn/no-array-sort
+    columns.sort((a, b) => a.left - b.left)
+    const index = columns.findIndex((item) => item.id === column)
+    if (index === -1) return undefined
+    return columns[index + step]?.id
+  }
+
+  /**
+   * Where a card at `index` of `column` would sit on screen: over the card
+   * that holds that slot in the unmoved board, below the last card, or at the
+   * top of an empty column.
+   */
+  function slotRect(
+    column: string,
+    index: number,
+    cardId: string,
+    manager: DragManager
+  ) {
+    const items = value[column] ?? []
+    const element = (id: string) =>
+      id === cardId
+        ? (boardRef.current?.querySelector<HTMLElement>(
+            `[data-slot=kanban-card][data-card-id="${CSS.escape(id)}"][data-dnd-placeholder]`
+          ) ?? cardElement(boardRef.current, id))
+        : cardElement(boardRef.current, id)
+    const holder = items[index]
+    if (holder) return element(holder.id)?.getBoundingClientRect()
+    const last = items.at(-1)
+    const lastRect = last && element(last.id)?.getBoundingClientRect()
+    if (lastRect) {
+      const gap = 8
+      return new DOMRect(
+        lastRect.left,
+        lastRect.bottom + gap,
+        lastRect.width,
+        lastRect.height
+      )
+    }
+    const droppable = [...manager.registry.droppables].find(
+      (item) => item.type === "column" && String(item.id) === column
+    )
+    return droppable?.element
+      ?.querySelector("[data-slot=kanban-column-content]")
+      ?.getBoundingClientRect()
   }
 
   function handleDragEnd(event: DragEndEvent) {
     const { source } = event.operation
     const next = previewRef.current
     updatePreview(null)
+    keyboardDrag.current = false
     if (!source || !isSortable(source) || !next) return
     const cardId = String(source.id)
     const part = focusedPart.current
@@ -331,6 +509,7 @@ function Kanban<T extends KanbanItem>({
       <DragDropProvider
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
+        onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}
         plugins={(defaults) => [
           ...defaults.filter((plugin) => plugin !== Accessibility),
@@ -576,17 +755,10 @@ function KanbanCard({
 }: KanbanCardProps) {
   const board = useBoard("KanbanCard")
   const column = useColumn("KanbanCard")
-  // Where the caller renders the card. Mid-drag the preview may already have
-  // the dragged card in another column, so the warning reads this.
-  const committedIndex =
+  // Where the caller renders the card, which is where it stays for the whole
+  // drag (the board works out the preview itself, from these places).
+  const index =
     board.committed[column.id]?.findIndex((item) => item.id === id) ?? -1
-  // dnd-kit's move() expects a sortable's index to be its place in the
-  // preview (with the caller's index it moves a reordered card back), so the
-  // sortable gets that, or the caller's index once the preview has taken the
-  // card to another column.
-  const shownIndex =
-    board.value[column.id]?.findIndex((item) => item.id === id) ?? -1
-  const index = shownIndex === -1 ? committedIndex : shownIndex
   const [handle, setHandle] = useState<Element | null>(null)
   const element = useRef<HTMLDivElement | null>(null)
   const locked = disabled || column.disabled
@@ -621,7 +793,7 @@ function KanbanCard({
     }
   })
 
-  if (committedIndex === -1) {
+  if (index === -1) {
     warnOnce(
       `KanbanCard: "${id}" is not in value["${column.id}"]. Render cards from the same value you pass to Kanban.`
     )

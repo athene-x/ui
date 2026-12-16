@@ -261,6 +261,13 @@ test("a card moves up and down within its column", async () => {
       canvas.getByRole("button", { name: "Write release notes" })
     ).toHaveFocus()
   )
+  // The card keeps focus while it settles into its slot; a new pick-up
+  // waits for that.
+  await waitFor(() =>
+    expect(
+      canvas.getByRole("button", { name: "Write release notes" })
+    ).not.toHaveAttribute("data-dropping")
+  )
 
   await userEvent.keyboard(" ")
   await userEvent.keyboard("{ArrowUp}")
@@ -392,4 +399,150 @@ test("a card with a handle moves by its handle and focus returns to the handle",
   } finally {
     warn.mockRestore()
   }
+})
+
+// A longer board for moves of more than one step.
+const longTasks: Record<string, Task[]> = {
+  todo: [
+    { id: "a", title: "Alpha" },
+    { id: "b", title: "Bravo" },
+    { id: "c", title: "Charlie" },
+    { id: "d", title: "Delta" },
+  ],
+  doing: [
+    { id: "x", title: "Xray" },
+    { id: "y", title: "Yankee" },
+    { id: "z", title: "Zulu" },
+  ],
+}
+
+function LongBoard() {
+  const [tasks, setTasks] = useState(longTasks)
+  const [last, setLast] = useState<KanbanCardMove | null>(null)
+  return (
+    <div className="grid gap-3">
+      <Kanban
+        value={tasks}
+        onValueChange={(next, { move }) => {
+          setLast(move)
+          setTasks(next)
+        }}
+      >
+        {columns.slice(0, 2).map((column) => (
+          <KanbanColumn key={column.id} value={column.id} label={column.label}>
+            <KanbanColumnContent>
+              {tasks[column.id]?.map((task) => (
+                <KanbanCard key={task.id} id={task.id}>
+                  {task.title}
+                </KanbanCard>
+              ))}
+            </KanbanColumnContent>
+          </KanbanColumn>
+        ))}
+      </Kanban>
+      <output aria-label="Last move">
+        {last
+          ? `${last.cardId}: ${last.from.column}[${last.from.index}] → ${last.to.column}[${last.to.index}]`
+          : "No moves"}
+      </output>
+    </div>
+  )
+}
+
+test("each arrow press moves a card one more place, down and back up", async () => {
+  const { canvas } = await render(<LongBoard />)
+  ;(await canvas.findByRole("button", { name: "Alpha" })).focus()
+  await userEvent.keyboard(" ")
+  for (const [key, position] of [
+    ["{ArrowDown}", 2],
+    ["{ArrowDown}", 3],
+    ["{ArrowDown}", 4],
+    ["{ArrowUp}", 3],
+  ] as const) {
+    await userEvent.keyboard(key)
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        `Alpha moved to To do, position ${position} of 4.`
+      )
+    )
+  }
+  await userEvent.keyboard(" ")
+  await waitFor(() =>
+    expect(canvas.getByRole("status", { name: "Last move" })).toHaveTextContent(
+      "a: todo[0] → todo[2]"
+    )
+  )
+  expect(cardTitles(canvas.getByRole("region", { name: "To do" }))).toEqual([
+    "Bravo",
+    "Charlie",
+    "Alpha",
+    "Delta",
+  ])
+})
+
+test("after an arrow to another column, the next arrow moves the card within that column", async () => {
+  const { canvas } = await render(<LongBoard />)
+  ;(await canvas.findByRole("button", { name: "Charlie" })).focus()
+  await userEvent.keyboard(" ")
+  await userEvent.keyboard("{ArrowRight}")
+  await waitFor(() =>
+    expect(announcer()).toHaveTextContent(
+      "Charlie moved to In progress, position 3 of 4."
+    )
+  )
+  await userEvent.keyboard("{ArrowDown}")
+  await waitFor(() =>
+    expect(announcer()).toHaveTextContent(
+      "Charlie moved to In progress, position 4 of 4."
+    )
+  )
+  await userEvent.keyboard(" ")
+  await waitFor(() =>
+    expect(canvas.getByRole("status", { name: "Last move" })).toHaveTextContent(
+      "c: todo[2] → doing[3]"
+    )
+  )
+  await waitFor(() =>
+    expect(
+      cardTitles(canvas.getByRole("region", { name: "In progress" }))
+    ).toEqual(["Xray", "Yankee", "Zulu", "Charlie"])
+  )
+})
+
+test("a pointer drag that goes past a card and back drops the card over the card it ends on", async () => {
+  const { canvas } = await render(<LongBoard />)
+  const centre = (name: string) => {
+    const box = canvas.getByRole("button", { name }).getBoundingClientRect()
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+  }
+  const stops = ["Bravo", "Charlie", "Delta", "Charlie"].map(centre)
+  let at = centre("Alpha")
+  await userEvent.pointer({ keys: "[MouseLeft>]", coords: at })
+  for (const [stop, position] of [
+    [stops[0]!, 2],
+    [stops[1]!, 3],
+    [stops[2]!, 4],
+    [stops[3]!, 3],
+  ] as const) {
+    for (let step = 1; step <= 6; step++) {
+      await userEvent.pointer({
+        coords: {
+          x: at.x + ((stop.x - at.x) * step) / 6,
+          y: at.y + ((stop.y - at.y) * step) / 6,
+        },
+      })
+    }
+    at = stop
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        `Alpha moved to To do, position ${position} of 4.`
+      )
+    )
+  }
+  await userEvent.pointer({ keys: "[/MouseLeft]" })
+  await waitFor(() =>
+    expect(canvas.getByRole("status", { name: "Last move" })).toHaveTextContent(
+      "a: todo[0] → todo[2]"
+    )
+  )
 })
