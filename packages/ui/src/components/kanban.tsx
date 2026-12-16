@@ -320,7 +320,8 @@ function Kanban<T extends KanbanItem>({
   // it got there: on a card of its own column it takes that card's slot; on
   // a card of another column it goes before or after it, by which half the
   // pointer is in (checked on every move, not only when the target changes);
-  // on its own slot it goes home.
+  // on its own slot it goes home; elsewhere in a column, by the pointer's
+  // height among the cards.
   function placeByPointer(
     operation: DragOverEvent["operation"],
     point: { x: number; y: number }
@@ -342,14 +343,18 @@ function Kanban<T extends KanbanItem>({
       return showStep(placeCard(value, cardId, over.column, index), cardId)
     }
     if (!(targetId in value)) return
-    // Over the column itself, which is also the gap between two cards: keep
-    // the place the card has in that column, or enter at the top or bottom.
-    if (positionOf(previewRef.current, cardId)?.column === targetId) return
-    const others = value[targetId]!.filter((item) => item.id !== cardId)
-    showStep(
-      placeCard(value, cardId, targetId, below ? others.length : 0),
-      cardId
-    )
+    // Over the column itself: in the gap between two cards, or over a locked
+    // card, which takes no drop. The card goes below every other card whose
+    // middle is above the pointer.
+    const index = value[targetId]!.filter((item) => {
+      if (item.id === cardId) return false
+      const box = cardElement(
+        boardRef.current,
+        item.id
+      )?.getBoundingClientRect()
+      return box ? box.top + box.height / 2 < point.y : false
+    }).length
+    showStep(placeCard(value, cardId, targetId, index), cardId)
   }
 
   function handleDragOver(event: DragOverEvent) {
@@ -431,7 +436,8 @@ function Kanban<T extends KanbanItem>({
   /**
    * Where a card at `index` of `column` would sit on screen: over the card
    * that holds that slot in the unmoved board, below the last card, or at the
-   * top of an empty column.
+   * top of an empty column. Scrolls that place into view first, which
+   * dnd-kit's keyboard sorting would have done.
    */
   function slotRect(
     column: string,
@@ -446,10 +452,14 @@ function Kanban<T extends KanbanItem>({
             `[data-slot=kanban-card][data-card-id="${CSS.escape(id)}"][data-dnd-placeholder]`
           ) ?? cardElement(boardRef.current, id))
         : cardElement(boardRef.current, id)
+    const measure = (node: Element | null | undefined) => {
+      node?.scrollIntoView({ block: "nearest", inline: "nearest" })
+      return node?.getBoundingClientRect()
+    }
     const holder = items[index]
-    if (holder) return element(holder.id)?.getBoundingClientRect()
+    if (holder) return measure(element(holder.id))
     const last = items.at(-1)
-    const lastRect = last && element(last.id)?.getBoundingClientRect()
+    const lastRect = last && measure(element(last.id))
     if (lastRect) {
       const gap = 8
       return new DOMRect(
@@ -462,9 +472,9 @@ function Kanban<T extends KanbanItem>({
     const droppable = [...manager.registry.droppables].find(
       (item) => item.type === "column" && String(item.id) === column
     )
-    return droppable?.element
-      ?.querySelector("[data-slot=kanban-column-content]")
-      ?.getBoundingClientRect()
+    return measure(
+      droppable?.element?.querySelector("[data-slot=kanban-column-content]")
+    )
   }
 
   function handleDragEnd(event: DragEndEvent) {
