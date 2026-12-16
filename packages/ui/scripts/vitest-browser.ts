@@ -62,6 +62,10 @@ export function browserOptions(): BrowserConfigOptions {
           "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
         ],
       },
+      // A zone off UTC, the same on every machine: the date picker's form
+      // test tells local dates from ISO ones only off UTC (a container or a
+      // cloud box is often set to UTC). The locale stays the machine's.
+      contextOptions: { timezoneId: "Asia/Bangkok" },
     }),
     instances: [{ browser: "chromium" }],
     viewport: { width: 1200, height: 900 },
