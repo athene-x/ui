@@ -75,7 +75,6 @@ type Issue = {
   title: string
   assignee: string
   priority: "high" | "low"
-  locked?: boolean
 }
 
 const issues: Record<string, Issue[]> = {
@@ -100,13 +99,6 @@ const issues: Record<string, Issue[]> = {
       assignee: "Sam Reyes",
       priority: "low",
     },
-    {
-      id: "i4",
-      title: "Migrate the billing database",
-      assignee: "Lee Park",
-      priority: "high",
-      locked: true,
-    },
   ],
   done: [],
 }
@@ -128,16 +120,15 @@ export function WithHandle() {
                 key={issue.id}
                 id={issue.id}
                 label={issue.title}
-                disabled={issue.locked}
                 className="grid gap-3"
               >
-                <div className="flex items-start gap-2">
+                <div className="flex items-center gap-2">
                   <KanbanCardHandle aria-label={`Move ${issue.title}`} />
                   <p className="min-w-0 flex-1 font-medium">{issue.title}</p>
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Open ${issue.title}`}
+                    aria-label={`More actions for ${issue.title}`}
                   >
                     <IconPlaceholder
                       lucide="MoreHorizontalIcon"
@@ -160,6 +151,47 @@ export function WithHandle() {
                     {issue.assignee}
                   </span>
                 </div>
+              </KanbanCard>
+            ))}
+          </KanbanColumnContent>
+        </KanbanColumn>
+      ))}
+    </Kanban>
+  )
+}
+
+type Step = { id: string; title: string; locked?: boolean }
+
+const steps: Record<string, Step[]> = {
+  todo: [
+    { id: "s1", title: "Migrate the billing database", locked: true },
+    { id: "s2", title: "Update the status page" },
+  ],
+  doing: [{ id: "s3", title: "Email the customers" }],
+}
+
+/** A locked card stays in place and says so; the others move around it. */
+export function LockedCard() {
+  const [value, setValue] = useState(steps)
+  return (
+    <Kanban value={value} onValueChange={setValue}>
+      {columns.slice(0, 2).map((column) => (
+        <KanbanColumn key={column.id} value={column.id} label={column.label}>
+          <KanbanColumnHeader>
+            <KanbanColumnTitle>{column.label}</KanbanColumnTitle>
+          </KanbanColumnHeader>
+          <KanbanColumnContent>
+            {value[column.id]?.map((step) => (
+              <KanbanCard
+                key={step.id}
+                id={step.id}
+                label={step.title}
+                disabled={step.locked}
+                className="flex items-center gap-2"
+              >
+                <KanbanCardHandle aria-label={`Move ${step.title}`} />
+                <p className="min-w-0 flex-1">{step.title}</p>
+                {step.locked && <Badge variant="outline">Locked</Badge>}
               </KanbanCard>
             ))}
           </KanbanColumnContent>
