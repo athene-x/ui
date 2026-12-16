@@ -105,6 +105,14 @@ const SOURCED_RULES: SourcedRule[] = [
     why: "our own components are logical (M12)",
   },
   { ours: "cn-data-table-frame", from: "cn-item", take: ["rounded-"] },
+  { ours: "cn-kanban-column", from: "cn-card", take: ["rounded-", "ring-"] },
+  {
+    ours: "cn-kanban-column-title",
+    from: "cn-card-title",
+    take: ["font-", "tracking-", "uppercase"],
+  },
+  { ours: "cn-kanban-column-empty", from: "cn-item", take: ["rounded-"] },
+  { ours: "cn-kanban-card", from: "cn-item", take: ["rounded-", "text-"] },
 ]
 
 /**

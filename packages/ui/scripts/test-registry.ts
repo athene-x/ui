@@ -628,6 +628,7 @@ try {
         "date-picker",
         "stepper",
         "data-table",
+        "kanban",
       ],
       files: [
         {
@@ -722,6 +723,13 @@ try {
           file: "data-table",
           has: [useClient, "IconArrowUp"],
           lacks: [/cn-data-table/, /icon-placeholder|IconPlaceholder/],
+        },
+        // dnd-kit is installed with the item, and the column, title and card
+        // looks reach the installed file as the style's classes.
+        {
+          file: "kanban",
+          has: [useClient, "@dnd-kit/react"],
+          lacks: [/cn-kanban/],
         },
         // The clock is the client's own icon library's.
         {

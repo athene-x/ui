@@ -41,6 +41,7 @@ import * as HoverCardExamples from "@athene-x/ui/components/hover-card.examples"
 import * as InputGroupExamples from "@athene-x/ui/components/input-group.examples"
 import * as InputOtpExamples from "@athene-x/ui/components/input-otp.examples"
 import * as InputExamples from "@athene-x/ui/components/input.examples"
+import * as KanbanExamples from "@athene-x/ui/components/kanban.examples"
 import * as KbdExamples from "@athene-x/ui/components/kbd.examples"
 import * as LabelExamples from "@athene-x/ui/components/label.examples"
 import * as MaskedInputExamples from "@athene-x/ui/components/masked-input.examples"
@@ -176,6 +177,7 @@ export const catalog: Record<string, Entry> = {
   input: { ours: InputExamples, upstream: [InputExample] },
   "input-group": { ours: InputGroupExamples, upstream: [InputGroupExample] },
   "input-otp": { ours: InputOtpExamples, upstream: [InputOtpExample] },
+  kanban: { ours: KanbanExamples, upstream: [] },
   kbd: { ours: KbdExamples, upstream: [KbdExample] },
   label: { ours: LabelExamples, upstream: [LabelExample] },
   marker: { ours: {}, upstream: [MarkerExample] },

@@ -215,6 +215,21 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "kanban",
+      "type": "registry:ui",
+      "dependencies": [
+        "@dnd-kit/react@0.5.3",
+        "@dnd-kit/dom@0.5.3",
+        "@dnd-kit/helpers@0.5.3"
+      ],
+      "files": [
+        {
+          "path": "src/components/kanban.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

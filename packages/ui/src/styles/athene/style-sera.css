@@ -505,4 +505,21 @@
   .cn-data-table-frame {
     @apply rounded-none;
   }
+
+  /* MARK: Kanban */
+  .cn-kanban-column {
+    @apply ring-1 ring-foreground/5;
+  }
+
+  .cn-kanban-column-title {
+    @apply font-semibold tracking-wider uppercase;
+  }
+
+  .cn-kanban-column-empty {
+    @apply rounded-none;
+  }
+
+  .cn-kanban-card {
+    @apply rounded-none text-sm;
+  }
 }

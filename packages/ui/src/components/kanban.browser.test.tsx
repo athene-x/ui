@@ -1,0 +1,244 @@
+import { waitFor } from "@testing-library/dom"
+import { useState } from "react"
+import { expect, test } from "vitest"
+import { userEvent } from "vitest/browser"
+
+import { Badge } from "@athene-x/ui/components/badge"
+import {
+  Kanban,
+  KanbanCard,
+  KanbanColumn,
+  KanbanColumnContent,
+  KanbanColumnHeader,
+  KanbanColumnTitle,
+  type KanbanCardMove,
+} from "@athene-x/ui/components/kanban"
+
+import { render } from "../internal/test"
+
+// The main behaviour of the board: a card moves by keyboard (Space, an arrow,
+// Space) or by pointer, Escape cancels a keyboard move, the move is announced
+// and focus stays on the card. Edge cases were cut with the owner's scope
+// (recipe section I). "Last move" is a fixture of these tests, not of the
+// component.
+
+type Task = { id: string; title: string }
+
+const columns = [
+  { id: "todo", label: "To do" },
+  { id: "doing", label: "In progress" },
+  { id: "done", label: "Done" },
+]
+
+const initialTasks: Record<string, Task[]> = {
+  todo: [
+    { id: "t1", title: "Write release notes" },
+    { id: "t2", title: "Fix login redirect" },
+  ],
+  doing: [{ id: "t3", title: "Review invoice export" }],
+  done: [],
+}
+
+function Board() {
+  const [tasks, setTasks] = useState(initialTasks)
+  const [last, setLast] = useState<KanbanCardMove | null>(null)
+  return (
+    <div className="grid gap-3">
+      <Kanban
+        value={tasks}
+        onValueChange={(next, { move }) => {
+          setLast(move)
+          setTasks(next)
+        }}
+      >
+        {columns.map((column) => (
+          <KanbanColumn key={column.id} value={column.id} label={column.label}>
+            <KanbanColumnHeader>
+              <KanbanColumnTitle>{column.label}</KanbanColumnTitle>
+              <Badge variant="secondary">{tasks[column.id]?.length ?? 0}</Badge>
+            </KanbanColumnHeader>
+            <KanbanColumnContent>
+              {tasks[column.id]?.map((task) => (
+                <KanbanCard key={task.id} id={task.id}>
+                  {task.title}
+                </KanbanCard>
+              ))}
+            </KanbanColumnContent>
+          </KanbanColumn>
+        ))}
+      </Kanban>
+      <output aria-label="Last move">
+        {last
+          ? `${last.cardId}: ${last.from.column}[${last.from.index}] → ${last.to.column}[${last.to.index}]`
+          : "No moves"}
+      </output>
+    </div>
+  )
+}
+
+function announcer() {
+  return document.querySelector<HTMLElement>("[data-slot=kanban-announcer]")
+}
+
+// The cards a column shows, without the inert copy dnd-kit leaves behind
+// while a drop animates.
+function cardTitles(column: HTMLElement) {
+  return [
+    ...column.querySelectorAll(
+      "[data-slot=kanban-card]:not([data-dnd-placeholder])"
+    ),
+  ].map((node) => node.textContent)
+}
+
+test("Space, an arrow and Space move a card to the next column, announce it and keep focus on the card", async () => {
+  const { canvas } = await render(<Board />)
+  const card = await canvas.findByRole("button", {
+    name: "Write release notes",
+  })
+  expect(card).toHaveAttribute("aria-roledescription", "draggable card")
+  await waitFor(() =>
+    expect(card).toHaveAccessibleDescription(/press Space or Enter/)
+  )
+  card.focus()
+  await userEvent.keyboard(" ")
+  await waitFor(() =>
+    expect(announcer()).toHaveTextContent(
+      "Picked up Write release notes. It is in To do, position 1 of 2."
+    )
+  )
+  await userEvent.keyboard("{ArrowRight}")
+  await userEvent.keyboard(" ")
+  await waitFor(() =>
+    expect(canvas.getByRole("status", { name: "Last move" })).toHaveTextContent(
+      "t1: todo[0] → doing[0]"
+    )
+  )
+  await waitFor(() =>
+    expect(announcer()).toHaveTextContent(
+      "Dropped Write release notes in In progress, position 1 of 2."
+    )
+  )
+  await waitFor(() =>
+    expect(
+      cardTitles(canvas.getByRole("region", { name: "In progress" }))
+    ).toEqual(["Write release notes", "Review invoice export"])
+  )
+  expect(cardTitles(canvas.getByRole("region", { name: "To do" }))).toEqual([
+    "Fix login redirect",
+  ])
+  // Another column renders the card as a new element; focus follows it
+  // rather than falling back to the page.
+  await waitFor(() =>
+    expect(
+      canvas.getByRole("button", { name: "Write release notes" })
+    ).toHaveFocus()
+  )
+})
+
+test("Escape during a keyboard move puts the card back", async () => {
+  const { canvas } = await render(<Board />)
+  const card = await canvas.findByRole("button", {
+    name: "Fix login redirect",
+  })
+  card.focus()
+  await userEvent.keyboard(" ")
+  await userEvent.keyboard("{ArrowRight}")
+  // The positive control: the move did reach another column before Escape.
+  await waitFor(() =>
+    expect(announcer()).toHaveTextContent(
+      "Fix login redirect moved to In progress, position 2 of 2."
+    )
+  )
+  await userEvent.keyboard("{Escape}")
+  await waitFor(() =>
+    expect(announcer()).toHaveTextContent(
+      "Move cancelled. Fix login redirect returned to To do."
+    )
+  )
+  expect(canvas.getByRole("status", { name: "Last move" })).toHaveTextContent(
+    "No moves"
+  )
+  expect(cardTitles(canvas.getByRole("region", { name: "To do" }))).toEqual([
+    "Write release notes",
+    "Fix login redirect",
+  ])
+  await waitFor(() =>
+    expect(
+      canvas.getByRole("button", { name: "Fix login redirect" })
+    ).toHaveFocus()
+  )
+})
+
+test("dragging a card with the pointer moves it to another column", async () => {
+  const { canvas } = await render(<Board />)
+  const card = await canvas.findByRole("button", {
+    name: "Fix login redirect",
+  })
+  const done = canvas.getByRole("region", { name: "Done" })
+  const from = card.getBoundingClientRect()
+  const to = done.getBoundingClientRect()
+  const start = { x: from.left + 20, y: from.top + 10 }
+  const end = { x: to.left + to.width / 2, y: to.top + 80 }
+  await userEvent.pointer({ keys: "[MouseLeft>]", coords: start })
+  for (let step = 1; step <= 8; step++) {
+    await userEvent.pointer({
+      coords: {
+        x: start.x + ((end.x - start.x) * step) / 8,
+        y: start.y + ((end.y - start.y) * step) / 8,
+      },
+    })
+  }
+  await waitFor(() =>
+    expect(announcer()).toHaveTextContent(
+      "Fix login redirect moved to Done, position 1 of 1."
+    )
+  )
+  await userEvent.pointer({ keys: "[/MouseLeft]" })
+  await waitFor(() =>
+    expect(canvas.getByRole("status", { name: "Last move" })).toHaveTextContent(
+      "t2: todo[1] → done[0]"
+    )
+  )
+  await waitFor(() => expect(cardTitles(done)).toEqual(["Fix login redirect"]))
+})
+
+test("a card moves up and down within its column", async () => {
+  const { canvas } = await render(<Board />)
+  const todo = canvas.getByRole("region", { name: "To do" })
+  ;(await canvas.findByRole("button", { name: "Write release notes" })).focus()
+  await userEvent.keyboard(" ")
+  await userEvent.keyboard("{ArrowDown}")
+  await waitFor(() =>
+    expect(announcer()).toHaveTextContent(
+      "Write release notes moved to To do, position 2 of 2."
+    )
+  )
+  await userEvent.keyboard(" ")
+  await waitFor(() =>
+    expect(canvas.getByRole("status", { name: "Last move" })).toHaveTextContent(
+      "t1: todo[0] → todo[1]"
+    )
+  )
+  expect(cardTitles(todo)).toEqual([
+    "Fix login redirect",
+    "Write release notes",
+  ])
+  await waitFor(() =>
+    expect(
+      canvas.getByRole("button", { name: "Write release notes" })
+    ).toHaveFocus()
+  )
+
+  await userEvent.keyboard(" ")
+  await userEvent.keyboard("{ArrowUp}")
+  await userEvent.keyboard(" ")
+  await waitFor(() =>
+    expect(canvas.getByRole("status", { name: "Last move" })).toHaveTextContent(
+      "t1: todo[1] → todo[0]"
+    )
+  )
+  expect(cardTitles(todo)).toEqual([
+    "Write release notes",
+    "Fix login redirect",
+  ])
+})
