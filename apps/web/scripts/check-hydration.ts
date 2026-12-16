@@ -76,8 +76,202 @@ const KNOWN: { match: RegExp; reason: string }[] = [
   },
 ]
 
+const STEP_TIMEOUT = 5000
+
+/** Waits until `check` returns nothing; fails with what it last returned. */
+async function waitUntil(
+  what: string,
+  check: () => Promise<string | undefined>
+) {
+  const deadline = Date.now() + STEP_TIMEOUT
+  let last: string | undefined
+  while (Date.now() < deadline) {
+    last = await check()
+    if (last === undefined) return
+    await sleep(100)
+  }
+  throw new Error(`${what}: ${last}`)
+}
+
+/** The card ids each board column shows, in order, keyed by column name. */
+function boardOf(page: Page) {
+  return page.evaluate(() =>
+    Object.fromEntries(
+      [...document.querySelectorAll("[data-slot=kanban-column]")].map(
+        (column) => [
+          column.getAttribute("aria-label") ?? "",
+          [
+            // Not the inert copy dnd-kit leaves behind while a drop animates.
+            ...column.querySelectorAll(
+              "[data-slot=kanban-card]:not([data-dnd-placeholder])"
+            ),
+          ].map((card) => card.getAttribute("data-card-id") ?? ""),
+        ]
+      )
+    )
+  )
+}
+
+function waitForBoard(
+  page: Page,
+  what: string,
+  expected: Record<string, string[]>
+) {
+  return waitUntil(what, async () => {
+    const board = await boardOf(page)
+    return JSON.stringify(board) === JSON.stringify(expected)
+      ? undefined
+      : `the board is ${JSON.stringify(board)}, not ${JSON.stringify(expected)}`
+  })
+}
+
+function waitForAnnouncement(page: Page, text: string) {
+  const announcer = page.locator("[data-slot=kanban-announcer]")
+  return waitUntil(`announce "${text}"`, async () => {
+    const said = (await announcer.textContent()) ?? ""
+    return said === text ? undefined : `it says "${said}"`
+  })
+}
+
+/** Focuses a card's handle once the board can pick it up from the keyboard. */
+async function focusHandle(page: Page, title: string) {
+  const handle = page.getByRole("button", { name: `Move ${title}` })
+  await handle.waitFor({ timeout: STEP_TIMEOUT })
+  // The description arrives when dnd-kit has set the handle up; a Space
+  // pressed before then is not a pick-up.
+  await waitUntil(
+    `the handle "Move ${title}" gets its instructions`,
+    async () =>
+      (await handle.evaluate((node) => node.getAttribute("aria-describedby")))
+        ? undefined
+        : "it has no aria-describedby"
+  )
+  await handle.focus()
+}
+
+// The board as data.ts starts it.
+const TASK_BOARD = {
+  Backlog: ["t-101"],
+  "To do": ["t-102", "t-103"],
+  "In progress": ["t-104"],
+  Done: ["t-105"],
+}
+const PAYMENT = "Payment page times out on slow connections"
+const PRIVACY = "Update the privacy policy for Thai PDPA"
+
+/**
+ * (a) A card moved by keyboard from To do to Done shows as Done on the
+ * schedule. (b) With saving made to fail, a moved card goes back to where it
+ * was and the other cards stay where they are.
+ */
+async function taskSteps(page: Page) {
+  await waitForBoard(page, "the board starts as data.ts has it", TASK_BOARD)
+
+  // (a) Space, two arrows to the right, Space.
+  await focusHandle(page, PAYMENT)
+  await page.keyboard.press("Space")
+  await waitForAnnouncement(
+    page,
+    `Picked up ${PAYMENT}. It is in To do, position 1 of 2.`
+  )
+  await page.keyboard.press("ArrowRight")
+  await waitForAnnouncement(
+    page,
+    `${PAYMENT} moved to In progress, position 1 of 2.`
+  )
+  await page.keyboard.press("ArrowRight")
+  await waitForAnnouncement(page, `${PAYMENT} moved to Done, position 1 of 2.`)
+  await page.keyboard.press("Space")
+  await waitForAnnouncement(
+    page,
+    `Dropped ${PAYMENT} in Done, position 1 of 2.`
+  )
+  const moved = {
+    ...TASK_BOARD,
+    "To do": ["t-103"],
+    Done: ["t-102", "t-105"],
+  }
+  await waitForBoard(page, "the card is in Done", moved)
+  await waitUntil("focus stays on the moved card", async () =>
+    (await page.evaluate(() =>
+      Boolean(document.activeElement?.closest("[data-card-id=t-102]"))
+    ))
+      ? undefined
+      : "focus is elsewhere"
+  )
+
+  // Leaving the tab unmounts the board. While the drop still animates,
+  // dnd-kit 0.5.3 tears its manager down by setting state from an insertion
+  // effect, which development React reports; a user sees the card land first.
+  await waitUntil("the drop finishes", async () =>
+    (await page.locator("[data-dropping], [data-dnd-placeholder]").count()) ===
+    0
+      ? undefined
+      : "the card is still dropping"
+  )
+  await page.getByRole("tab", { name: "Schedule" }).click()
+  const schedule = page.getByRole("region", { name: "Task schedule" })
+  await schedule.waitFor({ timeout: STEP_TIMEOUT })
+  // The bar, not the row's jump button in the list, which has the same name.
+  await schedule
+    .locator("[data-slot=gantt-bar]")
+    .and(page.getByRole("button", { name: new RegExp(`^${PAYMENT}`) }))
+    .click({ timeout: STEP_TIMEOUT })
+  const sheet = page.getByRole("dialog", { name: PAYMENT })
+  await sheet.waitFor({ timeout: STEP_TIMEOUT })
+  const status = sheet
+    .locator("[data-slot=description-list-item]")
+    .filter({ hasText: "Status" })
+    .locator("[data-slot=description-list-details]")
+  await waitUntil("the sheet shows the status Done", async () => {
+    const text = (await status.textContent())?.trim()
+    return text === "Done" ? undefined : `the status is "${text}"`
+  })
+  await page.keyboard.press("Escape")
+  await sheet.waitFor({ state: "hidden", timeout: STEP_TIMEOUT })
+
+  // (b) A fresh board, a save that fails, one column to the right.
+  await page.reload({ waitUntil: "load", timeout })
+  await settle(page)
+  await waitForBoard(page, "the board starts again after a reload", TASK_BOARD)
+  const failing = page.getByRole("switch", { name: "Make saving fail" })
+  await failing.click({ timeout: STEP_TIMEOUT })
+  await waitUntil("the switch turns on", async () =>
+    (await failing.getAttribute("aria-checked")) === "true"
+      ? undefined
+      : "it is off"
+  )
+  await focusHandle(page, PRIVACY)
+  await page.keyboard.press("Space")
+  await waitForAnnouncement(
+    page,
+    `Picked up ${PRIVACY}. It is in To do, position 2 of 2.`
+  )
+  await page.keyboard.press("ArrowRight")
+  await waitForAnnouncement(
+    page,
+    `${PRIVACY} moved to In progress, position 2 of 2.`
+  )
+  await page.keyboard.press("Space")
+  await waitForBoard(page, "the card is in In progress until the save fails", {
+    ...TASK_BOARD,
+    "To do": ["t-102"],
+    "In progress": ["t-104", "t-103"],
+  })
+  await page
+    .getByText("Couldn't move the task")
+    .waitFor({ timeout: STEP_TIMEOUT })
+  await waitForBoard(
+    page,
+    "the card goes back and the others stay where they are",
+    TASK_BOARD
+  )
+}
+
 /** What to do on a route once it has loaded, to check a state behind a click. */
-const STEPS: Record<string, (page: Page) => Promise<void>> = {}
+const STEPS: Record<string, (page: Page) => Promise<void>> = {
+  "/tasks": taskSteps,
+}
 
 /**
  * Runs in every frame before its scripts. In a frame (not the page), it
