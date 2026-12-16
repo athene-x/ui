@@ -178,6 +178,32 @@ test("a pasted list becomes tags up to the first refused one, which stays in the
   expect(tagsOf(field!)).toHaveLength(3)
 })
 
+test("a pasted list replaces the selected text and goes in at the caret", async () => {
+  const { canvas, container } = await render(
+    <div className="w-96">
+      <TagInput aria-label="Labels" />
+    </div>
+  )
+
+  const input = canvas.getByRole<HTMLInputElement>("textbox", {
+    name: "Labels",
+  })
+  const [field] = rootsOf(container)
+  await userEvent.click(input)
+  await userEvent.keyboard("foo")
+  input.setSelectionRange(0, 3)
+  await syntheticUserEvent.paste("a, b")
+  expect(tagsOf(field!)).toEqual(["a", "b"])
+  expect(input).toHaveValue("")
+
+  await userEvent.keyboard("cd")
+  input.setSelectionRange(0, 0)
+  await syntheticUserEvent.paste("x,")
+  // "x," before "cd" makes "x,cd", as the browser's own paste would.
+  expect(tagsOf(field!)).toEqual(["a", "b", "x", "cd"])
+  expect(input).toHaveValue("")
+})
+
 test("arrow keys move between the remove buttons and the input, Delete and Backspace remove", async () => {
   const { canvas, container } = await render(
     <div className="w-96">

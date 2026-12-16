@@ -29,6 +29,30 @@ test("assignLanes keeps bars widened past their days in their own lane", () => {
   assert.equal(widened.get("c"), 0)
 })
 
+test("assignLanes counts a clipped bar's minimum width from the first day drawn", () => {
+  // "a" starts before the range and ends on its first day, so it is drawn
+  // from Dec 1 and widened to three days, Dec 1 to Dec 3.
+  const items = [
+    { id: "a", start: new Date(2026, 10, 20), end: dec(1) },
+    { id: "b", start: dec(2) },
+  ]
+  assert.equal(assignLanes(items, 3, range.start).get("b"), 1)
+  // Without the range's start, "a" looks long finished by Dec 2.
+  assert.equal(assignLanes(items, 3).get("b"), 0)
+  // A bar inside the range is unchanged.
+  assert.equal(
+    assignLanes(
+      [
+        { id: "c", start: dec(3) },
+        { id: "d", start: dec(4) },
+      ],
+      3,
+      range.start
+    ).get("d"),
+    1
+  )
+})
+
 test("weekStartsOn moves where weeks begin", () => {
   const [, monday] = headerRows(range, "week", "en")
   const [, sunday] = headerRows(range, "week", "en", { weekStartsOn: 0 })

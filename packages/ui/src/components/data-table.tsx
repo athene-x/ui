@@ -15,6 +15,7 @@ import {
 } from "@tanstack/react-table"
 import { cva } from "class-variance-authority"
 import { cn } from "cn"
+import { useLayoutEffect, useRef, useState } from "react"
 import type * as React from "react"
 
 import {
@@ -149,12 +150,15 @@ function fromRowControl(event: React.SyntheticEvent<HTMLElement>) {
 // yours replaces it in every state. The start column is released below
 // 42rem, and stays positioned there, so a sort button covers only its own
 // header.
+// Columns pinned to the same side sit one after the other:
+// --data-table-pin is how far a column is from its edge, the width of the
+// pinned columns before it there (usePinOffsets).
 const pinnedVariants = cva("", {
   variants: {
     pinned: {
       start:
-        "sticky start-0 z-10 after:absolute after:inset-y-0 after:end-0 after:w-px after:bg-border @max-2xl/data-table:relative @max-2xl/data-table:after:hidden",
-      end: "sticky end-0 z-10 before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border",
+        "sticky start-[var(--data-table-pin,0px)] z-10 after:absolute after:inset-y-0 after:end-0 after:w-px after:bg-border @max-2xl/data-table:relative @max-2xl/data-table:start-0 @max-2xl/data-table:after:hidden",
+      end: "sticky end-[var(--data-table-pin,0px)] z-10 before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border",
       none: "",
     },
   },
@@ -168,6 +172,59 @@ const pinnedVariants = cva("", {
   defaultVariants: { pinned: "none" },
 })
 
+/**
+ * How far each pinned column sits from its edge, by column id: the widths of
+ * the columns pinned to the same side before it, read from the last header
+ * row. Measured again whenever a pinned header changes size.
+ */
+function usePinOffsets() {
+  const frameRef = useRef<HTMLDivElement>(null)
+  const [offsets, setOffsets] = useState<Record<string, number>>({})
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return
+    const heads = () => [
+      ...frame.querySelectorAll<HTMLElement>(
+        "thead tr:last-child > [data-pinned]"
+      ),
+    ]
+    const measure = () => {
+      const next: Record<string, number> = {}
+      const all = heads()
+      for (const side of ["start", "end"] as const) {
+        const onSide = all.filter((head) => head.dataset.pinned === side)
+        if (side === "end") onSide.reverse()
+        let offset = 0
+        for (const head of onSide) {
+          if (offset > 0) next[head.dataset.columnId ?? ""] = offset
+          offset += head.offsetWidth
+        }
+      }
+      setOffsets((current) => (sameOffsets(current, next) ? current : next))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    for (const head of heads()) observer.observe(head)
+    return () => observer.disconnect()
+  })
+  return [frameRef, offsets] as const
+}
+
+function sameOffsets(a: Record<string, number>, b: Record<string, number>) {
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key] === b[key])
+  )
+}
+
+/** The inline style that places a pinned column past the ones before it. */
+function pinStyle(offset: number | undefined) {
+  return offset
+    ? ({ "--data-table-pin": `${offset}px` } as React.CSSProperties)
+    : undefined
+}
+
 function metaOf(meta: unknown): DataTableColumnMeta {
   return (meta ?? {}) as DataTableColumnMeta
 }
@@ -176,6 +233,17 @@ function metaOf(meta: unknown): DataTableColumnMeta {
 // selector left pagination out.
 function paginationOf<TData extends RowData>(table: AnyTable<TData>) {
   return table.state.pagination ?? table.atoms.pagination?.get()
+}
+
+// The header shows only visible columns when the table registers
+// columnVisibilityFeature, so the rows and the column count leave hidden
+// columns out too. Without the feature every column is visible.
+function visibleCellsOf<TData extends RowData>(row: AnyRow<TData>) {
+  return row.getVisibleCells?.() ?? row.getAllCells()
+}
+
+function visibleColumnCountOf<TData extends RowData>(table: AnyTable<TData>) {
+  return (table.getVisibleLeafColumns?.() ?? table.getAllLeafColumns()).length
 }
 
 function ariaSort(canSort: boolean, sorted: false | "asc" | "desc") {
@@ -249,8 +317,9 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
 }: DataTableProps<TFeatures, TData>) {
   const table = tableProp as unknown as AnyTable<TData>
   const rows = table.getRowModel().rows
-  const columnCount = table.getAllLeafColumns().length
+  const columnCount = visibleColumnCountOf(table)
   const skeletonRows = Math.min(paginationOf(table)?.pageSize ?? 5, 5)
+  const [frameRef, pinOffsets] = usePinOffsets()
 
   const renderRow = (row: AnyRow<TData>) => {
     const typedRow = row as unknown as Row<TFeatures, TData>
@@ -289,7 +358,7 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
             : undefined
         }
       >
-        {row.getAllCells().map((cell: AnyCell<TData>) => {
+        {visibleCellsOf(row).map((cell: AnyCell<TData>) => {
           const meta = metaOf(cell.column.columnDef.meta)
           return (
             <TableCell
@@ -298,6 +367,7 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
                 pinnedVariants({ pinned: meta.pinned }),
                 meta.cellClassName
               )}
+              style={pinStyle(meta.pinned && pinOffsets[cell.column.id])}
             >
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </TableCell>
@@ -334,6 +404,7 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
         </div>
       )}
       <div
+        ref={frameRef}
         data-slot="data-table-frame"
         className="cn-data-table-frame overflow-hidden border bg-background"
       >
@@ -365,6 +436,13 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
                       scope="col"
                       colSpan={header.colSpan}
                       aria-sort={ariaSort(canSort, sorted)}
+                      data-pinned={meta.pinned}
+                      data-column-id={
+                        meta.pinned ? header.column.id : undefined
+                      }
+                      style={pinStyle(
+                        meta.pinned && pinOffsets[header.column.id]
+                      )}
                       // Positioned, so a sort button's click target fills it.
                       className={cn(
                         "relative",
@@ -584,10 +662,12 @@ function DataTablePagination<
           </label>
         )}
         <span aria-live="polite" className="text-muted-foreground">
-          {showTotal
-            ? formatTotal({ from, to, total })
-            : unknownCount
-              ? formatPageLabel(page)
+          {/* With an unknown page count the row count is only this page's
+              rows, so there is no total to show. */}
+          {unknownCount
+            ? formatPageLabel(page)
+            : showTotal
+              ? formatTotal({ from, to, total })
               : formatPage(page, pageCount)}
         </span>
       </div>

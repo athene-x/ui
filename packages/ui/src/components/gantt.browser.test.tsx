@@ -949,3 +949,75 @@ test("a virtualized timeline renders only the rows near the view, fills them in 
     warn.mockRestore()
   }
 })
+
+test("a top row in the same unit as a header cell draws every cell without a key clash", async () => {
+  const errors = vi.spyOn(console, "error")
+  try {
+    const { container } = await render(
+      <Gantt
+        start={dec(1)}
+        end={dec(14)}
+        scale="day"
+        period="week"
+        locale="en"
+        today={null}
+      >
+        <GanttTimeline>
+          <GanttRow id="r1" label="Design">
+            <GanttBar id="design" start={dec(2)} end={dec(3)} label="Design" />
+          </GanttRow>
+        </GanttTimeline>
+      </Gantt>
+    )
+    // Each week starts on a day that also has a cell of its own below it.
+    expect(slot(container, "gantt-unit")).toHaveLength(14)
+    expect(slot(container, "gantt-period").length).toBeGreaterThan(1)
+    expect(
+      errors.mock.calls.some((call) => String(call[0]).includes("same key"))
+    ).toBe(false)
+  } finally {
+    errors.mockRestore()
+  }
+})
+
+test("in a right-to-left page the timeline opens on today and the today button scrolls back to it", async () => {
+  const { canvas, container } = await render(
+    <div dir="rtl" className="w-96">
+      <Gantt
+        start={dec(1)}
+        end={dec(31)}
+        locale="en"
+        today={dec(24)}
+        className="h-64"
+      >
+        <GanttToolbar>
+          <GanttTodayButton />
+        </GanttToolbar>
+        <GanttList title="Tasks" />
+        <GanttTimeline>
+          {releases.map((id) => (
+            <GanttRow key={id} id={id} label={id}>
+              <GanttBar id={id} start={dec(22)} end={dec(26)} label={id} />
+            </GanttRow>
+          ))}
+        </GanttTimeline>
+      </Gantt>
+    </div>
+  )
+  const root = canvas.getByRole("region", { name: "Timeline" })
+  const line = canvas.getByRole("separator", { name: "Today" })
+  const corner = slot(container, "gantt-corner")[0]!
+
+  // Scrolling toward the end of a right-to-left timeline is negative.
+  await waitFor(() => expect(root.scrollLeft).toBeLessThan(0))
+  expect(inView(root, line)).toBe(true)
+  expect(box(line).right).toBeLessThanOrEqual(box(corner).left)
+
+  root.scrollLeft = 0
+  await waitFor(() => expect(inView(root, line)).toBe(false))
+  await userEvent.click(canvas.getByRole("button", { name: "Today" }))
+  await waitFor(() => expect(inView(root, line)).toBe(true), scrolled)
+  await scrollStops(root)
+  expect(inView(root, line)).toBe(true)
+  expect(box(line).right).toBeLessThanOrEqual(box(corner).left)
+})

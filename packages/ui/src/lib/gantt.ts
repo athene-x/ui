@@ -133,15 +133,20 @@ function progressFill(
  * Puts each item in the lowest lane where it doesn't share a day with
  * another, taking earlier and then longer items first. `minDays` is how
  * many days the shortest bar is drawn across, so bars widened to a minimum
- * width don't overlap the next one.
+ * width don't overlap the next one. `from` is the first day drawn: a bar
+ * that starts earlier is clipped there, so its minimum width counts from
+ * that day, not from its real start.
  */
 function assignLanes(
   items: { id: string; start: Date; end?: Date }[],
-  minDays = 1
+  minDays = 1,
+  from?: Date
 ) {
   const drawnEnd = (item: { start: Date; end?: Date }) => {
     const end = endOf(item)
-    const shortest = addDays(item.start, Math.max(minDays, 1) - 1)
+    const drawnStart =
+      from && differenceInCalendarDays(item.start, from) < 0 ? from : item.start
+    const shortest = addDays(drawnStart, Math.max(minDays, 1) - 1)
     return end < shortest ? shortest : end
   }
   // Sorts a copy. toSorted() needs ES2023, and the shared tsconfig is ES2022.

@@ -339,7 +339,12 @@ function TagInput({
           const pasted = event.clipboardData.getData("text")
           if (SEPARATORS.test(pasted)) {
             event.preventDefault()
-            setText(add(text + pasted))
+            // The paste goes where the browser would put it: at the caret,
+            // over any selected text.
+            const input = event.currentTarget
+            const start = input.selectionStart ?? text.length
+            const end = input.selectionEnd ?? start
+            setText(add(text.slice(0, start) + pasted + text.slice(end)))
           }
         }}
         onBlur={(event) => {

@@ -158,11 +158,22 @@ function listWidth(root: HTMLElement) {
 
 /**
  * The `scrollLeft` that puts the today line `share` of the way across the
- * part of the timeline the list leaves visible.
+ * part of the timeline the list leaves visible, counted from the inline
+ * start: the left edge, or the right one in a right-to-left page, where
+ * `scrollLeft` runs from 0 into negative numbers. Measured from where the
+ * line is now, so it works in both; the browser clamps it to the ends.
  */
 function todayScrollLeft(root: HTMLElement, line: HTMLElement, share: number) {
   const list = listWidth(root)
-  return Math.max(line.offsetLeft - list - (root.clientWidth - list) * share, 0)
+  const offset = (root.clientWidth - list) * share + list
+  const view = root.getBoundingClientRect()
+  const viewLeft = view.left + root.clientLeft
+  const rect = line.getBoundingClientRect()
+  const rtl = getComputedStyle(root).direction === "rtl"
+  const distance = rtl
+    ? rect.right - (viewLeft + root.clientWidth - offset)
+    : rect.left - (viewLeft + offset)
+  return root.scrollLeft + distance
 }
 
 /**
@@ -795,7 +806,10 @@ function GanttHeader({
       {days > 0 &&
         placeCells(periods, first).map((cell) => (
           <div
-            key={cell.key}
+            // The rows share one parent, and a period can have the same key
+            // as a unit (a week starting on a Monday in the day scale, a
+            // month in the month scale), so each row's keys get a prefix.
+            key={`period-${cell.key}`}
             data-slot="gantt-period"
             aria-hidden="true"
             // overflow-clip, not truncate's overflow-hidden, which would stop
@@ -822,7 +836,7 @@ function GanttHeader({
       {days > 0 &&
         placeCells(units, first).map((cell) => (
           <div
-            key={cell.key}
+            key={`unit-${cell.key}`}
             data-slot="gantt-unit"
             aria-hidden="true"
             data-weekend={cell.weekend || undefined}
@@ -1176,7 +1190,8 @@ function GanttRow({
         start: bar.props.start,
         end: bar.props.end,
       })),
-    minBarDays
+    minBarDays,
+    range.start
   )
   const laneCount = Math.max(...lanes.values(), 0) + 1
   // With a list, the label scrolls the timeline to the row's first bar.
