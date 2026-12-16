@@ -405,6 +405,51 @@ export function Groups() {
   )
 }
 
+const owners = ["Mali", "Somchai", "Preeya"]
+
+const backlog = Array.from({ length: 100 }, (_, index) => ({
+  id: `task-${index + 1}`,
+  title: `Task ${index + 1}`,
+  start: dec(1 + (index % 10)),
+  end: dec(3 + (index % 10)),
+  owner: owners[index % owners.length],
+}))
+
+export function ManyRows() {
+  return (
+    <Gantt
+      start={dec(1)}
+      end={dec(14)}
+      locale="en"
+      today={null}
+      label="Backlog"
+      virtualized
+      className="h-80"
+    >
+      <GanttList title="Tasks" columns={[{ id: "owner", title: "Owner" }]} />
+      <GanttTimeline>
+        {backlog.map((task) => (
+          <GanttRow
+            key={task.id}
+            id={task.id}
+            label={task.title}
+            cells={{ owner: task.owner }}
+          >
+            <GanttBar
+              id={task.id}
+              start={task.start}
+              end={task.end}
+              label={task.title}
+            >
+              {task.title}
+            </GanttBar>
+          </GanttRow>
+        ))}
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
 export function DaysOff() {
   return (
     <Gantt

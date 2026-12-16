@@ -186,6 +186,7 @@ export const galleryExamples: Record<string, GalleryEntry> = {
       "WithToolbar",
       "TodayOutOfRange",
       "Groups",
+      "ManyRows",
       "DaysOff",
       "WeekScale",
       "QuarterScale",

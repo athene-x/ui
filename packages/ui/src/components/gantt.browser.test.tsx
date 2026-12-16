@@ -23,7 +23,8 @@ import { box, render } from "../internal/test"
 // edges, a bar with onClick is a button reached with Tab, and bars and
 // markers show their tooltips on hover and focus, the list stays pinned and
 // jumps to a row's bars, the timeline opens on today, and a group folds its
-// rows away from its header. Edge cases were cut with the owner's scope
+// rows away from its header, and a virtualized timeline renders only the
+// rows near the view. Edge cases were cut with the owner's scope
 // (recipe section I). Every Gantt but the one that tests the today line
 // passes today={null}, so nothing scrolls the timeline while it is measured.
 
@@ -754,6 +755,112 @@ test("a group closes and reopens from its header by pointer and keyboard, and it
     expect(canvas.getByRole("button", { name: "Phase 2" })).not.toHaveAttribute(
       "aria-describedby"
     )
+
+    expect(errors).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    errors.mockRestore()
+    warn.mockRestore()
+  }
+})
+
+const manyRows = Array.from({ length: 300 }, (_, index) => ({
+  id: `task-${index + 1}`,
+  name: `Task ${index + 1}`,
+  start: dec(1 + (index % 10)),
+}))
+
+test("a virtualized timeline renders only the rows near the view, fills them in as it scrolls, and keeps a focused row", async () => {
+  const errors = vi.spyOn(console, "error")
+  const warn = vi.spyOn(console, "warn")
+  try {
+    const { canvas, container } = await render(
+      <Gantt
+        start={dec(1)}
+        end={dec(14)}
+        locale="en"
+        today={null}
+        virtualized
+        className="h-80"
+      >
+        <GanttList title="Tasks" columns={[{ id: "owner", title: "Owner" }]} />
+        <GanttTimeline>
+          <GanttGroup label="Sprint">
+            {manyRows.map((task) => (
+              <GanttRow
+                key={task.id}
+                id={task.id}
+                label={task.name}
+                cells={{ owner: "Mali" }}
+              >
+                <GanttBar
+                  id={task.id}
+                  start={task.start}
+                  end={task.start}
+                  label={task.name}
+                  onClick={vi.fn()}
+                >
+                  {task.name}
+                </GanttBar>
+              </GanttRow>
+            ))}
+          </GanttGroup>
+        </GanttTimeline>
+      </Gantt>
+    )
+    const root = canvas.getByRole("region", { name: "Timeline" })
+    expect(root).toHaveAttribute("data-virtualized")
+    const rows = slot(container, "gantt-row")
+    expect(rows).toHaveLength(300)
+    const first = rows[0]!
+    const last = rows.at(-1)!
+    const names = () =>
+      slot(container, "gantt-bar-text").map((bar) => bar.textContent)
+
+    // Only the rows within a view's height of the visible part are filled
+    // in. The rest keep their height and their name for screen readers.
+    await waitFor(() => expect(names()).toContain("Task 1"))
+    expect(first).not.toHaveAttribute("data-offscreen")
+    expect(last).toHaveAttribute("data-offscreen")
+    expect(slot(last, "gantt-row-label")).toHaveLength(0)
+    expect(slot(last, "gantt-row-name")[0]).toHaveTextContent("Task 300")
+    const shown = slot(container, "gantt-bar").length
+    expect(shown).toBeGreaterThan(5)
+    expect(shown).toBeLessThan(60)
+    expect(rows[150]).toHaveAttribute("data-offscreen")
+    expect(box(rows[150]!).height).toBe(box(first).height)
+    const height = root.scrollHeight
+
+    // Scrolled to the end: the last rows fill in, the first empty out, the
+    // height stays and the header stays at the top.
+    root.scrollTop = root.scrollHeight
+    await waitFor(() => {
+      expect(names()).toContain("Task 300")
+      expect(names()).not.toContain("Task 1")
+    })
+    expect(first).toHaveAttribute("data-offscreen")
+    expect(slot(container, "gantt-bar").length).toBeLessThan(60)
+    expect(root.scrollHeight).toBe(height)
+    const header = slot(root, "gantt-header")[0]!
+    expect(
+      Math.abs(box(header).top - (box(root).top + root.clientTop))
+    ).toBeLessThanOrEqual(1)
+    expect(slot(last, "gantt-row-cell")[0]).toHaveTextContent("Mali")
+
+    // A focused bar keeps its row while it is scrolled away; Task 299 next
+    // to it, unfocused, is emptied, so the observer has reported.
+    const focused = canvas.getByRole("button", { name: /^Task 300, / })
+    focused.focus()
+    expect(focused).toHaveFocus()
+    root.scrollTop = 0
+    await waitFor(() => {
+      expect(names()).toContain("Task 1")
+      expect(rows[298]).toHaveAttribute("data-offscreen")
+    })
+    expect(last).not.toHaveAttribute("data-offscreen")
+    expect(focused.isConnected).toBe(true)
+    expect(focused).toHaveFocus()
+    expect(names()).toContain("Task 300")
 
     expect(errors).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()

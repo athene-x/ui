@@ -6,13 +6,15 @@ import { differenceInCalendarDays, isValid, startOfDay } from "date-fns"
 import {
   Children,
   Fragment,
+  cloneElement,
   createContext,
   isValidElement,
   useContext,
+  useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
-  useId,
   useSyncExternalStore,
 } from "react"
 import type * as React from "react"
@@ -36,6 +38,7 @@ import {
   dayWidths,
   formatDateRange,
   headerRows,
+  nearView,
   progressFill,
   spanOf,
   type GanttDayOff,
@@ -46,6 +49,7 @@ import {
   type HeaderOptions,
   type WeekDay,
 } from "@athene-x/ui/lib/gantt"
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type GanttLabels = {
@@ -112,14 +116,21 @@ function placeCells(cells: GanttHeaderCell[], first: number) {
   return placed
 }
 
-/** Children with fragments opened up, so `<>{bars}</>` still counts. */
-function flatten(children: React.ReactNode): React.ReactNode[] {
-  return Children.toArray(children).flatMap((child) =>
-    isValidElement<{ children?: React.ReactNode }>(child) &&
-    child.type === Fragment
-      ? flatten(child.props.children)
-      : [child]
-  )
+/**
+ * Children with fragments opened up, so `<>{bars}</>` still counts. Keys
+ * inside a fragment start again from `.0`, so they take the fragment's key
+ * as a prefix: the parts can then be rendered side by side.
+ */
+function flatten(children: React.ReactNode, prefix = ""): React.ReactNode[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ children?: React.ReactNode }>(child)) return [child]
+    if (child.type === Fragment) {
+      return flatten(child.props.children, `${prefix}${child.key}`)
+    }
+    return [
+      prefix ? cloneElement(child, { key: `${prefix}${child.key}` }) : child,
+    ]
+  })
 }
 
 /** Scrolls an element of the timeline into view, instantly under reduced motion. */
@@ -159,6 +170,79 @@ const ganttListCellVariants = cva(
   }
 )
 
+type RowWatcher = {
+  observer: IntersectionObserver
+  rows: Map<Element, (near: boolean) => void>
+}
+
+const rowWatchers = new WeakMap<Element, RowWatcher>()
+
+// One observer per Gantt, not one per row: a long timeline has thousands.
+function watchRow(
+  root: Element,
+  row: Element,
+  onChange: (near: boolean) => void
+) {
+  let watcher = rowWatchers.get(root)
+  if (!watcher) {
+    const rows: RowWatcher["rows"] = new Map()
+    watcher = {
+      rows,
+      observer: new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            rows.get(entry.target)?.(entry.isIntersecting)
+          }
+        },
+        { root, rootMargin: "100% 0px" }
+      ),
+    }
+    rowWatchers.set(root, watcher)
+  }
+  const { observer, rows } = watcher
+  rows.set(row, onChange)
+  observer.observe(row)
+  return () => {
+    rows.delete(row)
+    observer.unobserve(row)
+    if (rows.size === 0) {
+      observer.disconnect()
+      rowWatchers.delete(root)
+    }
+  }
+}
+
+/**
+ * Whether a row is close enough to the visible part of the timeline to be
+ * worth rendering. Always true unless the Gantt is `virtualized`.
+ */
+function useRowNearView(enabled: boolean) {
+  const rowRef = useRef<HTMLLIElement>(null)
+  const [near, setNear] = useState(false)
+
+  // Measured before paint, so the rows in view never flash empty while the
+  // observer's first report is on its way.
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    const root = row?.closest("[data-slot=gantt]")
+    if (!enabled || !row || !root) return
+    setNear(nearView(row.getBoundingClientRect(), root.getBoundingClientRect()))
+  }, [enabled])
+
+  useEffect(() => {
+    const row = rowRef.current
+    const root = row?.closest("[data-slot=gantt]")
+    if (!enabled || !row || !root) return
+    return watchRow(root, row, (next) => {
+      // Dropping the row under a focused bar would send focus to the page.
+      if (!next && row.contains(document.activeElement)) return
+      setNear(next)
+    })
+  }, [enabled])
+
+  return [rowRef, !enabled || near] as const
+}
+
 function subscribeNothing() {
   return () => {}
 }
@@ -171,6 +255,28 @@ function useToday() {
     subscribeNothing,
     () => startOfDay(new Date()).getTime(),
     () => null
+  )
+}
+
+function subscribePrint(onChange: () => void) {
+  const media = window.matchMedia("print")
+  media.addEventListener("change", onChange)
+  window.addEventListener("beforeprint", onChange)
+  window.addEventListener("afterprint", onChange)
+  return () => {
+    media.removeEventListener("change", onChange)
+    window.removeEventListener("beforeprint", onChange)
+    window.removeEventListener("afterprint", onChange)
+  }
+}
+
+// Printing lays the whole page out at once, so rows the scroller had
+// skipped would come out blank.
+function usePrinting() {
+  return useSyncExternalStore(
+    subscribePrint,
+    () => window.matchMedia("print").matches,
+    () => false
   )
 }
 
@@ -330,6 +436,14 @@ type GanttProps = Omit<React.ComponentProps<"section">, "className"> & {
    */
   quarterLabel?: (quarter: number) => string
   /**
+   * Renders only the rows in or near the visible part of the timeline, for
+   * hundreds of rows or more. Rows out of view keep their height and their
+   * name for screen readers but not their label, cells or bars, so the
+   * browser's find-in-page doesn't reach them, and the server renders none.
+   * Every row is rendered while the page prints.
+   */
+  virtualized?: boolean
+  /**
    * Folds the `GanttList` away so the timeline takes its width, with a
    * short slide. The list stays in the tree, so the rows keep their names
    * and nothing re-renders; set it back to show the list again.
@@ -367,6 +481,7 @@ function Gantt({
   markersLabel = "Markers",
   progressLabel = defaultProgressLabel,
   quarterLabel,
+  virtualized: virtualizedProp = false,
   listCollapsed = false,
   className,
   style,
@@ -374,6 +489,8 @@ function Gantt({
   ...props
 }: GanttProps) {
   const now = useToday()
+  const printing = usePrinting()
+  const virtualized = virtualizedProp && !printing
   const today =
     todayProp === undefined ? (now === null ? null : new Date(now)) : todayProp
   const range = { start, end }
@@ -452,7 +569,7 @@ function Gantt({
         },
         showWeekdays,
         minBarDays,
-        virtualized: false,
+        virtualized,
         rootRef,
         labels: {
           emptyLabel,
@@ -470,6 +587,7 @@ function Gantt({
         ref={rootRef}
         data-slot="gantt"
         data-scale={scale}
+        data-virtualized={virtualized || undefined}
         data-list-collapsed={(hasList && listCollapsed) || undefined}
         aria-label={label}
         // A scrollable region has to be focusable so keyboard users can
@@ -943,10 +1061,13 @@ function GanttRow({
   className,
   style,
   children,
+  ref,
   ...props
 }: GanttRowProps) {
-  const { range, hasList, columns, listTemplate, minBarDays } =
+  const { range, hasList, columns, listTemplate, minBarDays, virtualized } =
     useGantt("GanttRow")
+  const [rowRef, shown] = useRowNearView(virtualized)
+  const mergedRef = useMergedRefs(rowRef, ref)
   const name = textLabel ?? (typeof label === "string" ? label : undefined)
   const parts = flatten(children)
   const bars = parts.filter(
@@ -979,7 +1100,9 @@ function GanttRow({
       <li
         data-slot="gantt-row"
         data-row-id={id}
+        data-offscreen={!shown || undefined}
         {...props}
+        ref={mergedRef}
         className={cn(
           "grid w-max min-w-full border-b last:border-b-0",
           ganttSlideVariants(),
@@ -994,12 +1117,12 @@ function GanttRow({
         {/* Real text rather than aria-label, which screen readers in browse
             mode often skip on list items. A jump button names the row
             itself. */}
-        {name && !jumpable && (
+        {name && !(jumpable && shown) && (
           <span data-slot="gantt-row-name" className="sr-only">
             {name}
           </span>
         )}
-        {hasList && (
+        {hasList && shown && (
           <div
             data-slot="gantt-row-label"
             className={cn(ganttListCellVariants(), "min-w-0 items-center")}
@@ -1057,7 +1180,7 @@ function GanttRow({
             ))}
           </div>
         )}
-        <ul className="contents">{children}</ul>
+        {shown && <ul className="contents">{children}</ul>}
       </li>
     </RowContext.Provider>
   )
