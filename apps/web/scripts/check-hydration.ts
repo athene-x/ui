@@ -48,32 +48,56 @@ const APP_ROUTES: string[] = [
 
 /**
  * Problems that are not ours to fix, matched against the whole
- * `<route>: <kind>: <message>` line. A row for an upstream example names its
- * route (`/examples/<name>/<Name>Example` and the `/components/<name>` page
- * that frames it) and the source line that causes it: src/examples/** is
- * vendored and not edited.
+ * `<route>: <kind>: <message>` line. A problem in a frame (the gallery's
+ * examples) starts its message with `in <frame path>: `. A row is only for
+ * an upstream example: src/examples/** is vendored and not edited. It names
+ * the example's route, or its frame on the `/components/<name>` page, so
+ * the same problem in an example of ours on that page still fails, and its
+ * reason cites the source line that causes it.
  */
 const CALENDAR =
-  "upstream's calendar-example.tsx:95 shows a month dropdown without a locale, which Calendar formats with the machine's (upstream ui/calendar.tsx:43, our calendar.tsx:77), and calendar-example.tsx:295 formats months with toLocaleString(\"default\")"
+  "upstream's calendar-example.tsx:95 shows a month dropdown without a locale, which Calendar formats with the machine's (upstream ui/calendar.tsx:43, our calendar.tsx:77); its months at calendar-example.tsx:295 (toLocaleString(\"default\")) would mismatch next"
 
 const KNOWN: { match: RegExp; reason: string }[] = [
   {
-    match: /\/avatars\/shadcn\.jpg/,
+    match:
+      /^(?:\/examples\/sidebar\/SidebarIconExample: |\/components\/sidebar: [^:]+: in \/examples\/sidebar\/SidebarIconExample: ).*\/avatars\/shadcn\.jpg/,
     reason:
-      "an image of shadcn's upstream examples that this app does not ship",
+      "upstream's sidebar-icon-example.tsx:57 shows the avatar /avatars/shadcn.jpg, an image this app does not ship",
   },
   {
     match: /^\/examples\/calendar\/CalendarExample: hydration: /,
     reason: CALENDAR,
   },
   {
-    match: /^\/components\/calendar: hydration: /,
-    reason: `${CALENDAR} (the page frames CalendarExample)`,
+    match:
+      /^\/components\/calendar: hydration: in \/examples\/calendar\/CalendarExample: /,
+    reason: `${CALENDAR}, in its frame`,
   },
 ]
 
 /** What to do on a route once it has loaded, to check a state behind a click. */
 const STEPS: Record<string, (page: Page) => Promise<void>> = {}
+
+/**
+ * Runs in every frame before its scripts. In a frame (not the page), it
+ * starts each console.error call with `in <frame path>:` and records the
+ * message of each uncaught error, so a problem names the frame it came from.
+ */
+function FRAME_SCRIPT() {
+  if (window === window.top) return
+  const where = `in ${location.pathname}${location.search}:`
+  const consoleError = console.error.bind(console)
+  console.error = (...args: unknown[]) => consoleError(where, ...args)
+  const recorded: string[] = []
+  ;(window as { frameErrors?: string[] }).frameErrors = recorded
+  addEventListener("error", (event) =>
+    recorded.push(String(event.error?.message ?? event.message))
+  )
+  addEventListener("unhandledrejection", (event) =>
+    recorded.push(String(event.reason?.message ?? event.reason))
+  )
+}
 
 const SERVER_ZONE = "UTC en-US"
 const BROWSER = { locale: "th-TH", timezoneId: "Asia/Bangkok" }
@@ -207,6 +231,11 @@ function hydrationLine(text: string) {
     : line
 }
 
+function framePath(url: string) {
+  const { pathname, search } = new URL(url)
+  return `${pathname}${search}`
+}
+
 async function checkRoute(page: Page, route: string) {
   const problems = new Set<string>()
   // Only `message` is classified; `detail` (where it came from, a stack) is
@@ -222,23 +251,59 @@ async function checkRoute(page: Page, route: string) {
   }
   page.on("console", (message) => {
     if (message.type() !== "error") return
-    // Where it came from: for "Failed to load resource", the resource.
+    // Where it came from: for "Failed to load resource", the resource. A
+    // frame's own console.error calls start with `in <frame path>:`
+    // (FRAME_SCRIPT); the browser's messages name their resource instead.
     const { url } = message.location()
+    // A same-origin resource that failed is reported by the response
+    // listener, which knows its frame.
+    if (
+      message.text().startsWith("Failed to load resource") &&
+      url?.startsWith(`${origin}/`)
+    ) {
+      return
+    }
     report("console", message.text(), url ? ` (at ${url})` : "")
   })
-  page.on("pageerror", (error) =>
-    report("pageerror", error.message, error.stack ? ` ${error.stack}` : "")
-  )
+  // An uncaught error does not say which frame threw it: it is matched to
+  // what each frame recorded once the page has settled.
+  const uncaught: Error[] = []
+  page.on("pageerror", (error) => uncaught.push(error))
+  // One entry per error a frame recorded: two frames may throw the same
+  // message (production React's #418 has no details), and each is reported.
+  const thrownIn: { message: string; frame: string }[] = []
+  const recordFrames = async () => {
+    for (const frame of page.frames()) {
+      if (frame === page.mainFrame()) continue
+      // Taken out of the frame, so a second call does not record it again.
+      const messages = await frame
+        .evaluate(() =>
+          (window as { frameErrors?: string[] }).frameErrors?.splice(0)
+        )
+        .catch(() => undefined)
+      for (const message of messages ?? []) {
+        thrownIn.push({ message, frame: framePath(frame.url()) })
+      }
+    }
+  }
   page.on("response", (response) => {
     const url = new URL(response.url())
-    if (url.origin === origin && response.status() >= 400) {
-      report(`http ${response.status()}`, `${url.pathname}${url.search}`)
-    }
+    if (url.origin !== origin || response.status() < 400) return
+    let frame
+    try {
+      frame = response.request().frame()
+    } catch {}
+    const where =
+      frame && frame !== page.mainFrame()
+        ? `in ${framePath(frame.url())}: `
+        : ""
+    report(`http ${response.status()}`, `${where}${url.pathname}${url.search}`)
   })
 
   try {
     await page.goto(`${origin}${route}`, { waitUntil: "load", timeout })
     await settle(page)
+    await recordFrames()
 
     const rendered = await page
       .locator('meta[name="render-zone"]')
@@ -267,9 +332,19 @@ async function checkRoute(page: Page, route: string) {
     if (step) {
       await step(page)
       await settle(page)
+      await recordFrames()
     }
   } catch (error) {
     report("check", error instanceof Error ? error.message : String(error))
+  }
+  for (const error of uncaught) {
+    const at = thrownIn.findIndex((entry) => entry.message === error.message)
+    const frame = at === -1 ? undefined : thrownIn.splice(at, 1)[0]?.frame
+    report(
+      "pageerror",
+      frame ? `in ${frame}: ${error.message}` : error.message,
+      error.stack ? ` ${error.stack}` : ""
+    )
   }
   return [...problems]
 }
@@ -292,6 +367,7 @@ try {
   const browser = await chromium.launch()
   try {
     const context = await browser.newContext(BROWSER)
+    await context.addInitScript(FRAME_SCRIPT)
     const queue = [...routes]
     await Promise.all(
       Array.from({ length: Math.min(PARALLEL, queue.length) }, async () => {
