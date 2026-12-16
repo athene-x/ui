@@ -1,5 +1,6 @@
 import {
   columnSizingFeature,
+  columnVisibilityFeature,
   createColumnHelper,
   createExpandedRowModel,
   createPaginatedRowModel,
@@ -438,4 +439,60 @@ test("a list layer's feature set without selection shows child rows, the server'
   expect(header).toHaveAttribute("aria-sort", "ascending")
   // The server sorts: the rows stay in the order given.
   expect(bodyRows(table)[0]!.cells[0]).toHaveTextContent("INV-001")
+})
+
+const visibilityFeatures = tableFeatures({
+  rowPaginationFeature,
+  columnVisibilityFeature,
+  columnMeta: {} as DataTableColumnMeta,
+})
+const visibilityHelper = createColumnHelper<
+  typeof visibilityFeatures,
+  Invoice
+>()
+const visibilityColumns = visibilityHelper.columns([
+  visibilityHelper.accessor("id", { header: "Invoice" }),
+  visibilityHelper.accessor("customer", { header: "Customer" }),
+  visibilityHelper.accessor("status", { header: "Status" }),
+])
+
+function UnknownCountList() {
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 2,
+    pageSize: 5,
+  })
+  const table = useTable({
+    features: visibilityFeatures,
+    columns: visibilityColumns,
+    // The server sends one page at a time and doesn't say how many there are.
+    data: invoices.slice(10, 15),
+    getRowId: (row) => row.id,
+    manualPagination: true,
+    pageCount: -1,
+    state: { pagination, columnVisibility: { customer: false } },
+    onPaginationChange: setPagination,
+  })
+  return (
+    <DataTable<typeof visibilityFeatures, Invoice>
+      table={table}
+      label="Unknown count"
+    />
+  )
+}
+
+test("a hidden column leaves the rows too, and an unknown page count shows the page, not a total", async () => {
+  const { canvas } = await render(<UnknownCountList />)
+
+  const table = canvas.getByRole("table", { name: "Unknown count" })
+  const headers = within(table).getAllByRole("columnheader")
+  expect(headers.map((header) => header.textContent)).toEqual([
+    "Invoice",
+    "Status",
+  ])
+  for (const row of bodyRows(table)) expect(row.cells).toHaveLength(2)
+  expect(within(table).queryByText("Bluefern")).toBeNull()
+
+  const nav = canvas.getByRole("navigation", { name: "Pagination" })
+  expect(within(nav).getByText("Page 3")).toBeVisible()
+  expect(within(nav).queryByText(/ of /)).toBeNull()
 })

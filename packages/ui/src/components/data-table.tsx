@@ -178,6 +178,17 @@ function paginationOf<TData extends RowData>(table: AnyTable<TData>) {
   return table.state.pagination ?? table.atoms.pagination?.get()
 }
 
+// The header shows only visible columns when the table registers
+// columnVisibilityFeature, so the rows and the column count leave hidden
+// columns out too. Without the feature every column is visible.
+function visibleCellsOf<TData extends RowData>(row: AnyRow<TData>) {
+  return row.getVisibleCells?.() ?? row.getAllCells()
+}
+
+function visibleColumnCountOf<TData extends RowData>(table: AnyTable<TData>) {
+  return (table.getVisibleLeafColumns?.() ?? table.getAllLeafColumns()).length
+}
+
 function ariaSort(canSort: boolean, sorted: false | "asc" | "desc") {
   if (!canSort) return undefined
   if (sorted === "asc") return "ascending"
@@ -249,7 +260,7 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
 }: DataTableProps<TFeatures, TData>) {
   const table = tableProp as unknown as AnyTable<TData>
   const rows = table.getRowModel().rows
-  const columnCount = table.getAllLeafColumns().length
+  const columnCount = visibleColumnCountOf(table)
   const skeletonRows = Math.min(paginationOf(table)?.pageSize ?? 5, 5)
 
   const renderRow = (row: AnyRow<TData>) => {
@@ -289,7 +300,7 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
             : undefined
         }
       >
-        {row.getAllCells().map((cell: AnyCell<TData>) => {
+        {visibleCellsOf(row).map((cell: AnyCell<TData>) => {
           const meta = metaOf(cell.column.columnDef.meta)
           return (
             <TableCell
@@ -584,10 +595,12 @@ function DataTablePagination<
           </label>
         )}
         <span aria-live="polite" className="text-muted-foreground">
-          {showTotal
-            ? formatTotal({ from, to, total })
-            : unknownCount
-              ? formatPageLabel(page)
+          {/* With an unknown page count the row count is only this page's
+              rows, so there is no total to show. */}
+          {unknownCount
+            ? formatPageLabel(page)
+            : showTotal
+              ? formatTotal({ from, to, total })
               : formatPage(page, pageCount)}
         </span>
       </div>

@@ -264,6 +264,38 @@ function Kanban<T extends KanbanItem>({
     return () => cancelAnimationFrame(frame)
   }, [preview])
 
+  // The drop is announced from `value`, once the caller has taken the move,
+  // so a caller that turns the move down isn't announced as having moved the
+  // card. A caller may update `value` a little later (see pendingFocus); one
+  // that hasn't within a second is announced where the card is.
+  const pendingDrop = useRef<{
+    cardId: string
+    to: { column: string; index: number }
+  } | null>(null)
+  // The latest announce(), which reads this render's labels and
+  // announcements, for the effect below and its timer.
+  const announceRef = useRef(announce)
+  useLayoutEffect(() => {
+    announceRef.current = announce
+  })
+
+  useLayoutEffect(() => {
+    const pending = pendingDrop.current
+    if (!pending || preview !== null) return
+    const at = positionOf(value, pending.cardId)
+    if (at?.column === pending.to.column && at.index === pending.to.index) {
+      pendingDrop.current = null
+      announceRef.current("drop", value, pending.cardId)
+      return
+    }
+    const timer = setTimeout(() => {
+      if (pendingDrop.current !== pending) return
+      pendingDrop.current = null
+      announceRef.current("drop", value, pending.cardId)
+    }, 1000)
+    return () => clearTimeout(timer)
+  }, [preview, value, announceRef])
+
   function updatePreview(next: Record<string, T[]> | null) {
     previewRef.current = next
     setPreview(next)
@@ -493,9 +525,18 @@ function Kanban<T extends KanbanItem>({
     }
     const from = positionOf(value, cardId)
     const to = positionOf(next, cardId)
-    announce("drop", next, cardId)
-    if (!from || !to) return
-    if (from.column === to.column && from.index === to.index) return
+    if (
+      !from ||
+      !to ||
+      (from.column === to.column && from.index === to.index)
+    ) {
+      announce("drop", next, cardId)
+      return
+    }
+    pendingDrop.current = {
+      cardId,
+      to: { column: to.column, index: to.index },
+    }
     onValueChange(next, {
       move: {
         cardId,
@@ -790,7 +831,8 @@ function KanbanCard({
   useEffect(() => {
     const node = element.current
     if (!node) return
-    board.cardLabels.set(id, label ?? node.textContent?.trim() ?? id)
+    // `||`, not `??`: a card with only an icon has "" as its text.
+    board.cardLabels.set(id, label || node.textContent?.trim() || id)
     // Checked in the DOM: on the first commit the handle's ref has fired but
     // the `handle` state it set hasn't reached this render yet.
     if (

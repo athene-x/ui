@@ -17,6 +17,13 @@ test("formatFileSize writes bytes in full and larger sizes in short units", () =
   assert.equal(formatFileSize(10 * 1024 ** 3), "10 GB")
 })
 
+test("formatFileSize moves up a unit when the rounded value reaches 1,024", () => {
+  assert.equal(formatFileSize(1024 ** 2 - 1), "1 MB")
+  assert.equal(formatFileSize(1024 ** 3 - 1), "1 GB")
+  assert.equal(formatFileSize(1023.96 * 1024), "1 MB")
+  assert.equal(formatFileSize(1023.9 * 1024), "1,023.9 kB")
+})
+
 test("formatFileSize stops at gigabytes", () => {
   assert.equal(formatFileSize(2048 * 1024 ** 3), "2,048 GB")
 })

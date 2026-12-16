@@ -949,3 +949,33 @@ test("a virtualized timeline renders only the rows near the view, fills them in 
     warn.mockRestore()
   }
 })
+
+test("a top row in the same unit as a header cell draws every cell without a key clash", async () => {
+  const errors = vi.spyOn(console, "error")
+  try {
+    const { container } = await render(
+      <Gantt
+        start={dec(1)}
+        end={dec(14)}
+        scale="day"
+        period="week"
+        locale="en"
+        today={null}
+      >
+        <GanttTimeline>
+          <GanttRow id="r1" label="Design">
+            <GanttBar id="design" start={dec(2)} end={dec(3)} label="Design" />
+          </GanttRow>
+        </GanttTimeline>
+      </Gantt>
+    )
+    // Each week starts on a day that also has a cell of its own below it.
+    expect(slot(container, "gantt-unit")).toHaveLength(14)
+    expect(slot(container, "gantt-period").length).toBeGreaterThan(1)
+    expect(
+      errors.mock.calls.some((call) => String(call[0]).includes("same key"))
+    ).toBe(false)
+  } finally {
+    errors.mockRestore()
+  }
+})

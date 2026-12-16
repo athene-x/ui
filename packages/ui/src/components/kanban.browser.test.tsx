@@ -546,3 +546,44 @@ test("a pointer drag that goes past a card and back drops the card over the card
     )
   )
 })
+
+// A caller that turns the move down: the board's value never changes.
+function FixedBoard() {
+  return (
+    <Kanban value={initialTasks} onValueChange={() => {}}>
+      {columns.map((column) => (
+        <KanbanColumn key={column.id} value={column.id} label={column.label}>
+          <KanbanColumnHeader>
+            <KanbanColumnTitle>{column.label}</KanbanColumnTitle>
+          </KanbanColumnHeader>
+          <KanbanColumnContent>
+            {initialTasks[column.id]?.map((task) => (
+              <KanbanCard key={task.id} id={task.id}>
+                {task.title}
+              </KanbanCard>
+            ))}
+          </KanbanColumnContent>
+        </KanbanColumn>
+      ))}
+    </Kanban>
+  )
+}
+
+test("a move the caller turns down is announced where the card stayed", async () => {
+  const { canvas } = await render(<FixedBoard />)
+  const card = await canvas.findByRole("button", {
+    name: "Write release notes",
+  })
+  card.focus()
+  await userEvent.keyboard(" ")
+  await userEvent.keyboard("{ArrowRight}")
+  await userEvent.keyboard(" ")
+  await waitFor(
+    () =>
+      expect(announcer()).toHaveTextContent(
+        "Dropped Write release notes in To do, position 1 of 2."
+      ),
+    { timeout: 3000 }
+  )
+  expect(announcer()).not.toHaveTextContent("In progress")
+})
