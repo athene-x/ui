@@ -19,6 +19,7 @@ import {
 } from "react"
 import type * as React from "react"
 
+import { Button } from "@athene-x/ui/components/button"
 import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 import { warnOnce } from "@athene-x/ui/lib/warn"
@@ -560,8 +561,9 @@ type KanbanCardProps = Omit<React.ComponentProps<"div">, "className" | "id"> & {
 }
 
 /**
- * A card that can be dragged. The whole card is the drag target, and is
- * itself a button, so it holds text rather than buttons or links.
+ * A card that can be dragged. The whole card is the drag target unless it
+ * contains a `KanbanCardHandle`. Use a handle when the card holds buttons or
+ * links, since a draggable card is itself a button.
  */
 function KanbanCard({
   id,
@@ -666,9 +668,56 @@ function KanbanCard({
   )
 }
 
+const kanbanCardHandleIconVariants = cva("cn-kanban-card-handle-icon shrink-0")
+
+type KanbanCardHandleProps = Omit<
+  React.ComponentProps<typeof Button>,
+  "variant" | "size"
+> & {
+  /** Names the handle for screen readers, such as "Move Fix login". */
+  "aria-label": string
+}
+
+/**
+ * The part of a card that starts a drag, so the rest of the card can hold
+ * buttons and links. A ghost icon `Button` showing a bar by default.
+ */
+function KanbanCardHandle({
+  className,
+  children,
+  ref,
+  ...props
+}: KanbanCardHandleProps) {
+  const card = useContext(CardContext)
+  if (!card)
+    throw new Error("KanbanCardHandle must be used inside <KanbanCard>.")
+  const { setHandle, handleProps } = card
+  const handleRef = useMergedRefs<HTMLButtonElement>(setHandle, ref)
+
+  return (
+    <Button
+      ref={handleRef}
+      variant="ghost"
+      size="icon-sm"
+      data-slot="kanban-card-handle"
+      {...handleProps}
+      {...props}
+      className={cn(
+        "cursor-grab touch-none text-muted-foreground active:cursor-grabbing aria-disabled:cursor-default",
+        className
+      )}
+    >
+      {children ?? (
+        <span aria-hidden="true" className={kanbanCardHandleIconVariants()} />
+      )}
+    </Button>
+  )
+}
+
 export {
   Kanban,
   KanbanCard,
+  KanbanCardHandle,
   KanbanColumn,
   KanbanColumnContent,
   KanbanColumnHeader,

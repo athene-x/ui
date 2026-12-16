@@ -521,4 +521,8 @@
   .cn-kanban-card {
     @apply rounded-lg text-sm;
   }
+
+  .cn-kanban-card-handle-icon {
+    @apply h-6 w-1 rounded-lg bg-border;
+  }
 }

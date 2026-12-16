@@ -190,7 +190,7 @@ export const galleryExamples: Record<string, GalleryEntry> = {
     upstream: ["InputOtpExample"],
   },
   kanban: {
-    ours: ["Basic", "DisabledColumn"],
+    ours: ["Basic", "DisabledColumn", "WithHandle"],
     upstream: [],
   },
   kbd: {

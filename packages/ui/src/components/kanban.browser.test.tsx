@@ -4,9 +4,11 @@ import { expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 
 import { Badge } from "@athene-x/ui/components/badge"
+import { Button } from "@athene-x/ui/components/button"
 import {
   Kanban,
   KanbanCard,
+  KanbanCardHandle,
   KanbanColumn,
   KanbanColumnContent,
   KanbanColumnHeader,
@@ -18,7 +20,7 @@ import { render } from "../internal/test"
 
 // The main behaviour of the board: a card moves by keyboard (Space, an arrow,
 // Space) or by pointer, Escape cancels a keyboard move, the move is announced
-// and focus stays on the card. Edge cases were cut with the owner's scope
+// and focus stays on the card, or on its handle when it has one. Edge cases were cut with the owner's scope
 // (recipe section I). "Last move" is a fixture of these tests, not of the
 // component.
 
@@ -272,4 +274,122 @@ test("a card moves up and down within its column", async () => {
     "Write release notes",
     "Fix login redirect",
   ])
+})
+
+type Issue = { id: string; title: string; handle: boolean }
+
+const issues: Record<string, Issue[]> = {
+  todo: [
+    { id: "i1", title: "Payment page times out", handle: true },
+    { id: "i2", title: "Rename the export button", handle: false },
+  ],
+  doing: [],
+  done: [],
+}
+
+// Cards with a button inside take a handle; the plain card is the control
+// for what a handle changes.
+function IssueBoard() {
+  const [value, setValue] = useState(issues)
+  const [opened, setOpened] = useState("")
+  return (
+    <div className="grid gap-3">
+      <Kanban value={value} onValueChange={setValue}>
+        {columns.map((column) => (
+          <KanbanColumn key={column.id} value={column.id} label={column.label}>
+            <KanbanColumnContent>
+              {value[column.id]?.map((issue) =>
+                issue.handle ? (
+                  <KanbanCard
+                    key={issue.id}
+                    id={issue.id}
+                    label={issue.title}
+                    className="flex items-center gap-2"
+                  >
+                    <KanbanCardHandle aria-label={`Move ${issue.title}`} />
+                    <p className="min-w-0 flex-1">{issue.title}</p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setOpened(issue.title)}
+                    >
+                      Open
+                    </Button>
+                  </KanbanCard>
+                ) : (
+                  <KanbanCard key={issue.id} id={issue.id}>
+                    {issue.title}
+                  </KanbanCard>
+                )
+              )}
+            </KanbanColumnContent>
+          </KanbanColumn>
+        ))}
+      </Kanban>
+      <output aria-label="Opened">{opened}</output>
+    </div>
+  )
+}
+
+test("a card with a handle moves by its handle and focus returns to the handle", async () => {
+  const warn = vi.spyOn(console, "warn")
+  try {
+    const { canvas } = await render(<IssueBoard />)
+    const handle = await canvas.findByRole("button", {
+      name: "Move Payment page times out",
+    })
+    expect(handle).toHaveAttribute("aria-roledescription", "draggable card")
+    await waitFor(() =>
+      expect(handle).toHaveAccessibleDescription(/press Space or Enter/)
+    )
+    // The handle, not the card, is the button that drags; the plain card
+    // shows what the card would be without one.
+    const card = handle.closest<HTMLElement>("[data-slot=kanban-card]")!
+    const plain = canvas.getByRole("button", {
+      name: "Rename the export button",
+    })
+    expect(plain).toHaveAttribute("data-slot", "kanban-card")
+    expect(getComputedStyle(plain).cursor).toBe("grab")
+    expect(card).not.toHaveAttribute("role")
+    expect(getComputedStyle(card).cursor).toBe("auto")
+    expect(getComputedStyle(handle).cursor).toBe("grab")
+
+    // A button in the card works as a button.
+    await userEvent.click(canvas.getByRole("button", { name: "Open" }))
+    expect(canvas.getByRole("status", { name: "Opened" })).toHaveTextContent(
+      "Payment page times out"
+    )
+
+    handle.focus()
+    await userEvent.keyboard(" ")
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        "Picked up Payment page times out. It is in To do, position 1 of 2."
+      )
+    )
+    await userEvent.keyboard("{ArrowRight}")
+    await userEvent.keyboard(" ")
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        "Dropped Payment page times out in In progress, position 1 of 1."
+      )
+    )
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("region", { name: "In progress" })
+      ).toMatchTextContent("Payment page times out")
+    )
+    expect(
+      canvas.getByRole("region", { name: "To do" })
+    ).not.toMatchTextContent("Payment page times out")
+    // The card is a new element in its new column; focus goes to its handle.
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("button", { name: "Move Payment page times out" })
+      ).toHaveFocus()
+    )
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    warn.mockRestore()
+  }
 })
