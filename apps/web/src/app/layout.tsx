@@ -27,6 +27,14 @@ const direction: TextDirection = "ltr"
 // turns on the `style-<style>:` variant that upstream's examples use.
 const styleClass = `style-${process.env.ATHENE_STYLE}`
 
+// Where this page was rendered, read by scripts/check-hydration.ts: the time
+// zone and locale of the server (or of the build, for a prerendered page),
+// so the check can confirm the browser's differ from them.
+function renderZone() {
+  const { timeZone, locale } = Intl.DateTimeFormat().resolvedOptions()
+  return `${timeZone} ${locale}`
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -44,6 +52,9 @@ export default function RootLayout({
         fontMono.variable
       )}
     >
+      <head>
+        <meta name="render-zone" content={renderZone()} />
+      </head>
       <body>
         <DirectionProvider direction={direction}>
           <ThemeProvider>{children}</ThemeProvider>

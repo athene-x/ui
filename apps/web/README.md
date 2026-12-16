@@ -27,3 +27,22 @@ Light and dark mode switch at runtime from the header.
 ## Component gallery
 
 `/components` lists every component that has examples, and `/components/<name>` shows each of its examples: ours (`packages/ui/src/components/<name>.examples.tsx`) and shadcn's (`packages/ui/src/examples/<name>-example.tsx`). Each example renders in its own frame from `/examples/<name>/<example>`, so a dialog or menu that opens on load stays inside it. `src/features/gallery/catalog.tsx` imports every examples file and `names.ts` lists the names and example ids; `packages/ui/scripts/gallery.test.ts` fails when either misses a file or an export.
+
+## Hydration check
+
+`scripts/check-hydration.ts` opens every page in Chromium and fails on a hydration mismatch, a console error, an uncaught error or a same-origin request that fails, in the page or in any frame it holds (the gallery's examples are frames). It serves the build in `.next`, so build first, with the style you want and in UTC with the en-US locale:
+
+```sh
+TZ=UTC LC_ALL=en_US.UTF-8 STYLE=lyra pnpm --filter web build
+pnpm --filter web check:hydration                       # every route, next start
+pnpm --filter web check:hydration --only /components/date-picker
+pnpm --filter web check:hydration --dev                 # the app's pages, next dev
+```
+
+It starts the server itself (`next start -p 3210`, or `next dev -p 3211` with `--dev`) and stops it at the end; it refuses to run when something already answers on that port. The routes are the app's pages (`APP_ROUTES`), `/components/<name>` for every gallery entry and `/examples/<name>/<example>` for every example, from `src/features/gallery/names.ts`. Each page loads, waits for the network to go quiet and an idle moment, then runs its `STEPS` entry, if any, to check a state behind a click. Up to four pages load at once. A problem prints as `<route>: <kind>: <message>`, where `kind` is `hydration`, `console`, `pageerror`, `http <status>`, `render-zone` or `check` (the page did not load or its step threw), and the run ends with `checked <n> routes (<mode>)`.
+
+The server runs in UTC with the en-US locale and the browser in Asia/Bangkok with th-TH, so text formatted with the machine's defaults (a date, a month name, a number) differs between the server's HTML and the browser's first render. The root layout writes the zone and locale a page was rendered in to `<meta name="render-zone">`. Pages prerendered at build time carry the build's, which is why the build runs with `TZ` and `LC_ALL`: a page not rendered in `UTC en-US`, or a browser that does not differ from it, fails the run.
+
+Production React reports a mismatched text (error #418) but neither reports nor fixes a mismatched attribute. `--dev` runs `next dev`, whose React reports both, on the app's pages only (the gallery's hundreds of routes would each compile on first visit). `--only <prefix>` checks only the routes that start with it, and says the run is partial.
+
+`KNOWN` lists the problems that are not ours to fix. Each row matches the whole printed line and gives its reason. A matched problem is listed but does not fail the run. In a full run (`next start` without `--only`), a row that matches nothing fails it, so the list cannot go stale. A row is only for shadcn's own examples, which are vendored and not edited (`packages/ui/src/examples/**`): it names the example's route and the `/components/<name>` page that frames it, and the upstream line that causes the problem. Anything else is a bug to fix.
