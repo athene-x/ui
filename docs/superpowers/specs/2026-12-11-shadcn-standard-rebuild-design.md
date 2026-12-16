@@ -164,6 +164,7 @@ scripts/                        vendor-upstream, build-registry, test-registry
 - **ที่ติดตั้ง:** ตาม D2
 - **item `tokens`:** โปรเจกต์ที่ไม่เคย `shadcn init` (เริ่มจาก `@import "tailwindcss"` เปล่า) ยังเป็นเป้าหมายที่รองรับเหมือนวันนี้ `tokens` จึงยังส่ง token มาตรฐานของ shadcn (ชุด neutral), `tw-animate-css` และ `shadcn/tailwind.css` พร้อมส่วนที่เราเพิ่ม (`--brand`, `--success`, `--warning` พร้อม foreground และ keyframes ของ loading) ทั้งหมดเป็นค่าเริ่มต้นใน `@layer base` ค่าของโปรเจกต์ชนะเสมอ ค่าเริ่มต้นอยู่ใต้ `:where(:root)` และ `:where(.dark)` เพื่อไม่ให้ CLI รวมเข้ากับกฎ `:root` และ `.dark` ของโปรเจกต์ (CLI จะแทน declaration ในกฎที่ selector ตรงกัน) และ item `tokens` ติด dependency `@base-ui/react`, `class-variance-authority`, `tw-animate-css` และ `shadcn` มาด้วย ที่ตัดออกคือ `--control-*`, `--surface-*`, `--popup-shadow` และ `--theme-font-*` (ข้อเสนอของผู้ร่าง)
 - **ถอดออกจาก registry ใหม่:** item `theme-editorial`, `theme-soft`, `theme-bold` ย้ายไปเป็นตัวอย่างการแต่งจากฝั่ง client ใน demo app
+  - (เพิ่มเมื่อ 2026-12-16, M4) theme ตัวอย่างใน demo app เลื่อนออกไปหลัง M4 (Q11 ของแผน M4): theme เดิมใช้ token ที่ถอดแล้ว (`--control-*`, `--surface-*`) จึงต้องเขียนใหม่ทั้งชุดบน token ของ shadcn `MIGRATION.md` บอกว่า theme เป็นของโปรเจกต์ และชี้ไฟล์เดิมที่ `41a44d5:packages/ui/legacy/themes/`
 - **style ที่เราไม่ได้ build:**
   - `radix-<style>`: ส่งชุดเดียวกับ `base-<style>` (engine เป็น Base UI ไม่ว่ากรณีใด) เป็นข้อเสนอของผู้ร่าง
   - `new-york`, `default`: ไม่รองรับ README บอกให้ระบุ style ใน URL
@@ -207,6 +208,8 @@ scripts/                        vendor-upstream, build-registry, test-registry
 - **M2 ใส่แบบของเรา** เริ่มด้วยรายการ prop ที่ชนครบทุก component แล้วทำทีละกลุ่ม (form, overlay, menu, แสดงข้อมูล, layout, chat/AI) แต่ละกลุ่ม: แก้ engine, กฎของเราครบ 8 style, ย้าย story, README
 - **M3 component ที่เราเพิ่มเอง 15 ตัว** เขียนในรูป `cn-*` พร้อมกฎครบ 8 style
 - **M4 เปลี่ยนผ่าน** merge เข้า `main` (URL เดิมหายไปพร้อมกัน ตาม D1), README, คู่มือของทีม, วิธีย้ายสำหรับโปรเจกต์ที่ติดตั้งแล้ว (เปลี่ยน URL ใน `components.json`, ติดตั้งซ้ำ, ตาราง prop ที่เปลี่ยน) และแจ้งโปรเจกต์ภายในที่รับผลก่อน merge
+
+(เพิ่มเมื่อ 2026-12-16, M4) ฝั่ง branch ทำตามแผน M4; การ merge และการแจ้งโปรเจกต์ภายในเป็นของเจ้าของงาน
 
 ## 8. ปล่อยให้ผู้ลงมือ
 
