@@ -75,6 +75,7 @@ type Issue = {
   title: string
   assignee: string
   priority: "high" | "low"
+  locked?: boolean
 }
 
 const issues: Record<string, Issue[]> = {
@@ -99,6 +100,13 @@ const issues: Record<string, Issue[]> = {
       assignee: "Sam Reyes",
       priority: "low",
     },
+    {
+      id: "i4",
+      title: "Migrate the billing database",
+      assignee: "Lee Park",
+      priority: "high",
+      locked: true,
+    },
   ],
   done: [],
 }
@@ -120,6 +128,7 @@ export function WithHandle() {
                 key={issue.id}
                 id={issue.id}
                 label={issue.title}
+                disabled={issue.locked}
                 className="grid gap-3"
               >
                 <div className="flex items-start gap-2">

@@ -22,6 +22,8 @@ Athene-X UI จะเปลี่ยนจาก "ชุด component ที่�
 
 (เพิ่มเมื่อ 2026-12-14, M3a) D4: `code-block-copy-button` ไม่มี item แยก เพราะ `CodeBlockCopyButton` อยู่ใน `code-block` ของต้นทางแล้ว และ item แยกจะชนชื่อ export ของต้นทาง (ค่าตั้งต้น M3 รอเจ้าของงานตรวจ)
 
+(เพิ่มเมื่อ 2026-12-16, M3c) D4: `gantt` อยู่ใน M3d (R14 ของแผน M3c: ขนาดใหญ่เกือบสามเท่าของ `stepper` จึงมีแผนของตัวเอง) M3c ทำ `data-table` และ `kanban`
+
 ## 3. เป้าหมาย
 
 - โปรเจกต์ที่ใช้ style `base-*` ของ shadcn ตัวใดก็ได้ ติดตั้ง component ของเราแล้วหน้าตาตรงกับ style นั้น
@@ -155,6 +157,7 @@ scripts/                        vendor-upstream, build-registry, test-registry
 - **ดัชนี:** ทุก folder `base-<style>` และ `radix-<style>` มี `registry.json` ของตัวเอง เพื่อให้ `shadcn search` และ `shadcn list` ใช้ได้
 - **ค้างไว้ให้ CLI แปลง:** `IconPlaceholder`, `cn-menu-*`, `cn-rtl-flip` และ class เชิงกายภาพ build ของเราไม่แตะ
 - **dependency ระหว่าง item:** ต้นทางเขียนชื่อเปล่า (`registryDependencies: ["button"]`) ซึ่งใน registry ภายนอกจะชี้ไป registry ของ shadcn build ต้องเขียนเป็น URL ของเราใน style เดียวกัน (ต่อยอดจาก `finalize` ปัจจุบัน)
+  - (เพิ่มเมื่อ 2026-12-16, M3c) item ของเราใส่ใน `dependencies` ทุก package ที่ไฟล์ของ item import เป็นค่านอกเหนือ `tokens` พร้อมรุ่นที่ `package.json` pin (`data-table`: `@tanstack/react-table@^9`; `kanban`: `@dnd-kit/react`, `@dnd-kit/dom`, `@dnd-kit/helpers` ที่ 0.5.3) มี guard ใน `scripts/` ตรวจ (เพิ่มอย่างเดียว)
 - **import:** ตอน fork ให้เปลี่ยน import ระหว่าง component ของต้นทาง (`@/registry/bases/base/...`) เป็นชื่อ package (`@athene-x/ui/...`) แล้ว build เขียนกลับเป็น alias ของ client ด้วย `toRegistryImports` เหมือนเดิม
 - **ที่ติดตั้ง:** ตาม D2
 - **item `tokens`:** โปรเจกต์ที่ไม่เคย `shadcn init` (เริ่มจาก `@import "tailwindcss"` เปล่า) ยังเป็นเป้าหมายที่รองรับเหมือนวันนี้ `tokens` จึงยังส่ง token มาตรฐานของ shadcn (ชุด neutral), `tw-animate-css` และ `shadcn/tailwind.css` พร้อมส่วนที่เราเพิ่ม (`--brand`, `--success`, `--warning` พร้อม foreground และ keyframes ของ loading) ทั้งหมดเป็นค่าเริ่มต้นใน `@layer base` ค่าของโปรเจกต์ชนะเสมอ ค่าเริ่มต้นอยู่ใต้ `:where(:root)` และ `:where(.dark)` เพื่อไม่ให้ CLI รวมเข้ากับกฎ `:root` และ `.dark` ของโปรเจกต์ (CLI จะแทน declaration ในกฎที่ selector ตรงกัน) และ item `tokens` ติด dependency `@base-ui/react`, `class-variance-authority`, `tw-animate-css` และ `shadcn` มาด้วย ที่ตัดออกคือ `--control-*`, `--surface-*`, `--popup-shadow` และ `--theme-font-*` (ข้อเสนอของผู้ร่าง)

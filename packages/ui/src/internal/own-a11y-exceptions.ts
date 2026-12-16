@@ -63,4 +63,8 @@ export const ownA11yExceptions: Record<string, readonly A11yException[]> = {
   "DatePicker/Open dark": dayNames,
   "DatePicker/OpenRangeWithTime light": dayNames,
   "DatePicker/OpenRangeWithTime dark": dayNames,
+  // (a) The locked card is dimmed to 60%: its assignee (span.text-muted-foreground
+  // inside .opacity-60) is under 4.5:1. Every style, light and dark.
+  "Kanban/WithHandle light": contrast(STYLES),
+  "Kanban/WithHandle dark": contrast(STYLES),
 }

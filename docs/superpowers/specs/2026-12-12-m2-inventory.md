@@ -378,6 +378,35 @@
   - ข้อแก้ N2: control ที่ชื่อมาจาก label บวกค่า (DatePicker) หรือ label บวกข้อความของปุ่ม (FileUpload) ต้องให้ `FieldLabel` มี `id` ใน `Field` ธรรมดา มิฉะนั้นชื่อไม่ครบ (warn ตอนพัฒนา, README บอกไว้)
   - TagInput และ DatePicker แบบ uncontrolled ของ legacy ไม่ตอบ `form.reset()` ของ browser และของเราก็ยังไม่ตอบ (เฉพาะ MaskedInput ตอบ)
 
+### ผลของ M3c (2026-12-16)
+
+- ขอบเขต: `data-table` (`DataTable`, `DataTablePagination`) และ `kanban` เขียนใหม่บน part ต้นทางครบ 8 style; `gantt` ย้ายไป M3d (R14) Task 1–4 ทำบน Storybook ก่อนแผน drop-Storybook, Task 5–7 ทำบน `*.browser.test.tsx` + `*.examples.tsx` + `test:smoke` หลังตัด Storybook
+- ruling ระหว่างทาง:
+  - ตัวทำงานทุกรอบรันบน opus ตามคำสั่งเจ้าของงาน (ทับป้าย sonnet ของแผน); review รายงานละหนึ่งครั้งด้วย sonnet; D1 (ทำให้ `apps/web` build บน ui ใหม่) ใช้ fable review
+  - เจ้าของงานเลือก "แก้ demo เดิมทั้งแอป" (D1) แล้วเลือก transform ตอน build ทีละ style (env `STYLE`) แทนการเลือกตอนรัน; ดึงงานฝั่ง `apps/web` ของ M4 มาทำก่อนบางส่วน
+  - kanban ตามแบบ `data-table` และ owner scope cut: ตัด test หน้าตาใน nova สี่ตัว (`FollowsStyle`, `ClassNameWins`, `CardFocusRing`, `HandleMatchesButton`) ให้ smoke ครอบ 8 style; ไม่มี `Matrix` (ใช้ `Basic`, `DisabledColumn`, `WithHandle`)
+  - `warnOnce` "card ไม่อยู่ใน column" ยิงทุกครั้งที่ลากข้าม column ในของเดิม (preview เทียบกับ `value` ที่ผู้เรียก render): แก้ใน Task 5 ให้ข้ามการตรวจระหว่างที่มี preview; index ของ `useSortable` ยังมาจาก preview เพราะ `move()` ของ dnd-kit เด้งกลับถ้าไม่ใช้
+  - focus หลังวางคืนด้วย `useLayoutEffect` (dnd-kit 0.5.3 หุ้ม `startTransition`); พึ่ง internals ของ dnd-kit ตรวจซ้ำเมื่ออัปเกรด (c18)
+  - `@tanstack/react-table` อยู่ใน `optimizeDeps.include` ของ vitest (I1 ของ Task 3: ไม่มีแล้ว import ล้มใน 7 style ตอน cache เย็น)
+  - Task 7: เพิ่มการ์ด `disabled` หนึ่งใบใน `WithHandle` (c21) ให้ cursor ของ handle ที่ล็อกถูก render และผ่าน axe; ข้อความผู้รับงานในการ์ดที่ dim 60% ไม่ผ่าน contrast จึงมีข้อยกเว้นเหตุผล (ก) "ปิดใช้งาน" ใน `own-a11y-exceptions.ts` ทั้ง 8 style สองโหมด (`Kanban/WithHandle light`, `Kanban/WithHandle dark`)
+- ความล้มที่รันเดี่ยวผ่าน (ตั้งชื่อ): (1) `pnpm check` ครั้งแรกของ Task 5 fix round ล้มใน Playwright ตอนเริ่ม `Unexpected end of JSON input` ครั้งเดียว รันซ้ำผ่าน (c19); (2) Task 3/4: `page-header.stories.tsx > Heading Level` (lyra) `HookTimeoutError` ครั้งเดียวขณะ `registry:build` รันพร้อมกัน ผ่านเมื่อรันเดี่ยว (ก่อนตัด Storybook); (3) Task 3: import ล้มใน 7 style ในรอบแรก ต้นเหตุคือ optimize deps (แก้แล้วตามข้างบน)
+- คำถามถึงเจ้าของงาน: R1–R15 ใช้ค่าตั้งต้นของแผนทั้งหมด (กลับได้) ยังไม่มีข้อไหนถูกเจ้าของงานกลับ; ข้อที่กระทบผู้ใช้และควรยืนยัน:
+  - R3: `DataTable` `size` → `spacing` และ `DataTablePagination` `variant` → `appearance` ทำให้ `apps/web` (`customer-list.tsx`) และ `ListTable` ของ kit พังจนถึง M4 (README "Renamed props" บอกวิธีย้าย)
+  - R5: `data-state="selected"` บน `TableRow` เป็น attribute ที่ต้นทางตอบสนอง จึงอยู่ใน `ALLOWED_REACTIVE_ATTRIBUTES`
+  - R9: grip ของ handle เป็นแท่งของ `ResizableHandle withHandle` (ต้นทางไม่มีไอคอน grip) `children` ของผู้เรียกแทนได้
+  - R10: `data-table` ใส่ `@tanstack/react-table@^9`, `kanban` ใส่ `@dnd-kit/*@0.5.3` (pin ตรง) ใน `dependencies`; `registry:test` ติดตั้งจริง (ต้องใช้ network)
+  - R14: `gantt` ไป M3d
+  - ที่เหลือ (R1, R2, R4, R6, R7, R8, R11, R12, R13, R15) ใช้ค่าตั้งต้นโดยไม่มีข้อแก้
+  - ค้างจากบั๊กของ owner ในแผน drop-Storybook (ไม่ใช่ของ M3c แต่ยังเปิด): B1 accordion `InCard` badge `ms-auto` ลอยกลางแถว; B2 `NativeSelect` ที่ `size` เป็นตัวเลขใน dark: option ที่ไม่ได้เลือกเป็นแถวขาว (เห็นใน maia); B3 `SidebarInset render={<div/>}` hydration mismatch ใน `next dev` (ยืนยันแล้ว: `renderElement` ใน `src/lib/render.ts` ปฏิเสธ lazy element ของ RSC Flight จึงได้ `<main>` ฝั่ง server กับ `<div>` ฝั่ง client; กระทบ `Label`, `FieldContent`, `InputGroup`, `field.tsx`, `direction.tsx` ด้วย; `button-client` แก้ไว้แล้ว); B4 `DatePicker` range `formatRange` ใช้ thin-space ของ ICU ไม่ตรง server/client (hydration text mismatch ทั้ง dev และ prod; ตัวที่มีค่าโดยไม่ระบุ `locale` ได้ผลต่างตามเครื่อง); B5 `input-otp` เตือน `defaultValue` + `value`; B6 `SidebarIconExample` ของต้นทางโหลด `/avatars/shadcn.jpg` ไม่ได้ (404); B7 `DatePicker` popup ที่เปิดด้วยการคลิกและล้างค่าแล้วไม่ผ่าน axe `aria-hidden-focus` บน focus guard ของ Base UI (smoke ไม่จับ ต้นเหตุยังไม่พิสูจน์ ไม่มีข้อยกเว้น) พร้อมคำถามว่า day button ควรชื่อขึ้นต้นด้วยเลขเป็นค่าเริ่มต้นหรือไม่
+- minor ที่เลื่อนไว้และผู้ใช้เห็นผล (c1–c23 อยู่ใน ledger `.superpowers/sdd/2026-12-15-shadcn-rebuild-m3c/progress.md`; ที่ผู้ใช้เห็นผล):
+  - `DataTablePagination`: `numbered` กับจำนวนหน้าที่ไม่รู้ (`pageCount` -1) ไม่แสดงเลขหน้า แสดงแค่ Previous/Next กับ "Page N" (c12; README บอกไว้ ให้เจ้าของงานยืนยัน)
+  - `DataTable`: แถวที่มี `rowContextMenu` แต่ไม่มี `onRowClick` ไม่มี `tabIndex` คีย์บอร์ดโฟกัสแถวเพื่อเปิดเมนูไม่ได้ (c13)
+  - `DataTable`: แถวที่มีเมนู `select-none` จาก `ContextMenuTrigger` ของต้นทาง เลือกข้อความในแถวไม่ได้ (ของเดิมเลือกได้; c15) README บอกไว้
+  - README ว่า hover ของ `TableRow` ชนะพื้นของ `rowClassName` ยังไม่มี test hover (c14)
+  - `DataTablePagination`: ไม่มี test ที่คลิก Previous/Next ตอน disabled และ fallback `atoms.pagination` ยังไม่ถูกใช้ใน test (c8, c9)
+  - Kanban: `WithHandle` ชื่อการ์ดกับ handle เยื้องกันเล็กน้อยและปุ่ม Open ใช้ไอคอนจุดสามจุด (c22); ข้อความ comment ยาวใน test และเครื่องหมายจุลภาคใน UPSTREAM.md (c23)
+  - guard ใน Task 1–2 (`topLevelRedefinitions`, regex ของ import, ชื่อ alias `@/…`, การเทียบชื่อ package เปล่า, การอ่านเฉพาะ `dependencies`: c1–c7) แคบกว่าที่ควรแต่ล้มดังเมื่อพลาด ยังไม่ขยาย
+
 ## วิธีทำรายการ
 
 เอกสารนี้ประเมินงานที่เหลือของ M2 หลัง pilot 4 ตัว (Button, Badge, AlertDialog, Dialog) ว่า component อีก 60 ตัวต้องเพิ่มอะไรกลับบนโค้ดของต้นทาง เพื่อให้ผู้ดูแลใช้ขนาดงานและจัดลำดับแผนถัดไป แบ่งเป็นกลุ่ม หนึ่งหัวข้อระดับ 2 ต่อกลุ่ม แล้วหนึ่งหัวข้อระดับ 3 ต่อ component ที่มี 11 บรรทัดเท่ากันทุกตัว ไม่มีการแก้โค้ด
