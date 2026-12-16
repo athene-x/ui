@@ -44,6 +44,19 @@ function fromUpstream(item: RegistryItem): RegistryItem {
   }
 }
 
+/**
+ * Items the earlier registry had and this one does not (MIGRATION.md): the
+ * themes, now a project's own CSS, and the copy button, now in `code-block`.
+ */
+const REMOVED_ITEMS = /^(?:theme-.+|code-block-copy-button)$/
+
+/** The names in `items` that MIGRATION.md says were removed, in order. */
+export function removedItemNames(items: readonly RegistryItem[]): string[] {
+  return items
+    .map((item) => item.name)
+    .filter((name) => REMOVED_ITEMS.test(name))
+}
+
 /** Joins upstream and our items; a name in both must be in OUR_OVERRIDES. */
 export function mergeItems(
   upstream: RegistryItem[],

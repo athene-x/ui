@@ -12,6 +12,7 @@ import {
   mergeItems,
   missingInternalDependencies,
   packageImports,
+  removedItemNames,
   type RegistryItem,
 } from "./registry-items.ts"
 
@@ -163,6 +164,31 @@ test("loadRegistryItems maps upstream files into src and keeps our utils", async
   const utils = items.filter((item) => item.name === "utils")
   assert.equal(utils.length, 1)
   assert.equal(utils[0]?.files?.[0]?.path, "src/lib/utils.ts")
+})
+
+test("the registry has no code-block-copy-button item and no theme items", async () => {
+  const packageDir = path.resolve(import.meta.dirname, "..")
+  const ours = JSON.parse(
+    await readFile(path.join(packageDir, "registry.json"), "utf8")
+  ) as { items: RegistryItem[] }
+  // MIGRATION.md tells projects these items are gone; one coming back in
+  // registry.json, or from upstream, would contradict it.
+  for (const items of [ours.items, await loadRegistryItems()]) {
+    assert.deepEqual(
+      removedItemNames(items),
+      [],
+      "an item MIGRATION.md lists as removed is back in the registry"
+    )
+  }
+  // The control: the check finds a theme item and the old copy button.
+  assert.deepEqual(
+    removedItemNames([
+      { name: "button", type: "registry:ui" },
+      { name: "theme-bold", type: "registry:style" },
+      { name: "code-block-copy-button", type: "registry:ui" },
+    ]),
+    ["theme-bold", "code-block-copy-button"]
+  )
 })
 
 test("loadRegistryItems rejects other duplicate names", () => {
