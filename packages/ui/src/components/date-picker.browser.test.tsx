@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/dom"
 import { useState } from "react"
-import { beforeEach, describe, expect, test } from "vitest"
+import { hydrateRoot } from "react-dom/client"
+import { renderToString } from "react-dom/server"
+import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 
 import { Button } from "@athene-x/ui/components/button"
@@ -47,6 +49,24 @@ async function shownPopup(name = "Choose a date") {
     expect(popup).toContainElement(document.activeElement as HTMLElement)
   )
   return popup
+}
+
+/**
+ * Renders `ui` to HTML as a server would, then hydrates that HTML in a new
+ * element under `<body>`, with React's recoverable errors (a mismatched text)
+ * caught by a spy. Mismatched attributes go to `console.error`.
+ */
+function serverRenderAndHydrate(ui: React.ReactElement) {
+  const html = renderToString(ui)
+  const server = document.createElement("div")
+  server.innerHTML = html
+  const container = document.createElement("div")
+  container.innerHTML = html
+  document.body.append(container)
+  const onRecoverableError = vi.fn()
+  const root = hydrateRoot(container, ui, { onRecoverableError })
+  onTestFinished(() => root.unmount())
+  return { html, server, container, onRecoverableError }
 }
 
 async function openPicker(trigger: HTMLElement) {
@@ -321,5 +341,61 @@ describe("with the console watched", () => {
     await waitFor(() => expect(trigger).not.toHaveAttribute("aria-invalid"))
     expect(console.error).not.toHaveBeenCalled()
     expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  test("a valued picker hydrates without a mismatch: its value shows after hydration, or in the server HTML when locale and timeZone are set", async () => {
+    // Without locale and timeZone the server's text and the hidden date are
+    // those of the server's zone and locale, so both wait for hydration.
+    const single = serverRenderAndHydrate(
+      <DatePicker name="due" defaultValue={new Date(2026, 11, 3)} />
+    )
+    const serverValue = single.server.querySelector(
+      "[data-slot=date-picker-value]"
+    )
+    expect(serverValue).not.toBeNull()
+    expect(serverValue).toBeEmptyDOMElement()
+    expect(single.html).not.toContain("Pick a date")
+    expect(single.html).not.toContain("2026-12-03")
+    const trigger = single.container.querySelector<HTMLElement>(
+      "[data-slot=date-picker-trigger]"
+    )!
+    await waitFor(() => expect(trigger).toMatchTextContent("Dec 3, 2026"))
+    await waitFor(() =>
+      expect(single.container.querySelector("input[name=due]")).toHaveValue(
+        "2026-12-03"
+      )
+    )
+    expect(single.onRecoverableError).not.toHaveBeenCalled()
+    expect(console.error).not.toHaveBeenCalled()
+
+    // With both, the server writes the text, with plain spaces where ICU
+    // puts thin ones (Node's ICU does, a browser's may not).
+    const range = serverRenderAndHydrate(
+      <DatePicker
+        mode="range"
+        defaultValue={{
+          from: new Date(2026, 11, 3),
+          to: new Date(2026, 11, 5),
+        }}
+        locale="en-US"
+        formatOptions={{ dateStyle: "medium", timeZone: "Asia/Bangkok" }}
+      />
+    )
+    expect(range.html).toContain("Dec 3 – 5, 2026")
+    expect(range.html).not.toMatch(/[\u2009\u202f]/)
+    const rangeTrigger = range.container.querySelector<HTMLElement>(
+      "[data-slot=date-picker-trigger]"
+    )!
+    expect(rangeTrigger).toMatchTextContent("Dec 3 – 5, 2026")
+    expect(range.onRecoverableError).not.toHaveBeenCalled()
+    expect(console.error).not.toHaveBeenCalled()
+    // Hydrated: a click opens the popup, and the text stays.
+    await userEvent.click(rangeTrigger)
+    await shownPopup()
+    expect(rangeTrigger).toMatchTextContent("Dec 3 – 5, 2026")
+    expect(range.onRecoverableError).not.toHaveBeenCalled()
+    expect(console.error).not.toHaveBeenCalled()
+    await userEvent.keyboard("{Escape}")
+    await expectClosed()
   })
 })

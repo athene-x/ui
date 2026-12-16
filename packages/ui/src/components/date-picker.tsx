@@ -2,7 +2,7 @@
 
 import { cva } from "class-variance-authority"
 import { cn } from "cn"
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import type * as React from "react"
 import type { DateRange } from "react-day-picker"
 
@@ -153,17 +153,45 @@ function keepOrder(range: DateRange, edited: "from" | "to"): DateRange {
     : { from: new Date(to), to }
 }
 
+// ICU puts thin and narrow no-break spaces around a range's dash and before
+// a time's day period, and the server's ICU and the browser's do not always
+// agree on them: plain spaces read the same and hydrate without a mismatch.
+// lib/gantt.ts has the same function: importing it would install the
+// gantt-dates item and date-fns with this one.
+function plainSpaces(text: string): string {
+  return text.replace(/[\u2009\u202f]/g, " ")
+}
+
 function formatValue(
   formatter: Intl.DateTimeFormat,
   value: Date | DateRange | undefined
 ) {
   if (!value) return undefined
   if (value instanceof Date) {
-    return isValidDate(value) ? formatter.format(value) : undefined
+    return isValidDate(value) ? plainSpaces(formatter.format(value)) : undefined
   }
   if (!isValidDate(value.from)) return undefined
-  if (!isValidDate(value.to)) return `${formatter.format(value.from)} –`
-  return formatter.formatRange(value.from, value.to)
+  if (!isValidDate(value.to)) {
+    return `${plainSpaces(formatter.format(value.from))} –`
+  }
+  return plainSpaces(formatter.formatRange(value.from, value.to))
+}
+
+function subscribeNothing() {
+  return () => {}
+}
+
+/**
+ * False on the server and while the page hydrates, true from then on. A
+ * value formatted in the server's time zone and locale would not match the
+ * browser's, so what depends on them waits for this.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false
+  )
 }
 
 /**
@@ -259,6 +287,11 @@ function DatePicker(props: DatePickerProps) {
         ? { dateStyle: "medium", timeStyle: "short" }
         : { dateStyle: "medium" })
   )
+  const hydrated = useHydrated()
+  // With both a locale and a time zone the text is the same everywhere, so
+  // the server writes it; without them it waits for the browser's.
+  const textReady =
+    hydrated || (locale !== undefined && formatOptions?.timeZone !== undefined)
   const text = formatValue(formatter, value)
   const hasValue = text !== undefined
 
@@ -351,7 +384,7 @@ function DatePicker(props: DatePickerProps) {
             data-slot="date-picker-value"
             className="min-w-0 flex-1 truncate text-start"
           >
-            {text ?? placeholder}
+            {hasValue ? textReady && text : placeholder}
           </span>
           {!showClear && (
             <IconPlaceholder
@@ -483,7 +516,9 @@ function DatePicker(props: DatePickerProps) {
           />
         </Button>
       )}
-      {name && value instanceof Date && isValidDate(value) && (
+      {/* On the server a local date is the server's, which a form sent before
+          hydration would submit: the inputs wait for the browser. */}
+      {name && hydrated && value instanceof Date && isValidDate(value) && (
         <input
           type="hidden"
           name={name}
@@ -491,7 +526,7 @@ function DatePicker(props: DatePickerProps) {
           disabled={disabled}
         />
       )}
-      {name && value && !(value instanceof Date) && (
+      {name && hydrated && value && !(value instanceof Date) && (
         <>
           {isValidDate(value.from) && (
             <input
