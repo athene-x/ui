@@ -12,11 +12,17 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useId,
   useSyncExternalStore,
 } from "react"
 import type * as React from "react"
 
-import { Button } from "@athene-x/ui/components/button"
+import { Button, buttonVariants } from "@athene-x/ui/components/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@athene-x/ui/components/collapsible"
 import {
   Tooltip,
   TooltipContent,
@@ -139,7 +145,18 @@ const ganttSlideVariants = cva(
 )
 
 const ganttListCellVariants = cva(
-  "sticky start-0 z-10 grid overflow-hidden border-e bg-card transition-[visibility] duration-0 group-data-[list-collapsed]/gantt:invisible group-data-[list-collapsed]/gantt:border-e-0 group-data-[list-collapsed]/gantt:delay-(--gantt-slide)"
+  "sticky start-0 z-10 overflow-hidden transition-[visibility] duration-0 group-data-[list-collapsed]/gantt:invisible group-data-[list-collapsed]/gantt:border-e-0 group-data-[list-collapsed]/gantt:delay-(--gantt-slide)",
+  {
+    variants: {
+      // A group's label is opaque over the group header's tint, so the
+      // bands don't show through it while it stays pinned.
+      part: {
+        cell: "grid border-e bg-card",
+        group: "bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]",
+      },
+    },
+    defaultVariants: { part: "cell" },
+  }
 )
 
 function subscribeNothing() {
@@ -777,7 +794,8 @@ type GanttTimelineProps = Omit<React.ComponentProps<"div">, "className"> & {
 }
 
 /**
- * The header and the rows. Put `GanttRow`s inside, and any `GanttMarker`s.
+ * The header and the rows. Put `GanttRow`s and `GanttGroup`s inside, and any
+ * `GanttMarker`s.
  */
 function GanttTimeline({ className, children, ...props }: GanttTimelineProps) {
   const { days, labels } = useGantt("GanttTimeline")
@@ -1405,10 +1423,149 @@ function GanttMarker(props: GanttMarkerProps) {
   return null
 }
 
+type GanttGroupProps = {
+  /** The group's heading, such as a project name. Also names its toggle. */
+  label: React.ReactNode
+  /** Open on first render, `true` by default. */
+  defaultOpen?: boolean
+  /** Open, when you control it with `onOpenChange`. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /**
+   * The group's own dates, such as a phase's planned dates. The band in the
+   * header shows them instead of the span of its bars.
+   */
+  start?: Date
+  /** Last day of the group's own dates, inclusive. */
+  end?: Date
+  /** `GanttRow`s. */
+  children: React.ReactNode
+}
+
+/** The span from the earliest bar start to the latest bar end in the rows. */
+// Built from each bar's span, so bars with invalid dates are left out the same
+// way they are left off the chart.
+function groupSpan(range: GanttRange, rows: React.ReactNode) {
+  let columnStart = Infinity
+  let columnEnd = -Infinity
+  for (const row of flatten(rows)) {
+    if (!isValidElement<GanttRowProps>(row) || row.type !== GanttRow) continue
+    for (const bar of flatten(row.props.children)) {
+      if (!isValidElement<GanttBarProps>(bar) || bar.type !== GanttBar) continue
+      const span = spanOf(range, bar.props)
+      if (!span) continue
+      columnStart = Math.min(columnStart, span.columnStart)
+      columnEnd = Math.max(columnEnd, span.columnEnd)
+    }
+  }
+  return columnEnd > columnStart ? { columnStart, columnEnd } : null
+}
+
+// A cell spanning every column is as wide as the scroller and can't stick,
+// so without a list only the toggle sticks.
+const ganttGroupTriggerVariants = cva(
+  "w-auto max-w-full min-w-0 shrink justify-start font-semibold",
+  {
+    variants: {
+      listed: { true: "", false: "sticky start-1" },
+    },
+  }
+)
+
+/** A heading over related rows, such as a project, that can be collapsed. */
+function GanttGroup({
+  label,
+  defaultOpen = true,
+  open,
+  onOpenChange,
+  start,
+  end,
+  children,
+}: GanttGroupProps) {
+  const { range, hasList, locale } = useGantt("GanttGroup")
+  const own = start ? spanOf(range, { start, end }) : null
+  const band = hasList ? (start ? own : groupSpan(range, children)) : null
+  const datesId = useId()
+  const dates =
+    start && isValid(start) ? formatDateRange(start, end, locale) : ""
+  const offset = firstDayColumn(hasList) - 1
+
+  return (
+    <Collapsible
+      data-slot="gantt-group"
+      render={<li />}
+      defaultOpen={defaultOpen}
+      open={open}
+      onOpenChange={onOpenChange}
+      className="w-max min-w-full"
+    >
+      <div
+        data-slot="gantt-group-header"
+        className={cn("grid border-b bg-muted/40", ganttSlideVariants())}
+        style={{ gridTemplateColumns: "var(--gantt-columns)" }}
+      >
+        <div
+          data-slot="gantt-group-label"
+          className={cn(
+            "z-10 flex min-w-0 items-center px-1 py-0.5",
+            hasList && ganttListCellVariants({ part: "group" })
+          )}
+          style={{ gridColumn: hasList ? 1 : "1 / -1", gridRow: 1 }}
+        >
+          <CollapsibleTrigger
+            aria-describedby={dates ? datesId : undefined}
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              ganttGroupTriggerVariants({ listed: hasList })
+            )}
+          >
+            <IconPlaceholder
+              lucide="ChevronRightIcon"
+              tabler="IconChevronRight"
+              hugeicons="ArrowRight01Icon"
+              phosphor="CaretRightIcon"
+              remixicon="RiArrowRightSLine"
+              aria-hidden="true"
+              className="cn-rtl-flip size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none [:where([aria-expanded=true]>&)]:rotate-90"
+            />
+            <span className="min-w-0 truncate">{label}</span>
+          </CollapsibleTrigger>
+          {dates && (
+            <span id={datesId} className="sr-only">
+              {dates}
+            </span>
+          )}
+        </div>
+        {band && (
+          <div
+            data-slot="gantt-group-band"
+            aria-hidden="true"
+            className="h-2.5 min-w-(--gantt-bar-min) self-center rounded-t-sm border-x-[3px] border-t-[3px] border-(--gantt-group)/30"
+            style={{
+              gridColumn: `${band.columnStart + offset} / ${band.columnEnd + offset}`,
+              gridRow: 1,
+            }}
+          />
+        )}
+      </div>
+      {/* overflow-clip rather than hidden, which would unpin the row labels
+          inside. Closed, the panel unmounts its rows. */}
+      <CollapsibleContent
+        data-slot="gantt-group-rows"
+        render={<ul />}
+        className="h-(--collapsible-panel-height) w-max min-w-full overflow-clip transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
+      >
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
 export {
   Gantt,
   GanttBar,
   GanttBaseline,
+  GanttGroup,
   GanttList,
   GanttMarker,
   GanttRow,
@@ -1419,6 +1576,7 @@ export {
 export type {
   GanttBarProps,
   GanttBaselineProps,
+  GanttGroupProps,
   GanttListColumn,
   GanttListProps,
   GanttMarkerProps,

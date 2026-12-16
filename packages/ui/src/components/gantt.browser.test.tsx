@@ -6,6 +6,7 @@ import { userEvent } from "vitest/browser"
 import {
   Gantt,
   GanttBar,
+  GanttGroup,
   GanttList,
   GanttMarker,
   GanttRow,
@@ -21,10 +22,10 @@ import { box, render } from "../internal/test"
 // bars stack into lanes, screen readers hear each bar's dates and clipped
 // edges, a bar with onClick is a button reached with Tab, and bars and
 // markers show their tooltips on hover and focus, the list stays pinned and
-// jumps to a row's bars, and the timeline opens on today. Edge cases were
-// cut with the owner's scope (recipe section I). Every Gantt but the one
-// that tests the today line passes today={null}, so nothing scrolls the
-// timeline while it is measured.
+// jumps to a row's bars, the timeline opens on today, and a group folds its
+// rows away from its header. Edge cases were cut with the owner's scope
+// (recipe section I). Every Gantt but the one that tests the today line
+// passes today={null}, so nothing scrolls the timeline while it is measured.
 
 const dec = (day: number) => new Date(2026, 11, day)
 
@@ -619,6 +620,140 @@ test("the timeline opens on today, the today button scrolls back to it, and is d
     // there is no line to scroll to.
     expect(canvas.getByRole("button", { name: "วันนี้" })).toBeDisabled()
     expect(canvas.getAllByRole("separator", { name: "Today" })).toEqual([line])
+
+    expect(errors).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    errors.mockRestore()
+    warn.mockRestore()
+  }
+})
+
+test("a group closes and reopens from its header by pointer and keyboard, and its band spans its bars or its own dates", async () => {
+  const errors = vi.spyOn(console, "error")
+  const warn = vi.spyOn(console, "warn")
+  try {
+    const { canvas } = await render(
+      <>
+        <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+          <GanttList title="Projects" />
+          <GanttTimeline>
+            <GanttGroup label="Website">
+              <GanttRow id="design" label="Design login">
+                <GanttBar
+                  id="design"
+                  start={dec(3)}
+                  end={dec(5)}
+                  label="Design login"
+                />
+              </GanttRow>
+              <GanttRow id="api" label="Connect API">
+                <GanttBar
+                  id="api"
+                  start={dec(4)}
+                  end={dec(9)}
+                  label="Connect API"
+                />
+              </GanttRow>
+            </GanttGroup>
+            <GanttGroup label="Mobile app">
+              <GanttRow id="store" label="Store listing">
+                <GanttBar
+                  id="store"
+                  start={dec(8)}
+                  end={dec(10)}
+                  label="Store listing"
+                />
+              </GanttRow>
+            </GanttGroup>
+          </GanttTimeline>
+        </Gantt>
+        <Gantt
+          start={dec(1)}
+          end={dec(14)}
+          locale="en"
+          today={null}
+          label="Phases"
+        >
+          <GanttList title="Phases" />
+          <GanttTimeline>
+            <GanttGroup label="Phase 1" start={dec(2)} end={dec(10)}>
+              <GanttRow id="design" label="Design">
+                <GanttBar
+                  id="design"
+                  start={dec(4)}
+                  end={dec(5)}
+                  label="Design"
+                />
+              </GanttRow>
+            </GanttGroup>
+            <GanttGroup label="Phase 2">
+              <GanttRow id="build" label="Build">
+                <GanttBar
+                  id="build"
+                  start={dec(8)}
+                  end={dec(9)}
+                  label="Build"
+                />
+              </GanttRow>
+            </GanttGroup>
+          </GanttTimeline>
+        </Gantt>
+      </>
+    )
+    const root = canvas.getByRole("region", { name: "Timeline" })
+    const website = canvas.getByRole("button", { name: "Website" })
+    const [band, mobileBand] = slot(root, "gantt-group-band")
+
+    // The band spans the group's bars: the 3rd to the 9th.
+    expect(website).toHaveAttribute("aria-expanded", "true")
+    expect(Math.abs(box(band!).left - dayLeft(root, 3))).toBeLessThanOrEqual(1)
+    expect(box(band!).width).toBe(7 * 40)
+    expect(
+      Math.abs(box(mobileBand!).left - dayLeft(root, 8))
+    ).toBeLessThanOrEqual(1)
+    expect(box(mobileBand!).width).toBe(3 * 40)
+    expect(item(root, "Design login")).toBeVisible()
+
+    // Closed by pointer, its rows leave; the other group's stay, and the
+    // header with its band stays.
+    await userEvent.click(website)
+    await waitFor(() => expect(srItems(root, "Design login")).toHaveLength(0))
+    expect(srItems(root, "Connect API")).toHaveLength(0)
+    expect(website).toHaveAttribute("aria-expanded", "false")
+    expect(item(root, "Store listing")).toBeVisible()
+    expect(box(band!).width).toBe(7 * 40)
+
+    // Reopened with Enter on the focused toggle.
+    expect(website).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(item(root, "Design login")).toBeVisible())
+    expect(item(root, "Connect API")).toBeVisible()
+    expect(website).toHaveAttribute("aria-expanded", "true")
+
+    // Closed with Enter, then reopened by pointer.
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(srItems(root, "Design login")).toHaveLength(0))
+    expect(website).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(website)
+    await waitFor(() => expect(item(root, "Design login")).toBeVisible())
+    expect(website).toHaveAttribute("aria-expanded", "true")
+    expect(Math.abs(box(band!).left - dayLeft(root, 3))).toBeLessThanOrEqual(1)
+    expect(box(band!).width).toBe(7 * 40)
+
+    // A group with its own dates: the band spans them, not its bars, and
+    // the toggle describes them. Without dates it has no description.
+    const phases = canvas.getByRole("region", { name: "Phases" })
+    const [own, computed] = slot(phases, "gantt-group-band")
+    expect(Math.abs(box(own!).left - dayLeft(phases, 2))).toBeLessThanOrEqual(1)
+    expect(box(own!).width).toBe(9 * 40)
+    expect(box(computed!).width).toBe(2 * 40)
+    expect(
+      canvas.getByRole("button", { name: "Phase 1" })
+    ).toHaveAccessibleDescription(rangeText(dec(2), dec(10)))
+    expect(canvas.getByRole("button", { name: "Phase 2" })).not.toHaveAttribute(
+      "aria-describedby"
+    )
 
     expect(errors).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()

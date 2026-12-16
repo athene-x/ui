@@ -7,6 +7,7 @@ import {
   Gantt,
   GanttBar,
   GanttBaseline,
+  GanttGroup,
   GanttList,
   GanttMarker,
   GanttRow,
@@ -362,6 +363,43 @@ export function TodayOutOfRange() {
             </GanttBar>
           </GanttRow>
         ))}
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function Groups() {
+  return (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttList title="Projects" />
+      <GanttTimeline>
+        <GanttGroup label="Website">
+          {tasks.slice(0, 2).map((task) => (
+            <GanttRow key={task.id} id={task.id} label={task.title}>
+              <GanttBar
+                id={task.id}
+                start={task.start}
+                end={task.end}
+                label={task.title}
+              >
+                {task.title}
+              </GanttBar>
+            </GanttRow>
+          ))}
+        </GanttGroup>
+        <GanttGroup label="Mobile app" start={dec(7)} end={dec(13)}>
+          <GanttRow id="store" label="Store listing">
+            <GanttBar
+              id="store"
+              start={dec(8)}
+              end={dec(10)}
+              label="Store listing"
+              variant="brand"
+            >
+              Store listing
+            </GanttBar>
+          </GanttRow>
+        </GanttGroup>
       </GanttTimeline>
     </Gantt>
   )
