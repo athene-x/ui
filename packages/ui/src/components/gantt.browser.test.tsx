@@ -177,6 +177,10 @@ test("bars sit on their days, share a lane until they overlap, and name their da
     )
     expect(box(bar).width).toBe(120)
     expect(box(bar).height).toBe(32)
+    // Plain spaces around the dash, the same text the server writes.
+    expect(slot(design, "gantt-bar-name")[0]!.textContent).toBe(
+      "Design login, Dec 3 – 5, 2026"
+    )
 
     // Login and Review don't overlap and share the first lane; Hotfix
     // overlaps both and takes the next lane, so Somchai's row is taller.
@@ -271,10 +275,11 @@ test("a bar's and a marker's tooltip opens on hover and on focus, and a bar with
       <TooltipProvider delay={0}>
         <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
           <GanttTimeline>
+            {/* Written out of date order: they tab in date order. */}
+            <GanttMarker id="freeze" date={dec(9)} label="Freeze" />
             <GanttMarker id="beta" date={dec(5)} label="Beta" variant="warning">
               <strong>Beta</strong> and store review
             </GanttMarker>
-            <GanttMarker id="freeze" date={dec(9)} label="Freeze" />
             <GanttMarker id="later" date={dec(30)} label="Outside the range" />
             <GanttRow id="r1" label="Design">
               <GanttBar
@@ -360,8 +365,8 @@ test("a bar's and a marker's tooltip opens on hover and on focus, and a bar with
     expect(ship).not.toHaveAttribute("data-popup-open")
     await userEvent.unhover(ship)
 
-    // Keyboard: Tab from the timeline reaches the markers, then the
-    // clickable bar, each showing its tooltip while focused.
+    // Keyboard: Tab from the timeline reaches the markers by date, then
+    // the clickable bar, each showing its tooltip while focused.
     canvas.getByRole("region", { name: "Timeline" }).focus()
     await userEvent.tab()
     expect(beta).toHaveFocus()
@@ -515,9 +520,35 @@ test("the list stays pinned while the timeline scrolls, a row's label scrolls to
     await userEvent.keyboard("{Enter}")
     await waitFor(() => expect(root.scrollLeft).toBe(0), scrolled)
 
+    // A bar reached with Tab while the list covers it comes out beside the
+    // list. Scrolled to 400, Design's bar is wholly under the list.
+    const design = canvas.getByRole("button", {
+      name: `Design, ${rangeText(dec(5), dec(8))}`,
+    })
+    root.scrollLeft = 400
+    await waitFor(() =>
+      expect(box(design).right).toBeLessThanOrEqual(box(label).right)
+    )
+    root.focus()
+    await userEvent.tab()
+    expect(canvas.getByRole("button", { name: "Kick-off" })).toHaveFocus()
+    await userEvent.tab()
+    await userEvent.tab()
+    expect(design).toHaveFocus()
+    await waitFor(() =>
+      expect(box(design).left).toBeGreaterThanOrEqual(box(label).right - 1)
+    )
+    expect(inView(root, design)).toBe(true)
+    root.scrollLeft = 0
+    await waitFor(() => expect(root.scrollLeft).toBe(0))
+
     // A row with no bar in the range keeps its name but is no button.
     expect(canvas.queryByRole("button", { name: "Next year" })).toBeNull()
     expect(item(container, "Next year")).toBeVisible()
+
+    // While the list shows, the label button names the row.
+    const kickoffRow = container.querySelector("[data-row-id=kickoff]")!
+    expect(slot(kickoffRow as HTMLElement, "gantt-row-name")).toHaveLength(0)
 
     // Hiding the list slides it shut and hides its labels.
     const openLeft = box(kickoff).left
@@ -528,6 +559,11 @@ test("the list stays pinned while the timeline scrolls, a row's label scrolls to
       expect(getComputedStyle(label).visibility).toBe("hidden")
     )
     expect(box(kickoff).left).toBeLessThan(openLeft)
+
+    // The rows keep their names for screen readers once the labels hide.
+    expect(
+      slot(kickoffRow as HTMLElement, "gantt-row-name")[0]
+    ).toHaveTextContent("Kick-off")
 
     // Tab from the timeline skips the hidden labels for the clickable bar.
     root.focus()
@@ -554,26 +590,40 @@ test("the list stays pinned while the timeline scrolls, a row's label scrolls to
   }
 })
 
+// Enough rows to scroll down, so the today button can be seen to leave the
+// rows where they are.
+const releases = Array.from(
+  { length: 20 },
+  (_, index) => `Release ${index + 1}`
+)
+
 test("the timeline opens on today, the today button scrolls back to it, and is disabled when today is outside the range", async () => {
   const errors = vi.spyOn(console, "error")
   const warn = vi.spyOn(console, "warn")
   try {
-    const { canvas } = await render(
+    const { canvas, container } = await render(
       <>
         <div className="w-96">
-          <Gantt start={dec(1)} end={dec(31)} locale="en" today={dec(24)}>
+          <Gantt
+            start={dec(1)}
+            end={dec(31)}
+            locale="en"
+            today={dec(24)}
+            className="h-64"
+          >
             <GanttToolbar>
               <GanttTodayButton />
             </GanttToolbar>
+            <GanttList
+              title="Tasks"
+              columns={[{ id: "owner", title: "Owner", width: "6rem" }]}
+            />
             <GanttTimeline>
-              <GanttRow id="release" label="Release">
-                <GanttBar
-                  id="release"
-                  start={dec(22)}
-                  end={dec(26)}
-                  label="Release"
-                />
-              </GanttRow>
+              {releases.map((id) => (
+                <GanttRow key={id} id={id} label={id} cells={{ owner: "Mali" }}>
+                  <GanttBar id={id} start={dec(22)} end={dec(26)} label={id} />
+                </GanttRow>
+              ))}
             </GanttTimeline>
           </Gantt>
         </div>
@@ -603,19 +653,28 @@ test("the timeline opens on today, the today button scrolls back to it, and is d
     const root = canvas.getByRole("region", { name: "Timeline" })
     const line = canvas.getByRole("separator", { name: "Today" })
 
-    // It opens scrolled to the today line.
+    const corner = slot(container, "gantt-corner")[0]!
+    // The rows overflow, so the button could scroll them.
+    expect(root.scrollHeight).toBeGreaterThan(root.clientHeight)
+
+    // It opens scrolled to the today line, beside the list.
     await waitFor(() => expect(root.scrollLeft).toBeGreaterThan(0))
     expect(inView(root, line)).toBe(true)
+    expect(box(line).left).toBeGreaterThanOrEqual(box(corner).right)
 
-    // Scrolled away, the button brings the line back into view.
+    // Scrolled away, the button brings the line back into view, beside the
+    // list rather than under it, and leaves the rows where they were.
     root.scrollLeft = 0
     await waitFor(() => expect(inView(root, line)).toBe(false))
+    expect(root.scrollTop).toBe(0)
     const today = canvas.getByRole("button", { name: "Today" })
     expect(today).toBeEnabled()
     await userEvent.click(today)
     await waitFor(() => expect(inView(root, line)).toBe(true), scrolled)
     await scrollStops(root)
     expect(inView(root, line)).toBe(true)
+    expect(box(line).left).toBeGreaterThanOrEqual(box(corner).right)
+    expect(root.scrollTop).toBe(0)
 
     // Today is after the second timeline, so its button is disabled and
     // there is no line to scroll to.
@@ -861,6 +920,27 @@ test("a virtualized timeline renders only the rows near the view, fills them in 
     expect(focused.isConnected).toBe(true)
     expect(focused).toHaveFocus()
     expect(names()).toContain("Task 300")
+
+    // Shift+Tab from a bar to its row's label while the row is under the
+    // sticky header brings the label out below the header. The bar is
+    // focused first, then row 21 is scrolled wholly under the header.
+    focused.blur()
+    const offset = (row: Element) =>
+      box(row).top - box(root).top - root.clientTop + root.scrollTop
+    const under = () => offset(rows[21]!) - box(header).height
+    root.scrollTop = under()
+    const label21 = () => canvas.getByRole("button", { name: "Task 21" })
+    await waitFor(() => expect(label21()).toBeVisible())
+    canvas.getByRole("button", { name: /^Task 21, / }).focus()
+    root.scrollTop = under()
+    await waitFor(() => {
+      expect(box(label21()).bottom).toBeLessThanOrEqual(box(header).bottom)
+    })
+    await userEvent.tab({ shift: true })
+    expect(label21()).toHaveFocus()
+    await waitFor(() =>
+      expect(box(label21()).top).toBeGreaterThanOrEqual(box(header).bottom - 1)
+    )
 
     expect(errors).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()

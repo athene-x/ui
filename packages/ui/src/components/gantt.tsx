@@ -78,6 +78,8 @@ type GanttContextValue = {
   locale?: Intl.LocalesArgument
   today: Date | null
   hasList: boolean
+  /** The list is there but folded away, so its labels are hidden. */
+  listCollapsed: boolean
   listTitle?: React.ReactNode
   columns: GanttListColumn[]
   /** The list's own grid: the row label, then each column. */
@@ -135,12 +137,69 @@ function flatten(children: React.ReactNode, prefix = ""): React.ReactNode[] {
 
 /** Scrolls an element of the timeline into view, instantly under reduced motion. */
 function scrollIntoTimeline(element: Element, inline: ScrollLogicalPosition) {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   element.scrollIntoView({
     block: "nearest",
     inline,
-    behavior: reduce ? "auto" : "smooth",
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
   })
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
+/** The width of the pinned list, 0 without one or while it is collapsed. */
+function listWidth(root: HTMLElement) {
+  return (
+    root.querySelector<HTMLElement>("[data-slot=gantt-corner]")?.offsetWidth ??
+    0
+  )
+}
+
+/**
+ * The `scrollLeft` that puts the today line `share` of the way across the
+ * part of the timeline the list leaves visible.
+ */
+function todayScrollLeft(root: HTMLElement, line: HTMLElement, share: number) {
+  const list = listWidth(root)
+  return Math.max(line.offsetLeft - list - (root.clientWidth - list) * share, 0)
+}
+
+/**
+ * Scrolls a control reached by keyboard out from under the pinned list and
+ * the sticky header. Chromium leaves a focused element where it is when any
+ * part of it is inside the scroller, even when the list or header covers
+ * it, so scroll margins alone don't help here.
+ */
+function revealFocused(root: HTMLElement, target: Element) {
+  // A pointer click leaves the view alone. The `*` keeps the registry's rtl
+  // check, which reads every string as classes, from taking it for one.
+  if (target === root || !target.matches("*:focus-visible")) return
+  const view = root.getBoundingClientRect()
+  const viewLeft = view.left + root.clientLeft
+  const viewRight = viewLeft + root.clientWidth
+  const viewTop = view.top + root.clientTop
+  const rect = target.getBoundingClientRect()
+  const header = root.querySelector("[data-slot=gantt-header]")
+  const corner = root.querySelector("[data-slot=gantt-corner]")
+  // Row labels, the corner and group toggles stay put sideways. Without a
+  // list a group's toggle is sticky itself.
+  const pinned = target.closest(
+    "[data-slot=gantt-row-label], [data-slot=gantt-corner], [data-slot=gantt-group-label]"
+  )
+  const listEnd =
+    pinned || !corner ? viewLeft : corner.getBoundingClientRect().right
+  const top =
+    !header || header.contains(target)
+      ? viewTop
+      : header.getBoundingClientRect().bottom
+  // A target wider than the view keeps its start in view, beside the list.
+  const left =
+    rect.left < listEnd
+      ? rect.left - listEnd
+      : Math.max(Math.min(rect.right - viewRight, rect.left - listEnd), 0)
+  const up = rect.top < top ? rect.top - top : 0
+  if (left || up) root.scrollBy({ left, top: up, behavior: "instant" })
 }
 
 /** A bar's or a plan's name for screen readers, without the parts left out. */
@@ -445,8 +504,8 @@ type GanttProps = Omit<React.ComponentProps<"section">, "className"> & {
   virtualized?: boolean
   /**
    * Folds the `GanttList` away so the timeline takes its width, with a
-   * short slide. The list stays in the tree, so the rows keep their names
-   * and nothing re-renders; set it back to show the list again.
+   * short slide. The rows keep their names for screen readers; the labels,
+   * cells and group toggles are hidden. Set it back to show the list again.
    */
   listCollapsed?: boolean
 }
@@ -531,6 +590,16 @@ function Gantt({
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const reveal = (event: FocusEvent) => {
+      if (event.target instanceof Element) revealFocused(root, event.target)
+    }
+    root.addEventListener("focusin", reveal)
+    return () => root.removeEventListener("focusin", reveal)
+  }, [])
+
   const parts = flatten(children)
   const toolbar = parts.find(
     (child): child is React.ReactElement =>
@@ -555,6 +624,7 @@ function Gantt({
         locale,
         today,
         hasList,
+        listCollapsed: hasList && listCollapsed,
         listTitle: list?.props.title,
         columns: listColumns,
         listTemplate,
@@ -607,7 +677,7 @@ function Gantt({
           } as React.CSSProperties
         }
         className={cn(
-          "cn-gantt group/gantt @container relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain border bg-card text-sm text-card-foreground [--gantt-bar-min:--spacing(2)] [--gantt-baseline-track:--spacing(2.5)] [--gantt-group:var(--foreground)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)] [--gantt-slide:200ms] motion-reduce:[--gantt-slide:0s] print:max-h-none print:overflow-visible print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]",
+          "cn-gantt group/gantt @container relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain border bg-card text-sm text-card-foreground [--gantt-bar-min:--spacing(2)] [--gantt-baseline-track:--spacing(2.5)] [--gantt-group:var(--foreground)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)] [--gantt-slide:200ms] motion-reduce:[--gantt-slide:0s] print:h-auto print:max-h-none print:overflow-visible print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]",
           className
         )}
       >
@@ -640,16 +710,25 @@ function GanttList(_props: GanttListProps) {
   return null
 }
 
-/** The grid column of each marker inside the range, keeping its props. */
+/**
+ * The grid column of each marker inside the range, keeping its props, in
+ * date order so they tab in the order they appear.
+ */
 function placeMarkers(
   markers: React.ReactElement<GanttMarkerProps>[],
   range: GanttRange,
   first: number
 ) {
-  return markers.flatMap((marker) => {
-    const span = spanOf(range, { start: marker.props.date })
-    return span ? [{ marker, column: span.columnStart + first - 1 }] : []
-  })
+  return (
+    markers
+      .flatMap((marker) => {
+        const span = spanOf(range, { start: marker.props.date })
+        return span ? [{ marker, column: span.columnStart + first - 1 }] : []
+      })
+      // flatMap made a new array, so sorting it changes nothing of the caller's.
+      // oxlint-disable-next-line unicorn/no-array-sort
+      .sort((a, b) => a.column - b.column)
+  )
 }
 
 function GanttHeader({
@@ -839,20 +918,14 @@ function GanttBackdrop({
   const todayColumn = todaySpan ? todaySpan.columnStart + first - 1 : undefined
   const lineRef = useRef<HTMLHRElement>(null)
 
-  // Opens scrolled to the today line, a quarter of the way in so the list
-  // doesn't cover it. This runs when the rows first appear, not when the
-  // Gantt mounts, so rows that load later still open on today.
+  // Opens scrolled to the today line, a quarter of the way across the part
+  // the list leaves visible. This runs when the rows first appear, not when
+  // the Gantt mounts, so rows that load later still open on today.
   useLayoutEffect(() => {
     const line = lineRef.current
     const root = line?.closest<HTMLElement>("[data-slot=gantt]")
     if (!line || !root || todayColumn === undefined) return
-    const listWidth =
-      root.querySelector<HTMLElement>("[data-slot=gantt-corner]")
-        ?.offsetWidth ?? 0
-    root.scrollLeft = Math.max(
-      line.offsetLeft - listWidth - root.clientWidth / 4,
-      0
-    )
+    root.scrollLeft = todayScrollLeft(root, line, 1 / 4)
   }, [todayColumn])
 
   return (
@@ -941,7 +1014,7 @@ function GanttTimeline({ className, children, ...props }: GanttTimelineProps) {
       {empty ? (
         <p
           data-slot="gantt-empty"
-          className="sticky start-0 w-(--gantt-viewport,100cqi) px-6 py-10 text-center text-muted-foreground"
+          className="sticky start-0 w-[100cqi] px-6 py-10 text-center text-muted-foreground"
         >
           {labels.emptyLabel}
         </p>
@@ -1016,9 +1089,16 @@ function GanttTodayButton({
       size={size}
       disabled={disabled || !inRange}
       {...props}
+      // Sideways only: the line is as tall as the rows, so scrolling it into
+      // view would also move the rows up under the header.
       onClick={() => {
-        const line = rootRef.current?.querySelector("[data-slot=gantt-today]")
-        if (line) scrollIntoTimeline(line, "center")
+        const root = rootRef.current
+        const line = root?.querySelector<HTMLElement>("[data-slot=gantt-today]")
+        if (!root || !line) return
+        root.scrollTo({
+          left: todayScrollLeft(root, line, 1 / 2),
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+        })
       }}
     >
       {children}
@@ -1064,8 +1144,15 @@ function GanttRow({
   ref,
   ...props
 }: GanttRowProps) {
-  const { range, hasList, columns, listTemplate, minBarDays, virtualized } =
-    useGantt("GanttRow")
+  const {
+    range,
+    hasList,
+    listCollapsed,
+    columns,
+    listTemplate,
+    minBarDays,
+    virtualized,
+  } = useGantt("GanttRow")
   const [rowRef, shown] = useRowNearView(virtualized)
   const mergedRef = useMergedRefs(rowRef, ref)
   const name = textLabel ?? (typeof label === "string" ? label : undefined)
@@ -1116,8 +1203,8 @@ function GanttRow({
       >
         {/* Real text rather than aria-label, which screen readers in browse
             mode often skip on list items. A jump button names the row
-            itself. */}
-        {name && !(jumpable && shown) && (
+            itself, unless the collapsed list has hidden it. */}
+        {name && !(jumpable && shown && !listCollapsed) && (
           <span data-slot="gantt-row-name" className="sr-only">
             {name}
           </span>
@@ -1142,7 +1229,7 @@ function GanttRow({
                   data-slot="gantt-row-jump"
                   title={name}
                   onClick={(event) => jumpToFirstBar(event.currentTarget)}
-                  className="flex min-h-8 w-full min-w-0 items-center gap-2 truncate rounded-sm px-1.5 text-start outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [:where(&>*)]:shrink-0"
+                  className="flex min-h-8 w-full min-w-0 items-center gap-2 truncate rounded-sm px-1.5 text-start outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset [:where(&>*)]:shrink-0"
                 >
                   {textLabel ? (
                     <>
@@ -1198,7 +1285,8 @@ const ganttCornerVariants = cva("", {
 
 // Padding shrinks with the bar (a percentage of its slot), so short bars in
 // the quarter and year scales keep their true length instead of all growing
-// to the padding's width.
+// to the padding's width. The top scroll margin clears the tallest usual
+// header for a row label's jump; focus is revealed by measuring instead.
 const ganttBarVariants = cva(
   "relative isolate flex h-8 w-full min-w-(--gantt-bar-min) scroll-mt-16 items-center gap-1 overflow-hidden bg-(--gantt-bar)/14 px-[clamp(0px,25%,--spacing(2))] text-start font-medium text-[color:color-mix(in_oklab,var(--gantt-bar)_70%,var(--foreground))] outline-none",
   {
@@ -1585,9 +1673,10 @@ function groupSpan(range: GanttRange, rows: React.ReactNode) {
 }
 
 // A cell spanning every column is as wide as the scroller and can't stick,
-// so without a list only the toggle sticks.
+// so without a list only the toggle sticks. The ring is drawn inside: the
+// list cell clips it.
 const ganttGroupTriggerVariants = cva(
-  "w-auto max-w-full min-w-0 shrink justify-start font-semibold",
+  "w-auto max-w-full min-w-0 shrink justify-start font-semibold focus-visible:ring-inset",
   {
     variants: {
       listed: { true: "", false: "sticky start-1" },
