@@ -18,11 +18,11 @@ import {
 
 import { render } from "../internal/test"
 
-// The main behaviour of the board: a card moves by keyboard (Space, an arrow,
-// Space) or by pointer, Escape cancels a keyboard move, the move is announced
-// and focus stays on the card, or on its handle when it has one. Edge cases were cut with the owner's scope
-// (recipe section I). "Last move" is a fixture of these tests, not of the
-// component.
+// The main behaviour of the board: a card moves by keyboard (Space, arrows,
+// Space) or by pointer, one step or several, Escape cancels a keyboard move,
+// the move is announced and focus stays on the card, or on its handle when it
+// has one. Edge cases were cut with the owner's scope (recipe section I).
+// "Last move" is a fixture of these tests, not of the component.
 
 type Task = { id: string; title: string }
 
