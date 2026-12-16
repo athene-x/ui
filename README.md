@@ -216,7 +216,7 @@ Each package also has its own `pnpm check`. Lint rules live in `.oxlintrc.json` 
 
 - **Browser tests** (`src/**/*.browser.test.tsx`, Vitest project `browser`) check the behaviour of our own logic in the `nova` style, such as a tag input adding a tag or a data table sorting. They run in `pnpm check`. Shared helpers (`render`, `expectNoAxeViolations`, …) live in `src/internal/test.tsx`.
 - **Examples** (`src/components/<name>.examples.tsx`) are plain components with no test code: what a docs page shows, each use and variant. shadcn's own examples are vendored in `src/examples/<name>-example.tsx`.
-- **Smoke suite** (`vitest.smoke.config.ts`) renders every example, ours and shadcn's, in all 8 styles, light and dark, runs axe on each and takes a screenshot. It is not part of `pnpm check`; run it at the end of a milestone. It writes a contact sheet, `packages/ui/.smoke/index.html`, a row per example and a column per style. Axe exceptions for shadcn's examples live in `src/examples/a11y-exceptions.ts`.
+- **Smoke suite** (`vitest.smoke.config.ts`) renders every example, ours and shadcn's, in all 8 styles, light and dark, runs axe on each and takes a screenshot. It is not part of `pnpm check`; run it at the end of a milestone. It writes a contact sheet, `packages/ui/.smoke/index.html`, a row per example and a column per style. Axe exceptions for shadcn's examples live in `src/examples/a11y-exceptions.ts`; ours live in `src/internal/own-a11y-exceptions.ts`, allowed only for a disabled control or for a failure shadcn's own styling or markup causes in the same state.
 - **Gallery**: the demo app shows every component's examples at `/components`, in the style `STYLE` names (see `apps/web/README.md`).
 
 ```bash

@@ -71,6 +71,13 @@ test("exampleExports reads named function exports", () => {
   )
 })
 
+// An examples file outside src/components would be rendered by neither the
+// smoke suite nor the gallery, and nothing else would notice.
+test("every examples file of ours is one OURS_GLOB matches", async () => {
+  const everywhere = await files("../**/*.examples.tsx")
+  assert.deepEqual(everywhere, await files(OURS_GLOB))
+})
+
 test("expectedShots counts upstream and ours × 2 modes × 8 styles", async () => {
   const upstream = await files(UPSTREAM_GLOB)
   const ours = await oursWithSource()

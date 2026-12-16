@@ -288,9 +288,10 @@ function focusedOrSkipped(source: string): number[] {
   const lines: number[] = []
   for (const [index, line] of source.split("\n").entries()) {
     if (
-      /\b(?:test|it|describe|suite|bench)\s*\.\s*(?:only|skip|todo|skipIf|runIf)\b/.test(
+      /\b(?:test|it|describe|suite|bench)\s*\.\s*(?:only|skip|todo|skipIf|runIf|fails)\b/.test(
         line
-      )
+      ) ||
+      /\bskip:\s*true\b/.test(line)
     ) {
       lines.push(index + 1)
     }
@@ -298,7 +299,7 @@ function focusedOrSkipped(source: string): number[] {
   return lines
 }
 
-test("focusedOrSkipped finds .only, .skip, .todo and skipIf", () => {
+test("focusedOrSkipped finds .only, .skip, .todo, skipIf, .fails and skip: true", () => {
   for (const line of [
     'test.only("x", async () => {})',
     'test.skip("x", async () => {})',
@@ -306,6 +307,8 @@ test("focusedOrSkipped finds .only, .skip, .todo and skipIf", () => {
     'test.skipIf(true)("x", async () => {})',
     'describe.only("x", () => {})',
     'it.skip("x", () => {})',
+    'test.fails("x", async () => {})',
+    'test("x", { skip: true }, async () => {})',
   ]) {
     assert.deepEqual(focusedOrSkipped(line), [1], line)
   }
