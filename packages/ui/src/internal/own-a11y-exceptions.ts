@@ -3,11 +3,11 @@
 // listed only. Kept apart from src/examples/a11y-exceptions.ts, which is for
 // upstream's examples. Two reasons are allowed, and each entry says which:
 // (a) the example shows a disabled control, which WCAG 1.4.3 exempts from
-//     contrast; (b) upstream's own styling fails the rule, shown by axe
+//     contrast; (b) upstream's own styling or markup fails the rule, shown by axe
 //     failing the same rule on the bare upstream component in the same state
 //     (Input, InputGroup or outline Button with a value inside an invalid
-//     upstream Field; Avatar with a fallback; Kbd), in the same styles and
-//     mode.
+//     upstream Field; Avatar with a fallback; Kbd; Calendar's day buttons),
+//     in the same styles and mode.
 //     A failure our styling causes gets no entry.
 // Each comment names the failing selector. An entry that finds nothing any
 // more fails the smoke run, as upstream's do.
@@ -17,6 +17,10 @@ type A11yException = { rule: string; styles: readonly StyleName[] }
 
 const contrast = (styles: readonly StyleName[]): readonly A11yException[] => [
   { rule: "color-contrast", styles },
+]
+
+const dayNames: readonly A11yException[] = [
+  { rule: "label-content-name-mismatch", styles: STYLES },
 ]
 
 export const ownA11yExceptions: Record<string, readonly A11yException[]> = {
@@ -49,4 +53,14 @@ export const ownA11yExceptions: Record<string, readonly A11yException[]> = {
   // upstream KbdGroup of Kbd fails the same in every style, light only, as
   // upstream's KbdLight does; `lg` changes only the cap's height and width.
   "Kbd/Sizes light": contrast(STYLES),
+  // (b) The open popup's day buttons (button[data-day]): upstream's Calendar
+  // names a day "Thursday, November 12th, 2026", which does not contain the
+  // visible "12" as a word. Upstream's own CalendarExample (verbatim in
+  // src/examples) fails the same rule on the same day buttons, single and
+  // range, selected or not, in every style, light and dark (its CalendarLight
+  // and CalendarDark entries). Our calendar.tsx keeps upstream's day labels.
+  "DatePicker/Open light": dayNames,
+  "DatePicker/Open dark": dayNames,
+  "DatePicker/OpenRangeWithTime light": dayNames,
+  "DatePicker/OpenRangeWithTime dark": dayNames,
 }

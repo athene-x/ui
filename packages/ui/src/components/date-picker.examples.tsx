@@ -144,3 +144,49 @@ export function Disabled() {
     </Field>
   )
 }
+
+// The two open examples render the popup with `defaultOpen`, below the
+// trigger, so the screenshot and axe see the calendar too. The wrapper
+// leaves room for the popup, which is portaled out of the Field. `today` is
+// fixed so the screenshot does not change with the date.
+
+export function Open() {
+  return (
+    <div className="h-96">
+      <Field className="w-64">
+        <FieldLabel id="date-open-label" htmlFor="date-open">
+          Delivery date
+        </FieldLabel>
+        <DatePicker
+          id="date-open"
+          defaultOpen
+          defaultValue={day(12)}
+          calendar={{ today: day(9) }}
+        />
+      </Field>
+    </div>
+  )
+}
+
+export function OpenRangeWithTime() {
+  return (
+    <div className="h-[32rem]">
+      <Field className="w-96">
+        <FieldLabel id="date-open-shift-label" htmlFor="date-open-shift">
+          Shift
+        </FieldLabel>
+        <DatePicker
+          id="date-open-shift"
+          mode="range"
+          withTime
+          defaultOpen
+          calendar={{ today: day(9) }}
+          defaultValue={{
+            from: new Date(2026, 10, 3, 9, 0),
+            to: new Date(2026, 10, 6, 17, 0),
+          }}
+        />
+      </Field>
+    </div>
+  )
+}

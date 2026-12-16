@@ -121,6 +121,8 @@ export const galleryExamples: Record<string, GalleryEntry> = {
       "Locale",
       "Invalid",
       "Disabled",
+      "Open",
+      "OpenRangeWithTime",
     ],
     upstream: [],
   },
