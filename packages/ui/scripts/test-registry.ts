@@ -4,7 +4,7 @@
 //   plain-nova    bare CSS, base-nova, lucide
 //   themed-lyra   its own un-layered theme, base-lyra, tabler, rtl, inverted menus
 //   layered-mira  its own tokens inside @layer base, base-mira, lucide
-//   radix-sera    bare CSS, radix-sera (a copy of base-sera), lucide
+//   radix-sera    bare CSS, radix-sera (the same files as base-sera, linked inside radix-sera/), lucide
 // Needs network (npm install), so it is not part of `pnpm check`.
 import { execFile, execFileSync } from "node:child_process"
 import {

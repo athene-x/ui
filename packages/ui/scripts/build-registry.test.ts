@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { existsSync } from "node:fs"
+import { existsSync, readdirSync } from "node:fs"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -40,7 +40,14 @@ after(async () => {
 test("writes every item for every style, and radix copies", async () => {
   for (const style of STYLES) {
     const button = await readJson(`base-${style}/button.json`)
-    assert.deepEqual(await readJson(`radix-${style}/button.json`), button)
+    const radix = await readJson(`radix-${style}/button.json`)
+    assert.deepEqual(radix.files, button.files)
+    assert.deepEqual(
+      radix.registryDependencies,
+      button.registryDependencies.map((url: string) =>
+        url.replace(`/base-${style}/`, `/radix-${style}/`)
+      )
+    )
   }
   assert.equal(existsSync(path.join(out, "button.json")), false)
 })
@@ -73,6 +80,13 @@ test("links dependencies inside the same style", async () => {
     dialog.registryDependencies.includes(
       "https://example.test/r/base-maia/button.json"
     )
+  )
+  const radix = await readJson("radix-maia/dialog.json")
+  assert.ok(
+    radix.registryDependencies.every((url: string) =>
+      url.startsWith("https://example.test/r/radix-maia/")
+    ),
+    radix.registryDependencies.join(" ")
   )
   assert.match(
     dialog.files[0].content,
@@ -160,4 +174,24 @@ test("tokens installs base-ui and cva, but not an icon package", async () => {
   assert.ok(dependencies.includes("class-variance-authority"))
   assert.ok(!dependencies.includes("lucide-react"))
   assert.equal(new Set(dependencies).size, dependencies.length)
+})
+
+test("every dependency link of every built item stays in the item's own folder", async () => {
+  const folders = readdirSync(out, { withFileTypes: true }).filter((entry) =>
+    entry.isDirectory()
+  )
+  assert.ok(folders.length > 0)
+  const wrong: string[] = []
+  for (const folder of folders) {
+    for (const file of readdirSync(path.join(out, folder.name))) {
+      if (file === "registry.json" || !file.endsWith(".json")) continue
+      const item = await readJson(`${folder.name}/${file}`)
+      for (const url of item.registryDependencies ?? []) {
+        if (!url.startsWith(`https://example.test/r/${folder.name}/`)) {
+          wrong.push(`${folder.name}/${file} -> ${url}`)
+        }
+      }
+    }
+  }
+  assert.deepEqual(wrong.slice(0, 5), [])
 })

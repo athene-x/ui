@@ -1,5 +1,5 @@
 // Builds the shadcn registry that client projects install from, once per
-// shadcn style (base-<style>/ and an identical radix-<style>/).
+// shadcn style (base-<style>/ and a radix-<style>/ with the same files, linked inside its own folder).
 //
 // Source files import each other through the package name (@athene-x/ui/...),
 // which the monorepo needs but client projects don't have, and `shadcn add`
@@ -133,18 +133,23 @@ async function formatted(item: RegistryItem): Promise<RegistryItem> {
   }
 }
 
-function finalize(
+/** Links an item's dependencies inside `folder`, such as `radix-nova`. */
+function linked(
   item: RegistryItem,
   registryUrl: string,
-  style: StyleName
+  folder: string
 ): RegistryItem {
   return {
     ...item,
     registryDependencies: item.registryDependencies?.map((name) =>
-      name.startsWith("http")
-        ? name
-        : `${registryUrl}/base-${style}/${name}.json`
+      name.startsWith("http") ? name : `${registryUrl}/${folder}/${name}.json`
     ),
+  }
+}
+
+function finalize(item: RegistryItem): RegistryItem {
+  return {
+    ...item,
     files: item.files?.map((file) => ({
       ...file,
       target: toRegistryTarget(file.path),
@@ -265,9 +270,7 @@ export async function buildStyle(
         )
     )
     const finished = await Promise.all(
-      [...built, await tokensItem()].map((item) =>
-        formatted(finalize(item, registryUrl, style))
-      )
+      [...built, await tokensItem()].map((item) => formatted(finalize(item)))
     )
 
     const leftover = finished.filter((item) =>
@@ -293,7 +296,7 @@ export async function buildStyle(
       for (const item of finished) {
         await writeFile(
           path.join(dir, `${item.name}.json`),
-          `${JSON.stringify(item, null, 2)}\n`
+          `${JSON.stringify(linked(item, registryUrl, `${base}-${style}`), null, 2)}\n`
         )
       }
     }
