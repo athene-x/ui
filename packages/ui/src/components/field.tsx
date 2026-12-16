@@ -8,7 +8,11 @@ import { createContext, isValidElement, useContext, useMemo } from "react"
 
 import { Label } from "@athene-x/ui/components/label"
 import { Separator } from "@athene-x/ui/components/separator"
-import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
+import {
+  renderElement,
+  resolveRender,
+  type RenderProp,
+} from "@athene-x/ui/lib/render"
 
 // Ours: the state of the nearest Field's Base UI Field.Root, or null when
 // that Field is upstream's plain one. Base UI's Field.Label,
@@ -26,7 +30,7 @@ const FieldSetConnectedContext = createContext<"fieldset" | "group" | null>(
 
 function FieldSet({
   className,
-  render,
+  render: renderProp,
   ...props
 }: React.ComponentProps<"fieldset"> & {
   /**
@@ -43,7 +47,9 @@ function FieldSet({
     />
   )
   // Ours: without `render` this is upstream's <fieldset>; with it, the same
-  // props go to Fieldset.Root, which renders `render` with them.
+  // props go to Fieldset.Root, which renders `render` with them. A `render`
+  // from a server component can be a lazy reference, read before its type.
+  const render = resolveRender(renderProp)
   const connected = render
     ? isValidElement(render) && render.type === "fieldset"
       ? "fieldset"

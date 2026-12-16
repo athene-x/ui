@@ -12,6 +12,7 @@ import * as React from "react"
 
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { useMergedRefs } from "@athene-x/ui/lib/refs"
+import { resolveRender } from "@athene-x/ui/lib/render"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
 /** The props we add to upstream's Button. */
@@ -72,25 +73,6 @@ function useWarnIfUnnamed(size: string | null | undefined) {
   return ref
 }
 
-const lazyType = Symbol.for("react.lazy")
-
-// An element made in a server component can reach this client component as a
-// lazy reference. Read it (the way Base UI's own render does) before checking
-// whether it is a link; otherwise the server and the client disagree.
-function resolveRender(
-  render: ButtonPrimitive.Props["render"]
-): ButtonPrimitive.Props["render"] {
-  if (
-    typeof render === "object" &&
-    render !== null &&
-    (render as { $$typeof?: symbol }).$$typeof === lazyType
-  ) {
-    const [resolved] = React.Children.toArray(render)
-    return React.isValidElement(resolved) ? resolved : render
-  }
-  return render
-}
-
 /**
  * Internal to button.tsx, which passes it the class from buttonVariants: use
  * `Button`. Exported only because it lives in its own "use client" file.
@@ -116,6 +98,8 @@ function ButtonClient({
     /** Button's size, for the unnamed icon button warning. */
     size?: string | null
   }) {
+  // An element made in a server component can arrive as a lazy reference:
+  // read it before checking whether it is a link, as Base UI's render does.
   const render = resolveRender(renderProp)
   const nameRef = useWarnIfUnnamed(size)
   const mergedRef = useMergedRefs<HTMLElement>(

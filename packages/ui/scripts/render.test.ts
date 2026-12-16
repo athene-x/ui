@@ -2,9 +2,14 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { createElement } from "react"
+import type * as React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import { renderElement, type RenderProp } from "../src/lib/render.ts"
+import {
+  renderElement,
+  resolveRender,
+  type RenderProp,
+} from "../src/lib/render.ts"
 
 type AnyProps = Record<string, unknown>
 
@@ -213,4 +218,43 @@ test("renderElement output renders to HTML on the server", () => {
     ),
     '<a href="/" style="color:red;top:0" data-slot="item" class="px-2">Home</a>'
   )
+})
+
+/**
+ * An element as it reaches a client part when a server component passes it
+ * as `render`: a lazy reference that Flight has already resolved.
+ */
+function lazyOf(element: React.ReactElement) {
+  return {
+    $$typeof: Symbol.for("react.lazy"),
+    _payload: { status: "fulfilled", value: element },
+    _init: (payload: { value: React.ReactElement }) => payload.value,
+  } as unknown as NonNullable<RenderProp["render"]>
+}
+
+test("renderElement renders a lazy render element from a server component as that element", () => {
+  const html = renderToStaticMarkup(
+    renderElement(
+      lazyOf(createElement("div", { className: "own" })),
+      part("main", {
+        "data-slot": "sidebar-inset",
+        className: "part",
+        children: "Body",
+      })
+    )
+  )
+  assert.equal(
+    html,
+    '<div class="part own" data-slot="sidebar-inset">Body</div>'
+  )
+})
+
+test("resolveRender returns elements and missing values as they are", () => {
+  const element = createElement("span", { id: "own" })
+  assert.equal(resolveRender(element), element)
+  assert.equal(resolveRender(undefined), undefined)
+  assert.equal(resolveRender(null), null)
+  const resolved = resolveRender(lazyOf(element))
+  assert.equal(resolved?.type, "span")
+  assert.equal(propsOf(resolved!).id, "own")
 })

@@ -8,6 +8,8 @@ import {
 import { cn } from "cn"
 import * as React from "react"
 
+import { resolveRender } from "@athene-x/ui/lib/render"
+
 /**
  * Applies text direction to a section. At app level, set dir on the document
  * and use DirectionProvider so portaled elements also inherit the direction.
@@ -16,7 +18,7 @@ function Direction({
   children,
   className,
   direction = "ltr",
-  render,
+  render: renderProp,
   ...props
 }: Omit<React.ComponentProps<"div">, "dir"> & {
   /** Reading direction for the DOM subtree and Base UI keyboard behavior. */
@@ -28,6 +30,8 @@ function Direction({
     children?: React.ReactNode
   }>
 }) {
+  // A `render` from a server component can be a lazy reference.
+  const render = resolveRender(renderProp)
   const elementProps = {
     "data-slot": "direction",
     ...props,
