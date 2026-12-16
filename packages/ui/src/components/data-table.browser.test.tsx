@@ -496,3 +496,37 @@ test("a hidden column leaves the rows too, and an unknown page count shows the p
   expect(within(nav).getByText("Page 3")).toBeVisible()
   expect(within(nav).queryByText(/ of /)).toBeNull()
 })
+
+const twoPinnedColumns = helper.columns([
+  helper.accessor("id", { header: "Invoice", meta: { pinned: "start" } }),
+  helper.accessor("customer", {
+    header: "Customer",
+    meta: { pinned: "start" },
+  }),
+  helper.accessor("amount", { header: "Amount" }),
+  helper.accessor("status", { header: "Status", meta: { pinned: "end" } }),
+])
+
+test("columns pinned to the same side sit one after the other, not on top of each other", async () => {
+  const { canvas } = await render(
+    <div className="w-[48rem]">
+      <InvoiceTable tableColumns={twoPinnedColumns} pagination={null} />
+    </div>
+  )
+  const table = canvas.getByRole("table", { name: "Invoices" })
+  const [invoice, customer, , status] =
+    within(table).getAllByRole("columnheader")
+  await waitFor(() =>
+    expect(getComputedStyle(customer!).insetInlineStart).toBe(
+      `${invoice!.offsetWidth}px`
+    )
+  )
+  expect(getComputedStyle(invoice!).insetInlineStart).toBe("0px")
+  expect(getComputedStyle(status!).insetInlineEnd).toBe("0px")
+  const [firstCell, secondCell] = within(bodyRows(table)[0]!).getAllByRole(
+    "cell"
+  )
+  expect(getComputedStyle(secondCell!).insetInlineStart).toBe(
+    `${firstCell!.offsetWidth}px`
+  )
+})

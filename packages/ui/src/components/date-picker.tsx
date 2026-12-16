@@ -139,6 +139,43 @@ function withTimeOf(date: Date, time: Date | string | undefined) {
   return next
 }
 
+/**
+ * A TimePicker for a time the value always has. While a part of the time is
+ * cleared to be typed again, the browser reports "", which can't be set on
+ * a date. Holding that "" here, instead of the date's time, keeps the
+ * browser from snapping the old time back mid-edit; leaving the field with
+ * the time still unfinished shows the date's time again.
+ */
+function DraftTimePicker({
+  value,
+  onCommit,
+  onBlur,
+  ...props
+}: Omit<React.ComponentProps<typeof TimePicker>, "onValueChange"> & {
+  value: string
+  onCommit: (time: string) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  return (
+    <TimePicker
+      {...props}
+      value={draft ?? value}
+      onValueChange={(time) => {
+        if (time) {
+          setDraft(null)
+          onCommit(time)
+        } else {
+          setDraft("")
+        }
+      }}
+      onBlur={(event) => {
+        setDraft(null)
+        onBlur?.(event)
+      }}
+    />
+  )
+}
+
 function sameDay(a: Date, b: Date) {
   return toInputValue(a, false) === toInputValue(b, false)
 }
@@ -439,7 +476,7 @@ function DatePicker(props: DatePickerProps) {
                 <>
                   <Field className="w-auto" invalid={false}>
                     <FieldLabel>{startTimeLabel}</FieldLabel>
-                    <TimePicker
+                    <DraftTimePicker
                       controlSize={size}
                       className="w-32"
                       disabled={!range?.from}
@@ -449,12 +486,12 @@ function DatePicker(props: DatePickerProps) {
                           : undefined
                       }
                       value={range?.from ? toTimeValue(range.from) : ""}
-                      onValueChange={(time) => setRangeTime("from", time)}
+                      onCommit={(time) => setRangeTime("from", time)}
                     />
                   </Field>
                   <Field className="w-auto" invalid={false}>
                     <FieldLabel>{endTimeLabel}</FieldLabel>
-                    <TimePicker
+                    <DraftTimePicker
                       controlSize={size}
                       className="w-32"
                       disabled={!range?.to}
@@ -464,19 +501,19 @@ function DatePicker(props: DatePickerProps) {
                           : undefined
                       }
                       value={range?.to ? toTimeValue(range.to) : ""}
-                      onValueChange={(time) => setRangeTime("to", time)}
+                      onCommit={(time) => setRangeTime("to", time)}
                     />
                   </Field>
                 </>
               ) : (
                 <Field className="w-auto" invalid={false}>
                   <FieldLabel>{timeLabel}</FieldLabel>
-                  <TimePicker
+                  <DraftTimePicker
                     controlSize={size}
                     className="w-32"
                     disabled={!single}
                     value={single ? toTimeValue(single) : ""}
-                    onValueChange={setSingleTime}
+                    onCommit={setSingleTime}
                   />
                 </Field>
               )}

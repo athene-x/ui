@@ -202,6 +202,32 @@ test("withTime adds a time field that a day enables, and a new day keeps the tim
   expect(trigger).toHaveFocus()
 })
 
+test("clearing part of the time to type it again keeps it cleared, and leaving it unfinished shows the day's time again", async () => {
+  const { canvas } = await render(
+    <div className="w-72">
+      <DatePicker
+        withTime
+        aria-label="Appointment"
+        defaultValue={new Date(2026, 10, 12, 14, 30)}
+        calendar={{ defaultMonth: november }}
+      />
+    </div>
+  )
+  const trigger = canvas.getByRole("button", { name: /^Appointment/ })
+  const popup = await openPicker(trigger)
+  const time = within(popup).getByLabelText<HTMLInputElement>("Time")
+  expect(time).toHaveValue("14:30")
+  // A browser reports "" while a part of the time is cleared.
+  fireEvent.change(time, { target: { value: "" } })
+  expect(time).toHaveValue("")
+  expect(trigger).toMatchTextContent("Nov 12, 2026, 2:30 PM")
+  fireEvent.change(time, { target: { value: "15:45" } })
+  expect(trigger).toMatchTextContent("Nov 12, 2026, 3:45 PM")
+  fireEvent.change(time, { target: { value: "" } })
+  fireEvent.blur(time)
+  expect(time).toHaveValue("15:45")
+})
+
 function Form() {
   const [submitted, setSubmitted] = useState("")
   return (

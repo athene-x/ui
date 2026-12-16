@@ -158,11 +158,22 @@ function listWidth(root: HTMLElement) {
 
 /**
  * The `scrollLeft` that puts the today line `share` of the way across the
- * part of the timeline the list leaves visible.
+ * part of the timeline the list leaves visible, counted from the inline
+ * start: the left edge, or the right one in a right-to-left page, where
+ * `scrollLeft` runs from 0 into negative numbers. Measured from where the
+ * line is now, so it works in both; the browser clamps it to the ends.
  */
 function todayScrollLeft(root: HTMLElement, line: HTMLElement, share: number) {
   const list = listWidth(root)
-  return Math.max(line.offsetLeft - list - (root.clientWidth - list) * share, 0)
+  const offset = (root.clientWidth - list) * share + list
+  const view = root.getBoundingClientRect()
+  const viewLeft = view.left + root.clientLeft
+  const rect = line.getBoundingClientRect()
+  const rtl = getComputedStyle(root).direction === "rtl"
+  const distance = rtl
+    ? rect.right - (viewLeft + root.clientWidth - offset)
+    : rect.left - (viewLeft + offset)
+  return root.scrollLeft + distance
 }
 
 /**
