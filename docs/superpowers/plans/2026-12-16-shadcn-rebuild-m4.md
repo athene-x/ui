@@ -167,10 +167,14 @@ pnpm --filter web check:hydration
 
 ## Handover ให้เจ้าของงาน (ไม่ใช่ task ของแผนนี้)
 
+- [ ] ยืนยันว่า fix wave ของ final review (C1, I1, I2, M3) อยู่บน branch แล้ว, `registry:test` ผ่าน และ **Pages dry run แบบ filtered install ใน clone ใหม่ผ่าน** ก่อนทำข้อถัดไป
 - [ ] ตรวจ `MIGRATION.md`, คำถาม Q ที่ inventory บันทึกไว้ และผลของ final review
-- [ ] ส่ง `MIGRATION.md` ให้โปรเจกต์ภายในที่รับผล (D1) **ก่อน merge** และส่งส่วน "If you wrap DataTable" ให้ผู้ดูแล `ListTable` ของ kit (`DataTable` `size` → `spacing`, `DataTablePagination` `variant` → `appearance`)
+- [ ] ส่ง `MIGRATION.md` (ส่งไฟล์ หรือ push branch ก็ได้: push `rebuild/shadcn-base` ไม่ trigger workflow เพราะ workflow รันเฉพาะ `main`) ให้โปรเจกต์ภายในที่รับผล (D1) **ก่อน merge** และส่งส่วน "If you wrap DataTable" ให้ผู้ดูแล `ListTable` ของ kit (`DataTable` `size` → `spacing`, `DataTablePagination` `variant` → `appearance`)
 - [ ] ตรวจ **Settings → Pages** ว่า Source เป็น GitHub Actions และตัวแปร `REGISTRY_URL` (ถ้าใช้) ถูกต้อง
-- [ ] merge `rebuild/shadcn-base` เข้า `main` แล้ว push: workflow `Registry` deploy ทันที URL เดิม `/r/<name>.json` หายไปพร้อมกัน (D1)
-- [ ] หลัง deploy: `curl -sf https://athene-x.github.io/ui/r/registry.json` และ `…/r/base-nova/button.json` ต้องได้ JSON, `…/r/button.json` ต้องได้ 404 แล้วติดตั้งลองหนึ่ง item ในโปรเจกต์ที่ตั้ง `{style}`
+- [ ] **ตัดสินใจเรื่อง `23942fa` ก่อน merge**: `main` ในเครื่องมี commit ที่ยังไม่ push หนึ่งตัว (`23942fa chore(deps): update tooling and in-range dependencies`) การ push `main` จะส่งมันขึ้นไปด้วย ถ้าไม่ต้องการให้ตัดสินใจ (push แยก, แก้, หรือเอาออก) ก่อน
+- [ ] merge `rebuild/shadcn-base` เข้า `main` ด้วย `git switch main && git merge rebuild/shadcn-base` (fast-forward หรือ merge commit) **ห้าม squash ห้าม rebase** เพราะ `41a44d5` (commit สุดท้ายที่ยังมี legacy components ซึ่ง `MIGRATION.md` และ team guide อ้างถึง) อยู่บน ref อื่นไม่มี แล้ว tag ไว้: `git tag legacy-components 41a44d5` อย่า stage `apps/web/AGENTS.md` (ห้าม `git commit -a` หรือ `git add -A`)
+- [ ] `git push origin main legacy-components`: workflow `Registry` deploy ทันที URL เดิม `/r/<name>.json` หายไปพร้อมกัน (D1)
+- [ ] เปิด run ของ `Registry` ใน Actions แล้วรอให้ทั้งสอง job เขียว ถ้า build job ล้ม จะไม่มีอะไรถูก deploy และ registry เดิมยังอยู่: แก้แล้ว push ใหม่ ไม่มีอะไรต้อง rollback
+- [ ] หลัง deploy: `curl -sf https://athene-x.github.io/ui/r/registry.json` และ `…/r/base-nova/button.json` ต้องได้ JSON, `…/r/radix-nova/button.json` ต้องลิงก์ dependency ใน `radix-nova/`, `…/r/button.json` ต้องได้ 404 แต่ Pages cache ประมาณ 10 นาที (`max-age=600`) ผลอาจเป็น 200 จาก cache: **รอ 10 นาที หรือเติม `?t=1`** ก่อนสรุปว่า 404 แล้วติดตั้งลองหนึ่ง item ในโปรเจกต์ที่ตั้ง `{style}`
 - [ ] นำ `docs/superpowers/handover/2026-12-16-team-guide-m4.md` ไปแก้ skill `athene-x-ui` ใน vault แล้ว commit ที่ repo นั้น
 - [ ] ลบ workspace `.superpowers/sdd/2026-12-16-shadcn-rebuild-m4/` (และของ M3d) เมื่อปิดรายการของเจ้าของงานแล้ว
