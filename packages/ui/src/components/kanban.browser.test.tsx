@@ -1,6 +1,6 @@
 import { waitFor } from "@testing-library/dom"
 import { useState } from "react"
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 
 import { Badge } from "@athene-x/ui/components/badge"
@@ -126,13 +126,44 @@ test("Space, an arrow and Space move a card to the next column, announce it and 
   expect(cardTitles(canvas.getByRole("region", { name: "To do" }))).toEqual([
     "Fix login redirect",
   ])
-  // Another column renders the card as a new element; focus follows it
-  // rather than falling back to the page.
+  // Once the drop commits, the new column renders the card as a new element;
+  // focus follows it rather than falling back to the page.
   await waitFor(() =>
     expect(
       canvas.getByRole("button", { name: "Write release notes" })
     ).toHaveFocus()
   )
+})
+
+test("a move to another column logs no warning", async () => {
+  const warn = vi.spyOn(console, "warn")
+  try {
+    const { canvas } = await render(<Board />)
+    ;(await canvas.findByRole("button", { name: "Fix login redirect" })).focus()
+    await userEvent.keyboard(" ")
+    await userEvent.keyboard("{ArrowRight}")
+    // Mid-drag the card is still rendered in "To do" while the preview has
+    // it in "In progress", which is when a false warning would fire.
+    await waitFor(() =>
+      expect(announcer()).toHaveTextContent(
+        "Fix login redirect moved to In progress, position 2 of 2."
+      )
+    )
+    await userEvent.keyboard(" ")
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("status", { name: "Last move" })
+      ).toHaveTextContent("t2: todo[1] → doing[1]")
+    )
+    await waitFor(() =>
+      expect(
+        cardTitles(canvas.getByRole("region", { name: "In progress" }))
+      ).toEqual(["Review invoice export", "Fix login redirect"])
+    )
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    warn.mockRestore()
+  }
 })
 
 test("Escape during a keyboard move puts the card back", async () => {

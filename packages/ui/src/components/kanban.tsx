@@ -67,7 +67,10 @@ const defaultAnnouncements: KanbanAnnouncements = {
 }
 
 type BoardContextValue = {
+  /** What the board shows: the preview while a card is dragged. */
   value: Record<string, KanbanItem[]>
+  /** The caller's `value`, which the rendered cards follow. */
+  committed: Record<string, KanbanItem[]>
   cardLabels: Map<string, string>
   columnLabels: Map<string, string>
   draggableLabel: string
@@ -181,8 +184,9 @@ function Kanban<T extends KanbanItem>({
   const id = useId()
   const [cardLabels] = useState(() => new Map<string, string>())
   const [columnLabels] = useState(() => new Map<string, string>())
-  // While a card is dragged the board shows this copy, so React (not
-  // dnd-kit) moves card elements between columns. Dropping commits it.
+  // While a card is dragged, the announcements, positions and
+  // the empty state read this copy. The caller still renders the cards from
+  // its own `value`, so they move only when the drop is committed.
   const [preview, setPreview] = useState<Record<string, T[]> | null>(null)
   const previewRef = useRef<Record<string, T[]> | null>(null)
   const [announcement, setAnnouncement] = useState("")
@@ -218,8 +222,10 @@ function Kanban<T extends KanbanItem>({
           : card
       target?.focus()
       // While dnd-kit animates the drop, a card that stayed in its column is
-      // a closed popover, which can't take focus yet.
-      if (target && document.activeElement !== target && tries++ < 60) {
+      // a closed popover, which can't take focus yet; and a caller that
+      // updates `value` a little later has not rendered the card yet. Both
+      // get about a second.
+      if (document.activeElement !== target && tries++ < 60) {
         frame = requestAnimationFrame(attempt)
       }
     }
@@ -314,6 +320,7 @@ function Kanban<T extends KanbanItem>({
     <BoardContext.Provider
       value={{
         value: shown,
+        committed: value,
         cardLabels,
         columnLabels,
         draggableLabel,
@@ -410,7 +417,7 @@ function KanbanColumn({
   })
   const columnRef = useMergedRefs<HTMLElement>(ref, refProp)
 
-  if (!(value in board.value)) {
+  if (!(value in board.committed)) {
     warnOnce(
       `KanbanColumn: "${value}" is not a key of the board's value, so it shows no cards. Add \`${value}: []\` to value.`
     )
@@ -567,8 +574,17 @@ function KanbanCard({
 }: KanbanCardProps) {
   const board = useBoard("KanbanCard")
   const column = useColumn("KanbanCard")
-  const index =
+  // Where the caller renders the card. Mid-drag the preview may already have
+  // the dragged card in another column, so the warning reads this.
+  const committedIndex =
+    board.committed[column.id]?.findIndex((item) => item.id === id) ?? -1
+  // dnd-kit's move() expects a sortable's index to be its place in the
+  // preview (with the caller's index it moves a reordered card back), so the
+  // sortable gets that, or the caller's index once the preview has taken the
+  // card to another column.
+  const shownIndex =
     board.value[column.id]?.findIndex((item) => item.id === id) ?? -1
+  const index = shownIndex === -1 ? committedIndex : shownIndex
   const [handle, setHandle] = useState<Element | null>(null)
   const element = useRef<HTMLDivElement | null>(null)
   const locked = disabled || column.disabled
@@ -603,7 +619,7 @@ function KanbanCard({
     }
   })
 
-  if (index === -1) {
+  if (committedIndex === -1) {
     warnOnce(
       `KanbanCard: "${id}" is not in value["${column.id}"]. Render cards from the same value you pass to Kanban.`
     )
