@@ -28,6 +28,12 @@ Light and dark mode switch at runtime from the header.
 
 `/components` lists every component that has examples, and `/components/<name>` shows each of its examples: ours (`packages/ui/src/components/<name>.examples.tsx`) and shadcn's (`packages/ui/src/examples/<name>-example.tsx`). Each example renders in its own frame from `/examples/<name>/<example>`, so a dialog or menu that opens on load stays inside it. `src/features/gallery/catalog.tsx` imports every examples file and `names.ts` lists the names and example ids; `packages/ui/scripts/gallery.test.ts` fails when either misses a file or an export.
 
+## Server components
+
+`/server-components` (linked from `/components`) is a server component, as is every file it imports from `src/features/server-components`: none has a directive. It renders every value export of every component file in `packages/ui/src/components` that has no `"use client"` (the gallery cannot show this, as its catalog is a client component), so a component that needs the client without saying so fails here, in `next build` or on the first request, rather than in a project. `packages/ui/scripts/server-components.test.ts` fails when an export is missing or a page file gains a directive.
+
+Its last section passes a `render` element made in the server component to the client parts that read it (`Label`, `FieldContent`, `FieldSet`, `InputGroup`, `InputGroupAddon`, `Direction`; the layout passes one to `SidebarInset`). That section is an async component: in `next dev`, elements a server component returns after awaiting reach a client component as lazy references, which `resolveRender` in `packages/ui/src/lib/render.ts` reads as the element. `check:hydration --dev` catches a part that does not.
+
 ## Hydration check
 
 `scripts/check-hydration.ts` opens every page in Chromium and fails on a hydration mismatch, a console error, an uncaught error or a same-origin request that fails (a status of 400 or more, or no response at all), in the page or in any frame it holds (the gallery's examples are frames). It serves the build in `.next`, so build first, with the style you want and in UTC with the en-US locale:

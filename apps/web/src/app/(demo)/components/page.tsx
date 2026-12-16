@@ -21,7 +21,11 @@ export default function ComponentsPage() {
       <PageHeader>
         <PageHeaderTitle>Components</PageHeaderTitle>
         <PageHeaderDescription>
-          Every example of every component, ours and shadcn&apos;s.
+          Every example of every component, ours and shadcn&apos;s. See also{" "}
+          <Link href="/server-components" className="underline">
+            components rendered from a server component
+          </Link>
+          .
         </PageHeaderDescription>
       </PageHeader>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
