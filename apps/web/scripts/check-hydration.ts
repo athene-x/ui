@@ -29,7 +29,7 @@ import path from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 
 import { chromium } from "playwright"
-import type { Page } from "playwright"
+import type { Page, Request } from "playwright"
 
 import { galleryExamples } from "../src/features/gallery/names.ts"
 
@@ -286,18 +286,32 @@ async function checkRoute(page: Page, route: string) {
       }
     }
   }
+  const requestIn = (request: Request) => {
+    let frame
+    try {
+      frame = request.frame()
+    } catch {}
+    return frame && frame !== page.mainFrame()
+      ? `in ${framePath(frame.url())}: `
+      : ""
+  }
   page.on("response", (response) => {
     const url = new URL(response.url())
     if (url.origin !== origin || response.status() < 400) return
-    let frame
-    try {
-      frame = response.request().frame()
-    } catch {}
-    const where =
-      frame && frame !== page.mainFrame()
-        ? `in ${framePath(frame.url())}: `
-        : ""
-    report(`http ${response.status()}`, `${where}${url.pathname}${url.search}`)
+    report(
+      `http ${response.status()}`,
+      `${requestIn(response.request())}${url.pathname}${url.search}`
+    )
+  })
+  // A request that got no response at all (refused, reset, aborted).
+  page.on("requestfailed", (request) => {
+    const url = new URL(request.url())
+    if (url.origin !== origin) return
+    report(
+      "requestfailed",
+      `${requestIn(request)}${url.pathname}${url.search}`,
+      ` (${request.failure()?.errorText ?? "no response"})`
+    )
   })
 
   try {

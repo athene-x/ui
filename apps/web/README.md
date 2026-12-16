@@ -30,7 +30,7 @@ Light and dark mode switch at runtime from the header.
 
 ## Hydration check
 
-`scripts/check-hydration.ts` opens every page in Chromium and fails on a hydration mismatch, a console error, an uncaught error or a same-origin request that fails, in the page or in any frame it holds (the gallery's examples are frames). It serves the build in `.next`, so build first, with the style you want and in UTC with the en-US locale:
+`scripts/check-hydration.ts` opens every page in Chromium and fails on a hydration mismatch, a console error, an uncaught error or a same-origin request that fails (a status of 400 or more, or no response at all), in the page or in any frame it holds (the gallery's examples are frames). It serves the build in `.next`, so build first, with the style you want and in UTC with the en-US locale:
 
 ```sh
 TZ=UTC LC_ALL=en_US.UTF-8 STYLE=lyra pnpm --filter web build
@@ -39,7 +39,7 @@ pnpm --filter web check:hydration --only /components/date-picker
 pnpm --filter web check:hydration --dev                 # the app's pages, next dev
 ```
 
-It starts the server itself (`next start -p 3210`, or `next dev -p 3211` with `--dev`) and stops it at the end; it refuses to run when something already answers on that port. The routes are the app's pages (`APP_ROUTES`), `/components/<name>` for every gallery entry and `/examples/<name>/<example>` for every example, from `src/features/gallery/names.ts`. Each page loads, waits for the network to go quiet and an idle moment, then runs its `STEPS` entry, if any, to check a state behind a click. Up to four pages load at once. A problem prints as `<route>: <kind>: <message>`, where `kind` is `hydration`, `console`, `pageerror`, `http <status>`, `render-zone` or `check` (the page did not load or its step threw), and the run ends with `checked <n> routes (<mode>)`. A problem in a frame starts its message with `in <frame path>: `, so on `/components/<name>` it names the example it came from.
+It starts the server itself (`next start -p 3210`, or `next dev -p 3211` with `--dev`) and stops it at the end; it refuses to run when something already answers on that port. The routes are the app's pages (`APP_ROUTES`), `/components/<name>` for every gallery entry and `/examples/<name>/<example>` for every example, from `src/features/gallery/names.ts`. Each page loads, waits for the network to go quiet and an idle moment, then runs its `STEPS` entry, if any, to check a state behind a click. Up to four pages load at once. A problem prints as `<route>: <kind>: <message>`, where `kind` is `hydration`, `console`, `pageerror`, `http <status>`, `requestfailed`, `render-zone` or `check` (the page did not load or its step threw), and the run ends with `checked <n> routes (<mode>)`. A problem in a frame starts its message with `in <frame path>: `, so on `/components/<name>` it names the example it came from.
 
 The server runs in UTC with the en-US locale and the browser in Asia/Bangkok with th-TH, so text formatted with the machine's defaults (a date, a month name, a number) differs between the server's HTML and the browser's first render. The root layout writes the zone and locale a page was rendered in to `<meta name="render-zone">`. Pages prerendered at build time carry the build's, which is why the build runs with `TZ` and `LC_ALL`: a page not rendered in `UTC en-US`, or a browser that does not differ from it, fails the run.
 
