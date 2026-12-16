@@ -9,6 +9,8 @@ import {
   loadStyleMap,
   loadUpstreamStyleMap,
   STYLES,
+  styleClassName,
+  styleMarkerCss,
   styleSource,
   type StyleName,
 } from "./style.ts"
@@ -45,6 +47,67 @@ test("STYLES lists every upstream style sheet", async () => {
     path.resolve(import.meta.dirname, "../upstream/styles")
   )
   assert.deepEqual(new Set(files), new Set(STYLES.map((s) => `style-${s}.css`)))
+})
+
+// Upstream's examples (and one of ours) carry per-style classes such as
+// `style-lyra:rounded-none`. No Tailwind or shadcn sheet defines those
+// variants: styleMarkerCss emits the one of the style being built and the
+// page puts its class on <html>. A class of a style styleMarkerCss does not
+// emit, or a page without the class, would leave it dead in every style.
+test("every style-<name>: class in src is a variant styleMarkerCss emits, and the pages turn it on", async () => {
+  const srcDir = path.resolve(import.meta.dirname, "../src")
+  const names = new Set<string>()
+  for (const entry of await readdir(srcDir, {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (!entry.isFile() || !/\.(tsx?|css)$/.test(entry.name)) continue
+    const source = await readFile(
+      path.join(entry.parentPath, entry.name),
+      "utf8"
+    )
+    for (const match of source.matchAll(/(?<![\w-])style-([a-z0-9]+):/g)) {
+      names.add(match[1]!)
+    }
+  }
+  assert.ok(names.size > 0, "found no style-<name>: class; is the scan broken?")
+  const missing = [...names].filter((name) => {
+    const style = name as StyleName
+    if (!STYLES.includes(style)) return true
+    return !styleMarkerCss(style, {}).includes(
+      `@custom-variant ${styleClassName(style)} (&:where(.${styleClassName(style)} *));`
+    )
+  })
+  assert.deepEqual(
+    missing,
+    [],
+    "style-<name>: classes no build emits a variant for"
+  )
+
+  const testTsx = await readFile(path.join(srcDir, "internal/test.tsx"), "utf8")
+  assert.match(
+    testTsx,
+    /document\.documentElement\.classList\.add\(`style-\$\{__ATHENE_STYLE__\}`\)/,
+    "src/internal/test.tsx must put style-<style> on <html>"
+  )
+  const layout = await readFile(
+    path.resolve(import.meta.dirname, "../../../apps/web/src/app/layout.tsx"),
+    "utf8"
+  )
+  assert.match(
+    layout,
+    /`style-\$\{process\.env\.ATHENE_STYLE\}`/,
+    "apps/web's root layout must put style-<style> on <html>"
+  )
+})
+
+test("styleMarkerCss emits the variant of its own style only", () => {
+  const css = styleMarkerCss("lyra", { "cn-a": "p-2 rounded-none" })
+  assert.ok(css.includes('@source inline("p-2 rounded-none");'))
+  assert.ok(
+    css.includes("@custom-variant style-lyra (&:where(.style-lyra *));")
+  )
+  assert.doesNotMatch(css, /style-nova/)
 })
 
 const maps = Object.fromEntries(

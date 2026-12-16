@@ -6,6 +6,7 @@ import type { Plugin, ViteDevServer } from "vite"
 import {
   loadStyleMap,
   STYLE_CLASSES_MARKER,
+  styleMarkerCss,
   styleSheets,
   styleSource,
   type StyleName,
@@ -32,14 +33,6 @@ export function checkPageCss(file: string, code: string): void {
       `${file} must contain ${STYLE_CLASSES_MARKER}, which atheneStyle replaces with the style's classes`
     )
   }
-}
-
-function styleClasses(styleMap: Record<string, string>): string {
-  const classes = new Set(
-    Object.values(styleMap).flatMap((value) => value.split(/\s+/))
-  )
-  classes.delete("")
-  return [...classes].join(" ")
 }
 
 // Resolves the cn-* names in src/**/*.tsx to one style's classes, the same
@@ -91,12 +84,10 @@ export function atheneStyle(options: {
       const file = id.split("?", 1)[0] ?? id
       checkPageCss(file, code)
       if (file.endsWith(".css") && code.includes(STYLE_CLASSES_MARKER)) {
-        const list = styleClasses(await getStyleMap())
+        const css = styleMarkerCss(options.style, await getStyleMap())
         return {
-          code: code.replace(
-            STYLE_CLASSES_MARKER,
-            `@source inline("${list}");`
-          ),
+          // A function, so a "$" in the classes is not a replacement pattern.
+          code: code.replace(STYLE_CLASSES_MARKER, () => css),
           map: null,
         }
       }

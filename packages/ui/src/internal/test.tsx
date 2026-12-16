@@ -15,6 +15,10 @@ import { afterEach, expect, vi } from "vitest"
 
 import "./test.css"
 
+// Turns on the `style-<style>:` variant of the style being rendered, as the
+// demo app's root layout does. cleanup leaves it in place.
+document.documentElement.classList.add(`style-${__ATHENE_STYLE__}`)
+
 export type Rendered = {
   /** The element the test's UI is mounted in. */
   container: HTMLElement

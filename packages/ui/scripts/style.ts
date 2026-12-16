@@ -18,12 +18,45 @@ export const CLI_NAMES: ReadonlySet<string> = new Set([
   "cn-font-heading",
 ])
 
-// A CSS file that holds this comment gets it replaced by
-// `@source inline("...")` listing every class of the style (atheneStyle in
-// vite-style-plugin.ts, and the demo app's style-loader.mjs). Tailwind does
+// A CSS file that holds this comment gets it replaced by styleMarkerCss:
+// `@source inline("...")` listing every class of the style, and the style's
+// `style-<style>:` variant (atheneStyle in vite-style-plugin.ts, and the demo
+// app's style-loader.mjs). Tailwind does
 // not extract candidates from .css files, so `@source` on the style sheets
 // does not reach the classes inside their @apply lists.
 export const STYLE_CLASSES_MARKER = "/* athene-style: classes */"
+
+/**
+ * The class that marks a page as built in `style`, put on `<html>` by the
+ * tests (src/internal/test.tsx) and the demo app's root layout. It turns on
+ * the `style-<style>:` variant that upstream's examples use (such as
+ * `style-lyra:rounded-none`).
+ */
+export function styleClassName(style: StyleName): string {
+  return `style-${style}`
+}
+
+/**
+ * What replaces STYLE_CLASSES_MARKER for `style`: `@source inline(...)` with
+ * every class of the style map, and the `style-<style>:` variant for this
+ * style only, so another style's classes in the same file stay inert. No
+ * Tailwind or shadcn sheet defines these variants: without this line every
+ * `style-<name>:` class compiles to nothing.
+ */
+export function styleMarkerCss(
+  style: StyleName,
+  styleMap: Record<string, string>
+): string {
+  const classes = new Set(
+    Object.values(styleMap).flatMap((value) => value.split(/\s+/))
+  )
+  classes.delete("")
+  const name = styleClassName(style)
+  return [
+    `@source inline("${[...classes].join(" ")}");`,
+    `@custom-variant ${name} (&:where(.${name} *));`,
+  ].join("\n")
+}
 
 /**
  * The two sheets a style's map is built from: upstream's, then ours (which

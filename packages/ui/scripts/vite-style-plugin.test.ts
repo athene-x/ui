@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
 
@@ -146,4 +147,68 @@ test("a transform that started before a sheet change leaves nothing in the cache
 
   const fresh = await transform.call({}, source, file)
   assert.match(fresh?.code ?? "", /"new"/)
+})
+
+// The page sheets' marker becomes the style's classes and the variant of
+// that style alone, in the tests (atheneStyle) and in the demo app
+// (apps/web/style-loader.mjs). Without the variant every `style-<name>:`
+// class compiles to nothing.
+const variantOf = (style: string) =>
+  `@custom-variant style-${style} (&:where(.style-${style} *));`
+
+test("atheneStyle replaces the marker with the classes and the style's own variant", async () => {
+  const plugin = atheneStyle({
+    style: "lyra",
+    loadMap: async () => ({ "cn-x": "rounded-none p-2" }),
+  })
+  const transform = plugin.transform as (
+    code: string,
+    id: string
+  ) => Promise<{ code: string } | null>
+  const code = (
+    await transform.call(
+      {},
+      `@import "x.css";\n${STYLE_CLASSES_MARKER}\n`,
+      sheet("src/internal/test.css")
+    )
+  )?.code
+  assert.ok(code?.includes('@source inline("rounded-none p-2");'), code)
+  assert.ok(code?.includes(variantOf("lyra")), code)
+  assert.doesNotMatch(code ?? "", /custom-variant style-nova/)
+})
+
+test("the demo app's style-loader replaces the marker with the style's own variant", async () => {
+  // A URL, not a literal path: the loader is plain JavaScript with no types.
+  const loaderUrl = new URL(
+    "../../../apps/web/style-loader.mjs",
+    import.meta.url
+  )
+  const { default: styleLoader } = (await import(loaderUrl.href)) as {
+    default: (this: unknown, source: string) => void
+  }
+  const result = await new Promise<string>((resolve, reject) => {
+    styleLoader.call(
+      {
+        resourcePath: "/app/src/app/globals.css",
+        getOptions: () => ({ style: "lyra" }),
+        addDependency: () => {},
+        fs: {
+          readFile: (
+            file: string,
+            done: (error: unknown, data?: string) => void
+          ) =>
+            readFile(file, "utf8").then(
+              (data) => done(null, data),
+              (error: unknown) => done(error)
+            ),
+        },
+        async: () => (error: unknown, out?: string) =>
+          error ? reject(error) : resolve(out ?? ""),
+      },
+      `@import "x.css";\n${STYLE_CLASSES_MARKER}\n`
+    )
+  })
+  assert.ok(result.includes(variantOf("lyra")), result.slice(0, 200))
+  assert.ok(result.includes("@source inline("))
+  assert.doesNotMatch(result, /custom-variant style-nova/)
 })

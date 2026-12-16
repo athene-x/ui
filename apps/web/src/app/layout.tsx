@@ -23,6 +23,10 @@ const fontMono = Geist_Mono({
 
 const direction: TextDirection = "ltr"
 
+// The style this build resolves (STYLE, set in next.config.ts): its class
+// turns on the `style-<style>:` variant that upstream's examples use.
+const styleClass = `style-${process.env.ATHENE_STYLE}`
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -33,7 +37,12 @@ export default function RootLayout({
       lang="en"
       dir={direction}
       suppressHydrationWarning
-      className={cn("font-sans antialiased", inter.variable, fontMono.variable)}
+      className={cn(
+        "font-sans antialiased",
+        styleClass,
+        inter.variable,
+        fontMono.variable
+      )}
     >
       <body>
         <DirectionProvider direction={direction}>

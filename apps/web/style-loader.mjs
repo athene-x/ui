@@ -2,10 +2,12 @@
 // does: the same transformStyle and style map that the tests' atheneStyle
 // plugin uses (packages/ui/scripts/vite-style-plugin.ts). On a .css file it
 // replaces the marker with `@source inline(...)` listing the style's classes,
-// since Tailwind reads no classes from the style sheets' @apply lists.
+// since Tailwind reads no classes from the style sheets' @apply lists, and
+// with the style's `style-<style>:` variant (styleMarkerCss).
 import {
   buildStyleMap,
   STYLE_CLASSES_MARKER,
+  styleMarkerCss,
   styleSheets,
   styleSource,
 } from "@athene-x/ui/scripts/style"
@@ -45,14 +47,6 @@ async function styleMap(loader, style) {
   return map
 }
 
-function styleClasses(map) {
-  const classes = new Set(
-    Object.values(map).flatMap((value) => value.split(/\s+/))
-  )
-  classes.delete("")
-  return [...classes].join(" ")
-}
-
 // A webpack loader receives its context (options, async callback) as `this`.
 export default function styleLoader(source) {
   // oxlint-disable-next-line no-this-in-exported-function
@@ -72,10 +66,9 @@ export default function styleLoader(source) {
             `${loader.resourcePath} must contain ${STYLE_CLASSES_MARKER}, which style-loader.mjs replaces with the style's classes`
           )
         }
-        return source.replace(
-          STYLE_CLASSES_MARKER,
-          `@source inline("${styleClasses(map)}");`
-        )
+        // A function, so a "$" in the classes is not a replacement pattern.
+        const css = styleMarkerCss(style, map)
+        return source.replace(STYLE_CLASSES_MARKER, () => css)
       }
       return styleSource(source, map)
     })

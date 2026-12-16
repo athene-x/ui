@@ -13,12 +13,17 @@ function styleFromEnv(): StyleName {
   return style as StyleName
 }
 
+const style = styleFromEnv()
+
 const styleLoader = {
   loader: "./style-loader.mjs",
-  options: { style: styleFromEnv() },
+  options: { style },
 }
 
 const nextConfig: NextConfig = {
+  // Inlined at build time: the root layout puts `style-<style>` on <html>,
+  // which turns on the variant style-loader.mjs emits for this style.
+  env: { ATHENE_STYLE: style },
   transpilePackages: ["@athene-x/ui"],
   turbopack: {
     rules: {
