@@ -58,15 +58,13 @@ async function shownPopup(name = "Choose a date") {
  */
 function serverRenderAndHydrate(ui: React.ReactElement) {
   const html = renderToString(ui)
-  const server = document.createElement("div")
-  server.innerHTML = html
   const container = document.createElement("div")
   container.innerHTML = html
   document.body.append(container)
   const onRecoverableError = vi.fn()
   const root = hydrateRoot(container, ui, { onRecoverableError })
   onTestFinished(() => root.unmount())
-  return { html, server, container, onRecoverableError }
+  return { html, container, onRecoverableError }
 }
 
 async function openPicker(trigger: HTMLElement) {
@@ -349,9 +347,9 @@ describe("with the console watched", () => {
     const single = serverRenderAndHydrate(
       <DatePicker name="due" defaultValue={new Date(2026, 11, 3)} />
     )
-    const serverValue = single.server.querySelector(
-      "[data-slot=date-picker-value]"
-    )
+    const serverValue = new DOMParser()
+      .parseFromString(single.html, "text/html")
+      .querySelector("[data-slot=date-picker-value]")
     expect(serverValue).not.toBeNull()
     expect(serverValue).toBeEmptyDOMElement()
     expect(single.html).not.toContain("Pick a date")

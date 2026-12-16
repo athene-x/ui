@@ -516,8 +516,9 @@ function DatePicker(props: DatePickerProps) {
           />
         </Button>
       )}
-      {/* On the server a local date is the server's, which a form sent before
-          hydration would submit: the inputs wait for the browser. */}
+      {/* On the server a local date is the server's zone's. The inputs wait
+          for the browser, so a form sent before hydration (or without
+          JavaScript) submits no date rather than the server's. */}
       {name && hydrated && value instanceof Date && isValidDate(value) && (
         <input
           type="hidden"
