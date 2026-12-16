@@ -20,6 +20,7 @@ import {
   slotReads,
   upstreamNames,
 } from "./own.ts"
+import { CLI_NAMES } from "./style.ts"
 
 const packageDir = path.resolve(import.meta.dirname, "..")
 
@@ -663,5 +664,56 @@ test("every own component has tests and examples", async () => {
       existsSync(path.join(packageDir, file))
     ),
     []
+  )
+})
+
+/**
+ * The `cn-*` names a file writes more than once, as `file: name ×count`.
+ * shadcn's style transform resolves a name only at its first place in a file
+ * and empties every later one without an error, and a copy in a comment
+ * fails the build. The CLI's own names are left alone, so they may repeat.
+ */
+function repeatedStyleNames(
+  files: readonly { file: string; source: string }[]
+): string[] {
+  return files.flatMap(({ file, source }) => {
+    const counts = new Map<string, number>()
+    for (const [name] of source.matchAll(
+      /(?<![\w-])cn-[a-z0-9]+(?:-[a-z0-9]+)*/g
+    )) {
+      if (!CLI_NAMES.has(name)) counts.set(name, (counts.get(name) ?? 0) + 1)
+    }
+    return [...counts]
+      .filter(([, count]) => count > 1)
+      .map(([name, count]) => `${file}: ${name} ×${count}`)
+  })
+}
+
+test("repeatedStyleNames reports a cn- name written twice, in code or a comment", () => {
+  assert.deepEqual(
+    repeatedStyleNames([
+      {
+        file: "src/components/a.tsx",
+        source: [
+          'const corner = cva("cn-a-bar")',
+          'const frame = cva("cn-a-bar cn-a")',
+          "// cn-a is the frame",
+          '<svg className="cn-rtl-flip" /><svg className="cn-rtl-flip" />',
+          '<div className="cn-a-bar-text" />',
+        ].join("\n"),
+      },
+      { file: "src/components/b.tsx", source: 'cva("cn-b") // cn-b-x' },
+    ]),
+    ["src/components/a.tsx: cn-a-bar ×2", "src/components/a.tsx: cn-a ×2"]
+  )
+})
+
+test("our own code writes each cn- name once per file", async () => {
+  const files = (await ownSources()).flatMap(({ parts }) => parts)
+  assert.ok(files.some(({ file }) => file === "src/components/gantt.tsx"))
+  assert.deepEqual(
+    repeatedStyleNames(files),
+    [],
+    "the style transform resolves only the first and empties the rest, silently"
   )
 })

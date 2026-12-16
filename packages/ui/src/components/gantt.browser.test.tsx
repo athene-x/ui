@@ -1,13 +1,17 @@
 import { waitFor } from "@testing-library/dom"
+import { useState } from "react"
 import { expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 
 import {
   Gantt,
   GanttBar,
+  GanttList,
   GanttMarker,
   GanttRow,
   GanttTimeline,
+  GanttTodayButton,
+  GanttToolbar,
 } from "@athene-x/ui/components/gantt"
 import { TooltipProvider } from "@athene-x/ui/components/tooltip"
 
@@ -16,9 +20,11 @@ import { box, render } from "../internal/test"
 // The main behaviour of the timeline: bars sit on their days, overlapping
 // bars stack into lanes, screen readers hear each bar's dates and clipped
 // edges, a bar with onClick is a button reached with Tab, and bars and
-// markers show their tooltips on hover and focus. Edge cases
-// were cut with the owner's scope (recipe section I). Every Gantt passes
-// today={null}, so nothing scrolls the timeline while it is measured.
+// markers show their tooltips on hover and focus, the list stays pinned and
+// jumps to a row's bars, and the timeline opens on today. Edge cases were
+// cut with the owner's scope (recipe section I). Every Gantt but the one
+// that tests the today line passes today={null}, so nothing scrolls the
+// timeline while it is measured.
 
 const dec = (day: number) => new Date(2026, 11, day)
 
@@ -71,6 +77,28 @@ function dateText(date: Date, locale = "en") {
     month: "short",
     year: "numeric",
   }).format(date)
+}
+
+function inView(root: HTMLElement, element: Element) {
+  const area = box(root)
+  const target = box(element)
+  return target.left >= area.left && target.right <= area.right
+}
+
+// Jumps and the today button scroll smoothly unless motion is reduced.
+const scrolled = { timeout: 3000 }
+
+// Waits until the timeline stops scrolling: the same scrollLeft on two
+// polls in a row. A check made while a smooth scroll is still on its way
+// would pass on any position the scroll goes through.
+async function scrollStops(root: HTMLElement) {
+  let last = Number.NaN
+  await waitFor(() => {
+    const now = root.scrollLeft
+    const same = now === last
+    last = now
+    expect(same).toBe(true)
+  }, scrolled)
 }
 
 function tooltips() {
@@ -353,6 +381,244 @@ test("a bar's and a marker's tooltip opens on hover and on focus, and a bar with
     expect(onClick).toHaveBeenCalledOnce()
     build.blur()
     await waitFor(() => expect(tooltips()).toHaveLength(0))
+
+    expect(errors).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    errors.mockRestore()
+    warn.mockRestore()
+  }
+})
+
+function ListedGantt({ onOpen }: { onOpen: () => void }) {
+  const [collapsed, setCollapsed] = useState(false)
+  return (
+    <div className="flex w-[48rem] flex-col gap-2">
+      <button type="button" onClick={() => setCollapsed((value) => !value)}>
+        {collapsed ? "Show list" : "Hide list"}
+      </button>
+      <Gantt
+        start={dec(1)}
+        end={new Date(2027, 0, 15)}
+        locale="en"
+        today={null}
+        listCollapsed={collapsed}
+      >
+        <GanttList
+          title="Tasks"
+          columns={[
+            { id: "owner", title: "Owner", width: "6rem" },
+            { id: "status", title: "Status" },
+          ]}
+        />
+        <GanttTimeline>
+          <GanttRow
+            id="kickoff"
+            label="Kick-off"
+            cells={{ owner: "Mali", status: "Done" }}
+          >
+            <GanttBar
+              id="kickoff"
+              start={dec(1)}
+              end={dec(2)}
+              label="Kick-off"
+            />
+          </GanttRow>
+          <GanttRow
+            id="design"
+            label="Design"
+            cells={{ owner: "Somchai", status: "Open" }}
+          >
+            <GanttBar
+              id="design"
+              start={dec(5)}
+              end={dec(8)}
+              label="Design"
+              onClick={onOpen}
+            />
+          </GanttRow>
+          <GanttRow id="launch" label="Launch" cells={{ owner: "Preeya" }}>
+            <GanttBar
+              id="launch"
+              start={dec(28)}
+              end={dec(30)}
+              label="Launch"
+            />
+            <GanttBar id="prep" start={dec(25)} end={dec(26)} label="Prep" />
+          </GanttRow>
+          <GanttRow id="next" label="Next year">
+            <GanttBar
+              id="next"
+              start={new Date(2027, 1, 1)}
+              end={new Date(2027, 1, 2)}
+              label="Next year"
+            />
+          </GanttRow>
+        </GanttTimeline>
+      </Gantt>
+    </div>
+  )
+}
+
+test("the list stays pinned while the timeline scrolls, a row's label scrolls to its first bar, and hiding the list takes its labels out of the Tab order", async () => {
+  const errors = vi.spyOn(console, "error")
+  const warn = vi.spyOn(console, "warn")
+  try {
+    const { canvas, container } = await render(
+      <ListedGantt onOpen={() => {}} />
+    )
+    const root = canvas.getByRole("region", { name: "Timeline" })
+
+    // The list: the label column (16rem) and each column at its width.
+    const titles = slot(container, "gantt-column-title")
+    expect(titles.map((title) => title.textContent)).toEqual([
+      "Owner",
+      "Status",
+    ])
+    expect(box(titles[0]!).width).toBe(96)
+    expect(box(titles[1]!).width).toBe(128)
+    const corner = slot(container, "gantt-corner")[0]!
+    expect(box(corner).width).toBe(256 + 96 + 128)
+    const kickoff = item(container, /^Kick-off,/).querySelector(
+      "[data-slot=gantt-bar]"
+    )!
+    expect(box(kickoff).left).toBeGreaterThanOrEqual(box(corner).right - 1)
+
+    // Scrolling the timeline moves the bars, not the labels and cells.
+    const label = slot(container, "gantt-row-label")[0]!
+    const cell = slot(label, "gantt-row-cell")[1]!
+    expect(cell).toHaveTextContent("Done")
+    const labelLeft = box(label).left
+    const cellLeft = box(cell).left
+    const barLeft = box(kickoff).left
+    root.scrollLeft = 400
+    await waitFor(() => expect(box(kickoff).left).toBeCloseTo(barLeft - 400, 0))
+    expect(box(label).left).toBe(labelLeft)
+    expect(box(cell).left).toBe(cellLeft)
+
+    // A row's label scrolls to its first bar (Prep, before Launch), which
+    // lands just after the list rather than under it.
+    const prep = item(container, /^Prep,/).querySelector(
+      "[data-slot=gantt-bar]"
+    )!
+    expect(inView(root, prep)).toBe(false)
+    await userEvent.click(canvas.getByRole("button", { name: "Launch" }))
+    await waitFor(() => expect(inView(root, prep)).toBe(true), scrolled)
+    await scrollStops(root)
+    expect(inView(root, prep)).toBe(true)
+    expect(Math.abs(box(prep).left - box(label).right)).toBeLessThanOrEqual(1)
+
+    // By keyboard too: Kick-off's bar is on the first day.
+    canvas.getByRole("button", { name: "Kick-off" }).focus()
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(root.scrollLeft).toBe(0), scrolled)
+
+    // A row with no bar in the range keeps its name but is no button.
+    expect(canvas.queryByRole("button", { name: "Next year" })).toBeNull()
+    expect(item(container, "Next year")).toBeVisible()
+
+    // Hiding the list slides it shut and hides its labels.
+    const openLeft = box(kickoff).left
+    await userEvent.click(canvas.getByRole("button", { name: "Hide list" }))
+    expect(root).toHaveAttribute("data-list-collapsed")
+    await waitFor(() => expect(box(label).width).toBe(0))
+    await waitFor(() =>
+      expect(getComputedStyle(label).visibility).toBe("hidden")
+    )
+    expect(box(kickoff).left).toBeLessThan(openLeft)
+
+    // Tab from the timeline skips the hidden labels for the clickable bar.
+    root.focus()
+    await userEvent.tab()
+    expect(
+      canvas.getByRole("button", {
+        name: `Design, ${rangeText(dec(5), dec(8))}`,
+      })
+    ).toHaveFocus()
+
+    // Showing it again brings the bars back and the labels into the order.
+    await userEvent.click(canvas.getByRole("button", { name: "Show list" }))
+    expect(root).not.toHaveAttribute("data-list-collapsed")
+    await waitFor(() => expect(box(kickoff).left).toBe(openLeft))
+    root.focus()
+    await userEvent.tab()
+    expect(canvas.getByRole("button", { name: "Kick-off" })).toHaveFocus()
+
+    expect(errors).not.toHaveBeenCalled()
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    errors.mockRestore()
+    warn.mockRestore()
+  }
+})
+
+test("the timeline opens on today, the today button scrolls back to it, and is disabled when today is outside the range", async () => {
+  const errors = vi.spyOn(console, "error")
+  const warn = vi.spyOn(console, "warn")
+  try {
+    const { canvas } = await render(
+      <>
+        <div className="w-96">
+          <Gantt start={dec(1)} end={dec(31)} locale="en" today={dec(24)}>
+            <GanttToolbar>
+              <GanttTodayButton />
+            </GanttToolbar>
+            <GanttTimeline>
+              <GanttRow id="release" label="Release">
+                <GanttBar
+                  id="release"
+                  start={dec(22)}
+                  end={dec(26)}
+                  label="Release"
+                />
+              </GanttRow>
+            </GanttTimeline>
+          </Gantt>
+        </div>
+        <Gantt
+          start={dec(1)}
+          end={dec(14)}
+          locale="en"
+          today={dec(30)}
+          label="Next sprint"
+        >
+          <GanttToolbar>
+            <GanttTodayButton>วันนี้</GanttTodayButton>
+          </GanttToolbar>
+          <GanttTimeline>
+            <GanttRow id="design" label="Design">
+              <GanttBar
+                id="design"
+                start={dec(2)}
+                end={dec(3)}
+                label="Design"
+              />
+            </GanttRow>
+          </GanttTimeline>
+        </Gantt>
+      </>
+    )
+    const root = canvas.getByRole("region", { name: "Timeline" })
+    const line = canvas.getByRole("separator", { name: "Today" })
+
+    // It opens scrolled to the today line.
+    await waitFor(() => expect(root.scrollLeft).toBeGreaterThan(0))
+    expect(inView(root, line)).toBe(true)
+
+    // Scrolled away, the button brings the line back into view.
+    root.scrollLeft = 0
+    await waitFor(() => expect(inView(root, line)).toBe(false))
+    const today = canvas.getByRole("button", { name: "Today" })
+    expect(today).toBeEnabled()
+    await userEvent.click(today)
+    await waitFor(() => expect(inView(root, line)).toBe(true), scrolled)
+    await scrollStops(root)
+    expect(inView(root, line)).toBe(true)
+
+    // Today is after the second timeline, so its button is disabled and
+    // there is no line to scroll to.
+    expect(canvas.getByRole("button", { name: "วันนี้" })).toBeDisabled()
+    expect(canvas.getAllByRole("separator", { name: "Today" })).toEqual([line])
 
     expect(errors).not.toHaveBeenCalled()
     expect(warn).not.toHaveBeenCalled()

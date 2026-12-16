@@ -2,13 +2,17 @@
 
 import { useState } from "react"
 
+import { Button } from "@athene-x/ui/components/button"
 import {
   Gantt,
   GanttBar,
   GanttBaseline,
+  GanttList,
   GanttMarker,
   GanttRow,
   GanttTimeline,
+  GanttTodayButton,
+  GanttToolbar,
   type GanttVariant,
 } from "@athene-x/ui/components/gantt"
 
@@ -237,6 +241,115 @@ export function Markers() {
           <strong>Beta</strong> and store review
         </GanttMarker>
         <GanttMarker id="freeze" date={dec(9)} label="Code freeze" />
+        {tasks.map((task) => (
+          <GanttRow key={task.id} id={task.id} label={task.title}>
+            <GanttBar
+              id={task.id}
+              start={task.start}
+              end={task.end}
+              label={task.title}
+            >
+              {task.title}
+            </GanttBar>
+          </GanttRow>
+        ))}
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+const owned = [
+  { ...tasks[0]!, owner: "Mali", status: "Done" },
+  { ...tasks[1]!, owner: "Somchai", status: "In progress" },
+  { ...tasks[2]!, owner: "Unassigned", status: "Open" },
+]
+
+export function WithList() {
+  return (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttList
+        title="Tasks"
+        columns={[
+          { id: "owner", title: "Owner", width: "6rem" },
+          { id: "status", title: "Status" },
+        ]}
+      />
+      <GanttTimeline>
+        {owned.map((task) => (
+          <GanttRow
+            key={task.id}
+            id={task.id}
+            label={task.title}
+            cells={{ owner: task.owner, status: task.status }}
+          >
+            <GanttBar
+              id={task.id}
+              start={task.start}
+              end={task.end}
+              label={task.title}
+            >
+              {task.title}
+            </GanttBar>
+          </GanttRow>
+        ))}
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function WithToolbar() {
+  const [collapsed, setCollapsed] = useState(false)
+
+  return (
+    <Gantt
+      start={dec(1)}
+      end={dec(31)}
+      locale="en"
+      today={dec(10)}
+      listCollapsed={collapsed}
+    >
+      <GanttToolbar>
+        <GanttTodayButton />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setCollapsed((value) => !value)}
+        >
+          {collapsed ? "Show list" : "Hide list"}
+        </Button>
+      </GanttToolbar>
+      <GanttList title="Tasks" />
+      <GanttTimeline>
+        {[
+          ...tasks,
+          { id: "launch", title: "Launch", start: dec(21), end: dec(23) },
+        ].map((task) => (
+          <GanttRow key={task.id} id={task.id} label={task.title}>
+            <GanttBar
+              id={task.id}
+              start={task.start}
+              end={task.end}
+              label={task.title}
+            >
+              {task.title}
+            </GanttBar>
+          </GanttRow>
+        ))}
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function TodayOutOfRange() {
+  return (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={dec(30)}>
+      <GanttToolbar>
+        <GanttTodayButton />
+        <p className="text-sm text-muted-foreground">
+          Today is after this range
+        </p>
+      </GanttToolbar>
+      <GanttTimeline>
         {tasks.map((task) => (
           <GanttRow key={task.id} id={task.id} label={task.title}>
             <GanttBar
