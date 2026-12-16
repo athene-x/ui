@@ -1,6 +1,12 @@
+"use client"
+
+import { useState } from "react"
+
 import {
   Gantt,
   GanttBar,
+  GanttBaseline,
+  GanttMarker,
   GanttRow,
   GanttTimeline,
   type GanttVariant,
@@ -151,6 +157,98 @@ export function Progress() {
             Build
           </GanttBar>
         </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function ClickableBars() {
+  const [selected, setSelected] = useState("none")
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+        <GanttTimeline>
+          {tasks.map((task) => (
+            <GanttRow key={task.id} id={task.id} label={task.title}>
+              <GanttBar
+                id={task.id}
+                start={task.start}
+                end={task.end}
+                label={task.title}
+                tooltip={`${task.title}, open the details`}
+                onClick={() => setSelected(task.title)}
+              >
+                {task.title}
+              </GanttBar>
+            </GanttRow>
+          ))}
+        </GanttTimeline>
+      </Gantt>
+      <p className="text-sm text-muted-foreground">Selected: {selected}</p>
+    </div>
+  )
+}
+
+export function Baseline() {
+  return (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttTimeline>
+        <GanttRow id="late" label="Late task">
+          <GanttBar id="late" start={dec(4)} end={dec(9)} label="Late task">
+            Late task
+          </GanttBar>
+          <GanttBaseline start={dec(3)} end={dec(6)} />
+        </GanttRow>
+        <GanttRow id="planned" label="Not started">
+          <GanttBaseline start={dec(8)} end={dec(10)} variant="brand" />
+        </GanttRow>
+        <GanttRow id="team" label="Team">
+          <GanttBar id="alpha" start={dec(2)} end={dec(5)} label="Alpha">
+            Alpha
+          </GanttBar>
+          <GanttBar
+            id="beta"
+            start={dec(4)}
+            end={dec(8)}
+            label="Beta"
+            variant="brand"
+          >
+            Beta
+          </GanttBar>
+          <GanttBaseline
+            start={dec(4)}
+            end={dec(6)}
+            variant="brand"
+            appearance="frame"
+            barId="beta"
+          />
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function Markers() {
+  return (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttTimeline>
+        <GanttMarker id="beta" date={dec(5)} label="Beta" variant="warning">
+          <strong>Beta</strong> and store review
+        </GanttMarker>
+        <GanttMarker id="freeze" date={dec(9)} label="Code freeze" />
+        {tasks.map((task) => (
+          <GanttRow key={task.id} id={task.id} label={task.title}>
+            <GanttBar
+              id={task.id}
+              start={task.start}
+              end={task.end}
+              label={task.title}
+            >
+              {task.title}
+            </GanttBar>
+          </GanttRow>
+        ))}
       </GanttTimeline>
     </Gantt>
   )

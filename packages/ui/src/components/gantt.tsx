@@ -16,6 +16,11 @@ import {
 } from "react"
 import type * as React from "react"
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@athene-x/ui/components/tooltip"
 import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import {
   assignLanes,
@@ -436,11 +441,28 @@ function Gantt({
   )
 }
 
-function GanttHeader() {
-  const { range, days, scale, locale, hasList, header, showWeekdays } =
+/** The grid column of each marker inside the range, keeping its props. */
+function placeMarkers(
+  markers: React.ReactElement<GanttMarkerProps>[],
+  range: GanttRange,
+  first: number
+) {
+  return markers.flatMap((marker) => {
+    const span = spanOf(range, { start: marker.props.date })
+    return span ? [{ marker, column: span.columnStart + first - 1 }] : []
+  })
+}
+
+function GanttHeader({
+  markers,
+}: {
+  markers: React.ReactElement<GanttMarkerProps>[]
+}) {
+  const { range, days, scale, locale, hasList, labels, header, showWeekdays } =
     useGantt("GanttTimeline")
   const [periods, units] = headerRows(range, scale, locale, header)
   const first = firstDayColumn(hasList)
+  const placed = days > 0 ? placeMarkers(markers, range, first) : []
 
   return (
     <div
@@ -448,7 +470,7 @@ function GanttHeader() {
       className="sticky top-0 z-20 grid w-max min-w-full border-b bg-card text-xs text-muted-foreground"
       style={{
         gridTemplateColumns: "var(--gantt-columns)",
-        gridTemplateRows: "repeat(2, minmax(1.5rem, auto))",
+        gridTemplateRows: `repeat(2, minmax(1.5rem, auto))${placed.length > 0 ? " 1.25rem" : ""}`,
       }}
     >
       {days > 0 &&
@@ -506,11 +528,69 @@ function GanttHeader() {
             {cell.label}
           </div>
         ))}
+      {placed.length > 0 && (
+        <ul
+          data-slot="gantt-markers"
+          aria-label={labels.markersLabel}
+          className="contents"
+        >
+          {placed.map(({ marker, column }) => (
+            <GanttMarkerButton
+              key={marker.props.id}
+              column={column}
+              {...marker.props}
+            />
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
 
-function GanttBackdrop() {
+function GanttMarkerButton({
+  column,
+  date,
+  label,
+  variant = "neutral",
+  className,
+  style,
+  children,
+}: GanttMarkerProps & { column: number }) {
+  const { locale } = useGantt("GanttMarker")
+
+  return (
+    <li
+      data-slot="gantt-marker-item"
+      className="grid border-t"
+      style={{ gridColumn: column, gridRow: 3 }}
+    >
+      <Tooltip>
+        <TooltipTrigger
+          data-slot="gantt-marker"
+          aria-label={`${label}, ${formatDateRange(date, undefined, locale)}`}
+          className={cn(
+            "flex size-5 items-center justify-center place-self-center rounded-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+            ganttColorVariants({ target: "marker", variant }),
+            className
+          )}
+          style={style}
+        >
+          <span
+            aria-hidden="true"
+            className="size-2.5 rotate-45 rounded-[2px] bg-(--gantt-marker)"
+          />
+        </TooltipTrigger>
+        <TooltipContent>{children ?? label}</TooltipContent>
+      </Tooltip>
+    </li>
+  )
+}
+
+function GanttBackdrop({
+  markers,
+}: {
+  markers: React.ReactElement<GanttMarkerProps>[]
+}) {
   const { range, days, scale, today, hasList, labels, header } =
     useGantt("GanttTimeline")
   const first = firstDayColumn(hasList)
@@ -541,6 +621,21 @@ function GanttBackdrop() {
               }}
             />
           ))}
+      {days > 0 &&
+        placeMarkers(markers, range, first).map(({ marker, column }) => (
+          <div
+            key={marker.props.id}
+            data-slot="gantt-marker-line"
+            className={cn(
+              "w-0 justify-self-center border-s-2 border-dashed border-(--gantt-marker) opacity-60",
+              ganttColorVariants({
+                target: "marker",
+                variant: marker.props.variant ?? "neutral",
+              })
+            )}
+            style={{ ...marker.props.style, gridColumn: column, gridRow: 1 }}
+          />
+        ))}
       {todaySpan && days > 0 && (
         <hr
           data-slot="gantt-today"
@@ -558,11 +653,24 @@ type GanttTimelineProps = Omit<React.ComponentProps<"div">, "className"> & {
   className?: string
 }
 
-/** The header and the rows. Put `GanttRow`s inside. */
+/**
+ * The header and the rows. Put `GanttRow`s inside, and any `GanttMarker`s.
+ */
 function GanttTimeline({ className, children, ...props }: GanttTimelineProps) {
   const { days, labels } = useGantt("GanttTimeline")
+  const parts = flatten(children)
+  const markers = parts.filter(
+    (child): child is React.ReactElement<GanttMarkerProps> =>
+      isValidElement(child) && child.type === GanttMarker
+  )
+  const rows =
+    markers.length > 0
+      ? parts.filter(
+          (child) => !(isValidElement(child) && child.type === GanttMarker)
+        )
+      : children
   // toArray drops null and false, so `{loading ? null : rows}` counts as empty.
-  const empty = days === 0 || Children.toArray(children).length === 0
+  const empty = days === 0 || Children.toArray(rows).length === 0
 
   return (
     <div
@@ -570,7 +678,7 @@ function GanttTimeline({ className, children, ...props }: GanttTimelineProps) {
       {...props}
       className={cn("w-max min-w-full", className)}
     >
-      <GanttHeader />
+      <GanttHeader markers={markers} />
       {empty ? (
         <p
           data-slot="gantt-empty"
@@ -580,9 +688,9 @@ function GanttTimeline({ className, children, ...props }: GanttTimelineProps) {
         </p>
       ) : (
         <div className="relative">
-          <GanttBackdrop />
+          <GanttBackdrop markers={markers} />
           <ul data-slot="gantt-rows" className="relative">
-            {children}
+            {rows}
           </ul>
         </div>
       )}
@@ -620,9 +728,17 @@ function GanttRow({
 }: GanttRowProps) {
   const { range, minBarDays } = useGantt("GanttRow")
   const name = textLabel ?? (typeof label === "string" ? label : undefined)
-  const bars = flatten(children).filter(
+  const parts = flatten(children)
+  const bars = parts.filter(
     (child): child is React.ReactElement<GanttBarProps> =>
       isValidElement(child) && child.type === GanttBar
+  )
+  // A plan drawn as a line gets its own track under the bars.
+  const hasBaseline = parts.some(
+    (child) =>
+      isValidElement<GanttBaselineProps>(child) &&
+      child.type === GanttBaseline &&
+      child.props.appearance !== "frame"
   )
   const lanes = assignLanes(
     bars
@@ -648,7 +764,7 @@ function GanttRow({
         )}
         style={{
           gridTemplateColumns: "var(--gantt-columns)",
-          gridTemplateRows: `repeat(${laneCount}, var(--gantt-lane))`,
+          gridTemplateRows: `repeat(${laneCount}, var(--gantt-lane))${hasBaseline ? " var(--gantt-baseline-track)" : ""}`,
           ...style,
         }}
       >
@@ -665,11 +781,21 @@ function GanttRow({
   )
 }
 
+// A bar's corner, as the style sets it, shared by the bar and a frame
+// baseline, which outlines the bar it sits behind. The style transform
+// resolves a style name only at its first place in a file and empties the
+// rest, so the name is written once, here, alone in a variant.
+const ganttCornerVariants = cva("", {
+  variants: {
+    rounded: { true: "cn-gantt-bar", false: "" },
+  },
+})
+
 // Padding shrinks with the bar (a percentage of its slot), so short bars in
 // the quarter and year scales keep their true length instead of all growing
 // to the padding's width.
 const ganttBarVariants = cva(
-  "cn-gantt-bar relative isolate flex h-8 w-full min-w-(--gantt-bar-min) scroll-mt-16 items-center gap-1 overflow-hidden bg-(--gantt-bar)/14 px-[clamp(0px,25%,--spacing(2))] text-start font-medium text-[color:color-mix(in_oklab,var(--gantt-bar)_70%,var(--foreground))] outline-none",
+  "relative isolate flex h-8 w-full min-w-(--gantt-bar-min) scroll-mt-16 items-center gap-1 overflow-hidden bg-(--gantt-bar)/14 px-[clamp(0px,25%,--spacing(2))] text-start font-medium text-[color:color-mix(in_oklab,var(--gantt-bar)_70%,var(--foreground))] outline-none",
   {
     variants: {
       clippedStart: { true: "rounded-s-none ps-1", false: "" },
@@ -701,6 +827,11 @@ type GanttBarProps = Omit<
   progress?: number
   /** Makes the bar a button, such as to open its details. */
   onClick?: () => void
+  /**
+   * Shown in a tooltip on hover, and on focus when the bar is a button, such
+   * as the full name and dates of a bar too short for its text.
+   */
+  tooltip?: React.ReactNode
 }
 
 function GanttBar({
@@ -711,6 +842,7 @@ function GanttBar({
   variant = "neutral",
   progress,
   onClick,
+  tooltip,
   className,
   children,
   ...props
@@ -763,6 +895,7 @@ function GanttBar({
   ])
 
   const barClassName = cn(
+    ganttCornerVariants({ rounded: true }),
     ganttBarVariants({
       clippedStart: span.clippedStart,
       clippedEnd: span.clippedEnd,
@@ -820,6 +953,23 @@ function GanttBar({
     </>
   )
 
+  const bar = onClick ? (
+    <button
+      type="button"
+      data-slot="gantt-bar"
+      {...(props as React.ComponentProps<"button">)}
+      onClick={onClick}
+      className={barClassName}
+    >
+      {content}
+    </button>
+  ) : (
+    <div data-slot="gantt-bar" {...props} className={barClassName}>
+      {content}
+    </div>
+  )
+  const hasTooltip = tooltip != null && tooltip !== false && tooltip !== ""
+
   return (
     <li
       data-slot="gantt-bar-item"
@@ -829,28 +979,170 @@ function GanttBar({
         gridRow: (lane ?? 0) + 1,
       }}
     >
-      {onClick ? (
-        <button
-          type="button"
-          data-slot="gantt-bar"
-          {...(props as React.ComponentProps<"button">)}
-          onClick={onClick}
-          className={barClassName}
-        >
-          {content}
-        </button>
+      {hasTooltip ? (
+        <Tooltip>
+          <TooltipTrigger render={bar} />
+          <TooltipContent>{tooltip}</TooltipContent>
+        </Tooltip>
       ) : (
-        <div data-slot="gantt-bar" {...props} className={barClassName}>
-          {content}
-        </div>
+        bar
       )}
     </li>
   )
 }
 
-export { Gantt, GanttBar, GanttRow, GanttTimeline }
+const ganttBaselineVariants = cva("", {
+  variants: {
+    appearance: {
+      line: "relative h-2 w-full min-w-1 border-x-2 border-(--gantt-baseline)/60 before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:border-t-2 before:border-dashed before:border-(--gantt-baseline)/60",
+      frame:
+        "h-8 w-full min-w-(--gantt-bar-min) border-2 border-dashed border-(--gantt-baseline)/45",
+    },
+    clippedStart: { true: "rounded-s-none border-s-0", false: "" },
+    clippedEnd: { true: "rounded-e-none border-e-0", false: "" },
+  },
+})
+
+const ganttBaselineItemVariants = cva("min-w-0", {
+  variants: {
+    appearance: { line: "", frame: "self-center py-0.5" },
+  },
+})
+
+type GanttBaselineProps = {
+  className?: string
+  style?: React.CSSProperties
+  /** First planned day, inclusive. */
+  start: Date
+  /** Last planned day, inclusive. Leave it out for a one-day plan. */
+  end?: Date
+  /** Read before the dates, the Gantt's `baselineLabel` by default. */
+  label?: string
+  /**
+   * Colour. For another colour, set the `--gantt-baseline` variable through
+   * `style`.
+   */
+  variant?: GanttVariant
+  /**
+   * `line` draws the plan in its own track under the bars. `frame` draws it
+   * as a dashed outline behind a bar, in that bar's lane.
+   */
+  appearance?: "line" | "frame"
+  /**
+   * The `id` of the `GanttBar` this is the plan of. A frame goes in that
+   * bar's lane, the first lane without it.
+   */
+  barId?: string
+}
+
+/**
+ * The planned dates of a row, as a thin line under its bars, so they can be
+ * compared with the actual dates. Put it inside a `GanttRow`.
+ */
+function GanttBaseline({
+  start,
+  end,
+  label,
+  variant = "neutral",
+  appearance = "line",
+  barId,
+  className,
+  style,
+}: GanttBaselineProps) {
+  const { range, hasList, locale, labels } = useGantt("GanttBaseline")
+  const row = useContext(RowContext)
+  if (!row) throw new Error("GanttBaseline must be used inside <GanttRow>.")
+  if (!isValid(start) || (end && !isValid(end))) {
+    warnOnce(
+      "GanttBaseline: an invalid date was passed, so it isn't shown. Check the data passed to start and end."
+    )
+  }
+  const span = spanOf(range, { start, end })
+  if (!span) return null
+  const offset = firstDayColumn(hasList) - 1
+  const name = joinName([
+    label ?? labels.baselineLabel,
+    formatDateRange(start, end, locale),
+    span.clippedStart && labels.continuesBeforeLabel,
+    span.clippedEnd && labels.continuesAfterLabel,
+  ])
+
+  const frame = appearance === "frame"
+  const barLane = barId === undefined ? undefined : row.lanes.get(barId)
+  if (barId !== undefined && barLane === undefined) {
+    warnOnce(
+      `GanttBaseline: no GanttBar in this row has the id "${barId}", so the plan goes in the first lane.`
+    )
+  }
+  const lane = barLane ?? 0
+
+  return (
+    <li
+      data-slot="gantt-baseline-item"
+      className={ganttBaselineItemVariants({ appearance })}
+      style={{
+        gridColumn: `${span.columnStart + offset} / ${span.columnEnd + offset}`,
+        gridRow: frame ? lane + 1 : row.laneCount + 1,
+      }}
+    >
+      <div
+        data-slot="gantt-baseline"
+        data-appearance={appearance}
+        className={cn(
+          ganttCornerVariants({ rounded: frame }),
+          ganttBaselineVariants({
+            appearance,
+            clippedStart: span.clippedStart,
+            clippedEnd: span.clippedEnd,
+          }),
+          ganttColorVariants({ target: "baseline", variant }),
+          className
+        )}
+        style={style}
+      />
+      <span data-slot="gantt-baseline-name" className="sr-only">
+        {name}
+      </span>
+    </li>
+  )
+}
+
+type GanttMarkerProps = {
+  className?: string
+  style?: React.CSSProperties
+  /** Unique within the Gantt. */
+  id: string
+  /** The day it marks. */
+  date: Date
+  /** Names the marker; its date is added to it. Shown when there are no children. */
+  label: string
+  /**
+   * Colour. For another colour, set the `--gantt-marker` variable through
+   * `style`.
+   */
+  variant?: GanttVariant
+  /** Shown in a tooltip on hover and focus, such as the milestones that day. */
+  children?: React.ReactNode
+}
+
+/**
+ * A dated line across all rows, such as a milestone or a release, with a
+ * button in the header that shows its details. Put it inside `GanttTimeline`.
+ */
+function GanttMarker(props: GanttMarkerProps) {
+  if (!isValid(props.date)) {
+    warnOnce(
+      `GanttMarker: "${props.id}" has an invalid date, so it isn't shown.`
+    )
+  }
+  return null
+}
+
+export { Gantt, GanttBar, GanttBaseline, GanttMarker, GanttRow, GanttTimeline }
 export type {
   GanttBarProps,
+  GanttBaselineProps,
+  GanttMarkerProps,
   GanttProps,
   GanttRowProps,
   GanttTimelineProps,
