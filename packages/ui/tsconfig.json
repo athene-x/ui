@@ -10,5 +10,5 @@
     }
   },
   "include": ["."],
-  "exclude": ["node_modules", "dist", "upstream", "legacy"]
+  "exclude": ["node_modules", "dist", "upstream"]
 }

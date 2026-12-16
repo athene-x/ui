@@ -3,8 +3,8 @@ import { test } from "node:test"
 
 import { formatFileSize } from "../src/lib/file-size.ts"
 
-// The strings are what `Intl` gives for en, checked against the legacy
-// `defaultFormatSize` that this function replaces.
+// The strings are what `Intl` gives for en, checked against the old
+// `defaultFormatSize` (FileUpload before the rebuild) that this function replaces.
 test("formatFileSize writes bytes in full and larger sizes in short units", () => {
   assert.equal(formatFileSize(0), "0 bytes")
   assert.equal(formatFileSize(1), "1 byte")

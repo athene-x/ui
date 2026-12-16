@@ -102,31 +102,6 @@ test("parkPointer waits for transitions", async () => {
   expect(colour()).toBe(resting)
 })
 
-/**
- * Tailwind must not scan legacy/ or upstream/: a class only the old code uses
- * would be generated and could hide a missing style class. The class is
- * assembled at runtime so that this file does not spell it out for Tailwind.
- */
-test("legacy classes are not generated", async () => {
-  const { container } = await render(
-    <div
-      data-testid="legacy-probe"
-      className={["border-(length:", "--control-border-width)"].join("")}
-      style={
-        {
-          "--control-border-width": "7px",
-          borderStyle: "solid",
-        } as React.CSSProperties
-      }
-    />
-  )
-  const probe = container.querySelector<HTMLElement>(
-    "[data-testid=legacy-probe]"
-  )
-  if (!probe) throw new Error("probe not rendered")
-  expect(getComputedStyle(probe).borderTopWidth).not.toBe("7px")
-})
-
 /** The first of a pair: a test in dark mode. */
 test("dark mode is on in a dark test", async () => {
   await render(<p>Dark</p>, { theme: "dark" })

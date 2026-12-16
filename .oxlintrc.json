@@ -25,8 +25,7 @@
     "**/coverage/**",
     "packages/ui/.smoke/**",
     "**/next-env.d.ts",
-    "packages/ui/upstream/**",
-    "packages/ui/legacy/**"
+    "packages/ui/upstream/**"
   ],
   "overrides": [
     {
