@@ -44,7 +44,7 @@ The same prop means the same thing on every component.
 - **Text for screen readers and translation** comes from `xxxLabel` props, such as `closeLabel` or `listLabel`. A label that names one item is a function, such as ``removeLabel={(name) => `Remove ${name}`}``. Placeholders use `placeholder`, as in HTML.
 - **Invalid state:** inside a `Field` connected to Base UI (one with `name`, `invalid`, `disabled` or another Base UI prop), controls are labelled, described and marked invalid for you, `DatePicker` included. A plain `Field` is shadcn's `<div>` and links nothing: pass `htmlFor` to `FieldLabel` and the same `id` to the control. Outside a `Field`, pass `aria-invalid`. Only `NumberField`, `DatePicker` and `FileUpload` have an `invalid` prop, for the controls whose other props don't all reach the element that needs it; `NumberField` takes `aria-invalid` too.
 - **Groups:** render a `CheckboxGroup` or `RadioGroup` through `FieldSet`'s `render` prop so the `FieldLegend` names the group, and wrap each choice in `FieldItem` inside a `Field`.
-- **Descriptions:** `FieldLabel`, `FieldDescription` and `FieldError` must sit inside a `Field`, or Base UI throws. To describe a `FieldSet`, a `FieldTitle` or any other section, use `FieldText`, which renders a plain paragraph and isn't linked to a control.
+- **Descriptions:** `FieldLabel`, `FieldDescription` and `FieldError` are linked to the control only inside a `Field` connected to Base UI; elsewhere they are plain elements, as in shadcn. To describe a `FieldSet`, a `FieldTitle` or any other section, use `FieldText`, which renders a plain paragraph and isn't linked to a control.
 - **Styling hooks:** every part sets `data-slot`. Variants show up as data attributes where shadcn sets them (`data-variant`, `data-size`), and the props we add as `data-spacing` or `data-appearance`, so you can style them from CSS. The sidebar keeps shadcn's `data-sidebar` attributes too, so blocks copied from shadcn that select them work as they are.
 - **Usage warnings** appear once in the development console when a component is used in a way that won't work (an icon-only button with no name, a `min` above `max`). Production builds don't log them.
 
@@ -148,7 +148,7 @@ In development only, React logs `useInsertionEffect must not schedule updates` w
 
 ### Renamed props
 
-A project that installed components from the earlier registry (`/r/<name>.json`, with themes) moves over with [MIGRATION.md](MIGRATION.md), which lists every prop that changed.
+A project that installed components from the earlier registry (`/r/<name>.json`, with themes) moves over with [MIGRATION.md](MIGRATION.md), which lists the props that changed.
 
 ## Checks
 
@@ -207,7 +207,7 @@ npx shadcn add @athene-x/button # Button + tokens + utils
 
 The CLI fills in `{style}` from the project's `style`, such as `base-nova` or `radix-lyra`, so the components look like the rest of its shadcn components. A project whose `style` is not one of shadcn's Base UI or Radix styles (`new-york`, `default`, or none) names one in the URL instead, such as `https://athene-x.github.io/ui/r/base-nova/{name}.json`. Without a `registries` entry, install by URL: `npx shadcn add https://athene-x.github.io/ui/r/base-nova/button.json`.
 
-The components draw their icons from the project's `iconLibrary` (lucide when it is not set): the CLI writes that library's icons into each file but does not install its package, so the project must have it (`lucide-react`, `@tabler/icons-react`, `@hugeicons/react` with `@hugeicons/core-free-icons`, `@phosphor-icons/react` or `@remixicon/react`). With `rtl: true` in `components.json`, the CLI turns the components' physical classes (`ml-2`, `left-0`) into logical ones as it does for shadcn's.
+The components draw their icons from the project's `iconLibrary` (`lucide`, `tabler`, `hugeicons`, `phosphor` or `remixicon`). With a style that is not one of shadcn's Base UI or Radix styles, set it, or the CLI leaves the icon placeholder in the files; with one of them it falls back to lucide. The CLI writes that library's icons into each file but does not install its package, so the project must have it (`lucide-react`, `@tabler/icons-react`, `@hugeicons/react` with `@hugeicons/core-free-icons`, `@phosphor-icons/react` or `@remixicon/react`). With `rtl: true` in `components.json`, the CLI turns the components' physical classes (`ml-2`, `left-0`) into logical ones as it does for shadcn's.
 
 Files go into folders of their own, so they don't mix with the project's other components or replace its `lib/utils.ts`:
 
