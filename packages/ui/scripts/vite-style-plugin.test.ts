@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { test } from "node:test"
@@ -177,38 +178,51 @@ test("atheneStyle replaces the marker with the classes and the style's own varia
   assert.doesNotMatch(code ?? "", /custom-variant style-nova/)
 })
 
-test("the demo app's style-loader replaces the marker with the style's own variant", async () => {
-  // A URL, not a literal path: the loader is plain JavaScript with no types.
-  const loaderUrl = new URL(
-    "../../../apps/web/style-loader.mjs",
-    import.meta.url
-  )
-  const { default: styleLoader } = (await import(loaderUrl.href)) as {
-    default: (this: unknown, source: string) => void
-  }
-  const result = await new Promise<string>((resolve, reject) => {
-    styleLoader.call(
-      {
-        resourcePath: "/app/src/app/globals.css",
-        getOptions: () => ({ style: "lyra" }),
-        addDependency: () => {},
-        fs: {
-          readFile: (
-            file: string,
-            done: (error: unknown, data?: string) => void
-          ) =>
-            readFile(file, "utf8").then(
-              (data) => done(null, data),
-              (error: unknown) => done(error)
-            ),
-        },
-        async: () => (error: unknown, out?: string) =>
-          error ? reject(error) : resolve(out ?? ""),
-      },
-      `@import "x.css";\n${STYLE_CLASSES_MARKER}\n`
+// The loader imports @athene-x/ui through apps/web/node_modules, which an
+// install of this package alone (.github/workflows/registry.yml) does not
+// create. `pnpm check` runs after a full install, so it still runs there.
+const webInstalled = existsSync(
+  new URL("../../../apps/web/node_modules/@athene-x/ui", import.meta.url)
+)
+
+test(
+  "the demo app's style-loader replaces the marker with the style's own variant",
+  {
+    skip: webInstalled ? false : "apps/web is not installed",
+  },
+  async () => {
+    // A URL, not a literal path: the loader is plain JavaScript with no types.
+    const loaderUrl = new URL(
+      "../../../apps/web/style-loader.mjs",
+      import.meta.url
     )
-  })
-  assert.ok(result.includes(variantOf("lyra")), result.slice(0, 200))
-  assert.ok(result.includes("@source inline("))
-  assert.doesNotMatch(result, /custom-variant style-nova/)
-})
+    const { default: styleLoader } = (await import(loaderUrl.href)) as {
+      default: (this: unknown, source: string) => void
+    }
+    const result = await new Promise<string>((resolve, reject) => {
+      styleLoader.call(
+        {
+          resourcePath: "/app/src/app/globals.css",
+          getOptions: () => ({ style: "lyra" }),
+          addDependency: () => {},
+          fs: {
+            readFile: (
+              file: string,
+              done: (error: unknown, data?: string) => void
+            ) =>
+              readFile(file, "utf8").then(
+                (data) => done(null, data),
+                (error: unknown) => done(error)
+              ),
+          },
+          async: () => (error: unknown, out?: string) =>
+            error ? reject(error) : resolve(out ?? ""),
+        },
+        `@import "x.css";\n${STYLE_CLASSES_MARKER}\n`
+      )
+    })
+    assert.ok(result.includes(variantOf("lyra")), result.slice(0, 200))
+    assert.ok(result.includes("@source inline("))
+    assert.doesNotMatch(result, /custom-variant style-nova/)
+  }
+)
