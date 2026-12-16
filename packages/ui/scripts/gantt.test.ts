@@ -174,13 +174,9 @@ test("period picks the top row's unit in any scale", () => {
   const span = { start: new Date(2026, 10, 30), end: new Date(2027, 0, 10) }
   const [weeks, days] = headerRows(span, "day", "en", { period: "week" })
   assert.equal(weeks[0]!.span, 7)
-  assert.equal(
-    weeks[0]!.label,
-    new Intl.DateTimeFormat("en", {
-      day: "numeric",
-      month: "short",
-    }).formatRange(new Date(2026, 10, 30), new Date(2026, 11, 6))
-  )
+  // Plain spaces around the dash, as in the browser: Node's ICU writes
+  // thin spaces, and the server's text has to match the client's.
+  assert.equal(weeks[0]!.label, "Nov 30 – Dec 6")
   assert.equal(total(weeks), total(days))
   const [quarters] = headerRows(span, "month", "en", { period: "quarter" })
   assert.deepEqual(
@@ -290,7 +286,12 @@ test("formatDateRange writes one day, a range, and nothing for a bad date", () =
   assert.equal(one, "Dec 3, 2026")
   assert.equal(formatDateRange(dec(3), dec(3, 15), "en"), one)
   assert.equal(formatDateRange(dec(3), dec(1), "en"), one)
-  assert.match(formatDateRange(dec(3), dec(5), "en"), /^Dec 3\s–\s5, 2026$/)
+  // Plain spaces around the dash in every runtime (Node writes thin ones).
+  assert.equal(formatDateRange(dec(3), dec(5), "en"), "Dec 3 – 5, 2026")
+  assert.doesNotMatch(
+    formatDateRange(dec(3), new Date(2027, 0, 5), "en"),
+    /[\u2009\u202f]/
+  )
   assert.equal(formatDateRange(new Date(Number.NaN), dec(5), "en"), "")
 })
 

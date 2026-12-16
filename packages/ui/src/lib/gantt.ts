@@ -294,7 +294,8 @@ function headerRows(
     week: {
       key: byWeek,
       start: weekOf,
-      label: (start) => dayMonth.formatRange(start, addDays(start, 6)),
+      label: (start) =>
+        plainSpaces(dayMonth.formatRange(start, addDays(start, 6))),
     },
     month: {
       key: byMonth,
@@ -363,6 +364,15 @@ function headerRows(
   return [topRow(period ?? defaultPeriods[scale]), bottomRow()]
 }
 
+/**
+ * Intl's ranges put thin spaces around the dash in Node but plain ones in
+ * browsers, so server-rendered text would not match the client's when it
+ * hydrates. Both get plain spaces.
+ */
+function plainSpaces(text: string) {
+  return text.replace(/[\u2009\u202f]/g, " ")
+}
+
 /** "3–5 Dec 2026", or one date when the item is a single day. */
 function formatDateRange(
   start: Date,
@@ -378,7 +388,7 @@ function formatDateRange(
   const last = endOf({ start, end })
   return differenceInCalendarDays(last, start) === 0
     ? formatter.format(start)
-    : formatter.formatRange(start, last)
+    : plainSpaces(formatter.formatRange(start, last))
 }
 
 export {
