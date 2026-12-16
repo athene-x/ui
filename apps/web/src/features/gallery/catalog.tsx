@@ -37,6 +37,7 @@ import * as DropdownMenuExamples from "@athene-x/ui/components/dropdown-menu.exa
 import * as EmptyExamples from "@athene-x/ui/components/empty.examples"
 import * as FieldExamples from "@athene-x/ui/components/field.examples"
 import * as FileUploadExamples from "@athene-x/ui/components/file-upload.examples"
+import * as GanttExamples from "@athene-x/ui/components/gantt.examples"
 import * as HoverCardExamples from "@athene-x/ui/components/hover-card.examples"
 import * as InputGroupExamples from "@athene-x/ui/components/input-group.examples"
 import * as InputOtpExamples from "@athene-x/ui/components/input-otp.examples"
@@ -173,6 +174,7 @@ export const catalog: Record<string, Entry> = {
   empty: { ours: EmptyExamples, upstream: [EmptyExample] },
   field: { ours: FieldExamples, upstream: [FieldExample] },
   "file-upload": { ours: FileUploadExamples, upstream: [] },
+  gantt: { ours: GanttExamples, upstream: [] },
   "hover-card": { ours: HoverCardExamples, upstream: [HoverCardExample] },
   input: { ours: InputExamples, upstream: [InputExample] },
   "input-group": { ours: InputGroupExamples, upstream: [InputGroupExample] },

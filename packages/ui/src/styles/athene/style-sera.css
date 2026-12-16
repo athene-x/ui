@@ -526,4 +526,13 @@
   .cn-kanban-card-handle-icon {
     @apply h-6 w-1 rounded-none bg-border;
   }
+
+  /* MARK: Gantt */
+  .cn-gantt {
+    @apply rounded-none;
+  }
+
+  .cn-gantt-bar {
+    @apply rounded-none;
+  }
 }

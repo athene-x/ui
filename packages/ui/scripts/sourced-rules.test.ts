@@ -114,6 +114,8 @@ const SOURCED_RULES: SourcedRule[] = [
   { ours: "cn-kanban-column-empty", from: "cn-item", take: ["rounded-"] },
   { ours: "cn-kanban-card", from: "cn-item", take: ["rounded-", "text-"] },
   { ours: "cn-kanban-card-handle-icon", from: "cn-resizable-handle-icon" },
+  { ours: "cn-gantt", from: "cn-item", take: ["rounded-"] },
+  { ours: "cn-gantt-bar", from: "cn-button", take: ["rounded-"] },
 ]
 
 /**

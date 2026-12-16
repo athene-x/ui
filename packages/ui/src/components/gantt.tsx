@@ -1,0 +1,858 @@
+"use client"
+
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
+import { differenceInCalendarDays, isValid, startOfDay } from "date-fns"
+import {
+  Children,
+  Fragment,
+  createContext,
+  isValidElement,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react"
+import type * as React from "react"
+
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+import {
+  assignLanes,
+  clampPercent,
+  dayCount,
+  dayWidths,
+  formatDateRange,
+  headerRows,
+  progressFill,
+  spanOf,
+  type GanttDayOff,
+  type GanttHeaderCell,
+  type GanttPeriod,
+  type GanttRange,
+  type GanttScale,
+  type HeaderOptions,
+  type WeekDay,
+} from "@athene-x/ui/lib/gantt"
+import { warnOnce } from "@athene-x/ui/lib/warn"
+
+type GanttLabels = {
+  emptyLabel: string
+  todayLabel: string
+  continuesBeforeLabel: string
+  continuesAfterLabel: string
+  baselineLabel: string
+  markersLabel: string
+  progressLabel: (percent: number) => string
+}
+
+type GanttListColumn = {
+  /** Matches a key of `cells` on each `GanttRow`. */
+  id: string
+  /** The column's heading. */
+  title: React.ReactNode
+  /** Any CSS length, `8rem` by default. */
+  width?: string
+}
+
+type GanttContextValue = {
+  range: GanttRange
+  days: number
+  scale: GanttScale
+  locale?: Intl.LocalesArgument
+  today: Date | null
+  hasList: boolean
+  listTitle?: React.ReactNode
+  columns: GanttListColumn[]
+  /** The list's own grid: the row label, then each column. */
+  listTemplate: string
+  rootRef: React.RefObject<HTMLElement | null>
+  labels: GanttLabels
+  /** What the header rows are built from, also used to shade days off. */
+  header: HeaderOptions
+  showWeekdays: boolean
+  /** Days the narrowest bar covers once widened to `--gantt-bar-min`. */
+  minBarDays: number
+  virtualized: boolean
+}
+
+const GanttContext = createContext<GanttContextValue | null>(null)
+
+function useGantt(part: string) {
+  const context = useContext(GanttContext)
+  if (!context) throw new Error(`${part} must be used inside <Gantt>.`)
+  return context
+}
+
+/** The grid column of the first day track: after the list when there is one. */
+function firstDayColumn(hasList: boolean) {
+  return hasList ? 2 : 1
+}
+
+/** Adds each header cell's grid column, counting from the first day track. */
+function placeCells(cells: GanttHeaderCell[], first: number) {
+  const placed: (GanttHeaderCell & { column: number; dayIndex: number })[] = []
+  let dayIndex = 1
+  for (const cell of cells) {
+    placed.push({ ...cell, column: first + dayIndex - 1, dayIndex })
+    dayIndex += cell.span
+  }
+  return placed
+}
+
+/** Children with fragments opened up, so `<>{bars}</>` still counts. */
+function flatten(children: React.ReactNode): React.ReactNode[] {
+  return Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: React.ReactNode }>(child) &&
+    child.type === Fragment
+      ? flatten(child.props.children)
+      : [child]
+  )
+}
+
+/** A bar's or a plan's name for screen readers, without the parts left out. */
+function joinName(parts: (string | false | undefined)[]) {
+  return parts.filter(Boolean).join(", ")
+}
+
+function subscribeNothing() {
+  return () => {}
+}
+
+// The server renders no today line and the client adds it after hydrating.
+// A date read during render would differ between the two whenever the
+// server's timezone puts it on another day, and the line would stay wrong.
+function useToday() {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => startOfDay(new Date()).getTime(),
+    () => null
+  )
+}
+
+type GanttVariant = "neutral" | "brand" | "success" | "warning" | "destructive"
+
+// Sets the colour variable a part is drawn with, which the caller can
+// override through `style`.
+const ganttColorVariants = cva("", {
+  variants: {
+    target: { bar: "", marker: "", baseline: "" },
+    variant: {
+      neutral: "",
+      brand: "",
+      success: "",
+      warning: "",
+      destructive: "",
+    },
+  },
+  compoundVariants: [
+    {
+      target: "bar",
+      variant: "neutral",
+      className: "[--gantt-bar:var(--foreground)]",
+    },
+    {
+      target: "bar",
+      variant: "brand",
+      className: "[--gantt-bar:var(--brand)]",
+    },
+    {
+      target: "bar",
+      variant: "success",
+      className: "[--gantt-bar:var(--success)]",
+    },
+    {
+      target: "bar",
+      variant: "warning",
+      className: "[--gantt-bar:var(--warning)]",
+    },
+    {
+      target: "bar",
+      variant: "destructive",
+      className: "[--gantt-bar:var(--destructive)]",
+    },
+    {
+      target: "marker",
+      variant: "neutral",
+      className: "[--gantt-marker:var(--foreground)]",
+    },
+    {
+      target: "marker",
+      variant: "brand",
+      className: "[--gantt-marker:var(--brand)]",
+    },
+    {
+      target: "marker",
+      variant: "success",
+      className: "[--gantt-marker:var(--success)]",
+    },
+    {
+      target: "marker",
+      variant: "warning",
+      className: "[--gantt-marker:var(--warning)]",
+    },
+    {
+      target: "marker",
+      variant: "destructive",
+      className: "[--gantt-marker:var(--destructive)]",
+    },
+    {
+      target: "baseline",
+      variant: "neutral",
+      className: "[--gantt-baseline:var(--foreground)]",
+    },
+    {
+      target: "baseline",
+      variant: "brand",
+      className: "[--gantt-baseline:var(--brand)]",
+    },
+    {
+      target: "baseline",
+      variant: "success",
+      className: "[--gantt-baseline:var(--success)]",
+    },
+    {
+      target: "baseline",
+      variant: "warning",
+      className: "[--gantt-baseline:var(--warning)]",
+    },
+    {
+      target: "baseline",
+      variant: "destructive",
+      className: "[--gantt-baseline:var(--destructive)]",
+    },
+  ],
+})
+
+type GanttProps = Omit<React.ComponentProps<"section">, "className"> & {
+  className?: string
+  /** First day shown. */
+  start: Date
+  /** Last day shown, inclusive. */
+  end: Date
+  /** How wide a day is and how the header groups days. */
+  scale?: GanttScale
+  /** The header's top row, the next unit up from `scale` by default. */
+  period?: GanttPeriod
+  /**
+   * Names a top-row cell from its unit and the unit's first day, replacing
+   * the built-in `Dec 1 – 7`, `December 2026`, `Q4 2026` or `2026`.
+   */
+  periodLabel?: (unit: GanttPeriod, start: Date) => string
+  /** First day of the week, 0 for Sunday. Monday by default. */
+  weekStartsOn?: WeekDay
+  /** Days of the week that are off, 0 for Sunday. Saturday and Sunday by default. */
+  weekendDays?: WeekDay[]
+  /** Shows each day's weekday name above its number, in the day scale. */
+  showWeekdays?: boolean
+  /** `narrow` (`M`) for tight days, `short` (`Mon`) by default. */
+  weekdayFormat?: "short" | "narrow"
+  /**
+   * Days off besides weekends, such as public holidays, as dates or
+   * `{ date, label }`. Shaded like weekends in the day scale, and a label
+   * shows when the header day is hovered.
+   */
+  nonWorkingDays?: GanttDayOff[]
+  /**
+   * Formats the header and dates. Thai gets Buddhist-era years. Pass it when
+   * the page is server-rendered: the server's default locale may differ
+   * from the browser's.
+   */
+  locale?: Intl.LocalesArgument
+  /** Where the today line goes, the current date by default. `null` hides it. */
+  today?: Date | null
+  /**
+   * Names the scrollable timeline, so keyboard users can focus it and scroll
+   * with the arrow keys. Give each Gantt on a page its own label.
+   */
+  label?: string
+  /** Shown when there are no rows. */
+  emptyLabel?: string
+  /** Names the today line for screen readers. */
+  todayLabel?: string
+  /** Names the marker on a bar that starts before `start`. */
+  continuesBeforeLabel?: string
+  /** Names the marker on a bar that ends after `end`. */
+  continuesAfterLabel?: string
+  /** Names a `GanttBaseline` for screen readers, before its dates. */
+  baselineLabel?: string
+  /** Names the list of `GanttMarker`s in the header. */
+  markersLabel?: string
+  /** Says how far along a bar with `progress` is, `40% done` by default. */
+  progressLabel?: (percent: number) => string
+  /**
+   * Names a quarter (1–4) in the quarter scale's header, `Q1` by default.
+   * Intl has no quarter format, so translated apps pass their own.
+   */
+  quarterLabel?: (quarter: number) => string
+}
+
+function defaultProgressLabel(percent: number) {
+  return `${percent}% done`
+}
+
+/**
+ * A timeline of dated items in rows. Scrolls inside itself, up to about 70%
+ * of the screen by default; set a height with `className` to change that.
+ */
+function Gantt({
+  start,
+  end,
+  scale = "day",
+  period,
+  periodLabel,
+  weekStartsOn,
+  weekendDays,
+  showWeekdays = false,
+  weekdayFormat,
+  nonWorkingDays,
+  locale,
+  today: todayProp,
+  label = "Timeline",
+  emptyLabel = "No items",
+  todayLabel = "Today",
+  continuesBeforeLabel = "Starts before this range",
+  continuesAfterLabel = "Continues after this range",
+  baselineLabel = "Planned",
+  markersLabel = "Markers",
+  progressLabel = defaultProgressLabel,
+  quarterLabel,
+  className,
+  style,
+  children,
+  ...props
+}: GanttProps) {
+  const now = useToday()
+  const today =
+    todayProp === undefined ? (now === null ? null : new Date(now)) : todayProp
+  const range = { start, end }
+  const days = dayCount(range)
+  if (!isValid(start) || !isValid(end)) {
+    warnOnce(
+      "Gantt: start or end is an invalid date, so nothing is shown. Check how the dates are parsed."
+    )
+  } else if (days === 0) {
+    warnOnce(
+      `Gantt: end (${end.toDateString()}) is before start (${start.toDateString()}), so nothing is shown.`
+    )
+  }
+
+  const rootRef = useRef<HTMLElement>(null)
+  const measureRef = useRef<HTMLSpanElement>(null)
+  const [minBarDays, setMinBarDays] = useState(1)
+
+  // Bars are drawn at least --gantt-bar-min wide, which in the coarser
+  // scales covers more than one day. Rows need that to keep widened bars
+  // out of each other's lane, and only the browser knows both lengths.
+  useLayoutEffect(() => {
+    const day = measureRef.current
+    const bar = day?.firstElementChild
+    if (!day || !bar) return
+    const measure = () => {
+      const dayWidth = day.getBoundingClientRect().width
+      const next =
+        dayWidth > 0
+          ? Math.max(Math.ceil(bar.getBoundingClientRect().width / dayWidth), 1)
+          : 1
+      setMinBarDays((current) => (current === next ? current : next))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(day)
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [])
+
+  const columns = `repeat(${Math.max(days, 1)}, var(--gantt-day))`
+
+  return (
+    <GanttContext.Provider
+      value={{
+        range,
+        days,
+        scale,
+        locale,
+        today,
+        hasList: false,
+        columns: [],
+        listTemplate: "minmax(0, 1fr)",
+        header: {
+          quarterLabel,
+          period,
+          periodLabel,
+          weekStartsOn,
+          weekendDays,
+          nonWorkingDays,
+          weekdayFormat,
+        },
+        showWeekdays,
+        minBarDays,
+        virtualized: false,
+        rootRef,
+        labels: {
+          emptyLabel,
+          todayLabel,
+          continuesBeforeLabel,
+          continuesAfterLabel,
+          baselineLabel,
+          markersLabel,
+          progressLabel,
+        },
+      }}
+    >
+      <section
+        ref={rootRef}
+        data-slot="gantt"
+        data-scale={scale}
+        aria-label={label}
+        // A scrollable region has to be focusable so keyboard users can
+        // scroll it when no bar is a button.
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        {...props}
+        style={
+          {
+            "--gantt-day": `${dayWidths[scale]}px`,
+            "--gantt-columns": columns,
+            ...style,
+          } as React.CSSProperties
+        }
+        className={cn(
+          "cn-gantt group/gantt @container relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain border bg-card text-sm text-card-foreground [--gantt-bar-min:--spacing(2)] [--gantt-baseline-track:--spacing(2.5)] [--gantt-group:var(--foreground)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)] [--gantt-slide:200ms] motion-reduce:[--gantt-slide:0s] print:max-h-none print:overflow-visible print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]",
+          className
+        )}
+      >
+        <span
+          ref={measureRef}
+          data-slot="gantt-measure"
+          aria-hidden="true"
+          className="pointer-events-none invisible absolute start-0 top-0 h-0 w-(--gantt-day)"
+        >
+          <span className="block h-0 w-(--gantt-bar-min)" />
+        </span>
+        {children}
+      </section>
+    </GanttContext.Provider>
+  )
+}
+
+function GanttHeader() {
+  const { range, days, scale, locale, hasList, header, showWeekdays } =
+    useGantt("GanttTimeline")
+  const [periods, units] = headerRows(range, scale, locale, header)
+  const first = firstDayColumn(hasList)
+
+  return (
+    <div
+      data-slot="gantt-header"
+      className="sticky top-0 z-20 grid w-max min-w-full border-b bg-card text-xs text-muted-foreground"
+      style={{
+        gridTemplateColumns: "var(--gantt-columns)",
+        gridTemplateRows: "repeat(2, minmax(1.5rem, auto))",
+      }}
+    >
+      {days > 0 &&
+        placeCells(periods, first).map((cell) => (
+          <div
+            key={cell.key}
+            data-slot="gantt-period"
+            aria-hidden="true"
+            // overflow-clip, not truncate's overflow-hidden, which would stop
+            // the label inside from sticking. The line under the row is an
+            // inset shadow so the header is the same height in every scale,
+            // including the year scale, which has no top row.
+            className="overflow-clip border-s py-1 font-medium whitespace-nowrap text-foreground shadow-[inset_0_-1px_0_var(--border)]"
+            style={{
+              gridColumn: `${cell.column} / span ${cell.span}`,
+              gridRow: 1,
+            }}
+          >
+            {/* Stays in view, just after the pinned list, while its month
+                or year is scrolled through. */}
+            <span
+              data-slot="gantt-period-label"
+              className="sticky inline-block px-2 transition-[inset-inline-start] duration-(--gantt-slide) ease-in-out"
+              style={{ insetInlineStart: hasList ? "var(--gantt-list)" : 0 }}
+            >
+              {cell.label}
+            </span>
+          </div>
+        ))}
+      {days > 0 &&
+        placeCells(units, first).map((cell) => (
+          <div
+            key={cell.key}
+            data-slot="gantt-unit"
+            aria-hidden="true"
+            data-weekend={cell.weekend || undefined}
+            data-non-working={cell.nonWorking || undefined}
+            title={cell.nonWorkingLabel}
+            className="content-center truncate border-s py-1 text-center data-non-working:bg-muted/60 data-weekend:bg-muted/60"
+            style={{
+              gridColumn: `${cell.column} / span ${cell.span}`,
+              // The year scale has no top row, so its cells fill both and
+              // the header keeps the same height in every scale.
+              gridRow: periods.length > 0 ? 2 : "1 / span 2",
+            }}
+          >
+            {showWeekdays && cell.weekday && (
+              <span
+                data-slot="gantt-unit-weekday"
+                className="block text-[0.625rem] leading-tight"
+              >
+                {cell.weekday}
+              </span>
+            )}
+            {cell.label}
+          </div>
+        ))}
+    </div>
+  )
+}
+
+function GanttBackdrop() {
+  const { range, days, scale, today, hasList, labels, header } =
+    useGantt("GanttTimeline")
+  const first = firstDayColumn(hasList)
+  const [, units] = headerRows(range, scale, undefined, header)
+  const todaySpan = today ? spanOf(range, { start: today }) : null
+  const todayColumn = todaySpan ? todaySpan.columnStart + first - 1 : undefined
+
+  return (
+    <div
+      data-slot="gantt-backdrop"
+      className="pointer-events-none absolute inset-0 grid"
+      style={{
+        gridTemplateColumns: "var(--gantt-columns)",
+        gridTemplateRows: "1fr",
+      }}
+    >
+      {scale === "day" &&
+        placeCells(units, first)
+          .filter((cell) => cell.weekend || cell.nonWorking)
+          .map((cell) => (
+            <div
+              key={cell.key}
+              data-slot="gantt-day-off"
+              className="bg-muted/50"
+              style={{
+                gridColumn: `${cell.column} / span ${cell.span}`,
+                gridRow: 1,
+              }}
+            />
+          ))}
+      {todaySpan && days > 0 && (
+        <hr
+          data-slot="gantt-today"
+          aria-label={labels.todayLabel}
+          aria-orientation="vertical"
+          className="z-10 m-0 h-full w-0 border-0 border-s-2 border-destructive"
+          style={{ gridColumn: todayColumn, gridRow: 1 }}
+        />
+      )}
+    </div>
+  )
+}
+
+type GanttTimelineProps = Omit<React.ComponentProps<"div">, "className"> & {
+  className?: string
+}
+
+/** The header and the rows. Put `GanttRow`s inside. */
+function GanttTimeline({ className, children, ...props }: GanttTimelineProps) {
+  const { days, labels } = useGantt("GanttTimeline")
+  // toArray drops null and false, so `{loading ? null : rows}` counts as empty.
+  const empty = days === 0 || Children.toArray(children).length === 0
+
+  return (
+    <div
+      data-slot="gantt-timeline"
+      {...props}
+      className={cn("w-max min-w-full", className)}
+    >
+      <GanttHeader />
+      {empty ? (
+        <p
+          data-slot="gantt-empty"
+          className="sticky start-0 w-(--gantt-viewport,100cqi) px-6 py-10 text-center text-muted-foreground"
+        >
+          {labels.emptyLabel}
+        </p>
+      ) : (
+        <div className="relative">
+          <GanttBackdrop />
+          <ul data-slot="gantt-rows" className="relative">
+            {children}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const RowContext = createContext<{
+  lanes: Map<string, number>
+  laneCount: number
+} | null>(null)
+
+type GanttRowProps = Omit<React.ComponentProps<"li">, "className" | "id"> & {
+  className?: string
+  /** Unique within the Gantt. */
+  id: string
+  /** Shown in the `GanttList`. Without a list it only names the row. */
+  label: React.ReactNode
+  /** Names the row for screen readers when `label` isn't plain text. */
+  textLabel?: string
+}
+
+/**
+ * One row of the timeline. Put one `GanttBar` in it for a task view, or
+ * several for a person's workload: bars that share a day stack into lanes.
+ */
+function GanttRow({
+  id,
+  label,
+  textLabel,
+  className,
+  style,
+  children,
+  ...props
+}: GanttRowProps) {
+  const { range, minBarDays } = useGantt("GanttRow")
+  const name = textLabel ?? (typeof label === "string" ? label : undefined)
+  const bars = flatten(children).filter(
+    (child): child is React.ReactElement<GanttBarProps> =>
+      isValidElement(child) && child.type === GanttBar
+  )
+  const lanes = assignLanes(
+    bars
+      .filter((bar) => spanOf(range, bar.props) !== null)
+      .map((bar) => ({
+        id: bar.props.id,
+        start: bar.props.start,
+        end: bar.props.end,
+      })),
+    minBarDays
+  )
+  const laneCount = Math.max(...lanes.values(), 0) + 1
+
+  return (
+    <RowContext.Provider value={{ lanes, laneCount }}>
+      <li
+        data-slot="gantt-row"
+        data-row-id={id}
+        {...props}
+        className={cn(
+          "grid w-max min-w-full border-b last:border-b-0",
+          className
+        )}
+        style={{
+          gridTemplateColumns: "var(--gantt-columns)",
+          gridTemplateRows: `repeat(${laneCount}, var(--gantt-lane))`,
+          ...style,
+        }}
+      >
+        {/* Real text rather than aria-label, which screen readers in browse
+            mode often skip on list items. */}
+        {name && (
+          <span data-slot="gantt-row-name" className="sr-only">
+            {name}
+          </span>
+        )}
+        <ul className="contents">{children}</ul>
+      </li>
+    </RowContext.Provider>
+  )
+}
+
+// Padding shrinks with the bar (a percentage of its slot), so short bars in
+// the quarter and year scales keep their true length instead of all growing
+// to the padding's width.
+const ganttBarVariants = cva(
+  "cn-gantt-bar relative isolate flex h-8 w-full min-w-(--gantt-bar-min) scroll-mt-16 items-center gap-1 overflow-hidden bg-(--gantt-bar)/14 px-[clamp(0px,25%,--spacing(2))] text-start font-medium text-[color:color-mix(in_oklab,var(--gantt-bar)_70%,var(--foreground))] outline-none",
+  {
+    variants: {
+      clippedStart: { true: "rounded-s-none ps-1", false: "" },
+      clippedEnd: { true: "rounded-e-none pe-1", false: "" },
+      clickable: {
+        true: "cursor-pointer transition-colors hover:bg-(--gantt-bar)/22 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
+        false: "",
+      },
+    },
+  }
+)
+
+type GanttBarProps = Omit<
+  React.ComponentProps<"div">,
+  "className" | "id" | "onClick"
+> & {
+  className?: string
+  /** Unique within its row. */
+  id: string
+  /** First day, inclusive. */
+  start: Date
+  /** Last day, inclusive. Leave it out for a one-day item. */
+  end?: Date
+  /** The item's name for screen readers; its dates are added to it. */
+  label: string
+  /** Colour. For another colour, set the `--gantt-bar` variable through `style`. */
+  variant?: GanttVariant
+  /** How far along the item is, from 0 to 100. Fills that part of the bar. */
+  progress?: number
+  /** Makes the bar a button, such as to open its details. */
+  onClick?: () => void
+}
+
+function GanttBar({
+  id,
+  start,
+  end,
+  label,
+  variant = "neutral",
+  progress,
+  onClick,
+  className,
+  children,
+  ...props
+}: GanttBarProps) {
+  const { range, hasList, locale, labels } = useGantt("GanttBar")
+  const row = useContext(RowContext)
+  if (!row) throw new Error("GanttBar must be used inside <GanttRow>.")
+  const { lanes } = row
+
+  if (process.env.NODE_ENV !== "production") {
+    if (!isValid(start) || (end && !isValid(end))) {
+      warnOnce(
+        `GanttBar: "${id}" has an invalid date, so it isn't shown. Check the data passed to start and end.`
+      )
+    } else if (!end) {
+      warnOnce(
+        `GanttBar: "${id}" has no end, so it's shown as one day. Pass end={start} for a one-day item.`
+      )
+    } else if (differenceInCalendarDays(end, start) < 0) {
+      warnOnce(
+        `GanttBar: "${id}" ends before it starts, so it's shown as one day at its start.`
+      )
+    }
+    if (
+      progress !== undefined &&
+      !(Number.isFinite(progress) && progress >= 0 && progress <= 100)
+    ) {
+      warnOnce(
+        `GanttBar: "${id}" has progress ${progress}, outside 0–100, so it's shown as ${clampPercent(progress)}%.`
+      )
+    }
+  }
+
+  const span = spanOf(range, { start, end })
+  if (!span) return null
+  const lane = lanes.get(id)
+  if (lane === undefined) {
+    warnOnce(
+      `GanttBar: "${id}" isn't a direct child of its GanttRow (it may be inside another component), so it can't get its own lane and may overlap other bars.`
+    )
+  }
+  const offset = firstDayColumn(hasList) - 1
+  const percent = progress === undefined ? undefined : clampPercent(progress)
+  const name = joinName([
+    label,
+    formatDateRange(start, end, locale),
+    percent !== undefined && labels.progressLabel(percent),
+    span.clippedStart && labels.continuesBeforeLabel,
+    span.clippedEnd && labels.continuesAfterLabel,
+  ])
+
+  const barClassName = cn(
+    ganttBarVariants({
+      clippedStart: span.clippedStart,
+      clippedEnd: span.clippedEnd,
+      clickable: onClick !== undefined,
+    }),
+    ganttColorVariants({ target: "bar", variant }),
+    className
+  )
+  const content = (
+    <>
+      {percent !== undefined && (
+        <span
+          data-slot="gantt-bar-progress"
+          aria-hidden="true"
+          className="absolute inset-y-0 start-0 -z-10 bg-(--gantt-bar)/24"
+          style={{
+            width: `${progressFill(range, { start, end }, percent) * 100}%`,
+          }}
+        />
+      )}
+      {span.clippedStart && (
+        <IconPlaceholder
+          lucide="ChevronLeftIcon"
+          tabler="IconChevronLeft"
+          hugeicons="ArrowLeft01Icon"
+          phosphor="CaretLeftIcon"
+          remixicon="RiArrowLeftSLine"
+          data-slot="gantt-bar-clip-start"
+          aria-hidden="true"
+          className="cn-rtl-flip size-3 shrink-0"
+        />
+      )}
+      <span
+        data-slot="gantt-bar-text"
+        aria-hidden="true"
+        className="min-w-0 flex-1 truncate"
+      >
+        {children}
+      </span>
+      <span data-slot="gantt-bar-name" className="sr-only">
+        {name}
+      </span>
+      {span.clippedEnd && (
+        <IconPlaceholder
+          lucide="ChevronRightIcon"
+          tabler="IconChevronRight"
+          hugeicons="ArrowRight01Icon"
+          phosphor="CaretRightIcon"
+          remixicon="RiArrowRightSLine"
+          data-slot="gantt-bar-clip-end"
+          aria-hidden="true"
+          className="cn-rtl-flip size-3 shrink-0"
+        />
+      )}
+    </>
+  )
+
+  return (
+    <li
+      data-slot="gantt-bar-item"
+      className="min-w-0 self-center py-0.5"
+      style={{
+        gridColumn: `${span.columnStart + offset} / ${span.columnEnd + offset}`,
+        gridRow: (lane ?? 0) + 1,
+      }}
+    >
+      {onClick ? (
+        <button
+          type="button"
+          data-slot="gantt-bar"
+          {...(props as React.ComponentProps<"button">)}
+          onClick={onClick}
+          className={barClassName}
+        >
+          {content}
+        </button>
+      ) : (
+        <div data-slot="gantt-bar" {...props} className={barClassName}>
+          {content}
+        </div>
+      )}
+    </li>
+  )
+}
+
+export { Gantt, GanttBar, GanttRow, GanttTimeline }
+export type {
+  GanttBarProps,
+  GanttProps,
+  GanttRowProps,
+  GanttTimelineProps,
+  GanttVariant,
+}

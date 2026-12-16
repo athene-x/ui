@@ -173,6 +173,20 @@ export const galleryExamples: Record<string, GalleryEntry> = {
     ],
     upstream: [],
   },
+  gantt: {
+    ours: [
+      "Basic",
+      "Workload",
+      "Colors",
+      "Progress",
+      "DaysOff",
+      "WeekScale",
+      "QuarterScale",
+      "Thai",
+      "Empty",
+    ],
+    upstream: [],
+  },
   "hover-card": {
     ours: ["Compact"],
     upstream: ["HoverCardExample"],

@@ -629,6 +629,7 @@ try {
         "stepper",
         "data-table",
         "kanban",
+        "gantt",
       ],
       files: [
         {
@@ -731,6 +732,13 @@ try {
           has: [useClient, "@dnd-kit/react"],
           lacks: [/cn-kanban/],
         },
+        // The frame and bar corners reach the installed file as the style's
+        // classes, and the clipped-edge chevrons are the client's own icons.
+        {
+          file: "gantt",
+          has: [useClient, "IconChevronLeft"],
+          lacks: [/cn-gantt/, /icon-placeholder|IconPlaceholder/],
+        },
         // The clock is the client's own icon library's.
         {
           file: "time-picker",
@@ -756,7 +764,7 @@ try {
           ],
         },
       ],
-      lib: ["warn.ts", "refs.ts", "mask.ts", "file-size.ts"],
+      lib: ["warn.ts", "refs.ts", "mask.ts", "file-size.ts", "gantt.ts"],
       hooks: ["use-enclosing-field.ts"],
       // Its un-layered :root sets --primary for light and dark alike.
       colors: (defaultTokens) => ({

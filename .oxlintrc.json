@@ -119,6 +119,7 @@
         "packages/ui/src/components/stepper.tsx",
         "packages/ui/src/components/data-table.tsx",
         "packages/ui/src/components/kanban.tsx",
+        "packages/ui/src/components/gantt.tsx",
         "packages/ui/src/components/number-field.tsx",
         "packages/ui/src/components/pagination.tsx",
         "packages/ui/src/components/popover.tsx",

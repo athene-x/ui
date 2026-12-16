@@ -1,0 +1,280 @@
+import {
+  Gantt,
+  GanttBar,
+  GanttRow,
+  GanttTimeline,
+  type GanttVariant,
+} from "@athene-x/ui/components/gantt"
+
+// Every example passes a fixed `today` and `locale`, so the timeline looks
+// the same on every day and in every browser.
+
+const dec = (day: number) => new Date(2026, 11, day)
+
+const tasks = [
+  { id: "design", title: "Design login", start: dec(3), end: dec(5) },
+  { id: "api", title: "Connect API", start: dec(4), end: dec(9) },
+  { id: "test", title: "Test", start: dec(10), end: dec(11) },
+]
+
+export function Basic() {
+  return (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={dec(9)}>
+      <GanttTimeline>
+        {tasks.map((task) => (
+          <GanttRow key={task.id} id={task.id} label={task.title}>
+            <GanttBar
+              id={task.id}
+              start={task.start}
+              end={task.end}
+              label={task.title}
+            >
+              {task.title}
+            </GanttBar>
+          </GanttRow>
+        ))}
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function Workload() {
+  return (
+    <Gantt
+      start={dec(1)}
+      end={dec(14)}
+      locale="en"
+      today={dec(9)}
+      label="Workload"
+    >
+      <GanttTimeline>
+        <GanttRow id="somchai" label="Somchai">
+          <GanttBar id="login" start={dec(1)} end={dec(5)} label="Login">
+            Login
+          </GanttBar>
+          <GanttBar id="review" start={dec(6)} end={dec(8)} label="Review">
+            Review
+          </GanttBar>
+          <GanttBar
+            id="hotfix"
+            start={dec(5)}
+            end={dec(7)}
+            label="Hotfix"
+            variant="destructive"
+          >
+            Hotfix
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="preeya" label="Preeya">
+          <GanttBar
+            id="api"
+            start={dec(2)}
+            end={dec(4)}
+            label="API"
+            variant="brand"
+          >
+            API
+          </GanttBar>
+          <GanttBar
+            id="docs"
+            start={dec(9)}
+            end={dec(11)}
+            label="Docs"
+            variant="brand"
+          >
+            Docs
+          </GanttBar>
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+const colors: { variant: GanttVariant; title: string }[] = [
+  { variant: "neutral", title: "Neutral" },
+  { variant: "brand", title: "Brand" },
+  { variant: "success", title: "Success" },
+  { variant: "warning", title: "Warning" },
+  { variant: "destructive", title: "Destructive" },
+]
+
+export function Colors() {
+  return (
+    <Gantt start={dec(1)} end={dec(7)} locale="en" today={null}>
+      <GanttTimeline>
+        {colors.map(({ variant, title }) => (
+          <GanttRow key={variant} id={variant} label={title}>
+            <GanttBar
+              id={variant}
+              start={dec(1)}
+              end={dec(4)}
+              label={title}
+              variant={variant}
+            >
+              {title}
+            </GanttBar>
+          </GanttRow>
+        ))}
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function Progress() {
+  return (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttTimeline>
+        <GanttRow id="design" label="Design">
+          <GanttBar
+            id="design"
+            start={dec(3)}
+            end={dec(6)}
+            label="Design"
+            progress={50}
+          >
+            Design
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="research" label="Research">
+          <GanttBar
+            id="research"
+            start={new Date(2026, 10, 29)}
+            end={dec(2)}
+            label="Research"
+            progress={75}
+          >
+            Research
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="build" label="Build">
+          <GanttBar id="build" start={dec(7)} end={dec(10)} label="Build">
+            Build
+          </GanttBar>
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function DaysOff() {
+  return (
+    <Gantt
+      start={dec(1)}
+      end={dec(14)}
+      locale="en"
+      today={null}
+      showWeekdays
+      nonWorkingDays={[{ date: dec(10), label: "Founders' day" }]}
+    >
+      <GanttTimeline>
+        <GanttRow id="build" label="Build">
+          <GanttBar id="build" start={dec(2)} end={dec(4)} label="Build">
+            Build
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="release" label="Release">
+          <GanttBar id="release" start={dec(8)} end={dec(11)} label="Release">
+            Release
+          </GanttBar>
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function WeekScale() {
+  return (
+    <Gantt
+      start={dec(1)}
+      end={dec(31)}
+      scale="week"
+      locale="en"
+      today={null}
+      label="Weekly timeline"
+    >
+      <GanttTimeline>
+        <GanttRow id="plan" label="Plan">
+          <GanttBar id="plan" start={dec(1)} end={dec(9)} label="Plan">
+            Plan
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="ship" label="Ship">
+          <GanttBar id="ship" start={dec(14)} end={dec(24)} label="Ship">
+            Ship
+          </GanttBar>
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function QuarterScale() {
+  return (
+    <Gantt
+      start={new Date(2026, 9, 1)}
+      end={new Date(2027, 2, 31)}
+      scale="quarter"
+      locale="en"
+      today={null}
+      label="Quarterly timeline"
+    >
+      <GanttTimeline>
+        <GanttRow id="budget" label="Budget">
+          <GanttBar
+            id="budget"
+            start={new Date(2026, 10, 1)}
+            end={new Date(2027, 0, 15)}
+            label="Budget"
+          >
+            Budget
+          </GanttBar>
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function Thai() {
+  return (
+    <Gantt
+      start={new Date(2026, 10, 25)}
+      end={dec(14)}
+      locale="th"
+      today={dec(3)}
+      label="ไทม์ไลน์งาน"
+      todayLabel="วันนี้"
+      continuesBeforeLabel="เริ่มก่อนช่วงนี้"
+    >
+      <GanttTimeline>
+        <GanttRow id="quote" label="ตรวจใบเสนอราคา">
+          <GanttBar
+            id="quote"
+            start={dec(2)}
+            end={dec(4)}
+            label="ตรวจใบเสนอราคา"
+          >
+            ตรวจใบเสนอราคา
+          </GanttBar>
+        </GanttRow>
+        <GanttRow id="old" label="งานค้าง">
+          <GanttBar
+            id="old"
+            start={new Date(2026, 10, 20)}
+            end={dec(1)}
+            label="งานค้าง"
+          >
+            งานค้าง
+          </GanttBar>
+        </GanttRow>
+      </GanttTimeline>
+    </Gantt>
+  )
+}
+
+export function Empty() {
+  return (
+    <Gantt start={dec(1)} end={dec(14)} locale="en" today={null}>
+      <GanttTimeline />
+    </Gantt>
+  )
+}

@@ -66,6 +66,17 @@
       ]
     },
     {
+      "name": "gantt-dates",
+      "type": "registry:lib",
+      "dependencies": ["date-fns@4.4.0"],
+      "files": [
+        {
+          "path": "src/lib/gantt.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "button-client",
       "type": "registry:ui",
       "files": [
@@ -227,6 +238,17 @@
       "files": [
         {
           "path": "src/components/kanban.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "gantt",
+      "type": "registry:ui",
+      "dependencies": ["date-fns@4.4.0"],
+      "files": [
+        {
+          "path": "src/components/gantt.tsx",
           "type": "registry:ui"
         }
       ]
