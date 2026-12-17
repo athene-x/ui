@@ -9,6 +9,6 @@
       "@athene-x/ui/*": ["./src/*"]
     }
   },
-  "include": [".", ".storybook"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["."],
+  "exclude": ["node_modules", "dist", "upstream"]
 }

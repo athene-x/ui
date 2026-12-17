@@ -35,8 +35,9 @@
     ".turbo/",
     "coverage/",
     "pnpm-lock.yaml",
-    "storybook-static/",
+    "packages/ui/.smoke/",
     "**/next-env.d.ts",
-    ".pnpm-store/"
+    ".pnpm-store/",
+    "packages/ui/upstream/"
   ]
 }

@@ -33,7 +33,7 @@ export function ConversationFeedback() {
         </output>
       ) : (
         <Questionnaire
-          size="sm"
+          spacing="sm"
           aria-label="Conversation feedback form"
           onSubmit={(event) => {
             event.preventDefault()
@@ -65,7 +65,7 @@ export function ConversationFeedback() {
             <QuestionnairePrevious />
             <QuestionnaireSkip />
             <QuestionnaireNext />
-            <QuestionnaireSubmit submitLabel="Send feedback" />
+            <QuestionnaireSubmit>Send feedback</QuestionnaireSubmit>
           </QuestionnaireActions>
         </Questionnaire>
       )}

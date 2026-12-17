@@ -20,7 +20,11 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@athene-x/ui/components/collapsible"
-import { InputOTP } from "@athene-x/ui/components/input-otp"
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@athene-x/ui/components/input-otp"
 import {
   PageHeader,
   PageHeaderActions,
@@ -72,8 +76,20 @@ export default function PlaygroundPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
-                <InputOTP />
-                <Collapsible variant="outline">
+                <InputOTP
+                  maxLength={6}
+                  // input-otp's REGEXP_ONLY_DIGITS
+                  pattern="^\d+$"
+                  inputMode="numeric"
+                  codeLabel="Verification code"
+                >
+                  <InputOTPGroup>
+                    {[0, 1, 2, 3, 4, 5].map((index) => (
+                      <InputOTPSlot key={index} index={index} />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+                <Collapsible appearance="outline">
                   <CollapsibleTrigger showIndicator>
                     Keyboard help
                   </CollapsibleTrigger>

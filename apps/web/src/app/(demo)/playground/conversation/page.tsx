@@ -130,7 +130,7 @@ export default function ConversationPage() {
                         }
                       />
                     </Attachment>
-                    <Trace size="sm" className="max-w-md">
+                    <Trace spacing="sm" className="max-w-md">
                       <TraceCollapsible>
                         <TraceCollapsibleTrigger>
                           <TraceLine>

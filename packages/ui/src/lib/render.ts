@@ -1,4 +1,4 @@
-import { cloneElement, createElement, isValidElement } from "react"
+import { Children, cloneElement, isValidElement } from "react"
 import type * as React from "react"
 
 import { cn } from "@athene-x/ui/lib/utils"
@@ -21,28 +21,47 @@ type RenderProp = {
   }>
 }
 
-/** Props of a part that renders `E` by default and takes a `render` prop. */
-type PartProps<E extends keyof React.JSX.IntrinsicElements> = Omit<
-  React.ComponentProps<E>,
-  "className"
-> &
-  RenderProp & { className?: string }
+const lazyType = Symbol.for("react.lazy")
 
 /**
- * Renders `render` (or `defaultElement` without one) with `props`. Parts that
- * stay server components can't use Base UI's `useRender` hook, so this is a
- * plain clone with the same rule: the render element's own props win, and
+ * The element a `render` prop stands for. An element made in a server
+ * component can reach a client component as a lazy reference (in `next dev`,
+ * when the server component awaited something first). This reads it the way
+ * Base UI's own render does, so the server and the client render the same
+ * element. Anything else is returned as it is. A lazy reference that is not
+ * ready yet suspends, as React does with any lazy child.
+ */
+function resolveRender<R>(render: R): R {
+  if (
+    typeof render === "object" &&
+    render !== null &&
+    (render as { $$typeof?: symbol }).$$typeof === lazyType
+  ) {
+    const [resolved] = Children.toArray(render as unknown as React.ReactNode)
+    return isValidElement(resolved) ? (resolved as R) : render
+  }
+  return render
+}
+
+/**
+ * Renders `element`, or `render` in its place with the element's props. Parts
+ * that stay server components can't use Base UI's `useRender` hook, so this is
+ * a plain clone with the same rule: the render element's own props win, and
  * class names and styles are merged.
+ *
+ * The part writes `element` in JSX because an rtl install only converts the
+ * classes the shadcn CLI finds in a JSX `className` (or in `cva`).
  */
 function renderElement(
-  render: RenderProp["render"],
-  defaultElement: keyof React.JSX.IntrinsicElements,
-  props: ElementProps
+  renderProp: RenderProp["render"],
+  element: React.ReactElement
 ): React.ReactElement {
+  const render = resolveRender(renderProp)
   if (!isValidElement(render)) {
-    return createElement(defaultElement, props)
+    return element
   }
 
+  const props = element.props as ElementProps
   const own = render.props
   return cloneElement(render as React.ReactElement<ElementProps>, {
     ...props,
@@ -53,18 +72,4 @@ function renderElement(
   })
 }
 
-/** `renderElement` for a part with a `data-slot` and base classes. */
-function renderPart<P extends RenderProp & { className?: string }>(
-  { render, className, ...props }: P,
-  slot: string,
-  baseClassName: string,
-  defaultElement: keyof React.JSX.IntrinsicElements = "div"
-) {
-  return renderElement(render, defaultElement, {
-    "data-slot": slot,
-    ...props,
-    className: cn(baseClassName, className),
-  })
-}
-
-export { renderElement, renderPart, type PartProps, type RenderProp }
+export { renderElement, resolveRender, type RenderProp }

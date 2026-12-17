@@ -1,17 +1,19 @@
 "use client"
 
-import { Input as InputPrimitive } from "@base-ui/react/input"
-import { IconX } from "@tabler/icons-react"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
 import { useEffect, useRef, useState } from "react"
 import type * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
-import { cn } from "@athene-x/ui/lib/utils"
+import { useEnclosingField } from "@athene-x/ui/hooks/use-enclosing-field"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+import { useMergedRefs } from "@athene-x/ui/lib/refs"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type TagInputProps = Omit<
   React.ComponentProps<"input">,
-  "className" | "value" | "defaultValue" | "onChange" | "size" | "type"
+  "className" | "value" | "defaultValue" | "onChange" | "type"
 > & {
   className?: string
   /** The tags. Use with `onValueChange`. */
@@ -25,8 +27,8 @@ type TagInputProps = Omit<
    * `<input name>` would. Read them with `formData.getAll(name)`.
    */
   name?: string
-  /** Height of the field and its tags. */
-  size?: "sm" | "default"
+  /** Height of the field. `lg` is as high as a `Button` of size `lg`. */
+  controlSize?: "default" | "lg"
   /** Most tags allowed. At the limit, typing stops until one is removed. */
   max?: number
   /** Cleans up typed text before it becomes a tag, such as lowercasing emails. Text is always trimmed. */
@@ -49,6 +51,18 @@ type TagInputProps = Omit<
 
 const SEPARATORS = /[,;\n\t]+/
 
+const tagInputVariants = cva(
+  "cn-tag-input w-full min-w-0 cursor-text has-disabled:cursor-not-allowed has-disabled:opacity-50",
+  {
+    variants: {
+      controlSize: {
+        default: "",
+        lg: "cn-tag-input-size-lg",
+      },
+    },
+  }
+)
+
 /**
  * A field for several short values, such as email recipients or labels.
  * Enter or a comma turns the typed text into a tag; pasting a list adds
@@ -59,7 +73,7 @@ function TagInput({
   defaultValue = [],
   onValueChange,
   name,
-  size = "default",
+  controlSize = "default",
   max,
   normalize,
   validate,
@@ -70,14 +84,18 @@ function TagInput({
   invalidLabel = (tag) => `${tag} isn't valid`,
   duplicateLabel = (tag) => `${tag} is already added`,
   className,
-  disabled,
+  disabled: disabledProp,
   readOnly,
   required,
   placeholder,
   "aria-invalid": ariaInvalid,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
+  "aria-describedby": ariaDescribedby,
   onKeyDown,
   onBlur,
   onPaste,
+  ref,
   ...props
 }: TagInputProps) {
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
@@ -86,7 +104,11 @@ function TagInput({
   const [refused, setRefused] = useState(false)
   const [announcement, setAnnouncement] = useState("")
   const rootRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const mergedRef = useMergedRefs(inputRef, ref)
+  // The input is not Base UI's, so the Field around it is read from the DOM.
+  const field = useEnclosingField(inputRef)
+  const disabled = disabledProp ?? field.disabled
   const full = max !== undefined && tags.length >= max
   // Duplicates can be allowed, so a key counts earlier copies of the tag.
   const keys = tags.map(
@@ -94,6 +116,9 @@ function TagInput({
       `${tag}#${tags.slice(0, index).filter((t) => t === tag).length}`
   )
   const locked = disabled || readOnly
+  // The caller's own props come before the Field's: its name, its
+  // description, and whether it is invalid.
+  const invalid = refused || (ariaInvalid ?? field.invalid)
 
   useEffect(() => {
     if (valueProp !== undefined && !onValueChange) {
@@ -125,10 +150,9 @@ function TagInput({
     for (const [index, part] of parts.entries()) {
       const tag = (normalize ? normalize(part.trim()) : part).trim()
       if (!tag) continue
-      if (max !== undefined && next.length >= max) {
-        left = leftFrom(index, tag)
-        break
-      }
+      // At the limit the rest is dropped: the field is read-only there, so
+      // text left in it could not be edited.
+      if (max !== undefined && next.length >= max) break
       if (validate && !validate(tag)) {
         refusal = invalidLabel(tag)
         left = leftFrom(index, tag)
@@ -209,8 +233,6 @@ function TagInput({
     <div
       ref={rootRef}
       data-slot="tag-input"
-      data-size={size}
-      data-disabled={disabled || undefined}
       onPointerDown={(event) => {
         // Clicking the empty part of the field focuses the text input, as
         // clicking a plain input would.
@@ -219,28 +241,17 @@ function TagInput({
           inputRef.current?.focus()
         }
       }}
-      className={cn(
-        "group/tag-input flex w-full min-w-0 cursor-text flex-wrap items-center gap-1 rounded-md border-(length:--control-border-width) border-input bg-background px-1.5 py-1 text-sm text-foreground shadow-(--control-shadow) transition-colors motion-reduce:transition-none",
-        "focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50",
-        "has-aria-invalid:border-destructive has-aria-invalid:focus-within:ring-destructive/40 has-data-invalid:border-destructive",
-        "data-disabled:cursor-not-allowed data-disabled:bg-muted data-disabled:text-muted-foreground",
-        size === "sm" ? "min-h-8" : "min-h-9",
-        className
-      )}
+      className={cn(tagInputVariants({ controlSize }), className)}
     >
       {tags.map((tag, index) => (
         <span
           key={keys[index]}
           data-slot="tag-input-tag"
-          className={cn(
-            // On a disabled field the tag can't share the field's muted
-            // background, or its text loses contrast.
-            "inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-sm bg-muted ps-2 font-(weight:--control-font-weight) group-data-disabled/tag-input:bg-background",
-            size === "sm" ? "min-h-5 text-xs" : "min-h-6",
-            locked ? "pe-2" : "pe-0.5"
-          )}
+          className="cn-tag-input-tag max-w-full min-w-0"
         >
-          <span className="min-w-0 wrap-anywhere">{tag}</span>
+          <span title={tag} className="min-w-0 truncate">
+            {tag}
+          </span>
           {!locked && (
             <Button
               data-slot="tag-input-remove"
@@ -248,29 +259,44 @@ function TagInput({
               size="icon-xs"
               tabIndex={-1}
               aria-label={removeLabel(tag)}
-              className={cn("shadow-none", size === "sm" && "size-5")}
+              className="cn-tag-input-remove"
               onClick={() => removeAt(index, "input")}
               onKeyDown={(event) => onTagKeyDown(event, index)}
             >
-              <IconX aria-hidden="true" />
+              <IconPlaceholder
+                lucide="XIcon"
+                tabler="IconX"
+                hugeicons="Cancel01Icon"
+                phosphor="XIcon"
+                remixicon="RiCloseLine"
+                className="pointer-events-none"
+              />
             </Button>
           )}
         </span>
       ))}
-      <InputPrimitive
-        ref={inputRef}
+      <input
         data-slot="tag-input-input"
+        enterKeyHint="enter"
+        {...props}
+        ref={mergedRef}
+        type="text"
         disabled={disabled}
         readOnly={readOnly || full}
         placeholder={tags.length === 0 ? placeholder : undefined}
         // Only the text box takes part in validation, and it's empty once
         // its text becomes a tag, so it's required only while there are none.
         required={required && tags.length === 0}
-        aria-invalid={refused || ariaInvalid || undefined}
-        enterKeyHint="enter"
-        {...props}
+        aria-invalid={invalid && invalid !== "false" ? invalid : undefined}
+        aria-label={ariaLabel}
+        aria-labelledby={
+          ariaLabelledby ??
+          (ariaLabel === undefined ? field.labelId : undefined)
+        }
+        aria-describedby={ariaDescribedby ?? field.describedBy}
         value={text}
-        onValueChange={(next) => {
+        onChange={(event) => {
+          const next = event.currentTarget.value
           setRefused(false)
           if (SEPARATORS.test(next)) {
             setText(add(next))
@@ -313,17 +339,19 @@ function TagInput({
           const pasted = event.clipboardData.getData("text")
           if (SEPARATORS.test(pasted)) {
             event.preventDefault()
-            setText(add(text + pasted))
+            // The paste goes where the browser would put it: at the caret,
+            // over any selected text.
+            const input = event.currentTarget
+            const start = input.selectionStart ?? text.length
+            const end = input.selectionEnd ?? start
+            setText(add(text.slice(0, start) + pasted + text.slice(end)))
           }
         }}
         onBlur={(event) => {
           onBlur?.(event)
           if (text.trim()) setText(add(text))
         }}
-        className={cn(
-          "min-w-16 flex-1 bg-transparent px-1 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
-          size === "sm" ? "h-5" : "h-6"
-        )}
+        className="min-w-16 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
       />
       {name &&
         tags.map((tag, index) => (
@@ -348,3 +376,4 @@ function TagInput({
 }
 
 export { TagInput }
+export type { TagInputProps }

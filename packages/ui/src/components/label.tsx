@@ -1,28 +1,47 @@
-import type * as React from "react"
+"use client"
 
-import { renderElement } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
+import * as React from "react"
 
-type LabelProps = React.ComponentProps<"label"> & {
-  /** Matches the appearance of a disabled control. Disable the control itself too. */
-  disabled?: boolean
-  /** Custom element. Render a native label to retain association via htmlFor. */
-  render?: React.ReactElement<{ className?: string }>
-}
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
-function Label({ className, disabled, render, ...props }: LabelProps) {
-  const elementProps = {
-    "data-slot": "label",
-    "data-disabled": disabled ? "" : undefined,
-    ...props,
-    className: cn(
-      "flex min-w-0 items-center gap-2 text-sm/snug font-(weight:--control-font-weight) wrap-anywhere",
-      "group-data-disabled:text-muted-foreground peer-disabled:text-muted-foreground peer-data-disabled:text-muted-foreground has-[:disabled]:text-muted-foreground data-disabled:cursor-not-allowed data-disabled:text-muted-foreground",
-      className
-    ),
-  }
+// Ours: `disabled` dims the label as upstream dims one beside a disabled peer
+// (opacity-50 in every style, so a plain class, not a cn-* name), after
+// upstream's classes and before the caller's className.
+const labelVariants = cva("", {
+  variants: {
+    disabled: {
+      true: "cursor-not-allowed opacity-50",
+      false: "",
+    },
+  },
+})
 
-  return renderElement(render, "label", elementProps)
+function Label({
+  className,
+  disabled = false,
+  render,
+  ...props
+}: React.ComponentProps<"label"> &
+  RenderProp & {
+    /** Looks like a disabled control. Disable the control itself too. */
+    disabled?: boolean
+  }) {
+  // Ours: `render` goes through renderElement (no hook), so the element's own
+  // props win and class names merge. Without it this is upstream's <label>.
+  return renderElement(
+    render,
+    <label
+      data-slot="label"
+      className={cn(
+        "cn-label flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed",
+        labelVariants({ disabled }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export { Label }

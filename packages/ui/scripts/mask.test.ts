@@ -309,3 +309,16 @@ test("isValidThaiId needs exactly 13 digits", () => {
   assert.equal(isValidThaiId("1-2345-67890-12"), false)
   assert.equal(isValidThaiId("abcdefghijklm"), false)
 })
+
+test("a pasted number with the prefix's digits but not its + still loses the prefix", () => {
+  const mask = "+66 ##-###-####"
+  assert.equal(unmask(mask, "66812345678"), "812345678")
+  assert.equal(applyMask(mask, "66812345678"), "+66 81-234-5678")
+  assert.equal(unmask(mask, " 66 81 234 5678"), "812345678")
+  // A value that only starts with the same digits fits the slots: kept.
+  assert.equal(unmask(mask, "668123456"), "668123456")
+  assert.equal(unmask(mask, "6"), "6")
+  assert.equal(unmask(mask, "+66 81-234-5678"), "812345678")
+  // A mask with no letters or digits before its first slot is unchanged.
+  assert.equal(unmask("###-###-####", "0812345678"), "0812345678")
+})

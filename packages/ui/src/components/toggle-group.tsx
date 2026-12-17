@@ -1,85 +1,88 @@
 "use client"
 
+import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group"
-import { createContext, useContext } from "react"
-import type * as React from "react"
+import { type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
+import * as React from "react"
 
-import { buttonGroupVariants } from "@athene-x/ui/components/button-group"
-import { Toggle } from "@athene-x/ui/components/toggle"
-import { cn } from "@athene-x/ui/lib/utils"
+import { toggleVariants } from "@athene-x/ui/components/toggle"
 
-type ToggleAppearance = Pick<
-  React.ComponentProps<typeof Toggle>,
-  "size" | "variant"
->
-
-const ToggleAppearanceContext = createContext<ToggleAppearance>({})
-
-function ToggleGroup<Value extends string = string>({
-  className,
-  children,
-  orientation = "horizontal",
-  spacing = 2,
-  size = "default",
-  variant = "default",
-  style,
-  ...props
-}: Omit<ToggleGroupPrimitive.Props<Value>, "className"> &
-  ToggleAppearance & {
-    className?: string
-    /** Gap in theme spacing units. Use zero to join the controls. */
+const ToggleGroupContext = React.createContext<
+  VariantProps<typeof toggleVariants> & {
     spacing?: number
-    ref?: React.Ref<HTMLDivElement>
+    orientation?: "horizontal" | "vertical"
+  }
+>({
+  size: "default",
+  variant: "default",
+  spacing: 2,
+  orientation: "horizontal",
+})
+
+function ToggleGroup({
+  className,
+  variant,
+  size,
+  spacing = 2,
+  orientation = "horizontal",
+  children,
+  ...props
+}: ToggleGroupPrimitive.Props &
+  VariantProps<typeof toggleVariants> & {
+    spacing?: number
+    orientation?: "horizontal" | "vertical"
   }) {
   return (
-    <ToggleGroupPrimitive<Value>
+    <ToggleGroupPrimitive
       data-slot="toggle-group"
-      data-size={size}
       data-variant={variant}
-      orientation={orientation}
-      {...props}
+      data-size={size}
+      data-spacing={spacing}
+      data-orientation={orientation}
+      style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
-        spacing === 0
-          ? buttonGroupVariants({ orientation })
-          : cn(
-              "flex w-fit max-w-full min-w-0 gap-(--toggle-group-gap)",
-              orientation === "vertical"
-                ? "flex-col items-stretch"
-                : "flex-wrap items-center"
-            ),
+        "cn-toggle-group group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-vertical:flex-col data-vertical:items-stretch",
         className
       )}
-      style={(state) => ({
-        "--toggle-group-gap": `calc(var(--spacing) * ${Math.max(0, spacing)})`,
-        ...(typeof style === "function" ? style(state) : style),
-      })}
+      {...props}
     >
-      <ToggleAppearanceContext value={{ size, variant }}>
+      <ToggleGroupContext.Provider
+        value={{ variant, size, spacing, orientation }}
+      >
         {children}
-      </ToggleAppearanceContext>
+      </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive>
   )
 }
 
-/** Give each option a unique value and each icon-only option a stable accessible name. */
-function ToggleGroupItem<Value extends string = string>({
-  size,
-  variant,
+function ToggleGroupItem({
+  className,
+  children,
+  variant = "default",
+  size = "default",
   ...props
-}: Omit<
-  React.ComponentProps<typeof Toggle<Value>>,
-  "value" | "pressed" | "defaultPressed"
-> & {
-  value: Value
-}) {
-  const appearance = useContext(ToggleAppearanceContext)
+}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
+  const context = React.useContext(ToggleGroupContext)
+
   return (
-    <Toggle<Value>
+    <TogglePrimitive
       data-slot="toggle-group-item"
-      size={size ?? appearance.size}
-      variant={variant ?? appearance.variant}
+      data-variant={context.variant || variant}
+      data-size={context.size || size}
+      data-spacing={context.spacing}
+      className={cn(
+        "cn-toggle-group-item shrink-0 focus:z-10 focus-visible:z-10 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t",
+        toggleVariants({
+          variant: context.variant || variant,
+          size: context.size || size,
+        }),
+        className
+      )}
       {...props}
-    />
+    >
+      {children}
+    </TogglePrimitive>
   )
 }
 

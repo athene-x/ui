@@ -1,29 +1,36 @@
 import { CheckboxGroup as CheckboxGroupPrimitive } from "@base-ui/react/checkbox-group"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
 
-import { cn } from "@athene-x/ui/lib/utils"
-
-type CheckboxGroupProps = Omit<CheckboxGroupPrimitive.Props, "className"> & {
-  className?: string
-  /** Layout of the choices. Horizontal groups wrap as space runs out. */
-  orientation?: "vertical" | "horizontal"
-}
+// `horizontal` is the same in every style, so it is plain classes, as on
+// RadioGroup. It sets no data-orientation.
+const checkboxGroupVariants = cva("", {
+  variants: {
+    orientation: {
+      vertical: "",
+      horizontal: "flex flex-wrap",
+    },
+  },
+})
 
 /** Shares one array value between checkboxes. Name it with a FieldSet legend or aria-label. */
 function CheckboxGroup({
   className,
   orientation = "vertical",
   ...props
-}: CheckboxGroupProps) {
+}: CheckboxGroupPrimitive.Props & {
+  /** Layout of the choices. `horizontal` lays them in a row that wraps. */
+  orientation?: "vertical" | "horizontal"
+}) {
   return (
     <CheckboxGroupPrimitive
       data-slot="checkbox-group"
-      data-orientation={orientation}
-      {...props}
       className={cn(
-        "min-w-0 gap-x-4 gap-y-2",
-        orientation === "horizontal" ? "flex flex-wrap items-center" : "grid",
+        "cn-checkbox-group w-full",
+        checkboxGroupVariants({ orientation }),
         className
       )}
+      {...props}
     />
   )
 }

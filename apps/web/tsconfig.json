@@ -1,8 +1,11 @@
 {
   "extends": "@workspace/typescript-config/nextjs.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./src/*"],
+      "@athene-x/ui/scripts/style": ["../../packages/ui/scripts/style.ts"],
+      "@athene-x/ui/scripts/styles": ["../../packages/ui/scripts/styles.ts"],
       "@athene-x/ui/*": ["../../packages/ui/src/*"]
     },
     "plugins": [

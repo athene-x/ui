@@ -1,97 +1,100 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
 
-import { cn } from "@athene-x/ui/lib/utils"
+// Ours: the size goes through cva because the style transform only resolves a
+// cn-* name that is a plain string, not one behind a condition. It sits on the
+// Control, next to upstream's name, and reaches the track and thumb with
+// selectors in the style files.
+const sliderVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "cn-slider-size-lg",
+    },
+  },
+})
 
-const sizes = {
-  sm: "[--slider-thumb:1rem] [--slider-control:2rem]",
-  default: "[--slider-thumb:1.25rem] [--slider-control:2.25rem]",
-  lg: "[--slider-thumb:1.5rem] [--slider-control:2.5rem]",
-}
-
-type SliderValue = number | readonly number[]
-
-type SliderProps<Value extends SliderValue> = Omit<
-  SliderPrimitive.Root.Props<Value>,
-  "className" | "children"
-> &
-  Pick<SliderPrimitive.Thumb.Props, "getAriaLabel" | "getAriaValueText"> & {
-    className?: string
-    /** Size of the thumb and track hit area. */
-    size?: keyof typeof sizes
-    /** Accessible name when a single slider has no associated field label. */
-    valueLabel?: string
-    /** Default accessible names for a two-thumb range. */
-    minimumLabel?: string
-    maximumLabel?: string
-  }
-
-function Slider<Value extends SliderValue = number>({
+function Slider({
   className,
-  size = "default",
-  value,
   defaultValue,
+  value,
+  min = 0,
+  max = 100,
+  size = "default",
   valueLabel,
-  minimumLabel = "Minimum value",
-  maximumLabel = "Maximum value",
+  minimumLabel,
+  maximumLabel,
   getAriaLabel,
   getAriaValueText,
-  "aria-label": ariaLabel,
-  "aria-labelledby": labelledBy,
-  "aria-describedby": describedBy,
-  thumbAlignment = "edge",
   ...props
-}: SliderProps<Value>) {
-  const initial = value ?? defaultValue
-  const count = Array.isArray(initial) ? initial.length : 1
-  const single = count === 1
-  const thumbLabel =
-    getAriaLabel ??
-    (single
-      ? undefined
-      : (index: number) => {
-          if (count === 2) return index === 0 ? minimumLabel : maximumLabel
-          return `${ariaLabel ?? valueLabel ?? "Value"} ${index + 1}`
-        })
+}: SliderPrimitive.Root.Props & {
+  /** Size of the thumb and the track. `lg` sets the thumb two spacing steps and the track half a step larger. */
+  size?: "default" | "lg"
+  /** Name of a single thumb; `<valueLabel> N` for each of three or more. */
+  valueLabel?: string
+  /** Name of the first thumb of a range. */
+  minimumLabel?: string
+  /** Name of the second thumb of a range. */
+  maximumLabel?: string
+  /** Name of each thumb, by index. Wins over the labels above. */
+  getAriaLabel?: SliderPrimitive.Thumb.Props["getAriaLabel"]
+  /** Text of each thumb's value, by value and index. */
+  getAriaValueText?: SliderPrimitive.Thumb.Props["getAriaValueText"]
+}) {
+  // A number, or no value at all, is one thumb (a11y fix: upstream makes two
+  // of it, from [min, max], and both read the one value).
+  const _values = Array.isArray(value)
+    ? value
+    : typeof value === "number"
+      ? [value]
+      : Array.isArray(defaultValue)
+        ? defaultValue
+        : typeof defaultValue === "number"
+          ? [defaultValue]
+          : [min]
+
+  const thumbLabel = (index: number): string | undefined => {
+    if (getAriaLabel) return undefined
+    if (_values.length === 1) return valueLabel
+    if (_values.length === 2) return index === 0 ? minimumLabel : maximumLabel
+    return valueLabel === undefined ? undefined : `${valueLabel} ${index + 1}`
+  }
 
   return (
-    <SliderPrimitive.Root<Value>
+    <SliderPrimitive.Root
+      className={cn("data-horizontal:w-full data-vertical:h-full", className)}
       data-slot="slider"
-      value={value}
       defaultValue={defaultValue}
-      thumbAlignment={thumbAlignment}
-      role={single ? undefined : "group"}
-      aria-label={single ? undefined : ariaLabel}
-      aria-labelledby={single ? undefined : labelledBy}
+      value={value}
+      min={min}
+      max={max}
+      thumbAlignment="edge"
       {...props}
-      className={cn(
-        "min-w-0 data-horizontal:w-full data-vertical:h-40",
-        sizes[size],
-        className
-      )}
     >
       <SliderPrimitive.Control
-        data-slot="slider-control"
-        className="relative flex touch-none items-center justify-center select-none data-disabled:opacity-50 data-horizontal:h-(--slider-control) data-horizontal:w-full data-vertical:h-full data-vertical:w-(--slider-control)"
+        className={cn(
+          "cn-slider relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:w-auto data-vertical:flex-col",
+          sliderVariants({ size })
+        )}
       >
         <SliderPrimitive.Track
           data-slot="slider-track"
-          className="relative overflow-hidden rounded-full bg-muted-foreground/70 data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1.5"
+          className="cn-slider-track relative grow overflow-hidden select-none"
         >
           <SliderPrimitive.Indicator
             data-slot="slider-range"
-            className="bg-primary data-horizontal:h-full data-vertical:w-full"
+            className="cn-slider-range select-none data-horizontal:h-full data-vertical:w-full"
           />
         </SliderPrimitive.Track>
-        {Array.from({ length: count }, (_, index) => (
+        {Array.from({ length: _values.length }, (_, index) => (
           <SliderPrimitive.Thumb
-            key={index}
             data-slot="slider-thumb"
-            aria-labelledby={single ? labelledBy : undefined}
-            aria-label={single ? (ariaLabel ?? valueLabel) : undefined}
-            aria-describedby={describedBy}
-            getAriaLabel={thumbLabel}
+            key={index}
+            aria-label={thumbLabel(index)}
+            getAriaLabel={getAriaLabel}
             getAriaValueText={getAriaValueText}
-            className="relative grid size-(--slider-thumb) place-items-center rounded-full border-(length:--control-border-width) border-primary bg-background shadow-(--control-shadow) transition-shadow outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/50 motion-reduce:transition-none data-disabled:cursor-not-allowed"
+            className="cn-slider-thumb block shrink-0 select-none disabled:pointer-events-none disabled:opacity-50"
           />
         ))}
       </SliderPrimitive.Control>

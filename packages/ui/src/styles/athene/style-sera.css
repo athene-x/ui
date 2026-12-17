@@ -1,0 +1,538 @@
+.style-sera {
+  /* MARK: Button */
+  /* Upstream's default with brand for primary, but hovered at /90, not /80: at /80 the text is 4.0:1 in light mode */
+  .cn-button-variant-brand {
+    @apply bg-brand text-brand-foreground hover:bg-brand/90;
+  }
+
+  /* Upstream's destructive with success for destructive, plus hover text mixed toward the foreground: the colour alone is 3.9:1 to 4.1:1 on the hovered tint in light mode */
+  .cn-button-variant-success {
+    @apply bg-success/10 text-success hover:bg-success/20 hover:text-[color:color-mix(in_oklab,var(--success)_85%,var(--foreground))] focus-visible:border-success/40 focus-visible:ring-success/20 dark:bg-success/20 dark:hover:bg-success/30 dark:focus-visible:ring-success/40;
+  }
+
+  /* Upstream's destructive with warning for destructive, plus hover text mixed toward the foreground: the colour alone is 3.9:1 to 4.1:1 on the hovered tint in light mode */
+  .cn-button-variant-warning {
+    @apply bg-warning/10 text-warning hover:bg-warning/20 hover:text-[color:color-mix(in_oklab,var(--warning)_85%,var(--foreground))] focus-visible:border-warning/40 focus-visible:ring-warning/20 dark:bg-warning/20 dark:hover:bg-warning/30 dark:focus-visible:ring-warning/40;
+  }
+
+  /* MARK: Badge */
+  .cn-badge-color-brand {
+    @apply [--badge-color:var(--brand)] [--badge-foreground:var(--brand-foreground)];
+  }
+
+  .cn-badge-color-success {
+    @apply [--badge-color:var(--success)] [--badge-foreground:var(--success-foreground)];
+  }
+
+  .cn-badge-color-warning {
+    @apply [--badge-color:var(--warning)] [--badge-foreground:var(--warning-foreground)];
+  }
+
+  /* destructive has no -foreground token; the page background reads on it in both modes */
+  .cn-badge-color-destructive {
+    @apply [--badge-color:var(--destructive)] [--badge-foreground:var(--background)];
+  }
+
+  /* The soft and outline text mixes the colour toward the foreground: the colour alone, such as destructive, is below 4.5:1 on its own tint. sera's badge has no padding, so the filled ones set their own, a step less on an icon's side (upstream's has-data-[icon=…]:pr-0/pl-0 would leave none there) */
+  .cn-badge-appearance-soft {
+    @apply border-transparent bg-(--badge-color)/12 px-1.5 py-0.5 text-[color:color-mix(in_oklab,var(--badge-color)_70%,var(--foreground))] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 [a]:hover:bg-(--badge-color)/20;
+  }
+
+  /* As a link, the hover mixes the colour toward the foreground rather than fading it: faded to /80, the text drops to 3.4:1 to 4.1:1 in light mode */
+  .cn-badge-appearance-solid {
+    @apply border-transparent bg-(--badge-color) px-1.5 py-0.5 text-(--badge-foreground) has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 [a]:hover:bg-[color-mix(in_oklab,var(--badge-color)_90%,var(--foreground))];
+  }
+
+  .cn-badge-appearance-outline {
+    @apply border border-(--badge-color)/45 bg-transparent px-1.5 py-0.5 text-[color:color-mix(in_oklab,var(--badge-color)_70%,var(--foreground))] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 [a]:hover:bg-(--badge-color)/10;
+  }
+
+  /* sera's badge has no height or padding, so the small one is a smaller type */
+  .cn-badge-size-sm {
+    @apply text-[0.5625rem];
+  }
+
+  /* MARK: AlertDialog */
+  /* One step under upstream's p-6. */
+  .cn-alert-dialog-content-spacing-sm {
+    @apply p-4;
+  }
+
+  /* The colour mixes toward the foreground so the icon reads on its own tint */
+  .cn-alert-dialog-media-variant-destructive {
+    @apply bg-destructive/10 text-[color:color-mix(in_oklab,var(--destructive)_70%,var(--foreground))] dark:bg-destructive/20;
+  }
+
+  /* MARK: Dialog */
+  /* One step under upstream's p-6, and a body's padding follows it. The X moves in to the new padding: upstream's top-5 right-5 would sit further from the corner than p-4. */
+  .cn-dialog-content-spacing-sm {
+    @apply p-4 **:data-[slot=dialog-body]:[--dialog-body-padding:--spacing(4)] [&>[data-corner-close]]:top-4 [&>[data-corner-close]]:right-4;
+  }
+
+  /* The content's padding (p-6), which the body reaches across to the edges, and the focus ring of the style's button, for a body that scrolls */
+  .cn-dialog-body {
+    @apply [--dialog-body-padding:--spacing(6)] focus-visible:ring-2 focus-visible:ring-ring/30;
+  }
+
+  /* MARK: Drawer */
+  /* One step under upstream's p-4 on the header and footer, keeping their pb-0 and pt-0. The rule sits on the popup and reaches the parts by their slots, so it is more specific than a class on a part */
+  .cn-drawer-popup-spacing-sm {
+    @apply **:data-[slot=drawer-footer]:p-3 **:data-[slot=drawer-footer]:pt-0 **:data-[slot=drawer-header]:p-3 **:data-[slot=drawer-header]:pb-0;
+  }
+
+  /* The built-in X, placed as this style's cn-sheet-close; upstream's drawer has none */
+  .cn-drawer-close {
+    @apply absolute end-4 top-4 bg-secondary;
+  }
+
+  /* MARK: Sheet */
+  /* One step under upstream's p-8 on the header and footer, and on the body, which pads as they do. The rule sits on the content and reaches the parts by their slots, so it is more specific than a class on a part */
+  .cn-sheet-content-spacing-sm {
+    @apply **:data-[slot=sheet-body]:[--dialog-body-padding:--spacing(6)] **:data-[slot=sheet-footer]:p-6 **:data-[slot=sheet-header]:p-6;
+  }
+
+  /* The padding of upstream's header and footer (p-8), for the body of a sheet, whose content has no padding. After cn-dialog-body, which the same element carries */
+  .cn-sheet-body {
+    @apply [--dialog-body-padding:--spacing(8)];
+  }
+
+  /* MARK: Input */
+  /* As high as cn-button-size-lg; cn-input's px-0 stays */
+  .cn-input-control-size-lg {
+    @apply h-11;
+  }
+
+  /* MARK: InputOTP */
+  /* The slots as high (and wide) as cn-button-size-lg, one step over the style's cn-input-otp-slot */
+  .cn-input-otp-control-size-lg {
+    @apply **:data-[slot=input-otp-slot]:size-11;
+  }
+
+  /* MARK: Textarea */
+  /* Taller than the textarea's own min-h-16; cn-textarea's px-0 stays */
+  .cn-textarea-size-lg {
+    @apply min-h-20;
+  }
+
+  /* MARK: Field */
+  /* A FieldItem is a row like a horizontal Field: cn-field's gap */
+  .cn-field-item {
+    @apply gap-3;
+  }
+
+  /* FieldText reads like FieldDescription: cn-field-description's classes */
+  .cn-field-text {
+    @apply text-left text-sm tracking-normal text-muted-foreground normal-case [[data-variant=legend]+&]:-mt-1.5;
+  }
+
+  /* MARK: Toggle */
+  /* A square as high as the text button of the size beside it: cn-toggle-size-default, -sm and -lg, with no horizontal padding, also where upstream's cn-toggle-group-item adds px-* in a joined group (spacing 0) */
+  .cn-toggle-size-icon {
+    @apply size-10 group-data-[spacing=0]/toggle-group:px-0;
+  }
+
+  .cn-toggle-size-icon-sm {
+    @apply size-9 group-data-[spacing=0]/toggle-group:px-0;
+  }
+
+  .cn-toggle-size-icon-lg {
+    @apply size-11 group-data-[spacing=0]/toggle-group:px-0;
+  }
+
+  /* MARK: Calendar */
+  /* Two spacing steps above cn-calendar's --cell-size of --spacing(8) */
+  .cn-calendar-size-lg {
+    @apply [--cell-size:--spacing(10)];
+  }
+
+  /* MARK: InputGroup */
+  /* As high as cn-button-size-lg, with the input as high as the group (upstream's input is as high as cn-input-group). A bare h-* replaces cn-input-group's h-* and leaves its has-[…]:h-auto, so a block add-on or a textarea still sizes the group */
+  .cn-input-group-size-lg {
+    @apply h-11 [&>input]:h-11;
+  }
+
+  /* MARK: NativeSelect */
+  /* As high as cn-button-size-lg. Plain h-11, not under data-[size=lg]:, so a caller's h-* wins by tailwind-merge; upstream's plain h-* is dropped by tailwind-merge, so this rule wins */
+  .cn-native-select-size-lg {
+    @apply h-11;
+  }
+
+  /* MARK: Select */
+  /* As high as cn-button-size-lg. Plain h-11, not under data-[size=lg]:, so a caller's h-* wins by tailwind-merge; upstream's plain h-* is dropped by tailwind-merge, so this rule wins */
+  .cn-select-trigger-size-lg {
+    @apply h-11;
+  }
+
+  /* The one disabled option of an empty list: upstream's unused cn-select-empty-aria without its hidden and group-data-empty switch */
+  .cn-select-empty {
+    @apply w-full py-2 text-center text-sm text-muted-foreground;
+  }
+
+  /* MARK: Checkbox */
+  /* One step over cn-checkbox's size-4.5; the icon half a step over cn-checkbox-indicator's size-3.5, reached through the indicator's slot */
+  .cn-checkbox-size-lg {
+    @apply size-5.5 **:data-[slot=checkbox-indicator]:[&>svg]:size-4;
+  }
+
+  /* MARK: RadioGroup */
+  /* One step over cn-radio-group-item's size-4.5; the dot half a step over cn-radio-group-indicator-icon's size-2, reached through the indicator's slot */
+  .cn-radio-group-item-size-lg {
+    @apply size-5.5 [&_[data-slot=radio-group-indicator]>span]:size-2.5;
+  }
+
+  /* MARK: Switch */
+  /* As much over the default as upstream's default is over sm: data-[size=default]:h-4.5 w-8.25 over sm's h-3.5 w-6.25. Plain, as no upstream size rule matches data-size="lg", so a plain class of the caller's wins */
+  .cn-switch-size-lg {
+    @apply h-5.5 w-10.25;
+  }
+
+  /* The thumb as much over the default (size-3.5) as the default is over sm (size-2.5). Plain, as no upstream size rule matches data-size="lg", so a plain class of the caller's wins. Upstream's travel is the same for every size and unsized under data-checked: and data-unchecked:, so lg keeps it. It is physical and the CLI adds its rtl: twins only on install, so ours carries the twins for lg itself, in the CLI's form (rtl:data-checked: and rtl:data-unchecked:): the same specificity as upstream's travel, and the rtl variant sorts after it, so the twin wins under dir="rtl". */
+  .cn-switch-thumb-size-lg {
+    @apply size-4.5 rtl:data-checked:-translate-x-[calc(100%+2px)] rtl:data-unchecked:-translate-x-0.25;
+  }
+
+  /* MARK: Slider */
+  /* Two spacing steps above cn-slider-thumb, and half a step above cn-slider-track. They sit on the Control and reach the thumb and track by selector, which is one class more specific than upstream's own rules */
+  .cn-slider-size-lg {
+    @apply [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-track]]:data-horizontal:h-1 [&_[data-slot=slider-track]]:data-vertical:w-1;
+  }
+
+  /* MARK: Combobox */
+  /* As high as cn-button-size-lg (a minimum, as cn-combobox-chips' min-h-* is) */
+  .cn-combobox-chips-size-lg {
+    @apply min-h-11;
+  }
+
+  /* cn-combobox-empty's classes without its hiding: Base UI's status must stay displayed, so it is flex, and its vertical padding applies only while it has content */
+  .cn-combobox-status {
+    @apply flex w-full justify-center text-center text-sm text-muted-foreground not-empty:py-2;
+  }
+
+  /* MARK: Popover */
+  /* One step under upstream's p-4. */
+  .cn-popover-content-spacing-sm {
+    @apply p-3;
+  }
+
+  /* The built-in X: in the end corner, inside the padding of both spacings; drawn as the style's dialog X. */
+  .cn-popover-close {
+    @apply absolute end-2 top-2 bg-secondary;
+  }
+
+  /* MARK: Hover card */
+  /* One step under upstream's p-4. */
+  .cn-hover-card-content-spacing-sm {
+    @apply p-3;
+  }
+
+  /* MARK: Tooltip */
+  /* One step under upstream's px-3 py-1.5. */
+  .cn-tooltip-content-spacing-sm {
+    @apply px-2 py-1;
+  }
+
+  /* MARK: Dropdown menu */
+  /* One step under upstream's py-2 on each row. The name sits on the content and reaches the rows by selector, so it is more specific than a class on a row */
+  .cn-dropdown-menu-content-spacing-sm {
+    @apply **:data-[slot=dropdown-menu-checkbox-item]:py-1.5 **:data-[slot=dropdown-menu-item]:py-1.5 **:data-[slot=dropdown-menu-radio-item]:py-1.5 **:data-[slot=dropdown-menu-sub-trigger]:py-1.5 **:data-[slot=menubar-checkbox-item]:py-1.5 **:data-[slot=menubar-item]:py-1.5 **:data-[slot=menubar-radio-item]:py-1.5 **:data-[slot=menubar-sub-trigger]:py-1.5;
+  }
+
+  /* MARK: Context menu */
+  /* One step under upstream's py-2 on each row. The name sits on the content and reaches the rows by selector, so it is more specific than a class on a row */
+  .cn-context-menu-content-spacing-sm {
+    @apply **:data-[slot=context-menu-checkbox-item]:py-1.5 **:data-[slot=context-menu-item]:py-1.5 **:data-[slot=context-menu-radio-item]:py-1.5 **:data-[slot=context-menu-sub-trigger]:py-1.5;
+  }
+
+  /* MARK: Menubar */
+  /* One step above cn-menubar's height, and half a step more on each side of cn-menubar-trigger so that the trigger grows as much as the bar (h-10 and py-0.75 upstream). The triggers are reached by selector, which is more specific than a class on a trigger */
+  .cn-menubar-size-lg {
+    @apply h-11 **:data-[slot=menubar-trigger]:py-1.25;
+  }
+
+  .cn-command-spacing-sm {
+    @apply **:data-[slot=command-item]:py-1.5;
+  }
+
+  /* MARK: Resizable */
+  .cn-resizable-panel-group-appearance-outline {
+    @apply rounded-none border border-border;
+  }
+
+  /* MARK: Kbd */
+  /* One unit higher and wider than upstream's cn-kbd. */
+  .cn-kbd-size-lg {
+    @apply h-6.5 min-w-6.5;
+  }
+
+  /* MARK: Empty */
+  /* cn-empty sets the dashed style and the radius, but no border width. */
+  .cn-empty-appearance-outline {
+    @apply border;
+  }
+
+  /* One step under upstream's p-12. */
+  .cn-empty-spacing-sm {
+    @apply p-8;
+  }
+
+  /* MARK: Alert */
+  /* The shape of cn-alert-variant-destructive. The description is tinted through the variable its text-muted-foreground reads: a selector without specificity cannot beat that class, and one with it would beat the caller's. */
+  .cn-alert-variant-brand {
+    @apply bg-card text-brand after:bg-brand [:where(&>[data-slot=alert-description])]:[--muted-foreground:color-mix(in_oklab,var(--brand)_90%,var(--foreground))];
+  }
+
+  .cn-alert-variant-success {
+    @apply bg-card text-success after:bg-success [:where(&>[data-slot=alert-description])]:[--muted-foreground:color-mix(in_oklab,var(--success)_90%,var(--foreground))];
+  }
+
+  .cn-alert-variant-warning {
+    @apply bg-card text-warning after:bg-warning [:where(&>[data-slot=alert-description])]:[--muted-foreground:color-mix(in_oklab,var(--warning)_90%,var(--foreground))];
+  }
+
+  /* One step under upstream's px and py. */
+  .cn-alert-spacing-sm {
+    @apply px-3 py-2;
+  }
+
+  /* MARK: Card */
+  /* cn-card's ring in the destructive colour. The title is tinted without specificity, so a caller's colour wins. */
+  .cn-card-variant-destructive {
+    @apply ring-destructive/40 [:where(&_[data-slot=card-title])]:text-destructive;
+  }
+
+  /* The background of cn-item-variant-muted. */
+  .cn-card-variant-muted {
+    @apply bg-muted/50;
+  }
+
+  .cn-card-link {
+    @apply [:where(&:hover)]:underline [:where(&:hover)]:underline-offset-4;
+  }
+
+  /* MARK: Progress */
+  /* One step over upstream's track. */
+  .cn-progress-track-size-lg {
+    @apply h-1.5;
+  }
+
+  /* MARK: Accordion */
+  /* The border, radius and padding of cn-card; component reads the variable as px. */
+  .cn-accordion-appearance-outline {
+    @apply rounded-none border [--outline-padding:--spacing(8)];
+  }
+
+  /* MARK: Collapsible */
+  /* The border, radius and padding of cn-card; component reads the variable as p. */
+  .cn-collapsible-appearance-outline {
+    @apply rounded-none border [--outline-padding:--spacing(8)];
+  }
+
+  /* The size and colour of the style's accordion indicator. */
+  .cn-collapsible-trigger-indicator {
+    @apply size-3.5 text-muted-foreground;
+  }
+
+  /* MARK: Tabs */
+  /* One unit higher than upstream's cn-tabs-list, under its own variant. */
+  .cn-tabs-list-size-lg {
+    @apply group-data-horizontal/tabs:h-11;
+  }
+
+  /* MARK: Table */
+  .cn-table-head-spacing-sm {
+    @apply h-10 px-2;
+  }
+
+  .cn-table-cell-spacing-sm {
+    @apply p-2;
+  }
+
+  /* Under :where(), so a row's selected and hover colours and the caller's
+     background win over the stripe. */
+  .cn-table-body-appearance-striped {
+    @apply [:where(&>tr:nth-child(even))]:bg-muted/30;
+  }
+
+  /* MARK: Carousel */
+  /* The position text: cn-card-description's. */
+  .cn-carousel-status {
+    @apply text-sm leading-relaxed text-muted-foreground;
+  }
+
+  /* MARK: Chart */
+  /* The message in the chart's place: the card's padding and the text of
+     cn-empty-description. */
+  .cn-chart-status {
+    @apply p-8 text-sm/relaxed;
+  }
+
+  /* One step under upstream's px and py. */
+  .cn-chart-tooltip-spacing-sm {
+    @apply px-2 py-1;
+  }
+
+  /* MARK: Bubble */
+  /* One step under upstream's px and py. */
+  .cn-bubble-content-spacing-sm {
+    @apply px-3 py-2;
+  }
+
+  /* MARK: Attachment */
+  /* The size of cn-attachment-description, and cn-attachment-content's side
+     padding in a vertical card. */
+  .cn-attachment-status {
+    @apply text-xs group-data-[orientation=vertical]/attachment:px-1;
+  }
+
+  /* MARK: Trace */
+  /* The border, radius and padding of cn-card; component reads the variable as p. */
+  .cn-trace-appearance-outline {
+    @apply rounded-none border [--outline-padding:--spacing(8)];
+  }
+
+  /* One step under upstream's gap, and the sm card's padding for `outline`,
+     which this rule comes after. */
+  .cn-trace-spacing-sm {
+    @apply gap-2 [--outline-padding:--spacing(5)];
+  }
+
+  /* The size of cn-attachment-status. */
+  .cn-trace-status {
+    @apply text-xs;
+  }
+
+  /* MARK: CodeBlock */
+  /* The size and error colour of cn-attachment-status: plain `destructive`
+     is under 4.5:1 on a muted block. */
+  .cn-code-block-copy-status {
+    @apply text-xs text-[color:color-mix(in_oklab,var(--destructive)_75%,var(--foreground))];
+  }
+
+  /* MARK: MessageScroller */
+  .cn-message-scroller-appearance-outline {
+    @apply rounded-none border;
+  }
+
+  /* The style's empty description text and card padding. */
+  .cn-message-scroller-empty {
+    @apply p-8 text-sm/relaxed;
+  }
+
+  /* MARK: Questionnaire */
+  /* The border, radius and padding of cn-card; component reads the variable as p. */
+  .cn-questionnaire-appearance-outline {
+    @apply rounded-none border [--outline-padding:--spacing(8)];
+  }
+
+  /* One step under upstream's gap, and the sm card's padding for `outline`,
+     which this rule comes after. */
+  .cn-questionnaire-spacing-sm {
+    @apply gap-4 [--outline-padding:--spacing(5)];
+  }
+
+  /* MARK: PageHeader */
+  .cn-page-header-title {
+    @apply font-semibold tracking-wider uppercase;
+  }
+
+  .cn-page-header-description {
+    @apply text-sm leading-relaxed text-muted-foreground;
+  }
+
+  /* MARK: DescriptionList */
+  .cn-description-list {
+    @apply text-sm;
+  }
+
+  .cn-description-list-details {
+    @apply font-semibold;
+  }
+
+  /* MARK: Timeline */
+  .cn-timeline {
+    @apply text-sm;
+  }
+
+  .cn-timeline-title {
+    @apply leading-snug font-semibold uppercase;
+  }
+
+  /* MARK: CheckboxGroup */
+  .cn-checkbox-group {
+    @apply grid gap-3;
+  }
+
+  /* MARK: TagInput */
+  /* Combobox's chips and chip, with our own slots and the logical sides an install with rtl writes */
+  .cn-tag-input {
+    @apply flex min-h-10 flex-wrap items-center gap-1.5 rounded-none border border-transparent border-b-input bg-transparent bg-clip-padding px-0 py-1.5 text-sm transition-[color,border-color] focus-within:border-b-ring has-aria-invalid:border-b-destructive has-data-[slot=tag-input-tag]:px-0 dark:has-aria-invalid:border-b-destructive/50;
+  }
+
+  .cn-tag-input-tag {
+    @apply flex h-[calc(--spacing(5.5))] w-fit items-center justify-center gap-1 rounded-none bg-muted px-2 text-xs font-medium whitespace-nowrap text-foreground has-data-[slot=tag-input-remove]:pe-0;
+  }
+
+  .cn-tag-input-remove {
+    @apply -ms-1 opacity-50 hover:opacity-100;
+  }
+
+  /* As high as Combobox's chips at lg (a minimum, as cn-tag-input's min-h-* is) */
+  .cn-tag-input-size-lg {
+    @apply min-h-11;
+  }
+
+  /* MARK: FileUpload */
+  /* Empty's rule: the drop zone is an Empty with a border */
+  .cn-file-upload {
+    @apply gap-4 border-dashed p-12;
+  }
+
+  /* MARK: Stepper */
+  .cn-stepper {
+    @apply text-sm;
+  }
+
+  .cn-stepper-title {
+    @apply leading-snug font-semibold uppercase;
+  }
+
+  /* Logical (text-start for text-left) */
+  .cn-stepper-description {
+    @apply text-start text-sm text-muted-foreground;
+  }
+
+  /* MARK: DataTable */
+  .cn-data-table-frame {
+    @apply rounded-none;
+  }
+
+  /* MARK: Kanban */
+  .cn-kanban-column {
+    @apply ring-1 ring-foreground/5;
+  }
+
+  .cn-kanban-column-title {
+    @apply font-semibold tracking-wider uppercase;
+  }
+
+  .cn-kanban-column-empty {
+    @apply rounded-none;
+  }
+
+  .cn-kanban-card {
+    @apply rounded-none text-sm;
+  }
+
+  .cn-kanban-card-handle-icon {
+    @apply h-6 w-1 rounded-none bg-border;
+  }
+
+  /* MARK: Gantt */
+  .cn-gantt {
+    @apply rounded-none;
+  }
+
+  .cn-gantt-bar {
+    @apply rounded-none;
+  }
+}

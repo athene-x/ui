@@ -75,8 +75,13 @@ export function TaskBoard({
         arrow keys and Space again.
       </p>
       <Field orientation="horizontal" className="min-h-9">
-        <Switch checked={failSaves} onCheckedChange={setFailSaves} />
-        <FieldLabel>Make saving fail</FieldLabel>
+        {/* A plain Field does not link its label: htmlFor and id do. */}
+        <Switch
+          id="fail-saves"
+          checked={failSaves}
+          onCheckedChange={setFailSaves}
+        />
+        <FieldLabel htmlFor="fail-saves">Make saving fail</FieldLabel>
       </Field>
 
       <Kanban value={tasks} onValueChange={save}>
@@ -84,7 +89,7 @@ export function TaskBoard({
           <KanbanColumn key={column.id} value={column.id} label={column.label}>
             <KanbanColumnHeader>
               <KanbanColumnTitle>{column.label}</KanbanColumnTitle>
-              <Badge size="sm" variant="neutral">
+              <Badge size="sm" variant="secondary">
                 {tasks[column.id]?.length ?? 0}
               </Badge>
             </KanbanColumnHeader>

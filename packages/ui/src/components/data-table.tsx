@@ -1,6 +1,5 @@
 "use client"
 
-import { IconArrowDown, IconArrowUp, IconArrowsSort } from "@tabler/icons-react"
 import {
   flexRender,
   rowPaginationFeature,
@@ -14,7 +13,9 @@ import {
   type RowData,
   type TableFeatures,
 } from "@tanstack/react-table"
-import { Fragment } from "react"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
+import { useLayoutEffect, useRef, useState } from "react"
 import type * as React from "react"
 
 import {
@@ -50,14 +51,18 @@ import {
   TableHeader,
   TableRow,
 } from "@athene-x/ui/components/table"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
 /** Per-column presentation read from `columnDef.meta`. */
 type DataTableColumnMeta = {
   headerClassName?: string
   cellClassName?: string
-  /** Keeps the column visible while the table scrolls sideways. A start column scrolls with the rest below a 42rem wide table, so it cannot crowd out the other columns. */
+  /**
+   * Keeps the column in view while the table scrolls sideways. A start
+   * column scrolls with the rest below a 42rem wide table, so it cannot
+   * crowd out the other columns.
+   */
   pinned?: "start" | "end"
 }
 
@@ -85,8 +90,8 @@ type DataTableProps<TFeatures extends TableFeatures, TData extends RowData> = {
   className?: string
   /** Classes for the table element, for example to let long text wrap. */
   tableClassName?: string
-  /** Row density, as on Table. */
-  size?: "default" | "sm"
+  /** Room around the cells, as Table's `spacing`. */
+  spacing?: "default" | "sm"
   /** Shows skeleton rows in place of data. */
   isLoading?: boolean
   loadingLabel?: string
@@ -104,21 +109,28 @@ type DataTableProps<TFeatures extends TableFeatures, TData extends RowData> = {
    * to that control.
    */
   onRowClick?: (row: Row<TFeatures, TData>, event: React.MouseEvent) => void
-  /** Items for a context menu opened on a row, as DropdownMenuItem elements. */
+  /** Items for a context menu opened on a row, as ContextMenuItem elements. */
   rowContextMenu?: (row: Row<TFeatures, TData>) => React.ReactNode
+  /**
+   * Classes for a row. A selected row keeps TableRow's selected colour over
+   * a background class of yours.
+   */
   rowClassName?: (row: Row<TFeatures, TData>) => string | undefined
   /** Accessible name of each row's context menu. */
   rowMenuLabel?: string
 }
 
-const pinnedClassName = {
-  start:
-    "sticky start-0 z-10 bg-inherit after:absolute after:inset-y-0 after:end-0 after:w-px after:bg-border @max-2xl/data-table:static @max-2xl/data-table:after:hidden",
-  end: "sticky end-0 z-10 bg-inherit before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border",
-}
-
-const pinnedCellClassName =
-  "bg-background group-data-[variant=striped]/table:group-even/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-data-clickable/row:group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:bg-accent"
+// Hover comes from upstream's table row on every row; a clickable one adds
+// the pointer and a focus outline, as a row has no ring of its own.
+const rowVariants = cva("group/row", {
+  variants: {
+    clickable: {
+      true: "cursor-pointer outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
+      false: "",
+    },
+  },
+  defaultVariants: { clickable: false },
+})
 
 const rowControls =
   "a[href], button, input, select, textarea, label, summary, [role=button], [role=checkbox], [role=switch], [role=radio], [role=link], [role=menuitem], [contenteditable=true]"
@@ -131,22 +143,166 @@ function fromRowControl(event: React.SyntheticEvent<HTMLElement>) {
   return control !== null && control !== row && row.contains(control)
 }
 
+// A pinned cell is opaque in the colour of its row, so the cells scrolled
+// under it do not show through: the frame's background, and the row's hover
+// and selected colours (upstream's table row) mixed onto it. The colour is a
+// custom property behind one background class, so a background class of
+// yours replaces it in every state. The start column is released below
+// 42rem, and stays positioned there, so a sort button covers only its own
+// header.
+// Columns pinned to the same side sit one after the other:
+// --data-table-pin is how far a column is from its edge, the width of the
+// pinned columns before it there (usePinOffsets).
+const pinnedVariants = cva("", {
+  variants: {
+    pinned: {
+      start:
+        "sticky start-[var(--data-table-pin,0px)] z-10 after:absolute after:inset-y-0 after:end-0 after:w-px after:bg-border @max-2xl/data-table:relative @max-2xl/data-table:start-0 @max-2xl/data-table:after:hidden",
+      end: "sticky end-[var(--data-table-pin,0px)] z-10 before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border",
+      none: "",
+    },
+  },
+  compoundVariants: [
+    {
+      pinned: ["start", "end"],
+      className:
+        "bg-(color:--data-table-pinned) [--data-table-pinned:var(--background)] group-hover/row:[--data-table-pinned:color-mix(in_oklab,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:[--data-table-pinned:var(--muted)]",
+    },
+  ],
+  defaultVariants: { pinned: "none" },
+})
+
+/**
+ * How far each pinned column sits from its edge, by column id: the widths of
+ * the columns pinned to the same side before it, read from the last header
+ * row. Measured again whenever a pinned header changes size.
+ */
+function usePinOffsets() {
+  const frameRef = useRef<HTMLDivElement>(null)
+  const [offsets, setOffsets] = useState<Record<string, number>>({})
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return
+    const heads = () => [
+      ...frame.querySelectorAll<HTMLElement>(
+        "thead tr:last-child > [data-pinned]"
+      ),
+    ]
+    const measure = () => {
+      const next: Record<string, number> = {}
+      const all = heads()
+      for (const side of ["start", "end"] as const) {
+        const onSide = all.filter((head) => head.dataset.pinned === side)
+        if (side === "end") onSide.reverse()
+        let offset = 0
+        for (const head of onSide) {
+          if (offset > 0) next[head.dataset.columnId ?? ""] = offset
+          offset += head.offsetWidth
+        }
+      }
+      setOffsets((current) => (sameOffsets(current, next) ? current : next))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    for (const head of heads()) observer.observe(head)
+    return () => observer.disconnect()
+  })
+  return [frameRef, offsets] as const
+}
+
+function sameOffsets(a: Record<string, number>, b: Record<string, number>) {
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key] === b[key])
+  )
+}
+
+/** The inline style that places a pinned column past the ones before it. */
+function pinStyle(offset: number | undefined) {
+  return offset
+    ? ({ "--data-table-pin": `${offset}px` } as React.CSSProperties)
+    : undefined
+}
+
 function metaOf(meta: unknown): DataTableColumnMeta {
   return (meta ?? {}) as DataTableColumnMeta
 }
 
-// `table.state` is the reactive selection; the store snapshot covers a table
-// whose selector left pagination out.
+// `table.state` is the reactive selection; the atom covers a table whose
+// selector left pagination out.
 function paginationOf<TData extends RowData>(table: AnyTable<TData>) {
-  return table.state.pagination ?? table.store.state.pagination
+  return table.state.pagination ?? table.atoms.pagination?.get()
 }
 
+// The header shows only visible columns when the table registers
+// columnVisibilityFeature, so the rows and the column count leave hidden
+// columns out too. Without the feature every column is visible.
+function visibleCellsOf<TData extends RowData>(row: AnyRow<TData>) {
+  return row.getVisibleCells?.() ?? row.getAllCells()
+}
+
+function visibleColumnCountOf<TData extends RowData>(table: AnyTable<TData>) {
+  return (table.getVisibleLeafColumns?.() ?? table.getAllLeafColumns()).length
+}
+
+function ariaSort(canSort: boolean, sorted: false | "asc" | "desc") {
+  if (!canSort) return undefined
+  if (sorted === "asc") return "ascending"
+  if (sorted === "desc") return "descending"
+  return "none"
+}
+
+function SortIcon({ sorted }: { sorted: false | "asc" | "desc" }) {
+  if (sorted === "asc") {
+    return (
+      <IconPlaceholder
+        lucide="ArrowUpIcon"
+        tabler="IconArrowUp"
+        hugeicons="ArrowUpIcon"
+        phosphor="ArrowUpIcon"
+        remixicon="RiArrowUpLine"
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  if (sorted === "desc") {
+    return (
+      <IconPlaceholder
+        lucide="ArrowDownIcon"
+        tabler="IconArrowDown"
+        hugeicons="ArrowDownIcon"
+        phosphor="ArrowDownIcon"
+        remixicon="RiArrowDownLine"
+        aria-hidden="true"
+        className="size-4 shrink-0"
+      />
+    )
+  }
+  return (
+    <IconPlaceholder
+      lucide="ChevronsUpDownIcon"
+      tabler="IconSelector"
+      hugeicons="UnfoldMoreIcon"
+      phosphor="CaretUpDownIcon"
+      remixicon="RiArrowUpDownLine"
+      aria-hidden="true"
+      className="size-4 shrink-0 text-muted-foreground"
+    />
+  )
+}
+
+/**
+ * A TanStack table drawn with Table: sortable headers, pinned columns,
+ * selected rows, loading and empty states, and pagination below.
+ */
 function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
   table: tableProp,
   label,
   className,
   tableClassName,
-  size = "default",
+  spacing = "default",
   isLoading = false,
   loadingLabel = "Loading",
   toolbar,
@@ -161,22 +317,24 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
 }: DataTableProps<TFeatures, TData>) {
   const table = tableProp as unknown as AnyTable<TData>
   const rows = table.getRowModel().rows
-  const columnCount = table.getAllLeafColumns().length
+  const columnCount = visibleColumnCountOf(table)
   const skeletonRows = Math.min(paginationOf(table)?.pageSize ?? 5, 5)
+  const [frameRef, pinOffsets] = usePinOffsets()
 
   const renderRow = (row: AnyRow<TData>) => {
     const typedRow = row as unknown as Row<TFeatures, TData>
     const selected = row.getIsSelected?.() ?? false
     const rowElement = (
       <TableRow
-        data-state={selected ? "selected" : undefined}
+        key={row.id}
+        // The menu's trigger renders the row and would give it its own slot.
+        data-slot="table-row"
+        {...(selected ? { "data-state": "selected" } : {})}
         data-clickable={onRowClick ? "" : undefined}
         // Focusable so the row can be opened without a pointer.
         tabIndex={onRowClick ? 0 : undefined}
         className={cn(
-          "group/row",
-          onRowClick &&
-            "cursor-pointer outline-ring hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2",
+          rowVariants({ clickable: Boolean(onRowClick) }),
           rowClassName?.(typedRow)
         )}
         onClick={
@@ -193,24 +351,23 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
                 if (
                   event.key === "Enter" &&
                   event.target === event.currentTarget
-                )
+                ) {
                   event.currentTarget.click()
+                }
               }
             : undefined
         }
       >
-        {row.getAllCells().map((cell: AnyCell<TData>) => {
+        {visibleCellsOf(row).map((cell: AnyCell<TData>) => {
           const meta = metaOf(cell.column.columnDef.meta)
           return (
             <TableCell
               key={cell.id}
               className={cn(
-                meta.pinned && [
-                  pinnedClassName[meta.pinned],
-                  pinnedCellClassName,
-                ],
+                pinnedVariants({ pinned: meta.pinned }),
                 meta.cellClassName
               )}
+              style={pinStyle(meta.pinned && pinOffsets[cell.column.id])}
             >
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </TableCell>
@@ -218,11 +375,11 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
         })}
       </TableRow>
     )
-    if (!rowContextMenu) return <Fragment key={row.id}>{rowElement}</Fragment>
+    if (!rowContextMenu) return rowElement
     return (
       <ContextMenu key={row.id}>
         <ContextMenuTrigger render={rowElement} />
-        <ContextMenuContent aria-label={rowMenuLabel} size="sm">
+        <ContextMenuContent aria-label={rowMenuLabel} spacing="sm">
           {rowContextMenu(typedRow)}
         </ContextMenuContent>
       </ContextMenu>
@@ -247,22 +404,22 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
         </div>
       )}
       <div
-        data-slot="data-table-scroll"
-        // Positioned so absolutely placed content, such as visually hidden
-        // header text, stays inside the clipped frame instead of widening the page.
-        className="relative min-w-0 overflow-x-auto rounded-lg border-(length:--surface-border-width) border-border bg-background"
+        ref={frameRef}
+        data-slot="data-table-frame"
+        className="cn-data-table-frame overflow-hidden border bg-background"
       >
         <Table
           aria-label={label}
           aria-busy={isLoading || undefined}
-          size={size}
-          // Columns keep their content width and the frame scrolls sideways,
-          // instead of the table squeezing text into one letter per line.
+          spacing={spacing}
+          // Columns keep their content width and Table's container scrolls
+          // sideways, instead of the table squeezing text into one letter
+          // per line.
           className={cn("w-full min-w-max", tableClassName)}
         >
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
-              <TableRow key={group.id} className="bg-inherit">
+              <TableRow key={group.id} className="group/row">
                 {group.headers.map((header: AnyHeader<TData>) => {
                   const meta = metaOf(header.column.columnDef.meta)
                   const canSort = header.column.getCanSort?.() ?? false
@@ -276,48 +433,37 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
                   return (
                     <TableHead
                       key={header.id}
+                      scope="col"
                       colSpan={header.colSpan}
-                      aria-sort={
-                        canSort
-                          ? sorted === "asc"
-                            ? "ascending"
-                            : sorted === "desc"
-                              ? "descending"
-                              : "none"
-                          : undefined
+                      aria-sort={ariaSort(canSort, sorted)}
+                      data-pinned={meta.pinned}
+                      data-column-id={
+                        meta.pinned ? header.column.id : undefined
                       }
+                      style={pinStyle(
+                        meta.pinned && pinOffsets[header.column.id]
+                      )}
+                      // Positioned, so a sort button's click target fills it.
                       className={cn(
-                        meta.pinned && pinnedClassName[meta.pinned],
-                        canSort && "p-0",
+                        "relative",
+                        pinnedVariants({ pinned: meta.pinned }),
                         meta.headerClassName
                       )}
                     >
                       {canSort ? (
-                        // Named by the column text; aria-sort on the header tells the state.
+                        // Named by the column text; aria-sort on the header
+                        // tells the state. Its ::before covers the header
+                        // cell, whatever padding the style and spacing give
+                        // it, and draws the focus ring.
                         <button
                           type="button"
                           data-slot="data-table-sort"
                           data-sorted={sorted || undefined}
                           onClick={header.column.getToggleSortingHandler?.()}
-                          className="flex h-full w-full items-center gap-1 px-3 py-3 text-start font-medium outline-none group-data-[size=sm]/table:py-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                          className="inline-flex items-center gap-1 text-start [letter-spacing:inherit] [text-transform:inherit] outline-none [font:inherit] before:absolute before:inset-0 focus-visible:before:ring-3 focus-visible:before:ring-ring/50 focus-visible:before:ring-inset"
                         >
                           {content}
-                          {sorted === "asc" ? (
-                            <IconArrowUp
-                              aria-hidden="true"
-                              className="size-4 shrink-0"
-                            />
-                          ) : sorted === "desc" ? (
-                            <IconArrowDown
-                              aria-hidden="true"
-                              className="size-4 shrink-0"
-                            />
-                          ) : (
-                            <IconArrowsSort
-                              aria-hidden="true"
-                              className="size-4 shrink-0 text-muted-foreground"
-                            />
-                          )}
+                          <SortIcon sorted={sorted} />
                         </button>
                       ) : (
                         content
@@ -334,7 +480,7 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
                 <TableRow key={index} aria-hidden={index > 0 || undefined}>
                   {Array.from({ length: columnCount }, (_cell, column) => (
                     <TableCell key={column}>
-                      <Skeleton variant="text" className="w-3/4" />
+                      <Skeleton shape="text" className="w-3/4" />
                       {index === 0 && column === 0 && (
                         <span className="sr-only">{loadingLabel}</span>
                       )}
@@ -374,7 +520,10 @@ function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
   )
 }
 
-/** Page numbers to show around the current page, with `"ellipsis"` for gaps wider than one page. */
+/**
+ * Page numbers to show around the current page, with `"ellipsis"` for gaps
+ * wider than one page.
+ */
 function pageRange(
   page: number,
   pageCount: number,
@@ -406,7 +555,7 @@ type DataTablePaginationProps<
   table: ReactTable<TFeatures, TData>
   className?: string
   /** `numbered` adds page number buttons around the current page. */
-  variant?: "simple" | "numbered"
+  appearance?: "simple" | "numbered"
   /** Choices for the rows-per-page select. */
   pageSizes?: number[]
   showTotal?: boolean
@@ -416,28 +565,37 @@ type DataTablePaginationProps<
   pageSizeLabel?: string
   previousLabel?: string
   nextLabel?: string
+  /** Text of a gap between page numbers. */
   moreLabel?: string
   /** Text for the current position; `from` and `to` are 1-based row numbers. */
   formatTotal?: (range: { from: number; to: number; total: number }) => string
   formatPage?: (page: number, pageCount: number) => string
+  /**
+   * A page number button's name, and the position when the page count is
+   * unknown.
+   */
   formatPageLabel?: (page: number) => string
 }
 
+/**
+ * The rows-per-page select, the position, the previous and next buttons and,
+ * `numbered`, the page numbers.
+ */
 function DataTablePagination<
   TFeatures extends TableFeatures,
   TData extends RowData,
 >({
   table: tableProp,
   className,
-  variant = "simple",
+  appearance = "simple",
   pageSizes = [10, 20, 50, 100],
   showTotal = true,
   showPageSize = true,
   navigationLabel = "Pagination",
   pageSizeLabel = "Rows per page",
-  previousLabel,
-  nextLabel,
-  moreLabel,
+  previousLabel = "Previous",
+  nextLabel = "Next",
+  moreLabel = "More pages",
   formatTotal = ({ from, to, total }) => `${from}–${to} of ${total}`,
   formatPage = (page, pageCount) => `Page ${page} of ${pageCount}`,
   formatPageLabel = (page) => `Page ${page}`,
@@ -451,8 +609,14 @@ function DataTablePagination<
     return null
   }
 
-  const pageCount = Math.max(1, table.getPageCount())
-  const page = Math.min(state.pageIndex + 1, pageCount)
+  // A `pageCount` of -1 is one the caller does not know: the page is not
+  // clamped, Next stays available, and there is no total or page numbers.
+  const knownCount = table.getPageCount()
+  const unknownCount = knownCount === -1
+  const pageCount = Math.max(1, knownCount)
+  const page = unknownCount
+    ? state.pageIndex + 1
+    : Math.min(state.pageIndex + 1, pageCount)
   const total = table.getRowCount()
   // From the clamped page, so the text matches the page shown after rows go
   // away (such as a delete on the last page of server data).
@@ -476,13 +640,14 @@ function DataTablePagination<
       data-slot="data-table-pagination"
       className={cn("flex-wrap justify-between gap-3", className)}
     >
-      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
         {showPageSize && (
           <label className="flex items-center gap-2">
-            {pageSizeLabel}
+            {/* Muted words; the select keeps its own colour. */}
+            <span className="text-muted-foreground">{pageSizeLabel}</span>
             <NativeSelect
               size="sm"
-              wrapperClassName="w-20"
+              className="w-20"
               value={String(state.pageSize)}
               onChange={(event) =>
                 table.setPageSize(Number(event.target.value))
@@ -496,27 +661,38 @@ function DataTablePagination<
             </NativeSelect>
           </label>
         )}
-        <span aria-live="polite">
-          {showTotal
-            ? formatTotal({ from, to, total })
-            : formatPage(page, pageCount)}
+        <span aria-live="polite" className="text-muted-foreground">
+          {/* With an unknown page count the row count is only this page's
+              rows, so there is no total to show. */}
+          {unknownCount
+            ? formatPageLabel(page)
+            : showTotal
+              ? formatTotal({ from, to, total })
+              : formatPage(page, pageCount)}
         </span>
       </div>
-      <div className="flex items-center gap-1">
+      {/* The page numbers wrap between Previous and Next in a narrow space. */}
+      <div className="flex min-w-0 items-center gap-1">
         <PaginationPrevious
           variant="outline"
           size="icon-sm"
           showLabel={false}
           previousLabel={previousLabel}
-          disabled={!table.getCanPreviousPage()}
-          onClick={() => table.previousPage()}
+          // From the clamped page, so the first step back from an index past
+          // the end lands on the page before the one shown.
+          disabled={page <= 1}
+          onClick={() => table.setPageIndex(page - 2)}
         />
-        {variant === "numbered" && (
-          <PaginationContent>
+        {appearance === "numbered" && !unknownCount && (
+          <PaginationContent className="min-w-0 flex-wrap">
             {pageRange(page, pageCount).map((item, index) =>
               item === "ellipsis" ? (
                 <PaginationItem key={`ellipsis-${index}`}>
-                  <PaginationEllipsis moreLabel={moreLabel} />
+                  {/* Read, unlike upstream's default. */}
+                  <PaginationEllipsis
+                    aria-hidden={false}
+                    moreLabel={moreLabel}
+                  />
                 </PaginationItem>
               ) : (
                 <PaginationItem key={item}>
@@ -538,8 +714,8 @@ function DataTablePagination<
           size="icon-sm"
           showLabel={false}
           nextLabel={nextLabel}
-          disabled={!table.getCanNextPage()}
-          onClick={() => table.nextPage()}
+          disabled={!unknownCount && page >= pageCount}
+          onClick={() => table.setPageIndex(page)}
         />
       </div>
     </Pagination>

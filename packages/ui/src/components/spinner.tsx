@@ -1,60 +1,51 @@
-import { IconLoader2 } from "@tabler/icons-react"
-import type * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 
-import { renderElement } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-type SpinnerProps = Omit<React.ComponentProps<"span">, "children"> & {
-  /** Size of the loading glyph. */
-  size?: "sm" | "default" | "lg"
-  /** Loading status text for assistive technology. */
-  loadingLabel?: string
-  /** Also show the loading status text beside the glyph. */
-  showLabel?: boolean
-  /** Hide this spinner from assistive technology when a parent announces loading. */
-  decorative?: boolean
-  /** Element to render around the glyph and status text. */
-  render?: React.ReactElement<{
-    className?: string
-    children?: React.ReactNode
-  }>
-}
+// Ours: the sizes are the same in every style, so they are plain classes, not
+// cn-* names. `default` is upstream's size-4 and has no class of ours.
+const spinnerSizeVariants = cva("", {
+  variants: { size: { sm: "size-3.5", default: "", lg: "size-6" } },
+})
 
 function Spinner({
   className,
-  size = "default",
+  size,
   loadingLabel = "Loading",
-  showLabel = false,
   decorative = false,
-  render,
   ...props
-}: SpinnerProps) {
-  const elementProps = {
-    "data-slot": "spinner",
-    "data-size": size,
-    ...props,
-    role: decorative ? undefined : "status",
-    "aria-hidden": decorative ? true : props["aria-hidden"],
-    className: cn(
-      "group/spinner inline-flex min-w-0 items-center gap-2 text-sm text-current",
-      className
-    ),
-    children: (
-      <>
-        <IconLoader2
-          aria-hidden="true"
-          className="size-4 shrink-0 group-data-[size=lg]/spinner:size-6 group-data-[size=sm]/spinner:size-3.5 motion-safe:animate-spin"
-        />
-        {showLabel ? (
-          <span className="min-w-0 wrap-anywhere">{loadingLabel}</span>
-        ) : decorative ? null : (
-          <span className="sr-only">{loadingLabel}</span>
-        )}
-      </>
-    ),
-  }
-
-  return renderElement(render, "span", elementProps)
+}: React.ComponentProps<"svg"> &
+  VariantProps<typeof spinnerSizeVariants> & {
+    /** The status's accessible name; an `aria-label` you pass wins. */
+    loadingLabel?: string
+    /** Hide the spinner from assistive technology, beside text that says so. */
+    decorative?: boolean
+  }) {
+  return (
+    <IconPlaceholder
+      lucide="Loader2Icon"
+      tabler="IconLoader"
+      hugeicons="Loading03Icon"
+      phosphor="SpinnerIcon"
+      remixicon="RiLoaderLine"
+      data-slot="spinner"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- upstream: the status is the svg itself
+      role="status"
+      aria-label={loadingLabel}
+      className={cn(
+        "size-4 animate-spin",
+        spinnerSizeVariants({ size }),
+        className
+      )}
+      {...props}
+      {...(decorative && {
+        role: undefined,
+        "aria-label": undefined,
+        "aria-hidden": true,
+      })}
+    />
+  )
 }
 
 export { Spinner }

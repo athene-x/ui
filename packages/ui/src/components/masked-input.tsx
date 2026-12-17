@@ -1,6 +1,7 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState } from "react"
+import { cn } from "cn"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type * as React from "react"
 
 import { Input } from "@athene-x/ui/components/input"
@@ -57,12 +58,14 @@ type MaskedInputProps = Omit<
 }
 
 function MaskedInput({
+  className,
   mask,
   value,
   defaultValue = "",
   onValueChange,
   onChange,
   onKeyDown,
+  onCompositionEnd,
   type = "text",
   pattern,
   placeholder,
@@ -84,6 +87,9 @@ function MaskedInput({
     unmask(mask, defaultValue)
   )
   const [caret, setCaret] = useState<{ position: number } | null>(null)
+  // The text an input method is composing. It is not the mask's to rewrite
+  // until the composition ends.
+  const [composing, setComposing] = useState<string | null>(null)
 
   // Already raw: reading it as formatted text again would take a digit that
   // matches one of the mask's literals for that literal and drop it.
@@ -100,11 +106,54 @@ function MaskedInput({
     }
   }, [caret])
 
+  // A form's own reset puts the input back to its starting text without a
+  // change event, so the form is followed here. It waits a turn because the
+  // reset happens after this event, and React would write the old text back.
+  // A prevented reset changes nothing.
+  const controlled = value !== undefined
+  const defaultRaw = unmask(mask, defaultValue)
+  useEffect(() => {
+    const form = inputRef.current?.form
+    if (!form || controlled) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    function handleReset(event: Event) {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        // Read a turn later: a handler that prevents the reset (React's
+        // `onReset`) runs after this listener.
+        if (event.defaultPrevented) return
+        setUncontrolledValue(defaultRaw)
+        setComposing(null)
+      })
+    }
+    form.addEventListener("reset", handleReset)
+    return () => {
+      form.removeEventListener("reset", handleReset)
+      clearTimeout(timer)
+    }
+  }, [controlled, defaultRaw])
+
   function handleChange(event: ChangeEvent) {
-    const input = event.currentTarget
+    if ((event.nativeEvent as InputEvent).isComposing) {
+      setComposing(event.currentTarget.value)
+      onChange?.(event)
+      return
+    }
+    commit(
+      event.currentTarget,
+      (event.nativeEvent as InputEvent).inputType ?? "",
+      () => onChange?.(event)
+    )
+  }
+
+  function commit(
+    input: HTMLInputElement,
+    inputType: string,
+    notifyChange?: () => void
+  ) {
+    setComposing(null)
     const text = input.value
     const cursor = input.selectionStart ?? text.length
-    const inputType = (event.nativeEvent as InputEvent).inputType ?? ""
 
     const next = extract(mask, text)
     let nextRaw = next.raw
@@ -147,7 +196,7 @@ function MaskedInput({
         caretIndex(mask, nextFormatted.length, Math.min(before, capacity)),
     })
     if (value === undefined) setUncontrolledValue(nextRaw)
-    onChange?.(event)
+    notifyChange?.()
     if (nextRaw !== raw) {
       onValueChange?.(nextRaw, {
         formatted: nextFormatted,
@@ -160,16 +209,32 @@ function MaskedInput({
 
   return (
     <Input
-      data-slot="masked-input"
-      data-complete={raw.length === capacity || undefined}
+      // In a right-to-left page a type="text" input shows the groups of digits
+      // in reverse order. `plaintext` takes the direction of the paragraph
+      // from its first character, so digits read left to right, and
+      // `text-align: start` follows that direction, which would leave the
+      // value on the left; it has to align to the end of the page itself.
+      // `rtl:text-right` is physical on purpose. The caller's `className`
+      // wins, except that a plain `text-left` or `text-center` loses to
+      // `rtl:text-right` in a right-to-left page: override it with the `rtl:`
+      // variant.
+      className={cn(
+        "[unicode-bidi:plaintext] placeholder:[unicode-bidi:plaintext] rtl:text-right",
+        className
+      )}
+      data-complete={(capacity > 0 && raw.length === capacity) || undefined}
       type={type}
       inputMode={inputMode ?? (digitsOnly ? "numeric" : undefined)}
       pattern={pattern ?? maskPattern(mask)}
       placeholder={placeholder ?? mask.replace(/#/g, "0").replace(/\*/g, "X")}
       {...props}
       ref={mergedRef}
-      value={formatted}
+      value={composing ?? formatted}
       onChange={handleChange}
+      onCompositionEnd={(event) => {
+        onCompositionEnd?.(event)
+        if (composing !== null) commit(event.currentTarget, "")
+      }}
       onKeyDown={(event: KeyDownEvent) => {
         caretBeforeInput.current = event.currentTarget.selectionStart ?? 0
         onKeyDown?.(event)

@@ -1,39 +1,42 @@
-import type * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 
-import { renderElement } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
-const variants = {
-  block: "h-20 w-full rounded-md",
-  text: "h-4 w-full rounded-sm",
-  circle: "size-10 rounded-full",
-}
-
-type SkeletonProps = Omit<React.ComponentProps<"div">, "children"> & {
-  /** Shape of the placeholder. Use className to match the content dimensions. */
-  variant?: keyof typeof variants
-  /** Element to render in place of the default div. */
-  render?: React.ReactElement<{ className?: string }>
-}
+// Ours: the shapes are the same in every style, so they are plain classes, not
+// cn-* names. `block` keeps the style's own corner.
+const skeletonVariants = cva("", {
+  variants: {
+    shape: {
+      block: "h-20 w-full",
+      text: "h-4 w-full rounded-sm",
+      circle: "size-10 rounded-full",
+    },
+  },
+})
 
 function Skeleton({
   className,
-  variant = "block",
+  shape,
   render,
   ...props
-}: SkeletonProps) {
-  const elementProps = {
-    "data-slot": "skeleton",
-    ...props,
-    "aria-hidden": true,
-    className: cn(
-      "block max-w-full shrink-0 bg-muted motion-safe:animate-pulse",
-      variants[variant],
-      className
-    ),
-  }
-
-  return renderElement(render, "div", elementProps)
+}: React.ComponentProps<"div"> &
+  RenderProp &
+  VariantProps<typeof skeletonVariants>) {
+  // Ours: `render` goes through renderElement (no hook, as this file has no
+  // "use client"). Without our props this is upstream's <div>.
+  return renderElement(
+    render,
+    <div
+      data-slot="skeleton"
+      className={cn(
+        "cn-skeleton animate-pulse",
+        skeletonVariants({ shape }),
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 export { Skeleton }

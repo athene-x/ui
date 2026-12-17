@@ -1,28 +1,68 @@
+"use client"
+
 import { Field as FieldPrimitive } from "@base-ui/react/field"
 import { Fieldset as FieldsetPrimitive } from "@base-ui/react/fieldset"
-import type * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
+import { createContext, isValidElement, useContext, useMemo } from "react"
 
 import { Label } from "@athene-x/ui/components/label"
 import { Separator } from "@athene-x/ui/components/separator"
-import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
+import {
+  renderElement,
+  resolveRender,
+  type RenderProp,
+} from "@athene-x/ui/lib/render"
 
-type ClassName = { className?: string }
+// Ours: the state of the nearest Field's Base UI Field.Root, or null when
+// that Field is upstream's plain one. Base UI's Field.Label,
+// Field.Description and Field.Error throw outside a Field.Root, so our parts
+// render upstream's element unless this says they are inside one.
+const FieldConnectedContext = createContext<FieldPrimitive.Root.State | null>(
+  null
+)
 
-/** Groups fields under one legend. Render a CheckboxGroup or RadioGroup through `render` to name the group. */
+// Ours: whether the nearest FieldSet goes through Base UI's Fieldset.Root,
+// and whether its element is a <fieldset> ("group" when `render` is not).
+const FieldSetConnectedContext = createContext<"fieldset" | "group" | null>(
+  null
+)
+
 function FieldSet({
   className,
+  render: renderProp,
   ...props
-}: Omit<FieldsetPrimitive.Root.Props, "className"> & ClassName) {
-  return (
-    <FieldsetPrimitive.Root
+}: React.ComponentProps<"fieldset"> & {
+  /**
+   * Renders the set through Base UI's Fieldset.Root, as this element (such as
+   * `<RadioGroup />`), so that FieldLegend names the group.
+   */
+  render?: FieldsetPrimitive.Root.Props["render"]
+}) {
+  const fieldSet = (
+    <fieldset
       data-slot="field-set"
+      className={cn("cn-field-set flex flex-col", className)}
       {...props}
-      className={cn(
-        "flex min-w-0 flex-col gap-4 data-disabled:text-muted-foreground",
-        className
-      )}
     />
+  )
+  // Ours: without `render` this is upstream's <fieldset>; with it, the same
+  // props go to Fieldset.Root, which renders `render` with them. A `render`
+  // from a server component can be a lazy reference, read before its type.
+  const render = resolveRender(renderProp)
+  const connected = render
+    ? isValidElement(render) && render.type === "fieldset"
+      ? "fieldset"
+      : "group"
+    : null
+  return (
+    <FieldSetConnectedContext.Provider value={connected}>
+      {render ? (
+        <FieldsetPrimitive.Root {...fieldSet.props} render={render} />
+      ) : (
+        fieldSet
+      )}
+    </FieldSetConnectedContext.Provider>
   )
 }
 
@@ -30,108 +70,225 @@ function FieldLegend({
   className,
   variant = "legend",
   ...props
-}: Omit<FieldsetPrimitive.Legend.Props, "className"> &
-  ClassName & {
-    /** Use label sizing for a compact fieldset. */
-    variant?: "legend" | "label"
-  }) {
-  return (
-    <FieldsetPrimitive.Legend
+}: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
+  const fieldSet = useContext(FieldSetConnectedContext)
+  // Ours: a <legend> belongs in a <fieldset>, so in a FieldSet rendered as
+  // another element (a radio group) the legend is a <div>.
+  const Legend = (fieldSet === "group" ? "div" : "legend") as "legend"
+  const legend = (
+    <Legend
       data-slot="field-legend"
       data-variant={variant}
+      className={cn("cn-field-legend", className)}
       {...props}
-      className={cn(
-        "mb-2 max-w-full font-heading font-semibold wrap-anywhere",
-        variant === "legend" ? "text-base/snug" : "text-sm/snug",
-        className
-      )}
     />
   )
+  // Ours: in a connected FieldSet, Fieldset.Legend names the group. The
+  // caller's id goes to it, so that the group points at that id.
+  if (!fieldSet) return legend
+  return <FieldsetPrimitive.Legend id={props.id} render={legend} />
 }
 
 function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="field-group"
-      {...props}
       className={cn(
-        "@container/field-group flex min-w-0 flex-col gap-4",
+        "cn-field-group group/field-group @container/field-group flex w-full flex-col",
         className
       )}
+      {...props}
     />
   )
 }
 
-const orientationClasses = {
-  vertical: "flex-col",
-  horizontal:
-    "flex-row items-center has-[>[data-slot=field-content]]:items-start",
-  responsive:
-    "flex-col @md/field-group:flex-row @md/field-group:items-center @md/field-group:has-[>[data-slot=field-content]]:items-start",
-}
+const fieldVariants = cva("cn-field group/field flex w-full", {
+  variants: {
+    orientation: {
+      vertical:
+        "cn-field-orientation-vertical flex-col *:w-full [&>.sr-only]:w-auto",
+      horizontal:
+        "cn-field-orientation-horizontal flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+      responsive:
+        "cn-field-orientation-responsive flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+    },
+  },
+  defaultVariants: {
+    orientation: "vertical",
+  },
+})
 
-/** Use a Base UI form control such as Input, Checkbox or Select for automatic labeling. */
+type FieldRootProps = Pick<
+  FieldPrimitive.Root.Props,
+  | "name"
+  | "validate"
+  | "validationMode"
+  | "validationDebounceTime"
+  | "invalid"
+  | "disabled"
+  | "touched"
+  | "dirty"
+  | "actionsRef"
+>
+
 function Field({
   className,
   orientation = "vertical",
+  name,
+  validate,
+  validationMode,
+  validationDebounceTime,
+  invalid,
+  disabled,
+  touched,
+  dirty,
+  actionsRef,
   ...props
-}: Omit<FieldPrimitive.Root.Props, "className"> &
-  ClassName & {
-    /** Responsive fields stack until their FieldGroup is at least 28rem wide. */
-    orientation?: keyof typeof orientationClasses
-  }) {
-  return (
-    <FieldPrimitive.Root
+}: Omit<React.ComponentProps<"div">, keyof FieldRootProps> &
+  VariantProps<typeof fieldVariants> &
+  FieldRootProps) {
+  const rootProps = {
+    name,
+    validate,
+    validationMode,
+    validationDebounceTime,
+    invalid,
+    disabled,
+    touched,
+    dirty,
+    actionsRef,
+  }
+  // Ours: with any of Base UI's props the element goes through Field.Root,
+  // which links the parts and the control. Its invalid and disabled states
+  // become the "true" that upstream's rules read (Base UI writes ""). A value
+  // the caller sets for data-invalid or data-disabled wins; an undefined one
+  // (such as `error || undefined`) leaves the state's value.
+  const own = props as { "data-invalid"?: unknown; "data-disabled"?: unknown }
+  const field = (
+    baseProps?: React.HTMLAttributes<HTMLDivElement>,
+    state?: FieldPrimitive.Root.State
+  ) => (
+    <div
+      {...baseProps}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- upstream: the field is a <div role="group">
+      role="group"
       data-slot="field"
       data-orientation={orientation}
+      className={cn(fieldVariants({ orientation }), className)}
       {...props}
-      className={cn(
-        "group/field flex min-w-0 gap-2 text-sm",
-        orientationClasses[orientation],
-        className
+      {...(state && {
+        "data-invalid":
+          own["data-invalid"] ?? (state.valid === false ? "true" : undefined),
+        "data-disabled":
+          own["data-disabled"] ?? (state.disabled ? "true" : undefined),
+      })}
+    />
+  )
+  const connected = Object.values(rootProps).some(
+    (value) => value !== undefined
+  )
+  if (!connected) {
+    // A plain Field inside a connected one is upstream's again.
+    return (
+      <FieldConnectedContext.Provider value={null}>
+        {field()}
+      </FieldConnectedContext.Provider>
+    )
+  }
+  return (
+    <FieldPrimitive.Root
+      {...rootProps}
+      render={(baseProps, state) => (
+        <FieldConnectedContext.Provider value={state}>
+          {field(baseProps, state)}
+        </FieldConnectedContext.Provider>
       )}
     />
   )
 }
 
-/** One choice of a CheckboxGroup or RadioGroup inside a Field, so its FieldLabel names that choice. */
+/**
+ * Ours: one choice of a CheckboxGroup or RadioGroup in a connected Field
+ * (Base UI's Field.Item), so that its FieldLabel names that choice. Outside a
+ * connected Field it is the same <div>, without Base UI (whose Field.Item
+ * throws outside a Field.Root).
+ */
 function FieldItem({
   className,
+  disabled,
   ...props
-}: Omit<FieldPrimitive.Item.Props, "className"> & ClassName) {
-  return (
-    <FieldPrimitive.Item
+}: React.ComponentProps<"div"> & {
+  /** In a connected Field: disables this choice (Base UI's Field.Item). */
+  disabled?: FieldPrimitive.Item.Props["disabled"]
+}) {
+  const connected = useContext(FieldConnectedContext) !== null
+  const item = (
+    <div
       data-slot="field-item"
+      className={cn(
+        "cn-field-item flex flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+        className
+      )}
       {...props}
-      className={cn("flex min-w-0 items-start gap-2", className)}
     />
   )
+  if (!connected) return item
+  return <FieldPrimitive.Item disabled={disabled} render={item} />
 }
 
-function FieldContent(props: React.ComponentProps<"div"> & RenderProp) {
-  return renderPart(
-    props,
-    "field-content",
-    "flex min-w-0 flex-1 flex-col gap-1"
+function FieldContent({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  // Ours: `render` goes through renderElement (its own props win and class
+  // names merge). Without it this is upstream's <div>.
+  return renderElement(
+    render,
+    <div
+      data-slot="field-content"
+      className={cn(
+        "cn-field-content group/field-content flex flex-1 flex-col leading-snug",
+        className
+      )}
+      {...props}
+    />
   )
 }
 
 function FieldLabel({
   className,
   nativeLabel = true,
-  render = nativeLabel ? <Label /> : <span />,
+  render = nativeLabel ? undefined : <span />,
   ...props
-}: Omit<FieldPrimitive.Label.Props, "className"> & ClassName) {
-  return (
-    <FieldPrimitive.Label
+}: React.ComponentProps<typeof Label> & {
+  /**
+   * Whether the element is a <label>. With `false` it is a <span>, for a
+   * label that names a control without being a native one.
+   */
+  nativeLabel?: boolean
+}) {
+  const connected = useContext(FieldConnectedContext) !== null
+  const label = (
+    <Label
       data-slot="field-label"
-      nativeLabel={nativeLabel}
-      render={render}
-      {...props}
       className={cn(
-        "w-fit max-w-full text-sm/snug font-(weight:--control-font-weight) wrap-anywhere data-disabled:text-muted-foreground",
+        "cn-field-label group/field-label peer/field-label flex w-fit",
+        "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         className
       )}
+      render={render}
+      {...props}
+    />
+  )
+  // Ours: in a connected Field, Field.Label links the label to the control.
+  // The caller's id goes to it, so that the control points at that id.
+  if (!connected) return label
+  return (
+    <FieldPrimitive.Label
+      id={props.id}
+      nativeLabel={nativeLabel}
+      render={label}
     />
   )
 }
@@ -139,40 +296,47 @@ function FieldLabel({
 function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="field-title"
+      data-slot="field-label"
+      className={cn("cn-field-title flex w-fit items-center", className)}
       {...props}
+    />
+  )
+}
+
+function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
+  const connected = useContext(FieldConnectedContext) !== null
+  const description = (
+    <p
+      data-slot="field-description"
       className={cn(
-        "text-sm/snug font-(weight:--control-font-weight) wrap-anywhere",
+        "cn-field-description leading-normal font-normal group-has-data-horizontal/field:text-balance",
+        "last:mt-0 nth-last-2:-mt-1",
+        "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className
       )}
-    />
-  )
-}
-
-const descriptionClasses =
-  "text-sm/relaxed wrap-anywhere text-muted-foreground [&_a]:underline [&_a]:underline-offset-4"
-
-/** Describes the control of its Field. Must be inside a Field: use FieldText anywhere else. */
-function FieldDescription({
-  className,
-  ...props
-}: Omit<FieldPrimitive.Description.Props, "className"> & ClassName) {
-  return (
-    <FieldPrimitive.Description
-      data-slot="field-description"
       {...props}
-      className={cn(descriptionClasses, className)}
     />
   )
+  // Ours: in a connected Field, Field.Description describes the control. The
+  // caller's id goes to it, so that the control points at that id.
+  if (!connected) return description
+  return <FieldPrimitive.Description id={props.id} render={description} />
 }
 
-/** Describes a FieldSet, FieldTitle or section outside a Field. Not linked to a control: pass its id to aria-describedby to announce it. */
+/**
+ * Ours: describes a FieldSet or a section without being linked to a control.
+ * Pass its id to the element's aria-describedby to announce it.
+ */
 function FieldText({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="field-text"
+      className={cn(
+        "cn-field-text leading-normal font-normal",
+        "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        className
+      )}
       {...props}
-      className={cn(descriptionClasses, className)}
     />
   )
 }
@@ -181,27 +345,24 @@ function FieldSeparator({
   children,
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & {
+  children?: React.ReactNode
+}) {
   return (
     <div
       data-slot="field-separator"
+      data-content={!!children}
+      className={cn("cn-field-separator relative", className)}
       {...props}
-      className={cn(
-        "flex min-w-0 items-center gap-3 text-sm text-muted-foreground",
-        className
-      )}
     >
-      <Separator decorative className="min-w-3 flex-1" />
-      {children != null && (
-        <>
-          <span
-            data-slot="field-separator-content"
-            className="min-w-0 text-center wrap-anywhere"
-          >
-            {children}
-          </span>
-          <Separator decorative className="min-w-3 flex-1" />
-        </>
+      <Separator className="absolute inset-0 top-1/2" />
+      {children && (
+        <span
+          className="cn-field-separator-content relative mx-auto block w-fit bg-background"
+          data-slot="field-separator-content"
+        >
+          {children}
+        </span>
       )}
     </div>
   )
@@ -213,54 +374,83 @@ function FieldError({
   errors,
   match,
   ...props
-}: Omit<FieldPrimitive.Error.Props, "className"> &
-  ClassName & {
-    /** External validation messages. Set invalid on the Field when these apply. */
-    errors?: ReadonlyArray<{ message?: string } | undefined>
-  }) {
-  const messages = errors
-    ? [...new Set(errors.flatMap((error) => error?.message?.trim() || []))]
-    : []
-  if (errors && !messages.length && children == null) return null
+}: React.ComponentProps<"div"> & {
+  errors?: Array<{ message?: string } | undefined>
+  /**
+   * In a connected Field: when to show the error (Base UI's Field.Error
+   * `match`). `true` shows it whatever the field's validity.
+   */
+  match?: FieldPrimitive.Error.Props["match"]
+}) {
+  const field = useContext(FieldConnectedContext)
+  const content = useMemo(() => {
+    if (children) {
+      return children
+    }
 
-  const content =
-    children ??
-    (messages.length > 1 ? (
-      <ul className="space-y-1">
-        {messages.map((message) => (
-          <li key={message}>{message}</li>
-        ))}
+    if (!errors?.length) {
+      return null
+    }
+
+    const uniqueErrors = [
+      ...new Map(errors.map((error) => [error?.message, error])).values(),
+    ]
+
+    if (uniqueErrors?.length == 1) {
+      return uniqueErrors[0]?.message
+    }
+
+    return (
+      <ul className="ml-4 flex list-disc flex-col gap-1">
+        {uniqueErrors.map(
+          (error, index) =>
+            error?.message && <li key={index}>{error.message}</li>
+        )}
       </ul>
-    ) : (
-      messages[0]
-    ))
+    )
+  }, [children, errors])
 
+  // Ours: in a connected Field, Field.Error shows the error while the field
+  // is invalid (or as `match` says), with Base UI's validity message when
+  // there is no content of ours. Base UI's own test reads the control's
+  // validity and a Form's errors only, so content of ours is matched while
+  // the field is invalid by any source, the `invalid` prop included.
+  if (!content && !field) {
+    return null
+  }
+
+  const error = (
+    <div
+      role="alert"
+      data-slot="field-error"
+      className={cn("cn-field-error font-normal", className)}
+      {...props}
+      // Without content of ours there is no children key, so that Base UI's
+      // message is not replaced by an empty one.
+      {...(content ? { children: content } : {})}
+    />
+  )
+  if (!field) return error
   return (
     <FieldPrimitive.Error
-      data-slot="field-error"
-      role="alert"
-      match={match ?? (messages.length ? true : undefined)}
-      {...props}
-      {...(content !== undefined ? { children: content } : {})}
-      className={cn(
-        "text-sm/relaxed wrap-anywhere text-destructive [&_ul]:list-disc [&_ul]:ps-5",
-        className
-      )}
+      id={props.id}
+      match={match ?? (content && field.valid === false ? true : undefined)}
+      render={error}
     />
   )
 }
 
 export {
   Field,
-  FieldContent,
+  FieldLabel,
   FieldDescription,
   FieldError,
   FieldGroup,
-  FieldItem,
-  FieldLabel,
   FieldLegend,
   FieldSeparator,
   FieldSet,
-  FieldText,
+  FieldContent,
   FieldTitle,
+  FieldItem,
+  FieldText,
 }

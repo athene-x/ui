@@ -1,85 +1,151 @@
-import type * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 
-import { renderPart, type RenderProp } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
-type EmptyPartProps = React.ComponentProps<"div"> & RenderProp
+// Ours: `plain` and `default` are upstream's look and have no rule.
+const emptyVariants = cva("", {
+  variants: {
+    appearance: { plain: "", outline: "cn-empty-appearance-outline" },
+    spacing: { default: "", sm: "cn-empty-spacing-sm" },
+  },
+})
 
-type EmptyProps = EmptyPartProps & {
-  /** Use an outline to define a standalone empty area. */
-  variant?: "plain" | "outline"
-  /** Padding density. */
-  size?: "default" | "sm"
-}
-
-function Empty({ variant = "plain", size = "default", ...props }: EmptyProps) {
-  return renderPart(
-    { ...props, "data-variant": variant, "data-size": size },
-    "empty",
-    cn(
-      "flex w-full min-w-0 flex-col items-center justify-center gap-4 rounded-lg text-center text-sm wrap-anywhere",
-      size === "sm" ? "p-4" : "p-6",
-      variant === "outline" &&
-        "border-(length:--surface-border-width) border-dashed border-border"
-    )
+// Ours: every part takes `render`, through renderElement (no hook, as this file
+// has no "use client"). Without our props each part is upstream's element.
+function Empty({
+  className,
+  appearance,
+  spacing,
+  render,
+  ...props
+}: React.ComponentProps<"div"> &
+  RenderProp &
+  VariantProps<typeof emptyVariants>) {
+  return renderElement(
+    render,
+    <div
+      data-slot="empty"
+      data-appearance={appearance === "outline" ? appearance : undefined}
+      data-spacing={spacing}
+      className={cn(
+        "cn-empty flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center text-balance",
+        emptyVariants({ appearance, spacing }),
+        className
+      )}
+      {...props}
+    />
   )
 }
 
-function EmptyHeader(props: EmptyPartProps) {
-  return renderPart(
-    props,
-    "empty-header",
-    "flex w-full max-w-sm min-w-0 flex-col items-center gap-1"
+function EmptyHeader({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-header"
+      className={cn(
+        "cn-empty-header flex max-w-sm flex-col items-center",
+        className
+      )}
+      {...props}
+    />
   )
 }
+
+const emptyMediaVariants = cva(
+  "cn-empty-media flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        default: "cn-empty-media-default",
+        icon: "cn-empty-media-icon",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
 
 function EmptyMedia({
+  className,
   variant = "default",
+  render,
   ...props
-}: EmptyPartProps & {
-  /** Use the icon treatment for a single glyph. */
-  variant?: "default" | "icon"
-}) {
-  return renderPart(
-    { "aria-hidden": true, ...props, "data-variant": variant },
-    "empty-media",
-    cn(
-      "mb-2 inline-flex max-w-full items-center justify-center",
-      variant === "icon" &&
-        "size-10 shrink-0 rounded-md bg-muted text-foreground [&>svg]:size-5"
-    )
+}: React.ComponentProps<"div"> &
+  RenderProp &
+  VariantProps<typeof emptyMediaVariants>) {
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-icon"
+      data-variant={variant}
+      className={cn(emptyMediaVariants({ variant, className }))}
+      {...props}
+    />
   )
 }
 
-function EmptyTitle(props: EmptyPartProps) {
-  return renderPart(
-    props,
-    "empty-title",
-    "font-heading text-base/snug font-semibold"
+function EmptyTitle({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-title"
+      className={cn("cn-empty-title cn-font-heading", className)}
+      {...props}
+    />
   )
 }
 
-function EmptyDescription(props: EmptyPartProps) {
-  return renderPart(
-    props,
-    "empty-description",
-    "text-sm/relaxed text-muted-foreground [&_a]:underline [&_a]:underline-offset-3"
+function EmptyDescription({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"p"> & RenderProp) {
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-description"
+      className={cn(
+        "cn-empty-description text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        className
+      )}
+      {...props}
+    />
   )
 }
 
-function EmptyContent(props: EmptyPartProps) {
-  return renderPart(
-    props,
-    "empty-content",
-    "flex w-full max-w-sm min-w-0 flex-wrap items-center justify-center gap-2"
+function EmptyContent({
+  className,
+  render,
+  ...props
+}: React.ComponentProps<"div"> & RenderProp) {
+  return renderElement(
+    render,
+    <div
+      data-slot="empty-content"
+      className={cn(
+        "cn-empty-content flex w-full max-w-sm min-w-0 flex-col items-center text-balance",
+        className
+      )}
+      {...props}
+    />
   )
 }
 
 export {
   Empty,
-  EmptyContent,
-  EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+  EmptyMedia,
 }

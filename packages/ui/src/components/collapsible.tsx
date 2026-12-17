@@ -1,90 +1,97 @@
+"use client"
+
 import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible"
-import { IconChevronDown } from "@tabler/icons-react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
 
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-type CollapsibleProps = Omit<CollapsiblePrimitive.Root.Props, "className"> & {
-  className?: string
-  /** Use an outline when the disclosure stands on its own. */
-  variant?: "plain" | "outline"
+// Ours: `plain` is upstream's look and has no rule. The outline rule sets
+// --outline-padding to the card's spacing in that style.
+const collapsibleVariants = cva("", {
+  variants: {
+    appearance: {
+      plain: "",
+      outline: "cn-collapsible-appearance-outline p-(--outline-padding)",
+    },
+  },
+})
+
+/** Ours under the caller's `className`, which may be a function of state. */
+function withClasses<State>(
+  ours: string,
+  theirs: string | ((state: State) => string | undefined) | undefined
+) {
+  return typeof theirs === "function"
+    ? (state: State) => cn(ours, theirs(state))
+    : cn(ours, theirs)
 }
 
+// Without our props each part gets exactly upstream's: no class of ours, not
+// even an empty one.
 function Collapsible({
-  className,
-  variant = "plain",
+  appearance,
   ...props
-}: CollapsibleProps) {
+}: CollapsiblePrimitive.Root.Props & VariantProps<typeof collapsibleVariants>) {
+  const outline = appearance === "outline"
   return (
     <CollapsiblePrimitive.Root
       data-slot="collapsible"
-      data-variant={variant}
+      data-appearance={outline ? appearance : undefined}
       {...props}
-      className={cn(
-        "min-w-0 text-sm",
-        variant === "outline" &&
-          "rounded-lg border-(length:--surface-border-width) border-border",
-        className
-      )}
+      {...(outline && {
+        className: withClasses(
+          collapsibleVariants({ appearance }),
+          props.className
+        ),
+      })}
     />
   )
 }
 
-type CollapsibleTriggerProps = Omit<
-  CollapsiblePrimitive.Trigger.Props,
-  "className"
-> & {
-  className?: string
-  /** Add a decorative chevron after the trigger label. */
-  showIndicator?: boolean
-}
-
 function CollapsibleTrigger({
-  className,
   showIndicator = false,
-  children,
   ...props
-}: CollapsibleTriggerProps) {
+}: CollapsiblePrimitive.Trigger.Props & {
+  /** Adds a chevron after the label, turned while open. */
+  showIndicator?: boolean
+}) {
+  if (!showIndicator) {
+    return (
+      <CollapsiblePrimitive.Trigger
+        data-slot="collapsible-trigger"
+        {...props}
+      />
+    )
+  }
+  const { className, children, ...rest } = props
   return (
     <CollapsiblePrimitive.Trigger
       data-slot="collapsible-trigger"
-      {...props}
-      className={cn(
-        "group/collapsible-trigger flex min-h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md px-3 py-1.5 text-start text-sm/relaxed font-(weight:--control-font-weight) wrap-anywhere transition-colors outline-none motion-reduce:transition-none",
-        "hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:text-muted-foreground",
+      {...rest}
+      className={withClasses(
+        "flex w-full min-w-0 items-center justify-between gap-2 text-start wrap-anywhere",
         className
       )}
     >
       {children}
-      {showIndicator && (
-        <IconChevronDown
-          aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/collapsible-trigger:rotate-180 motion-reduce:transition-none"
-        />
-      )}
+      <IconPlaceholder
+        lucide="ChevronDownIcon"
+        tabler="IconChevronDown"
+        hugeicons="ArrowDown01Icon"
+        phosphor="CaretDownIcon"
+        remixicon="RiArrowDownSLine"
+        data-slot="collapsible-trigger-indicator"
+        aria-hidden="true"
+        className="cn-collapsible-trigger-indicator pointer-events-none shrink-0 transition-transform [:where([aria-expanded=true]>&)]:rotate-180"
+      />
     </CollapsiblePrimitive.Trigger>
   )
 }
 
-function CollapsibleContent({
-  className,
-  children,
-  ...props
-}: Omit<CollapsiblePrimitive.Panel.Props, "className"> & {
-  className?: string
-}) {
+function CollapsibleContent({ ...props }: CollapsiblePrimitive.Panel.Props) {
   return (
-    <CollapsiblePrimitive.Panel
-      data-slot="collapsible-content"
-      {...props}
-      className={cn(
-        "h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none",
-        className
-      )}
-    >
-      <div className="min-w-0 px-3 py-2 text-sm/relaxed wrap-anywhere">
-        {children}
-      </div>
-    </CollapsiblePrimitive.Panel>
+    <CollapsiblePrimitive.Panel data-slot="collapsible-content" {...props} />
   )
 }
 

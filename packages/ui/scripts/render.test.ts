@@ -2,12 +2,12 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { createElement } from "react"
+import type * as React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import {
   renderElement,
-  renderPart,
-  type PartProps,
+  resolveRender,
   type RenderProp,
 } from "../src/lib/render.ts"
 
@@ -22,25 +22,30 @@ function anchor(props: AnyProps = {}) {
   return createElement("a", props) as NonNullable<RenderProp["render"]>
 }
 
-function partProps(props: AnyProps) {
-  return props as PartProps<"div">
+/** The part's own element, as a part writes it in JSX. */
+function part(tag: string, props: AnyProps) {
+  return createElement(tag, props)
 }
 
 function Link(props: AnyProps) {
   return createElement("a", props)
 }
 
-function mergedClassName(part?: string, own?: string) {
+function mergedClassName(partName?: string, own?: string) {
   return propsOf(
-    renderElement(createElement("a", { className: own }), "div", {
-      className: part,
-    })
+    renderElement(
+      createElement("a", { className: own }),
+      part("div", { className: partName })
+    )
   ).className
 }
 
-function mergedStyle(part?: AnyProps, own?: AnyProps) {
+function mergedStyle(partStyle?: AnyProps, own?: AnyProps) {
   return propsOf(
-    renderElement(createElement("a", { style: own }), "div", { style: part })
+    renderElement(
+      createElement("a", { style: own }),
+      part("div", { style: partStyle })
+    )
   ).style
 }
 
@@ -48,11 +53,9 @@ function onPart() {}
 function onOwn() {}
 
 test("renderElement renders the default element without a render prop", () => {
-  const element = renderElement(undefined, "span", {
-    id: "a",
-    className: "x",
-    children: "hi",
-  })
+  const own = part("span", { id: "a", className: "x", children: "hi" })
+  const element = renderElement(undefined, own)
+  assert.equal(element, own)
   assert.equal(element.type, "span")
   assert.deepEqual(propsOf(element), {
     id: "a",
@@ -63,7 +66,7 @@ test("renderElement renders the default element without a render prop", () => {
 
 test("renderElement ignores a render value that is not an element", () => {
   for (const render of [null, false, "a", { type: "a" }]) {
-    const element = renderElement(render as never, "div", { id: "a" })
+    const element = renderElement(render as never, part("div", { id: "a" }))
     assert.equal(element.type, "div")
     assert.deepEqual(propsOf(element), { id: "a" })
   }
@@ -76,11 +79,10 @@ test("renderElement keeps the render element's type, key and own props", () => {
     id: "own",
     "aria-label": "Own",
   })
-  const element = renderElement(render, "div", {
-    id: "part",
-    href: "/part",
-    title: "Part",
-  })
+  const element = renderElement(
+    render,
+    part("div", { id: "part", href: "/part", title: "Part" })
+  )
   assert.equal(element.type, Link)
   assert.equal(element.key, "k")
   const props = propsOf(element)
@@ -116,71 +118,59 @@ test("renderElement merges styles, with the render element's winning", () => {
 })
 
 test("renderElement does not change the styles it was given", () => {
-  const part = { color: "red" }
+  const partStyle = { color: "red" }
   const own = { left: 2 }
-  renderElement(createElement("a", { style: own }), "div", { style: part })
-  assert.deepEqual(part, { color: "red" })
+  renderElement(
+    createElement("a", { style: own }),
+    part("div", { style: partStyle })
+  )
+  assert.deepEqual(partStyle, { color: "red" })
   assert.deepEqual(own, { left: 2 })
 })
 
 test("renderElement keeps the render element's children when it has any", () => {
-  const withOwn = renderElement(createElement("a", null, "own"), "div", {
-    children: "part",
-  })
+  const withOwn = renderElement(
+    createElement("a", null, "own"),
+    part("div", { children: "part" })
+  )
   assert.equal(propsOf(withOwn).children, "own")
-  const without = renderElement(createElement("a"), "div", { children: "part" })
+  const without = renderElement(
+    createElement("a"),
+    part("div", { children: "part" })
+  )
   assert.equal(propsOf(without).children, "part")
 })
 
 test("renderElement does not merge event handlers", () => {
-  const element = renderElement(anchor({ onClick: onOwn }), "div", {
-    onClick: onPart,
-    onFocus: onPart,
-  })
+  const element = renderElement(
+    anchor({ onClick: onOwn }),
+    part("div", { onClick: onPart, onFocus: onPart })
+  )
   assert.equal(propsOf(element).onClick, onOwn)
   assert.equal(propsOf(element).onFocus, onPart)
 })
 
-test("renderPart renders a div with the slot and base classes", () => {
-  const element = renderPart(
-    partProps({ id: "a", children: "hi" }),
-    "card",
-    "rounded p-2"
+test("renderElement keeps the part's ref, and the render element's wins", () => {
+  const partRef = { current: null }
+  const ownRef = { current: null }
+  const element = part("div", { ref: partRef })
+  assert.equal(propsOf(renderElement(undefined, element)).ref, partRef)
+  assert.equal(propsOf(renderElement(anchor(), element)).ref, partRef)
+  assert.equal(
+    propsOf(renderElement(anchor({ ref: ownRef }), element)).ref,
+    ownRef
   )
-  assert.equal(element.type, "div")
-  assert.deepEqual(propsOf(element), {
-    "data-slot": "card",
-    id: "a",
-    children: "hi",
-    className: "rounded p-2",
-  })
 })
 
-test("renderPart renders the default element it is given", () => {
-  assert.equal(renderPart({}, "title", "", "h3").type, "h3")
-  assert.equal(propsOf(renderPart({}, "title", "", "h3")).className, "")
-})
-
-test("renderPart puts className after the base classes", () => {
-  const element = renderPart({ className: "p-4 mt-2" }, "card", "rounded p-2")
-  assert.equal(propsOf(element).className, "rounded p-4 mt-2")
-})
-
-test("renderPart lets a data-slot prop replace the part's slot", () => {
-  const props = partProps({ "data-slot": "mine" })
-  assert.equal(propsOf(renderPart(props, "card", ""))["data-slot"], "mine")
-})
-
-test("renderPart with render keeps that element and never passes render on", () => {
-  const element = renderPart(
-    {
-      render: createElement("a", { href: "/", className: "own p-8" }),
-      className: "mine",
+test("renderElement never passes render on", () => {
+  const element = renderElement(
+    createElement("a", { href: "/", className: "own p-8" }),
+    part("div", {
+      "data-slot": "card",
       id: "a",
       children: "hi",
-    },
-    "card",
-    "rounded p-2"
+      className: "rounded p-2 mine",
+    })
   )
   assert.equal(element.type, "a")
   assert.deepEqual(propsOf(element), {
@@ -191,38 +181,80 @@ test("renderPart with render keeps that element and never passes render on", () 
     className: "rounded mine own p-8",
     style: undefined,
   })
-  assert.equal("render" in propsOf(renderPart({}, "card", "")), false)
 })
 
-test("renderPart lets the render element's data-slot win", () => {
+test("renderElement lets the render element's data-slot win", () => {
   const render = anchor({ "data-slot": "link" })
-  assert.equal(propsOf(renderPart({ render }, "card", ""))["data-slot"], "link")
+  const element = part("div", { "data-slot": "card" })
+  assert.equal(propsOf(renderElement(render, element))["data-slot"], "link")
 })
 
-test("renderPart output renders to HTML on the server", () => {
+test("renderElement output renders to HTML on the server", () => {
   assert.equal(
     renderToStaticMarkup(
-      renderPart(
-        { className: "mt-2", style: { color: "red" }, children: "Title" },
-        "card-title",
-        "font-medium",
-        "h3"
+      renderElement(
+        undefined,
+        part("h3", {
+          "data-slot": "card-title",
+          style: { color: "red" },
+          className: "font-medium mt-2",
+          children: "Title",
+        })
       )
     ),
     '<h3 data-slot="card-title" style="color:red" class="font-medium mt-2">Title</h3>'
   )
   assert.equal(
     renderToStaticMarkup(
-      renderPart(
-        {
-          render: createElement("a", { href: "/", style: { top: 0 } }),
+      renderElement(
+        createElement("a", { href: "/", style: { top: 0 } }),
+        part("div", {
+          "data-slot": "item",
           style: { color: "red" },
           children: "Home",
-        },
-        "item",
-        "px-2"
+          className: "px-2",
+        })
       )
     ),
     '<a href="/" style="color:red;top:0" data-slot="item" class="px-2">Home</a>'
   )
+})
+
+/**
+ * An element as it reaches a client part when a server component passes it
+ * as `render`: a lazy reference that Flight has already resolved.
+ */
+function lazyOf(element: React.ReactElement) {
+  return {
+    $$typeof: Symbol.for("react.lazy"),
+    _payload: { status: "fulfilled", value: element },
+    _init: (payload: { value: React.ReactElement }) => payload.value,
+  } as unknown as NonNullable<RenderProp["render"]>
+}
+
+test("renderElement renders a lazy render element from a server component as that element", () => {
+  const html = renderToStaticMarkup(
+    renderElement(
+      lazyOf(createElement("div", { className: "own" })),
+      part("main", {
+        "data-slot": "sidebar-inset",
+        className: "part",
+        children: "Body",
+      })
+    )
+  )
+  assert.equal(
+    html,
+    '<div class="part own" data-slot="sidebar-inset">Body</div>'
+  )
+})
+
+test("resolveRender returns elements and missing values as they are", () => {
+  const element = createElement("span", { id: "own" })
+  assert.equal(resolveRender(element), element)
+  assert.equal(resolveRender(undefined), undefined)
+  assert.equal(resolveRender(null), null)
+  const resolved = resolveRender(lazyOf(element))
+  assert.equal(resolved?.type, "span")
+  assert.equal(propsOf(resolved!).id, "own")
 })

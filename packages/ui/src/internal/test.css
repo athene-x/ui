@@ -1,0 +1,7 @@
+@import "../styles/globals.css";
+
+/* The page sheet of the browser tests and the smoke suite (imported by test.tsx). Tailwind's automatic source detection scans the whole package. upstream/ (shadcn's style sheets and sources) would add classes no src component uses, which can hide a style class that is missing. Paths are relative to this file. */
+@source not "../../upstream";
+
+/* Tailwind reads no classes from .css files, so atheneStyle replaces this marker with @source inline(<the style's classes>). */
+/* athene-style: classes */

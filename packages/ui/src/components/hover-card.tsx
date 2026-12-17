@@ -1,107 +1,88 @@
-import { PreviewCard } from "@base-ui/react/preview-card"
+"use client"
 
-import { cn } from "@athene-x/ui/lib/utils"
+import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
 
-function HoverCard<Payload = unknown>(props: PreviewCard.Root.Props<Payload>) {
-  return <PreviewCard.Root<Payload> {...props} />
+// Our name goes through cva because the style transform only resolves a cn-*
+// name that is a plain string.
+const hoverCardContentVariants = cva("", {
+  variants: {
+    spacing: {
+      default: "",
+      sm: "cn-hover-card-content-spacing-sm",
+    },
+  },
+})
+
+function HoverCard<Payload = unknown>({
+  ...props
+}: PreviewCardPrimitive.Root.Props<Payload>) {
+  return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />
 }
 
-/** A link to the full content. Use `href` or render a link that supplies it. */
 function HoverCardTrigger<Payload = unknown>({
-  className,
-  render,
   ...props
-}: Omit<PreviewCard.Trigger.Props<Payload>, "className"> & {
-  className?: string
-}) {
+}: PreviewCardPrimitive.Trigger.Props<Payload>) {
   return (
-    <PreviewCard.Trigger<Payload>
-      data-slot="hover-card-trigger"
-      render={render}
-      {...props}
-      className={cn(
-        !render &&
-          "rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        className
-      )}
-    />
+    <PreviewCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />
   )
 }
 
-type HoverCardContentProps = Omit<PreviewCard.Popup.Props, "className"> &
-  Pick<
-    PreviewCard.Positioner.Props,
-    | "align"
-    | "alignOffset"
-    | "anchor"
-    | "collisionPadding"
-    | "side"
-    | "sideOffset"
-  > & {
-    className?: string
-    /** Padding density of the preview. */
-    size?: "sm" | "default"
-    /** Where to append the portal. Defaults to the document body. */
-    container?: PreviewCard.Portal.Props["container"]
-    /** Keep the preview mounted while closed. */
-    keepMounted?: boolean
-  }
-
-/** A visual summary of the link destination. Put essential information and actions at that destination. */
 function HoverCardContent({
   className,
-  children,
-  render,
-  align = "center",
-  alignOffset,
-  anchor,
-  collisionPadding = 12,
   side = "bottom",
-  sideOffset = 8,
-  size = "default",
+  sideOffset = 4,
+  align = "center",
+  alignOffset = 4,
+  anchor,
+  collisionPadding,
   container,
   keepMounted,
+  spacing,
   ...props
-}: HoverCardContentProps) {
-  if (
-    !render &&
-    (children == null ||
-      typeof children === "boolean" ||
-      (typeof children === "string" && children.trim() === ""))
-  ) {
-    return null
-  }
-
+}: PreviewCardPrimitive.Popup.Props &
+  Pick<
+    PreviewCardPrimitive.Positioner.Props,
+    | "align"
+    | "alignOffset"
+    | "side"
+    | "sideOffset"
+    | "anchor"
+    | "collisionPadding"
+  > &
+  Pick<PreviewCardPrimitive.Portal.Props, "container" | "keepMounted"> & {
+    /** Padding inside the preview: `sm` is one step under upstream's. */
+    spacing?: "default" | "sm"
+  }) {
   return (
-    <PreviewCard.Portal container={container} keepMounted={keepMounted}>
-      <PreviewCard.Positioner
-        data-slot="hover-card-positioner"
-        align={align}
-        alignOffset={alignOffset}
+    <PreviewCardPrimitive.Portal
+      data-slot="hover-card-portal"
+      container={container}
+      keepMounted={keepMounted}
+    >
+      <PreviewCardPrimitive.Positioner
         anchor={anchor}
         collisionPadding={collisionPadding}
+        align={align}
+        alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
-        className="isolate z-50 data-anchor-hidden:invisible"
+        className="isolate z-50"
       >
-        <PreviewCard.Popup
+        <PreviewCardPrimitive.Popup
           data-slot="hover-card-content"
-          data-size={size}
-          render={render}
-          {...props}
-          aria-hidden="true"
+          data-spacing={spacing}
           className={cn(
-            "flex max-h-(--available-height) w-72 max-w-(--available-width) origin-(--transform-origin) flex-col gap-2 overflow-auto rounded-lg border-(length:--surface-border-width) border-border bg-popover text-sm/relaxed wrap-anywhere text-popover-foreground shadow-(--popup-shadow)",
-            "data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 data-[instant]:transition-none motion-safe:transition-[opacity,scale] motion-safe:duration-150 motion-reduce:transition-none",
-            size === "sm" ? "p-4" : "p-6",
+            "cn-hover-card-content cn-hover-card-content-logical z-50 origin-(--transform-origin) outline-hidden",
+            hoverCardContentVariants({ spacing }),
             className
           )}
-        >
-          {children}
-        </PreviewCard.Popup>
-      </PreviewCard.Positioner>
-    </PreviewCard.Portal>
+          {...props}
+        />
+      </PreviewCardPrimitive.Positioner>
+    </PreviewCardPrimitive.Portal>
   )
 }
 
-export { HoverCard, HoverCardContent, HoverCardTrigger }
+export { HoverCard, HoverCardTrigger, HoverCardContent }

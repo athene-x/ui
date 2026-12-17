@@ -45,6 +45,27 @@ function toAsciiDigits(text: string) {
 }
 
 /**
+ * A number pasted as `66812345678` carries the digits of a `+66 ` prefix
+ * without its `+`, so the walk below would read them as the first digits of
+ * the value. When the text starts with the prefix's letters and digits and
+ * has more of them than the slots hold, they are that prefix and are taken
+ * off. A value that only starts with the same digits fits the slots, so it
+ * is kept.
+ */
+function withoutBarePrefix(mask: string, text: string) {
+  const chars = [...mask]
+  const firstSlot = chars.findIndex(isSlot)
+  const leading = firstSlot === -1 ? chars : chars.slice(0, firstSlot)
+  const prefix = leading.filter((char) => /[A-Za-z0-9]/.test(char)).join("")
+  const trimmed = text.trimStart()
+  if (prefix === "" || !trimmed.startsWith(prefix)) return text
+  const count = (trimmed.match(/[A-Za-z0-9]/g) ?? []).length
+  return count > slotCount(mask) && count - prefix.length <= slotCount(mask)
+    ? trimmed.slice(prefix.length)
+    : text
+}
+
+/**
  * Walks `text` against the mask, keeping characters that fit a slot and
  * skipping literals and anything that doesn't fit. Walking in step with the
  * mask (rather than filtering) keeps literal digits such as a `+66` prefix
@@ -57,7 +78,7 @@ function extract(mask: string, text: string) {
   let position = 0
   let raw = ""
   let overflow = false
-  for (const char of toAsciiDigits(text)) {
+  for (const char of withoutBarePrefix(mask, toAsciiDigits(text))) {
     const literal = chars[position]
     if (literal !== undefined && !isSlot(literal) && char === literal) {
       position++

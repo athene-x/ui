@@ -222,7 +222,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                 </SheetDescription>
               </SheetHeader>
               <SheetBody>
-                <DescriptionList variant="divided">
+                <DescriptionList appearance="divided">
                   <DescriptionListItem>
                     <DescriptionListTerm>Assignee</DescriptionListTerm>
                     <DescriptionListDetails className="flex items-center gap-2">
@@ -237,7 +237,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                   <DescriptionListItem>
                     <DescriptionListTerm>Status</DescriptionListTerm>
                     <DescriptionListDetails>
-                      <Badge size="sm" variant="neutral">
+                      <Badge size="sm" variant="secondary">
                         {
                           taskStatuses.find(
                             (column) => column.id === selected.column
@@ -299,7 +299,7 @@ export function TaskSchedule({ tasks }: { tasks: Record<string, Task[]> }) {
                     <TimelineItem>
                       <TimelineIndicator
                         variant={
-                          selected.column === "done" ? "success" : "neutral"
+                          selected.column === "done" ? "success" : "default"
                         }
                       >
                         {selected.column === "done" ? (

@@ -1,30 +1,60 @@
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconDots,
-} from "@tabler/icons-react"
-import type * as React from "react"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
+import * as React from "react"
 
 import { Button } from "@athene-x/ui/components/button"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
+
+// Ours: without its text, a button takes no `cn-*` name of the direction, so
+// upstream's important padding does not push the icon off centre.
+const previousVariants = cva("", {
+  variants: {
+    showLabel: { true: "cn-pagination-previous", false: "" },
+  },
+})
+
+const nextVariants = cva("", {
+  variants: { showLabel: { true: "cn-pagination-next", false: "" } },
+})
+
+/**
+ * The `<a>` of a disabled link whose `render` element is not mounted, with
+ * what of that element's props is safe on an `<a>`.
+ */
+function disabledAnchor(
+  element: React.ReactElement,
+  props: React.ComponentProps<"a">
+) {
+  const own = element.props as React.ComponentProps<"a">
+  const kept = Object.fromEntries(
+    Object.entries(own).filter(([name]) =>
+      /^(?:data-.+|aria-.+|id|title|style|className|children)$/.test(name)
+    )
+  )
+  // As on an enabled link: the element's props win, and the styles merge.
+  // oxlint-disable-next-line jsx-a11y/anchor-has-content -- the children are in the props
+  return renderElement(React.createElement("a", kept), <a {...props} />)
+}
 
 function Pagination({
   className,
-  navigationLabel = "Pagination",
+  navigationLabel = "pagination",
   ...props
 }: React.ComponentProps<"nav"> & {
-  /** Name of the navigation region. Use a distinct name if there are several on the page. */
+  /** Name of the navigation region; an `aria-label` you pass wins. */
   navigationLabel?: string
 }) {
   return (
     <nav
+      role="navigation"
       aria-label={navigationLabel}
       data-slot="pagination"
-      {...props}
       className={cn(
-        "flex min-w-0 flex-wrap items-center justify-center gap-3",
+        "cn-pagination mx-auto flex w-full justify-center",
         className
       )}
+      {...props}
     />
   )
 }
@@ -36,123 +66,161 @@ function PaginationContent({
   return (
     <ul
       data-slot="pagination-content"
+      className={cn("cn-pagination-content flex items-center", className)}
       {...props}
-      className={cn(
-        "flex min-w-0 list-none flex-wrap items-center justify-center gap-1",
-        className
-      )}
     />
   )
 }
 
-function PaginationItem({ className, ...props }: React.ComponentProps<"li">) {
-  return (
-    <li
-      data-slot="pagination-item"
-      {...props}
-      className={cn("min-w-0", className)}
-    />
-  )
+function PaginationItem({ ...props }: React.ComponentProps<"li">) {
+  return <li data-slot="pagination-item" {...props} />
 }
 
-type PaginationLinkProps = React.ComponentProps<typeof Button> & {
-  /** Use a link for URL-based navigation. Omit href for an in-place page change. */
-  href?: string
-  target?: React.HTMLAttributeAnchorTarget
-  rel?: string
-  /** Marks the current page with aria-current. */
+type PaginationLinkProps = {
   isActive?: boolean
-}
+} & Pick<
+  React.ComponentProps<typeof Button>,
+  | "size"
+  // Ours: the rest of what `Button` takes and a link can use.
+  | "variant"
+  | "disabled"
+  | "focusableWhenDisabled"
+  | "loading"
+  | "loadingLabel"
+> &
+  React.ComponentProps<"a"> & {
+    /**
+     * Element to render instead of the `<a>`, such as a router's link. Its
+     * props win, and class names merge. A disabled link does not mount it.
+     */
+    render?: RenderProp["render"]
+  }
 
 function PaginationLink({
   className,
-  href,
-  target,
-  rel,
-  isActive = false,
-  disabled,
+  isActive,
   size = "icon",
   variant = isActive ? "outline" : "ghost",
+  disabled,
+  focusableWhenDisabled,
+  loading,
+  loadingLabel,
+  href,
+  onClick,
+  children,
   render,
-  "aria-label": ariaLabel,
   ...props
 }: PaginationLinkProps) {
-  const defaultLink =
-    href != null && !disabled ? (
-      <a href={href} target={target} rel={rel} aria-label={ariaLabel} />
-    ) : undefined
+  const anchorProps = {
+    "aria-current": isActive ? ("page" as const) : undefined,
+    "data-slot": "pagination-link",
+    "data-active": isActive,
+    ...props,
+    // Without `href` Button treats it as a disabled button, not a link.
+    href: disabled ? undefined : href,
+  }
+  // A router's link cannot do without its `href`, so a disabled link is a
+  // plain `<a>`.
+  const anchor =
+    disabled && React.isValidElement(render)
+      ? disabledAnchor(render, anchorProps)
+      : // oxlint-disable-next-line jsx-a11y/anchor-has-content -- the children are in the props
+        renderElement(render, <a {...anchorProps} />)
+
   return (
     <Button
-      aria-label={ariaLabel}
-      aria-current={isActive ? "page" : undefined}
-      data-slot="pagination-link"
-      data-active={isActive || undefined}
-      size={size}
       variant={variant}
+      size={size}
+      // `disabled:` styles do not match an `<a>`.
+      className={cn(
+        "cn-pagination-link",
+        disabled && "pointer-events-none opacity-50",
+        className
+      )}
+      nativeButton={false}
       disabled={disabled}
-      render={render ?? defaultLink}
-      {...props}
-      className={cn("tabular-nums data-active:font-bold", className)}
-    />
+      focusableWhenDisabled={focusableWhenDisabled}
+      loading={loading}
+      loadingLabel={loadingLabel}
+      // On Button, so that it is not called while disabled or loading.
+      onClick={onClick as React.ComponentProps<typeof Button>["onClick"]}
+      render={anchor}
+    >
+      {children}
+    </Button>
   )
 }
 
-type DirectionalPageLinkProps = Omit<
-  PaginationLinkProps,
-  "startIcon" | "endIcon" | "children"
-> & {
-  /** Show the text next to the direction icon. */
-  showLabel?: boolean
-  /** @deprecated Use the corresponding previousLabel or nextLabel instead. */
-  text?: string
-}
-
 function PaginationPrevious({
-  text,
-  previousLabel = text ?? "Previous",
+  className,
+  text = "Previous",
+  previousLabel = "Go to previous page",
   showLabel = true,
-  size = showLabel ? "default" : "icon",
   ...props
-}: DirectionalPageLinkProps & {
-  /** Text and accessible name of the previous-page control. */
+}: React.ComponentProps<typeof PaginationLink> & {
+  text?: string
+  /** The link's accessible name; an `aria-label` you pass wins. */
   previousLabel?: string
+  /** `false` leaves only the icon, in a square button. */
+  showLabel?: boolean
 }) {
   return (
     <PaginationLink
       aria-label={previousLabel}
-      data-slot="pagination-previous"
-      size={size}
-      startIcon={
-        <IconChevronLeft className="rtl:rotate-180" aria-hidden="true" />
-      }
+      size={showLabel ? "default" : "icon"}
+      className={cn(previousVariants({ showLabel }), className)}
       {...props}
     >
-      {showLabel ? previousLabel : null}
+      <IconPlaceholder
+        lucide="ChevronLeftIcon"
+        tabler="IconChevronLeft"
+        hugeicons="ArrowLeft01Icon"
+        phosphor="CaretLeftIcon"
+        remixicon="RiArrowLeftSLine"
+        data-icon="inline-start"
+        className="cn-rtl-flip"
+      />
+      {showLabel && (
+        <span className="cn-pagination-previous-text hidden sm:block">
+          {text}
+        </span>
+      )}
     </PaginationLink>
   )
 }
 
 function PaginationNext({
-  text,
-  nextLabel = text ?? "Next",
+  className,
+  text = "Next",
+  nextLabel = "Go to next page",
   showLabel = true,
-  size = showLabel ? "default" : "icon",
   ...props
-}: DirectionalPageLinkProps & {
-  /** Text and accessible name of the next-page control. */
+}: React.ComponentProps<typeof PaginationLink> & {
+  text?: string
+  /** The link's accessible name; an `aria-label` you pass wins. */
   nextLabel?: string
+  /** `false` leaves only the icon, in a square button. */
+  showLabel?: boolean
 }) {
   return (
     <PaginationLink
       aria-label={nextLabel}
-      data-slot="pagination-next"
-      size={size}
-      endIcon={
-        <IconChevronRight className="rtl:rotate-180" aria-hidden="true" />
-      }
+      size={showLabel ? "default" : "icon"}
+      className={cn(nextVariants({ showLabel }), className)}
       {...props}
     >
-      {showLabel ? nextLabel : null}
+      {showLabel && (
+        <span className="cn-pagination-next-text hidden sm:block">{text}</span>
+      )}
+      <IconPlaceholder
+        lucide="ChevronRightIcon"
+        tabler="IconChevronRight"
+        hugeicons="ArrowRight01Icon"
+        phosphor="CaretRightIcon"
+        remixicon="RiArrowRightSLine"
+        data-icon="inline-end"
+        className="cn-rtl-flip"
+      />
     </PaginationLink>
   )
 }
@@ -162,19 +230,26 @@ function PaginationEllipsis({
   moreLabel = "More pages",
   ...props
 }: React.ComponentProps<"span"> & {
-  /** Accessible text for the omitted page range. */
+  /** Text of the gap. The ellipsis is `aria-hidden`, as upstream's is. */
   moreLabel?: string
 }) {
   return (
     <span
+      aria-hidden
       data-slot="pagination-ellipsis"
-      {...props}
       className={cn(
-        "inline-grid size-8 place-items-center text-muted-foreground",
+        "cn-pagination-ellipsis flex items-center justify-center",
         className
       )}
+      {...props}
     >
-      <IconDots aria-hidden="true" className="size-4" />
+      <IconPlaceholder
+        lucide="MoreHorizontalIcon"
+        tabler="IconDots"
+        hugeicons="MoreHorizontalCircle01Icon"
+        phosphor="DotsThreeIcon"
+        remixicon="RiMoreLine"
+      />
       <span className="sr-only">{moreLabel}</span>
     </span>
   )

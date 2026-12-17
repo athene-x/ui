@@ -1,4 +1,5 @@
-# Publishes the shadcn registry (packages/ui → /r/*.json) to GitHub Pages.
+# Publishes the shadcn registry (packages/ui → /r/{base,radix}-<style>/*.json
+# and the index /r/registry.json) to GitHub Pages.
 # The registry is plain JSON that `shadcn add` downloads, so it needs no
 # server. The demo app (apps/web) isn't deployed here.
 name: Registry
@@ -41,7 +42,7 @@ jobs:
         run: pnpm install --frozen-lockfile --filter "@athene-x/ui..."
 
       # The registry's own unit tests, including that every item lists the
-      # files it imports. Story tests need a browser and run with pnpm check.
+      # files it imports. Browser tests need a browser and run with pnpm check.
       - name: Test registry
         working-directory: packages/ui
         run: node --test scripts/*.test.ts

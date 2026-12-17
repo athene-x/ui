@@ -1,78 +1,114 @@
-import { IconChevronDown } from "@tabler/icons-react"
-import type * as React from "react"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
+import * as React from "react"
 
-import { renderElement } from "@athene-x/ui/lib/render"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
-const sizes = {
-  sm: "h-8 ps-2.5 pe-8",
-  default: "h-9 ps-3 pe-9",
-  lg: "h-10 ps-3.5 pe-9",
-}
+// Ours: the size and the listbox look go through cva because the style
+// transform only resolves a cn-* name that is a plain string, not one behind a
+// condition. They come after upstream's classes and before the caller's
+// className. `h-auto` lets a listbox be as tall as its rows.
+const nativeSelectVariants = cva("", {
+  variants: {
+    size: {
+      sm: "",
+      default: "",
+      lg: "cn-native-select-size-lg",
+    },
+    listbox: {
+      true: "h-auto",
+      false: "",
+    },
+  },
+})
 
-type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> & {
-  /** Visual size or the number of rows in a native listbox. */
-  size?: keyof typeof sizes | number
-  /** Layout classes for the wrapper that positions the chevron. */
-  wrapperClassName?: string
-  /** Custom element that forwards native select props and children. */
-  render?: React.ReactElement<{ className?: string }>
-}
+type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> &
+  RenderProp & {
+    /**
+     * Height, or the number of rows of a native listbox. A number looks like
+     * `default`; above 1 the select is a listbox without the arrow.
+     */
+    size?: "sm" | "default" | "lg" | number
+    /** Class names for the `<select>`; `className` is for the wrapper. */
+    selectClassName?: string
+  }
 
 function NativeSelect({
   className,
-  wrapperClassName,
-  size = "default",
-  multiple,
+  selectClassName,
+  size: sizeProp = "default",
   render,
   ...props
 }: NativeSelectProps) {
-  const nativeSize = typeof size === "number" ? size : undefined
-  const listbox = multiple || (nativeSize ?? 1) > 1
-  const controlProps = {
-    "data-slot": "native-select",
-    size: nativeSize,
-    multiple,
-    ...props,
-    className: cn(
-      "block w-full min-w-0 rounded-md border-(length:--control-border-width) border-input bg-background text-sm/relaxed text-foreground scheme-light shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none dark:scheme-dark",
-      "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/40",
-      listbox
-        ? "min-h-9 px-3 py-2"
-        : cn(
-            "appearance-none overflow-hidden text-ellipsis",
-            sizes[typeof size === "number" ? "default" : size]
-          ),
-      className
-    ),
-  }
-
+  const rows = typeof sizeProp === "number" ? sizeProp : undefined
+  const size = typeof sizeProp === "number" ? "default" : sizeProp
+  const listbox = rows !== undefined && rows > 1
   return (
     <div
-      data-slot="native-select-wrapper"
       className={cn(
-        "relative inline-block max-w-full min-w-0",
-        wrapperClassName
+        "cn-native-select-wrapper group/native-select relative w-fit has-[select:disabled]:opacity-50",
+        className
       )}
+      data-slot="native-select-wrapper"
+      data-size={size}
     >
-      {renderElement(render, "select", controlProps)}
+      {/* Ours: `render` goes through renderElement (no hook, as this file has
+          no "use client"). Without it this is upstream's <select>. */}
+      {renderElement(
+        render,
+        <select
+          data-slot="native-select"
+          data-size={size}
+          size={rows}
+          className={cn(
+            "cn-native-select outline-none disabled:pointer-events-none disabled:cursor-not-allowed",
+            nativeSelectVariants({ size, listbox }),
+            selectClassName
+          )}
+          {...props}
+        />
+      )}
       {!listbox && (
-        <IconChevronDown
-          data-slot="native-select-icon"
-          className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        <IconPlaceholder
+          lucide="ChevronDownIcon"
+          tabler="IconSelector"
+          hugeicons="UnfoldMoreIcon"
+          phosphor="CaretDownIcon"
+          remixicon="RiArrowDownSLine"
+          className="cn-native-select-icon pointer-events-none absolute select-none"
           aria-hidden="true"
+          data-slot="native-select-icon"
         />
       )}
     </div>
   )
 }
 
-function NativeSelectOption(props: React.ComponentProps<"option">) {
-  return <option data-slot="native-select-option" {...props} />
+function NativeSelectOption({
+  className,
+  ...props
+}: React.ComponentProps<"option">) {
+  return (
+    <option
+      data-slot="native-select-option"
+      className={cn("bg-[Canvas] text-[CanvasText]", className)}
+      {...props}
+    />
+  )
 }
 
-function NativeSelectOptGroup(props: React.ComponentProps<"optgroup">) {
-  return <optgroup data-slot="native-select-optgroup" {...props} />
+function NativeSelectOptGroup({
+  className,
+  ...props
+}: React.ComponentProps<"optgroup">) {
+  return (
+    <optgroup
+      data-slot="native-select-optgroup"
+      className={cn("bg-[Canvas] text-[CanvasText]", className)}
+      {...props}
+    />
+  )
 }
 
 export { NativeSelect, NativeSelectOptGroup, NativeSelectOption }

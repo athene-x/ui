@@ -1,7 +1,8 @@
 @import "@athene-x/ui/globals.css";
-@import "@athene-x/ui/themes/editorial.css";
-@import "@athene-x/ui/themes/soft.css";
-@import "@athene-x/ui/themes/bold.css";
+
+/* The style loader (style-loader.mjs) replaces this marker with
+   @source inline(<the chosen style's classes>). */
+/* athene-style: classes */
 
 @source ".";
 @source "../components";

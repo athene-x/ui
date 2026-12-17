@@ -1,11 +1,12 @@
 "use client"
 
-import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible"
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
 import { differenceInCalendarDays, isValid, startOfDay } from "date-fns"
 import {
   Children,
   Fragment,
+  cloneElement,
   createContext,
   isValidElement,
   useContext,
@@ -18,9 +19,10 @@ import {
 } from "react"
 import type * as React from "react"
 
-import { Button } from "@athene-x/ui/components/button"
+import { Button, buttonVariants } from "@athene-x/ui/components/button"
 import {
   Collapsible,
+  CollapsibleContent,
   CollapsibleTrigger,
 } from "@athene-x/ui/components/collapsible"
 import {
@@ -28,6 +30,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@athene-x/ui/components/tooltip"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import {
   assignLanes,
   clampPercent,
@@ -47,7 +50,6 @@ import {
   type WeekDay,
 } from "@athene-x/ui/lib/gantt"
 import { useMergedRefs } from "@athene-x/ui/lib/refs"
-import { cn } from "@athene-x/ui/lib/utils"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
 type GanttLabels = {
@@ -76,6 +78,8 @@ type GanttContextValue = {
   locale?: Intl.LocalesArgument
   today: Date | null
   hasList: boolean
+  /** The list is there but folded away, so its labels are hidden. */
+  listCollapsed: boolean
   listTitle?: React.ReactNode
   columns: GanttListColumn[]
   /** The list's own grid: the row label, then each column. */
@@ -114,30 +118,127 @@ function placeCells(cells: GanttHeaderCell[], first: number) {
   return placed
 }
 
-/** Children with fragments opened up, so `<>{bars}</>` still counts. */
-function flatten(children: React.ReactNode): React.ReactNode[] {
-  return Children.toArray(children).flatMap((child) =>
-    isValidElement<{ children?: React.ReactNode }>(child) &&
-    child.type === Fragment
-      ? flatten(child.props.children)
-      : [child]
-  )
+/**
+ * Children with fragments opened up, so `<>{bars}</>` still counts. Keys
+ * inside a fragment start again from `.0`, so they take the fragment's key
+ * as a prefix: the parts can then be rendered side by side.
+ */
+function flatten(children: React.ReactNode, prefix = ""): React.ReactNode[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ children?: React.ReactNode }>(child)) return [child]
+    if (child.type === Fragment) {
+      return flatten(child.props.children, `${prefix}${child.key}`)
+    }
+    return [
+      prefix ? cloneElement(child, { key: `${prefix}${child.key}` }) : child,
+    ]
+  })
 }
 
 /** Scrolls an element of the timeline into view, instantly under reduced motion. */
 function scrollIntoTimeline(element: Element, inline: ScrollLogicalPosition) {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
   element.scrollIntoView({
     block: "nearest",
     inline,
-    behavior: reduce ? "auto" : "smooth",
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
   })
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
+/** The width of the pinned list, 0 without one or while it is collapsed. */
+function listWidth(root: HTMLElement) {
+  return (
+    root.querySelector<HTMLElement>("[data-slot=gantt-corner]")?.offsetWidth ??
+    0
+  )
+}
+
+/**
+ * The `scrollLeft` that puts the today line `share` of the way across the
+ * part of the timeline the list leaves visible, counted from the inline
+ * start: the left edge, or the right one in a right-to-left page, where
+ * `scrollLeft` runs from 0 into negative numbers. Measured from where the
+ * line is now, so it works in both; the browser clamps it to the ends.
+ */
+function todayScrollLeft(root: HTMLElement, line: HTMLElement, share: number) {
+  const list = listWidth(root)
+  const offset = (root.clientWidth - list) * share + list
+  const view = root.getBoundingClientRect()
+  const viewLeft = view.left + root.clientLeft
+  const rect = line.getBoundingClientRect()
+  const rtl = getComputedStyle(root).direction === "rtl"
+  const distance = rtl
+    ? rect.right - (viewLeft + root.clientWidth - offset)
+    : rect.left - (viewLeft + offset)
+  return root.scrollLeft + distance
+}
+
+/**
+ * Scrolls a control reached by keyboard out from under the pinned list and
+ * the sticky header. Chromium leaves a focused element where it is when any
+ * part of it is inside the scroller, even when the list or header covers
+ * it, so scroll margins alone don't help here.
+ */
+function revealFocused(root: HTMLElement, target: Element) {
+  // A pointer click leaves the view alone. The `*` keeps the registry's rtl
+  // check, which reads every string as classes, from taking it for one.
+  if (target === root || !target.matches("*:focus-visible")) return
+  const view = root.getBoundingClientRect()
+  const viewLeft = view.left + root.clientLeft
+  const viewRight = viewLeft + root.clientWidth
+  const viewTop = view.top + root.clientTop
+  const rect = target.getBoundingClientRect()
+  const header = root.querySelector("[data-slot=gantt-header]")
+  const corner = root.querySelector("[data-slot=gantt-corner]")
+  // Row labels, the corner and group toggles stay put sideways. Without a
+  // list a group's toggle is sticky itself.
+  const pinned = target.closest(
+    "[data-slot=gantt-row-label], [data-slot=gantt-corner], [data-slot=gantt-group-label]"
+  )
+  const listEnd =
+    pinned || !corner ? viewLeft : corner.getBoundingClientRect().right
+  const top =
+    !header || header.contains(target)
+      ? viewTop
+      : header.getBoundingClientRect().bottom
+  // A target wider than the view keeps its start in view, beside the list.
+  const left =
+    rect.left < listEnd
+      ? rect.left - listEnd
+      : Math.max(Math.min(rect.right - viewRight, rect.left - listEnd), 0)
+  const up = rect.top < top ? rect.top - top : 0
+  if (left || up) root.scrollBy({ left, top: up, behavior: "instant" })
 }
 
 /** A bar's or a plan's name for screen readers, without the parts left out. */
 function joinName(parts: (string | false | undefined)[]) {
   return parts.filter(Boolean).join(", ")
 }
+
+// The list column slides shut when `listCollapsed` is set: the grids
+// animate their columns, and the list cells clip, then hide once shut so
+// nothing in them can be tabbed to.
+const ganttSlideVariants = cva(
+  "transition-[grid-template-columns] duration-(--gantt-slide) ease-in-out"
+)
+
+const ganttListCellVariants = cva(
+  "sticky start-0 z-10 overflow-hidden transition-[visibility] duration-0 group-data-[list-collapsed]/gantt:invisible group-data-[list-collapsed]/gantt:border-e-0 group-data-[list-collapsed]/gantt:delay-(--gantt-slide)",
+  {
+    variants: {
+      // A group's label is opaque over the group header's tint, so the
+      // bands don't show through it while it stays pinned.
+      part: {
+        cell: "grid border-e bg-card",
+        group: "bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]",
+      },
+    },
+    defaultVariants: { part: "cell" },
+  }
+)
 
 type RowWatcher = {
   observer: IntersectionObserver
@@ -216,14 +317,6 @@ function subscribeNothing() {
   return () => {}
 }
 
-// The list column slides shut when `listCollapsed` is set: the grids
-// animate their columns, and the list cells clip, then hide once shut so
-// nothing in them can be tabbed to.
-const slideColumns =
-  "transition-[grid-template-columns] duration-(--gantt-slide) ease-in-out"
-const listCell =
-  "overflow-hidden transition-[visibility] duration-0 group-data-[list-collapsed]/gantt:invisible group-data-[list-collapsed]/gantt:border-e-0 group-data-[list-collapsed]/gantt:delay-(--gantt-slide)"
-
 // The server renders no today line and the client adds it after hydrating.
 // A date read during render would differ between the two whenever the
 // server's timezone puts it on another day, and the line would stay wrong.
@@ -256,6 +349,100 @@ function usePrinting() {
     () => false
   )
 }
+
+type GanttVariant = "neutral" | "brand" | "success" | "warning" | "destructive"
+
+// Sets the colour variable a part is drawn with, which the caller can
+// override through `style`.
+const ganttColorVariants = cva("", {
+  variants: {
+    target: { bar: "", marker: "", baseline: "" },
+    variant: {
+      neutral: "",
+      brand: "",
+      success: "",
+      warning: "",
+      destructive: "",
+    },
+  },
+  compoundVariants: [
+    {
+      target: "bar",
+      variant: "neutral",
+      className: "[--gantt-bar:var(--foreground)]",
+    },
+    {
+      target: "bar",
+      variant: "brand",
+      className: "[--gantt-bar:var(--brand)]",
+    },
+    {
+      target: "bar",
+      variant: "success",
+      className: "[--gantt-bar:var(--success)]",
+    },
+    {
+      target: "bar",
+      variant: "warning",
+      className: "[--gantt-bar:var(--warning)]",
+    },
+    {
+      target: "bar",
+      variant: "destructive",
+      className: "[--gantt-bar:var(--destructive)]",
+    },
+    {
+      target: "marker",
+      variant: "neutral",
+      className: "[--gantt-marker:var(--foreground)]",
+    },
+    {
+      target: "marker",
+      variant: "brand",
+      className: "[--gantt-marker:var(--brand)]",
+    },
+    {
+      target: "marker",
+      variant: "success",
+      className: "[--gantt-marker:var(--success)]",
+    },
+    {
+      target: "marker",
+      variant: "warning",
+      className: "[--gantt-marker:var(--warning)]",
+    },
+    {
+      target: "marker",
+      variant: "destructive",
+      className: "[--gantt-marker:var(--destructive)]",
+    },
+    {
+      target: "baseline",
+      variant: "neutral",
+      className: "[--gantt-baseline:var(--foreground)]",
+    },
+    {
+      target: "baseline",
+      variant: "brand",
+      className: "[--gantt-baseline:var(--brand)]",
+    },
+    {
+      target: "baseline",
+      variant: "success",
+      className: "[--gantt-baseline:var(--success)]",
+    },
+    {
+      target: "baseline",
+      variant: "warning",
+      className: "[--gantt-baseline:var(--warning)]",
+    },
+    {
+      target: "baseline",
+      variant: "destructive",
+      className: "[--gantt-baseline:var(--destructive)]",
+    },
+  ],
+})
 
 type GanttProps = Omit<React.ComponentProps<"section">, "className"> & {
   className?: string
@@ -328,10 +515,14 @@ type GanttProps = Omit<React.ComponentProps<"section">, "className"> & {
   virtualized?: boolean
   /**
    * Folds the `GanttList` away so the timeline takes its width, with a
-   * short slide. The list stays in the tree, so the rows keep their names
-   * and nothing re-renders; set it back to show the list again.
+   * short slide. The rows keep their names for screen readers; the labels,
+   * cells and group toggles are hidden. Set it back to show the list again.
    */
   listCollapsed?: boolean
+}
+
+function defaultProgressLabel(percent: number) {
+  return `${percent}% done`
 }
 
 /**
@@ -410,6 +601,16 @@ function Gantt({
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const reveal = (event: FocusEvent) => {
+      if (event.target instanceof Element) revealFocused(root, event.target)
+    }
+    root.addEventListener("focusin", reveal)
+    return () => root.removeEventListener("focusin", reveal)
+  }, [])
+
   const parts = flatten(children)
   const toolbar = parts.find(
     (child): child is React.ReactElement =>
@@ -434,6 +635,7 @@ function Gantt({
         locale,
         today,
         hasList,
+        listCollapsed: hasList && listCollapsed,
         listTitle: list?.props.title,
         columns: listColumns,
         listTemplate,
@@ -486,7 +688,7 @@ function Gantt({
           } as React.CSSProperties
         }
         className={cn(
-          "group/gantt [container-type:inline-size] relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain rounded-lg border-(length:--surface-border-width) border-border bg-card text-sm text-card-foreground shadow-(--surface-shadow) [--gantt-bar-min:--spacing(2)] [--gantt-baseline-track:--spacing(2.5)] [--gantt-group:var(--foreground)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)] [--gantt-slide:200ms] motion-reduce:[--gantt-slide:0s] print:max-h-none print:overflow-visible print:shadow-none print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]",
+          "cn-gantt group/gantt @container relative max-h-[min(70dvh,40rem)] overflow-auto overscroll-contain border bg-card text-sm text-card-foreground [--gantt-bar-min:--spacing(2)] [--gantt-baseline-track:--spacing(2.5)] [--gantt-group:var(--foreground)] [--gantt-lane:--spacing(9)] [--gantt-list:min(16rem,40cqi)] [--gantt-slide:200ms] motion-reduce:[--gantt-slide:0s] print:h-auto print:max-h-none print:overflow-visible print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]",
           className
         )}
       >
@@ -511,28 +713,33 @@ type GanttListProps = {
   columns?: GanttListColumn[]
 }
 
-function defaultProgressLabel(percent: number) {
-  return `${percent}% done`
-}
-
 /**
- * Adds a list of row labels on the left that stays put while the timeline
- * scrolls sideways. Leave it out to show the timeline alone.
+ * Adds a list of row labels on the start side that stays put while the
+ * timeline scrolls sideways. Leave it out to show the timeline alone.
  */
 function GanttList(_props: GanttListProps) {
   return null
 }
 
-/** The grid column of each marker inside the range, keeping its props. */
+/**
+ * The grid column of each marker inside the range, keeping its props, in
+ * date order so they tab in the order they appear.
+ */
 function placeMarkers(
   markers: React.ReactElement<GanttMarkerProps>[],
   range: GanttRange,
   first: number
 ) {
-  return markers.flatMap((marker) => {
-    const span = spanOf(range, { start: marker.props.date })
-    return span ? [{ marker, column: span.columnStart + first - 1 }] : []
-  })
+  return (
+    markers
+      .flatMap((marker) => {
+        const span = spanOf(range, { start: marker.props.date })
+        return span ? [{ marker, column: span.columnStart + first - 1 }] : []
+      })
+      // flatMap made a new array, so sorting it changes nothing of the caller's.
+      // oxlint-disable-next-line unicorn/no-array-sort
+      .sort((a, b) => a.column - b.column)
+  )
 }
 
 function GanttHeader({
@@ -561,8 +768,8 @@ function GanttHeader({
     <div
       data-slot="gantt-header"
       className={cn(
-        "sticky top-0 z-20 grid w-max min-w-full border-b border-border bg-card text-xs text-muted-foreground",
-        slideColumns
+        "sticky top-0 z-20 grid w-max min-w-full border-b bg-card text-xs text-muted-foreground",
+        ganttSlideVariants()
       )}
       style={{
         gridTemplateColumns: "var(--gantt-columns)",
@@ -574,8 +781,8 @@ function GanttHeader({
           data-slot="gantt-corner"
           aria-hidden="true"
           className={cn(
-            "sticky left-0 z-10 grid items-end border-e border-border bg-card py-2 text-sm font-semibold text-foreground",
-            listCell
+            ganttListCellVariants(),
+            "items-end py-2 text-sm font-semibold text-foreground"
           )}
           style={{
             gridColumn: 1,
@@ -599,14 +806,17 @@ function GanttHeader({
       {days > 0 &&
         placeCells(periods, first).map((cell) => (
           <div
-            key={cell.key}
+            // The rows share one parent, and a period can have the same key
+            // as a unit (a week starting on a Monday in the day scale, a
+            // month in the month scale), so each row's keys get a prefix.
+            key={`period-${cell.key}`}
             data-slot="gantt-period"
             aria-hidden="true"
             // overflow-clip, not truncate's overflow-hidden, which would stop
             // the label inside from sticking. The line under the row is an
             // inset shadow so the header is the same height in every scale,
             // including the year scale, which has no top row.
-            className="overflow-clip border-s border-border py-1 font-medium whitespace-nowrap text-foreground shadow-[inset_0_-1px_0_var(--border)]"
+            className="overflow-clip border-s py-1 font-medium whitespace-nowrap text-foreground shadow-[inset_0_-1px_0_var(--border)]"
             style={{
               gridColumn: `${cell.column} / span ${cell.span}`,
               gridRow: 1,
@@ -616,8 +826,8 @@ function GanttHeader({
                 or year is scrolled through. */}
             <span
               data-slot="gantt-period-label"
-              className="sticky inline-block px-2 transition-[left] duration-(--gantt-slide) ease-in-out"
-              style={{ left: hasList ? "var(--gantt-list)" : 0 }}
+              className="sticky inline-block px-2 transition-[inset-inline-start] duration-(--gantt-slide) ease-in-out"
+              style={{ insetInlineStart: hasList ? "var(--gantt-list)" : 0 }}
             >
               {cell.label}
             </span>
@@ -626,13 +836,13 @@ function GanttHeader({
       {days > 0 &&
         placeCells(units, first).map((cell) => (
           <div
-            key={cell.key}
+            key={`unit-${cell.key}`}
             data-slot="gantt-unit"
             aria-hidden="true"
             data-weekend={cell.weekend || undefined}
             data-non-working={cell.nonWorking || undefined}
             title={cell.nonWorkingLabel}
-            className="content-center truncate border-s border-border py-1 text-center data-non-working:bg-muted/60 data-weekend:bg-muted/60"
+            className="content-center truncate border-s py-1 text-center data-non-working:bg-muted/60 data-weekend:bg-muted/60"
             style={{
               gridColumn: `${cell.column} / span ${cell.span}`,
               // The year scale has no top row, so its cells fill both and
@@ -670,16 +880,6 @@ function GanttHeader({
   )
 }
 
-function markerStyle(
-  variant: GanttVariant,
-  style: React.CSSProperties | undefined
-) {
-  return {
-    "--gantt-marker": colors[variant],
-    ...style,
-  } as React.CSSProperties
-}
-
 function GanttMarkerButton({
   column,
   date,
@@ -694,19 +894,19 @@ function GanttMarkerButton({
   return (
     <li
       data-slot="gantt-marker-item"
-      className="relative border-t border-border"
+      className="grid border-t"
       style={{ gridColumn: column, gridRow: 3 }}
     >
       <Tooltip>
         <TooltipTrigger
           data-slot="gantt-marker"
-          data-variant={variant}
           aria-label={`${label}, ${formatDateRange(date, undefined, locale)}`}
           className={cn(
-            "absolute top-1/2 left-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
+            "flex size-5 items-center justify-center place-self-center rounded-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+            ganttColorVariants({ target: "marker", variant }),
             className
           )}
-          style={markerStyle(variant, style)}
+          style={style}
         >
           <span
             aria-hidden="true"
@@ -732,20 +932,14 @@ function GanttBackdrop({
   const todayColumn = todaySpan ? todaySpan.columnStart + first - 1 : undefined
   const lineRef = useRef<HTMLHRElement>(null)
 
-  // Opens scrolled to the today line, a quarter of the way in so the list
-  // doesn't cover it. This runs when the rows first appear, not when the
-  // Gantt mounts, so rows that load later still open on today.
+  // Opens scrolled to the today line, a quarter of the way across the part
+  // the list leaves visible. This runs when the rows first appear, not when
+  // the Gantt mounts, so rows that load later still open on today.
   useLayoutEffect(() => {
     const line = lineRef.current
     const root = line?.closest<HTMLElement>("[data-slot=gantt]")
     if (!line || !root || todayColumn === undefined) return
-    const listWidth =
-      root.querySelector<HTMLElement>("[data-slot=gantt-corner]")
-        ?.offsetWidth ?? 0
-    root.scrollLeft = Math.max(
-      line.offsetLeft - listWidth - root.clientWidth / 4,
-      0
-    )
+    root.scrollLeft = todayScrollLeft(root, line, 1 / 4)
   }, [todayColumn])
 
   return (
@@ -776,15 +970,14 @@ function GanttBackdrop({
           <div
             key={marker.props.id}
             data-slot="gantt-marker-line"
-            className="w-0 justify-self-center border-s-2 border-dashed border-(--gantt-marker) opacity-60"
-            style={{
-              ...markerStyle(
-                marker.props.variant ?? "neutral",
-                marker.props.style
-              ),
-              gridColumn: column,
-              gridRow: 1,
-            }}
+            className={cn(
+              "w-0 justify-self-center border-s-2 border-dashed border-(--gantt-marker) opacity-60",
+              ganttColorVariants({
+                target: "marker",
+                variant: marker.props.variant ?? "neutral",
+              })
+            )}
+            style={{ ...marker.props.style, gridColumn: column, gridRow: 1 }}
           />
         ))}
       {todaySpan && days > 0 && (
@@ -835,7 +1028,7 @@ function GanttTimeline({ className, children, ...props }: GanttTimelineProps) {
       {empty ? (
         <p
           data-slot="gantt-empty"
-          className="sticky left-0 w-(--gantt-viewport,100cqi) px-6 py-10 text-center text-muted-foreground"
+          className="sticky start-0 w-[100cqi] px-6 py-10 text-center text-muted-foreground"
         >
           {labels.emptyLabel}
         </p>
@@ -910,9 +1103,16 @@ function GanttTodayButton({
       size={size}
       disabled={disabled || !inRange}
       {...props}
+      // Sideways only: the line is as tall as the rows, so scrolling it into
+      // view would also move the rows up under the header.
       onClick={() => {
-        const line = rootRef.current?.querySelector("[data-slot=gantt-today]")
-        if (line) scrollIntoTimeline(line, "center")
+        const root = rootRef.current
+        const line = root?.querySelector<HTMLElement>("[data-slot=gantt-today]")
+        if (!root || !line) return
+        root.scrollTo({
+          left: todayScrollLeft(root, line, 1 / 2),
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+        })
       }}
     >
       {children}
@@ -937,6 +1137,12 @@ type GanttRowProps = Omit<React.ComponentProps<"li">, "className" | "id"> & {
   cells?: Record<string, React.ReactNode>
 }
 
+const ganttRowLabelVariants = cva("flex min-w-0 items-center gap-2", {
+  variants: {
+    jumpable: { true: "px-1.5", false: "px-3" },
+  },
+})
+
 /**
  * One row of the timeline. Put one `GanttBar` in it for a task view, or
  * several for a person's workload: bars that share a day stack into lanes.
@@ -952,8 +1158,15 @@ function GanttRow({
   ref,
   ...props
 }: GanttRowProps) {
-  const { range, hasList, columns, listTemplate, minBarDays, virtualized } =
-    useGantt("GanttRow")
+  const {
+    range,
+    hasList,
+    listCollapsed,
+    columns,
+    listTemplate,
+    minBarDays,
+    virtualized,
+  } = useGantt("GanttRow")
   const [rowRef, shown] = useRowNearView(virtualized)
   const mergedRef = useMergedRefs(rowRef, ref)
   const name = textLabel ?? (typeof label === "string" ? label : undefined)
@@ -962,6 +1175,7 @@ function GanttRow({
     (child): child is React.ReactElement<GanttBarProps> =>
       isValidElement(child) && child.type === GanttBar
   )
+  // A plan drawn as a line gets its own track under the bars.
   const hasBaseline = parts.some(
     (child) =>
       isValidElement<GanttBaselineProps>(child) &&
@@ -976,12 +1190,12 @@ function GanttRow({
         start: bar.props.start,
         end: bar.props.end,
       })),
-    minBarDays
+    minBarDays,
+    range.start
   )
   const laneCount = Math.max(...lanes.values(), 0) + 1
   // With a list, the label scrolls the timeline to the row's first bar.
   const jumpable = hasList && lanes.size > 0
-  const tracks = `repeat(${laneCount}, var(--gantt-lane))${hasBaseline ? " var(--gantt-baseline-track)" : ""}`
 
   return (
     <RowContext.Provider value={{ lanes, laneCount }}>
@@ -992,20 +1206,20 @@ function GanttRow({
         {...props}
         ref={mergedRef}
         className={cn(
-          "grid w-max min-w-full border-b border-border last:border-b-0",
-          slideColumns,
+          "grid w-max min-w-full border-b last:border-b-0",
+          ganttSlideVariants(),
           className
         )}
         style={{
           gridTemplateColumns: "var(--gantt-columns)",
-          gridTemplateRows: tracks,
+          gridTemplateRows: `repeat(${laneCount}, var(--gantt-lane))${hasBaseline ? " var(--gantt-baseline-track)" : ""}`,
           ...style,
         }}
       >
         {/* Real text rather than aria-label, which screen readers in browse
             mode often skip on list items. A jump button names the row
-            itself. */}
-        {name && !(jumpable && shown) && (
+            itself, unless the collapsed list has hidden it. */}
+        {name && !(jumpable && shown && !listCollapsed) && (
           <span data-slot="gantt-row-name" className="sr-only">
             {name}
           </span>
@@ -1013,10 +1227,7 @@ function GanttRow({
         {hasList && shown && (
           <div
             data-slot="gantt-row-label"
-            className={cn(
-              "sticky left-0 z-10 grid min-w-0 items-center border-e border-border bg-card",
-              listCell
-            )}
+            className={cn(ganttListCellVariants(), "min-w-0 items-center")}
             style={{
               gridColumn: 1,
               gridRow: "1 / -1",
@@ -1025,10 +1236,7 @@ function GanttRow({
           >
             <div
               aria-hidden={name && !jumpable ? true : undefined}
-              className={cn(
-                "flex min-w-0 items-center gap-2",
-                jumpable ? "px-1.5" : "px-3"
-              )}
+              className={ganttRowLabelVariants({ jumpable })}
             >
               {jumpable ? (
                 <button
@@ -1036,13 +1244,13 @@ function GanttRow({
                   data-slot="gantt-row-jump"
                   title={name}
                   onClick={(event) => jumpToFirstBar(event.currentTarget)}
-                  className="flex min-h-8 w-full min-w-0 items-center gap-2 truncate rounded-sm px-1.5 text-start outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 [&>*]:shrink-0"
+                  className="flex min-h-8 w-full min-w-0 items-center gap-2 truncate rounded-sm px-1.5 text-start outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset [:where(&>*)]:shrink-0"
                 >
                   {textLabel ? (
                     <>
                       <span
                         aria-hidden="true"
-                        className="flex min-w-0 items-center gap-2 truncate [&>*]:shrink-0"
+                        className="flex min-w-0 items-center gap-2 truncate [:where(&>*)]:shrink-0"
                       >
                         {label}
                       </span>
@@ -1056,7 +1264,7 @@ function GanttRow({
                 <span
                   data-slot="gantt-row-label-text"
                   title={name}
-                  className="flex min-w-0 items-center gap-2 truncate [&>*]:shrink-0"
+                  className="flex min-w-0 items-center gap-2 truncate [:where(&>*)]:shrink-0"
                 >
                   {label}
                 </span>
@@ -1067,7 +1275,7 @@ function GanttRow({
                 key={column.id}
                 data-slot="gantt-row-cell"
                 data-column={column.id}
-                className="flex min-w-0 items-center gap-2 truncate px-2 [&>*]:shrink-0"
+                className="flex min-w-0 items-center gap-2 truncate px-2 [:where(&>*)]:shrink-0"
               >
                 {cells?.[column.id]}
               </div>
@@ -1080,24 +1288,35 @@ function GanttRow({
   )
 }
 
-const variants = {
-  neutral: "[--gantt-bar:var(--foreground)]",
-  brand: "[--gantt-bar:var(--brand)]",
-  success: "[--gantt-bar:var(--success)]",
-  warning: "[--gantt-bar:var(--warning)]",
-  destructive: "[--gantt-bar:var(--destructive)]",
-}
+// A bar's corner, as the style sets it, shared by the bar and a frame
+// baseline, which outlines the bar it sits behind. The style transform
+// resolves a style name only at its first place in a file and empties the
+// rest, so the name is written once, here, alone in a variant.
+const ganttCornerVariants = cva("", {
+  variants: {
+    rounded: { true: "cn-gantt-bar", false: "" },
+  },
+})
 
-type GanttVariant = keyof typeof variants
-
-// For parts coloured from a style variable, which a style prop can override.
-const colors: Record<GanttVariant, string> = {
-  neutral: "var(--foreground)",
-  brand: "var(--brand)",
-  success: "var(--success)",
-  warning: "var(--warning)",
-  destructive: "var(--destructive)",
-}
+// Padding shrinks with the bar (a percentage of its slot), so short bars in
+// the quarter and year scales keep their true length instead of all growing
+// to the padding's width. The top scroll margin clears the tallest usual
+// header for a row label's jump; focus is revealed by measuring instead.
+const ganttBarVariants = cva(
+  "relative isolate flex h-8 w-full min-w-(--gantt-bar-min) scroll-mt-16 items-center gap-1 overflow-hidden bg-(--gantt-bar)/14 px-[clamp(0px,25%,--spacing(2))] text-start font-medium text-[color:color-mix(in_oklab,var(--gantt-bar)_70%,var(--foreground))] outline-none",
+  {
+    variants: {
+      clippedStart: { true: "rounded-s-none ps-1", false: "" },
+      clippedEnd: { true: "rounded-e-none pe-1", false: "" },
+      clickable: {
+        true: "cursor-pointer transition-colors hover:bg-(--gantt-bar)/22 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
+        false: "",
+      },
+      // Scrolled to, the bar lands just after the pinned list.
+      listed: { true: "scroll-ms-(--gantt-list)", false: "" },
+    },
+  }
+)
 
 type GanttBarProps = Omit<
   React.ComponentProps<"div">,
@@ -1112,10 +1331,7 @@ type GanttBarProps = Omit<
   end?: Date
   /** The item's name for screen readers; its dates are added to it. */
   label: string
-  /**
-   * Colour, with the same names as Badge. For another colour, set the
-   * `--gantt-bar` variable through `style`.
-   */
+  /** Colour. For another colour, set the `--gantt-bar` variable through `style`. */
   variant?: GanttVariant
   /** How far along the item is, from 0 to 100. Fills that part of the bar. */
   progress?: number
@@ -1188,17 +1404,15 @@ function GanttBar({
     span.clippedEnd && labels.continuesAfterLabel,
   ])
 
-  // Padding shrinks with the bar (a percentage of its slot), so short bars
-  // in the quarter and year scales keep their true length instead of all
-  // growing to the padding's width.
   const barClassName = cn(
-    "relative isolate flex h-8 w-full min-w-(--gantt-bar-min) scroll-mt-16 items-center gap-1 overflow-hidden rounded-md bg-(--gantt-bar)/14 px-[clamp(0px,25%,--spacing(2))] text-start font-(weight:--control-font-weight) text-[color:color-mix(in_oklab,var(--gantt-bar)_70%,var(--foreground))] outline-none",
-    span.clippedStart && "rounded-s-none ps-1",
-    span.clippedEnd && "rounded-e-none pe-1",
-    onClick &&
-      "cursor-pointer transition-colors hover:bg-(--gantt-bar)/22 focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-    hasList && "scroll-ms-(--gantt-list)",
-    variants[variant],
+    ganttCornerVariants({ rounded: true }),
+    ganttBarVariants({
+      clippedStart: span.clippedStart,
+      clippedEnd: span.clippedEnd,
+      clickable: onClick !== undefined,
+      listed: hasList,
+    }),
+    ganttColorVariants({ target: "bar", variant }),
     className
   )
   const content = (
@@ -1214,10 +1428,15 @@ function GanttBar({
         />
       )}
       {span.clippedStart && (
-        <IconChevronLeft
+        <IconPlaceholder
+          lucide="ChevronLeftIcon"
+          tabler="IconChevronLeft"
+          hugeicons="ArrowLeft01Icon"
+          phosphor="CaretLeftIcon"
+          remixicon="RiArrowLeftSLine"
           data-slot="gantt-bar-clip-start"
           aria-hidden="true"
-          className="size-3 shrink-0"
+          className="cn-rtl-flip size-3 shrink-0"
         />
       )}
       <span
@@ -1231,10 +1450,15 @@ function GanttBar({
         {name}
       </span>
       {span.clippedEnd && (
-        <IconChevronRight
+        <IconPlaceholder
+          lucide="ChevronRightIcon"
+          tabler="IconChevronRight"
+          hugeicons="ArrowRight01Icon"
+          phosphor="CaretRightIcon"
+          remixicon="RiArrowRightSLine"
           data-slot="gantt-bar-clip-end"
           aria-hidden="true"
-          className="size-3 shrink-0"
+          className="cn-rtl-flip size-3 shrink-0"
         />
       )}
     </>
@@ -1244,7 +1468,6 @@ function GanttBar({
     <button
       type="button"
       data-slot="gantt-bar"
-      data-variant={variant}
       {...(props as React.ComponentProps<"button">)}
       onClick={onClick}
       className={barClassName}
@@ -1252,12 +1475,7 @@ function GanttBar({
       {content}
     </button>
   ) : (
-    <div
-      data-slot="gantt-bar"
-      data-variant={variant}
-      {...props}
-      className={barClassName}
-    >
+    <div data-slot="gantt-bar" {...props} className={barClassName}>
       {content}
     </div>
   )
@@ -1284,6 +1502,24 @@ function GanttBar({
   )
 }
 
+const ganttBaselineVariants = cva("", {
+  variants: {
+    appearance: {
+      line: "relative h-2 w-full min-w-1 border-x-2 border-(--gantt-baseline)/60 before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:border-t-2 before:border-dashed before:border-(--gantt-baseline)/60",
+      frame:
+        "h-8 w-full min-w-(--gantt-bar-min) border-2 border-dashed border-(--gantt-baseline)/45",
+    },
+    clippedStart: { true: "rounded-s-none border-s-0", false: "" },
+    clippedEnd: { true: "rounded-e-none border-e-0", false: "" },
+  },
+})
+
+const ganttBaselineItemVariants = cva("min-w-0", {
+  variants: {
+    appearance: { line: "", frame: "self-center py-0.5" },
+  },
+})
+
 type GanttBaselineProps = {
   className?: string
   style?: React.CSSProperties
@@ -1294,8 +1530,8 @@ type GanttBaselineProps = {
   /** Read before the dates, the Gantt's `baselineLabel` by default. */
   label?: string
   /**
-   * Colour, with the same names as Badge. For another colour, set the
-   * `--gantt-baseline` variable through `style`.
+   * Colour. For another colour, set the `--gantt-baseline` variable through
+   * `style`.
    */
   variant?: GanttVariant
   /**
@@ -1354,7 +1590,7 @@ function GanttBaseline({
   return (
     <li
       data-slot="gantt-baseline-item"
-      className={cn("min-w-0", frame && "self-center py-0.5")}
+      className={ganttBaselineItemVariants({ appearance })}
       style={{
         gridColumn: `${span.columnStart + offset} / ${span.columnEnd + offset}`,
         gridRow: frame ? lane + 1 : row.laneCount + 1,
@@ -1362,22 +1598,18 @@ function GanttBaseline({
     >
       <div
         data-slot="gantt-baseline"
-        data-variant={variant}
         data-appearance={appearance}
         className={cn(
-          frame
-            ? "h-8 w-full min-w-(--gantt-bar-min) rounded-md border-2 border-dashed border-(--gantt-baseline)/45"
-            : "relative h-2 w-full min-w-1 border-x-2 border-(--gantt-baseline)/60 before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:border-t-2 before:border-dashed before:border-(--gantt-baseline)/60",
-          span.clippedStart && "rounded-s-none border-s-0",
-          span.clippedEnd && "rounded-e-none border-e-0",
+          ganttCornerVariants({ rounded: frame }),
+          ganttBaselineVariants({
+            appearance,
+            clippedStart: span.clippedStart,
+            clippedEnd: span.clippedEnd,
+          }),
+          ganttColorVariants({ target: "baseline", variant }),
           className
         )}
-        style={
-          {
-            "--gantt-baseline": colors[variant],
-            ...style,
-          } as React.CSSProperties
-        }
+        style={style}
       />
       <span data-slot="gantt-baseline-name" className="sr-only">
         {name}
@@ -1396,8 +1628,8 @@ type GanttMarkerProps = {
   /** Names the marker; its date is added to it. Shown when there are no children. */
   label: string
   /**
-   * Colour, with the same names as Badge. For another colour, set the
-   * `--gantt-marker` variable through `style`.
+   * Colour. For another colour, set the `--gantt-marker` variable through
+   * `style`.
    */
   variant?: GanttVariant
   /** Shown in a tooltip on hover and focus, such as the milestones that day. */
@@ -1420,7 +1652,9 @@ function GanttMarker(props: GanttMarkerProps) {
 type GanttGroupProps = {
   /** The group's heading, such as a project name. Also names its toggle. */
   label: React.ReactNode
+  /** Open on first render, `true` by default. */
   defaultOpen?: boolean
+  /** Open, when you control it with `onOpenChange`. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
   /**
@@ -1453,6 +1687,18 @@ function groupSpan(range: GanttRange, rows: React.ReactNode) {
   return columnEnd > columnStart ? { columnStart, columnEnd } : null
 }
 
+// A cell spanning every column is as wide as the scroller and can't stick,
+// so without a list only the toggle sticks. The ring is drawn inside: the
+// list cell clips it.
+const ganttGroupTriggerVariants = cva(
+  "w-auto max-w-full min-w-0 shrink justify-start font-semibold focus-visible:ring-inset",
+  {
+    variants: {
+      listed: { true: "", false: "sticky start-1" },
+    },
+  }
+)
+
 /** A heading over related rows, such as a project, that can be collapsed. */
 function GanttGroup({
   label,
@@ -1482,31 +1728,32 @@ function GanttGroup({
     >
       <div
         data-slot="gantt-group-header"
-        className={cn("grid border-b border-border bg-muted/40", slideColumns)}
+        className={cn("grid border-b bg-muted/40", ganttSlideVariants())}
         style={{ gridTemplateColumns: "var(--gantt-columns)" }}
       >
         <div
           data-slot="gantt-group-label"
           className={cn(
             "z-10 flex min-w-0 items-center px-1 py-0.5",
-            // A cell spanning every column is as wide as the scroller and
-            // can't stick, so without a list only the trigger sticks.
-            hasList &&
-              "sticky left-0 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]",
-            hasList && listCell
+            hasList && ganttListCellVariants({ part: "group" })
           )}
           style={{ gridColumn: hasList ? 1 : "1 / -1", gridRow: 1 }}
         >
           <CollapsibleTrigger
             aria-describedby={dates ? datesId : undefined}
             className={cn(
-              "w-auto justify-start font-semibold",
-              !hasList && "sticky left-1"
+              buttonVariants({ variant: "ghost", size: "sm" }),
+              ganttGroupTriggerVariants({ listed: hasList })
             )}
           >
-            <IconChevronRight
+            <IconPlaceholder
+              lucide="ChevronRightIcon"
+              tabler="IconChevronRight"
+              hugeicons="ArrowRight01Icon"
+              phosphor="CaretRightIcon"
+              remixicon="RiArrowRightSLine"
               aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded/collapsible-trigger:rotate-90 motion-reduce:transition-none"
+              className="cn-rtl-flip size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none [:where([aria-expanded=true]>&)]:rotate-90"
             />
             <span className="min-w-0 truncate">{label}</span>
           </CollapsibleTrigger>
@@ -1528,16 +1775,15 @@ function GanttGroup({
           />
         )}
       </div>
-      {/* The primitive panel, not CollapsibleContent: that wraps its children
-          in a padded div, which would break the list. overflow-clip rather
-          than hidden, which would unpin the row labels inside. */}
-      <CollapsiblePrimitive.Panel
+      {/* overflow-clip rather than hidden, which would unpin the row labels
+          inside. Closed, the panel unmounts its rows. */}
+      <CollapsibleContent
         data-slot="gantt-group-rows"
         render={<ul />}
         className="h-(--collapsible-panel-height) w-max min-w-full overflow-clip transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none"
       >
         {children}
-      </CollapsiblePrimitive.Panel>
+      </CollapsibleContent>
     </Collapsible>
   )
 }
@@ -1566,4 +1812,5 @@ export type {
   GanttTimelineProps,
   GanttTodayButtonProps,
   GanttToolbarProps,
+  GanttVariant,
 }

@@ -1,20 +1,24 @@
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
-import { IconMinus, IconPlus } from "@tabler/icons-react"
+import { cn } from "cn"
 import type * as React from "react"
 
-import { cn } from "@athene-x/ui/lib/utils"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupText,
+} from "@athene-x/ui/components/input-group"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
-const sizes = {
-  sm: "h-8 [--number-field-button:--spacing(7)]",
-  default: "h-9 [--number-field-button:--spacing(8)]",
-  lg: "h-10 [--number-field-button:--spacing(9)]",
-}
-
-type NumberFieldProps = Omit<NumberFieldPrimitive.Root.Props, "className"> & {
+// `prefix` is also an HTML attribute (a string); ours takes any node.
+type NumberFieldProps = Omit<
+  NumberFieldPrimitive.Root.Props,
+  "className" | "prefix"
+> & {
   className?: string
-  /** Height of the control, matching Input and Select. */
-  size?: keyof typeof sizes
+  /** Height. `lg` is as high as a `Button` of size `lg`. */
+  size?: "default" | "lg"
   /** Shown before the number, such as a currency sign. */
   prefix?: React.ReactNode
   /** Shown after the number, such as a unit. */
@@ -32,9 +36,6 @@ type NumberFieldProps = Omit<NumberFieldPrimitive.Root.Props, "className"> & {
   "aria-describedby"?: string
 }
 
-const stepperClassName =
-  "flex w-(--number-field-button) shrink-0 cursor-default items-center justify-center text-muted-foreground outline-none select-none transition-colors motion-reduce:transition-none hover:not-data-disabled:bg-muted hover:not-data-disabled:text-foreground active:not-data-disabled:bg-muted/70 data-disabled:opacity-50 [&_svg]:size-4"
-
 function NumberField({
   className,
   size = "default",
@@ -48,6 +49,7 @@ function NumberField({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
   ...props
 }: NumberFieldProps) {
   if (
@@ -60,42 +62,55 @@ function NumberField({
     )
   }
 
+  const buttonSize = size === "lg" ? "icon-sm" : "icon-xs"
+
+  // Base UI makes a stepper at its bound natively `disabled`, which matches
+  // InputGroup's `has-disabled`: in nova and lyra that dims the whole group
+  // as if the field were disabled. With `focusableWhenDisabled` it is
+  // `aria-disabled` instead, as Base UI already makes a read-only field's
+  // steppers. Button's own `disabled:` look is restated under
+  // `aria-disabled:`, so both look unavailable, the read-only ones too.
+
   return (
     <NumberFieldPrimitive.Root
       data-slot="number-field"
-      data-size={size}
       {...props}
       className={cn("w-full min-w-0", className)}
     >
-      <NumberFieldPrimitive.Group
-        data-slot="number-field-group"
-        className={cn(
-          "flex w-full min-w-0 items-stretch overflow-hidden rounded-md border-(length:--control-border-width) border-input bg-background text-sm/relaxed text-foreground shadow-(--control-shadow) transition-colors motion-reduce:transition-none",
-          "has-[input:disabled]:bg-muted has-[input:disabled]:text-muted-foreground has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring/50 has-[input[readonly]]:bg-muted/50",
-          "has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]:focus-visible]:ring-destructive/40",
-          sizes[size]
+      <NumberFieldPrimitive.Group render={<InputGroup size={size} />}>
+        {(showSteppers || prefix != null) && (
+          <InputGroupAddon>
+            {showSteppers && (
+              <NumberFieldPrimitive.Decrement
+                aria-label={decrementLabel}
+                render={
+                  <InputGroupButton
+                    size={buttonSize}
+                    focusableWhenDisabled
+                    className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                  />
+                }
+              >
+                <IconPlaceholder
+                  lucide="MinusIcon"
+                  tabler="IconMinus"
+                  hugeicons="MinusSignIcon"
+                  phosphor="MinusIcon"
+                  remixicon="RiSubtractLine"
+                  aria-hidden="true"
+                />
+              </NumberFieldPrimitive.Decrement>
+            )}
+            {prefix != null && <InputGroupText>{prefix}</InputGroupText>}
+          </InputGroupAddon>
         )}
-      >
-        {showSteppers && (
-          <NumberFieldPrimitive.Decrement
-            data-slot="number-field-decrement"
-            aria-label={decrementLabel}
-            className={cn(stepperClassName, "border-e border-input")}
-          >
-            <IconMinus aria-hidden="true" />
-          </NumberFieldPrimitive.Decrement>
-        )}
-        {prefix != null && (
-          <span
-            data-slot="number-field-prefix"
-            className="flex shrink-0 items-center ps-3 text-muted-foreground"
-          >
-            {prefix}
-          </span>
-        )}
+        {/* Not rendered as InputGroupInput: its Base UI Input is a Field
+            control of its own, which in a Field with a `name` gives the text
+            box that name too, so a form gets the value twice. The slot and
+            classes are those of InputGroupInput (input-group.tsx) and Input
+            (input.tsx); keep them in step when either is merged. */}
         <NumberFieldPrimitive.Input
-          data-slot="number-field-input"
-          placeholder={placeholder}
+          data-slot="input-group-control"
           // Only when given: Base UI merges an undefined value over the
           // label and description ids that Field sets.
           {...(ariaLabel !== undefined && { "aria-label": ariaLabel })}
@@ -105,25 +120,39 @@ function NumberField({
           {...(ariaDescribedBy !== undefined && {
             "aria-describedby": ariaDescribedBy,
           })}
-          aria-invalid={invalid || undefined}
-          className="min-w-0 flex-1 bg-transparent px-3 tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+          placeholder={placeholder}
+          aria-invalid={invalid || ariaInvalid || undefined}
+          // Input's classes, then InputGroupInput's over them, merged as there.
+          className={cn(
+            "cn-input w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+            "cn-input-group-input flex-1 tabular-nums"
+          )}
         />
-        {suffix != null && (
-          <span
-            data-slot="number-field-suffix"
-            className="flex shrink-0 items-center pe-3 text-muted-foreground"
-          >
-            {suffix}
-          </span>
-        )}
-        {showSteppers && (
-          <NumberFieldPrimitive.Increment
-            data-slot="number-field-increment"
-            aria-label={incrementLabel}
-            className={cn(stepperClassName, "border-s border-input")}
-          >
-            <IconPlus aria-hidden="true" />
-          </NumberFieldPrimitive.Increment>
+        {(showSteppers || suffix != null) && (
+          <InputGroupAddon align="inline-end">
+            {suffix != null && <InputGroupText>{suffix}</InputGroupText>}
+            {showSteppers && (
+              <NumberFieldPrimitive.Increment
+                aria-label={incrementLabel}
+                render={
+                  <InputGroupButton
+                    size={buttonSize}
+                    focusableWhenDisabled
+                    className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                  />
+                }
+              >
+                <IconPlaceholder
+                  lucide="PlusIcon"
+                  tabler="IconPlus"
+                  hugeicons="PlusSignIcon"
+                  phosphor="PlusIcon"
+                  remixicon="RiAddLine"
+                  aria-hidden="true"
+                />
+              </NumberFieldPrimitive.Increment>
+            )}
+          </InputGroupAddon>
         )}
       </NumberFieldPrimitive.Group>
     </NumberFieldPrimitive.Root>

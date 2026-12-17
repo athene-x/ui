@@ -13,11 +13,16 @@ const folders = {
 
 /** Rewrites `@athene-x/ui/<kind>/` imports to the installed folders. */
 export function toRegistryImports(source: string): string {
-  return Object.entries(folders).reduce(
-    (result, [kind, folder]) =>
-      result.replaceAll(`@athene-x/ui/${kind}/`, `@/${folder}/`),
-    source
-  )
+  return Object.entries(folders)
+    .reduce(
+      (result, [kind, folder]) =>
+        result.replaceAll(`@athene-x/ui/${kind}/`, `@/${folder}/`),
+      source
+    )
+    .replaceAll(
+      "@athene-x/ui/internal/icon-placeholder",
+      "@/app/(create)/components/icon-placeholder"
+    )
 }
 
 /** Where a package file is installed, such as `components/athene-x/button.tsx`. */

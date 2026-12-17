@@ -1,74 +1,79 @@
+"use client"
+
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
 
-import { cn } from "@athene-x/ui/lib/utils"
+// Ours: the layout and the size go through cva because the style transform
+// only resolves a cn-* name that is a plain string, not one behind a
+// condition. They come after upstream's classes and before the caller's
+// className, and set no data-orientation or data-size (upstream's group and
+// item have neither, and upstream's selectors read a child's data-size).
+// `horizontal` is the same in every style, so it is plain classes.
+const radioGroupVariants = cva("", {
+  variants: {
+    orientation: {
+      vertical: "",
+      horizontal: "flex flex-wrap",
+    },
+  },
+})
 
-type RadioGroupProps<Value> = Omit<
-  RadioGroupPrimitive.Props<Value>,
-  "className"
-> & {
-  className?: string
-  /** Layout of the choices. Horizontal groups wrap as space runs out. */
-  orientation?: "vertical" | "horizontal"
-}
+const radioGroupItemVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "cn-radio-group-item-size-lg",
+    },
+  },
+})
 
-function RadioGroup<Value = string>({
+function RadioGroup({
   className,
   orientation = "vertical",
   ...props
-}: RadioGroupProps<Value>) {
+}: RadioGroupPrimitive.Props & {
+  /** Layout of the choices. `horizontal` lays them in a row that wraps. */
+  orientation?: "vertical" | "horizontal"
+}) {
   return (
-    <RadioGroupPrimitive<Value>
+    <RadioGroupPrimitive
       data-slot="radio-group"
-      data-orientation={orientation}
-      {...props}
       className={cn(
-        "min-w-0 gap-x-4 gap-y-2",
-        orientation === "horizontal" ? "flex flex-wrap items-center" : "grid",
+        "cn-radio-group w-full",
+        radioGroupVariants({ orientation }),
         className
       )}
+      {...props}
     />
   )
 }
 
-const sizes = {
-  sm: "size-4 [&_[data-slot=radio-group-indicator]]:size-2",
-  default: "size-5 [&_[data-slot=radio-group-indicator]]:size-2.5",
-  lg: "size-6 [&_[data-slot=radio-group-indicator]]:size-3",
-}
-
-type RadioGroupItemProps<Value> = Omit<
-  RadioPrimitive.Root.Props<Value>,
-  "className" | "children"
-> & {
-  className?: string
-  /** Size of the radio indicator. Pair it with a visible label. */
-  size?: keyof typeof sizes
-}
-
-function RadioGroupItem<Value = string>({
+function RadioGroupItem({
   className,
   size = "default",
   ...props
-}: RadioGroupItemProps<Value>) {
+}: RadioPrimitive.Root.Props & {
+  /** Circle size. `lg` is one step larger than the default, dot included. */
+  size?: "default" | "lg"
+}) {
   return (
-    <RadioPrimitive.Root<Value>
+    <RadioPrimitive.Root
       data-slot="radio-group-item"
-      data-size={size}
-      {...props}
       className={cn(
-        "peer relative inline-grid shrink-0 place-items-center rounded-full border-(length:--control-border-width) border-input bg-background shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none",
-        "after:absolute after:-inset-1 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:opacity-50",
-        "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/40 data-invalid:border-destructive data-invalid:focus-visible:ring-destructive/40 data-checked:border-primary",
-        sizes[size],
+        "cn-radio-group-item group/radio-group-item peer relative aspect-square shrink-0 border outline-none after:absolute after:-inset-x-3 after:-inset-y-2 disabled:cursor-not-allowed disabled:opacity-50",
+        radioGroupItemVariants({ size }),
         className
       )}
+      {...props}
     >
       <RadioPrimitive.Indicator
         data-slot="radio-group-indicator"
-        aria-hidden="true"
-        className="rounded-full bg-primary"
-      />
+        className="cn-radio-group-indicator"
+      >
+        <span className="cn-radio-group-indicator-icon" />
+      </RadioPrimitive.Indicator>
     </RadioPrimitive.Root>
   )
 }

@@ -1,45 +1,74 @@
+"use client"
+
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
-import { IconCheck, IconMinus } from "@tabler/icons-react"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
 
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 
-const sizes = {
-  sm: "size-4",
-  default: "size-5",
-  lg: "size-6",
-}
+// Ours: the size goes through cva because the style transform only resolves
+// a cn-* name that is a plain string, not one behind a condition. It comes
+// after upstream's classes and before the caller's className, and sets no
+// data-size (upstream's checkbox has none, and upstream's selectors read a
+// child's data-size).
+const checkboxVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "cn-checkbox-size-lg",
+    },
+  },
+})
 
-type CheckboxProps = Omit<
-  CheckboxPrimitive.Root.Props,
-  "className" | "children"
-> & {
-  className?: string
-  /** Size of the checkbox indicator. A visible label also acts as a pointer target. */
-  size?: keyof typeof sizes
-}
-
-function Checkbox({ className, size = "default", ...props }: CheckboxProps) {
+function Checkbox({
+  className,
+  size = "default",
+  ...props
+}: CheckboxPrimitive.Root.Props & {
+  /** Box size. `lg` is one step larger than the default, icon included. */
+  size?: "default" | "lg"
+}) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
-      data-size={size}
-      {...props}
       className={cn(
-        "group/checkbox peer relative inline-grid shrink-0 place-items-center rounded-sm border-(length:--control-border-width) border-input bg-background text-primary-foreground shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none",
-        "after:absolute after:-inset-1 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:opacity-50",
-        "data-indeterminate:border-primary data-indeterminate:bg-primary data-checked:border-primary data-checked:bg-primary",
-        "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/40 data-invalid:border-destructive data-invalid:focus-visible:ring-destructive/40",
-        sizes[size],
+        "cn-checkbox peer relative shrink-0 outline-none after:absolute after:-inset-x-3 after:-inset-y-2 disabled:cursor-not-allowed disabled:opacity-50",
+        checkboxVariants({ size }),
         className
       )}
+      {...props}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
-        aria-hidden="true"
-        className="grid place-items-center [&>svg]:size-3.5 group-data-[size=lg]/checkbox:[&>svg]:size-4 group-data-[size=sm]/checkbox:[&>svg]:size-3"
+        className="cn-checkbox-indicator grid place-content-center text-current transition-none"
+        // Ours (a11y fix): while indeterminate, which the checkbox announces
+        // as "mixed", the indicator shows a minus instead of upstream's check.
+        // It reads the state, so a parent checkbox of a CheckboxGroup, which
+        // is indeterminate without the prop, shows it too. Otherwise the
+        // indicator is upstream's span with upstream's check.
+        render={(indicatorProps, state) => (
+          <span {...indicatorProps}>
+            {state.indeterminate ? (
+              <IconPlaceholder
+                lucide="MinusIcon"
+                tabler="IconMinus"
+                hugeicons="MinusSignIcon"
+                phosphor="MinusIcon"
+                remixicon="RiSubtractLine"
+              />
+            ) : (
+              indicatorProps.children
+            )}
+          </span>
+        )}
       >
-        <IconCheck className="group-data-indeterminate/checkbox:hidden" />
-        <IconMinus className="hidden group-data-indeterminate/checkbox:block" />
+        <IconPlaceholder
+          lucide="CheckIcon"
+          tabler="IconCheck"
+          hugeicons="Tick02Icon"
+          phosphor="CheckIcon"
+          remixicon="RiCheckLine"
+        />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

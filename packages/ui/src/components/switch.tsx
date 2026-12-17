@@ -1,41 +1,60 @@
+"use client"
+
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
 
-import { cn } from "@athene-x/ui/lib/utils"
+// Ours: `lg` sets upstream's own data-size to "lg", and its two cn-* names go
+// through cva because the style transform only resolves a name that is a
+// plain string, not one behind a condition. They come after upstream's
+// classes (and, on the track, before the caller's className). Their size
+// rules are plain, not under data-[size=lg] (no upstream size rule matches
+// "lg"), so a caller's plain class wins; only state variants and the rtl:
+// twins of the thumb's travel remain.
+const switchVariants = cva("", {
+  variants: {
+    size: {
+      sm: "",
+      default: "",
+      lg: "cn-switch-size-lg",
+    },
+  },
+})
 
-const sizes = {
-  sm: "h-5 [--switch-width:2rem] [--switch-thumb:0.75rem]",
-  default: "h-6 [--switch-width:2.5rem] [--switch-thumb:1rem]",
-  lg: "h-7 [--switch-width:3rem] [--switch-thumb:1.25rem]",
-}
+const switchThumbVariants = cva("", {
+  variants: {
+    size: {
+      sm: "",
+      default: "",
+      lg: "cn-switch-thumb-size-lg",
+    },
+  },
+})
 
-type SwitchProps = Omit<
-  SwitchPrimitive.Root.Props,
-  "className" | "children"
-> & {
-  className?: string
-  /** Size of the switch track and thumb. */
-  size?: keyof typeof sizes
-}
-
-function Switch({ className, size = "default", ...props }: SwitchProps) {
+function Switch({
+  className,
+  size = "default",
+  ...props
+}: SwitchPrimitive.Root.Props & {
+  size?: "sm" | "default" | "lg"
+}) {
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
       data-size={size}
-      {...props}
       className={cn(
-        "peer relative inline-flex w-(--switch-width) shrink-0 items-center rounded-full border-(length:--control-border-width) border-input bg-muted p-0.5 shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none",
-        "[--switch-travel:calc(var(--switch-width)_-_var(--switch-thumb)_-_2_*_var(--control-border-width)_-_0.25rem)]",
-        "after:absolute after:-inset-1 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 data-disabled:cursor-not-allowed data-disabled:opacity-50",
-        "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/40 data-invalid:border-destructive data-invalid:focus-visible:ring-destructive/40 data-checked:border-primary data-checked:bg-primary",
-        sizes[size],
+        "cn-switch peer group/switch relative inline-flex items-center transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        switchVariants({ size }),
         className
       )}
+      {...props}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        aria-hidden="true"
-        className="pointer-events-none block size-(--switch-thumb) shrink-0 rounded-full bg-foreground transition-transform motion-reduce:transition-none data-checked:translate-x-(--switch-travel) data-checked:bg-primary-foreground [&:dir(rtl)]:data-checked:-translate-x-(--switch-travel)"
+        className={cn(
+          "cn-switch-thumb pointer-events-none block ring-0 transition-transform",
+          switchThumbVariants({ size })
+        )}
       />
     </SwitchPrimitive.Root>
   )

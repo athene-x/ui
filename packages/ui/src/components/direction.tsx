@@ -1,23 +1,14 @@
+"use client"
+
 import {
   DirectionProvider,
   useDirection,
   type TextDirection,
 } from "@base-ui/react/direction-provider"
-import { cloneElement } from "react"
-import type * as React from "react"
+import { cn } from "cn"
+import * as React from "react"
 
-import { cn } from "@athene-x/ui/lib/utils"
-
-type DirectionProps = Omit<React.ComponentProps<"div">, "dir"> & {
-  /** Reading direction for the DOM subtree and Base UI keyboard behavior. */
-  direction?: TextDirection
-  /** Element that carries dir. It must forward its children and dir attribute. */
-  render?: React.ReactElement<{
-    className?: string
-    dir?: TextDirection
-    children?: React.ReactNode
-  }>
-}
+import { resolveRender } from "@athene-x/ui/lib/render"
 
 /**
  * Applies text direction to a section. At app level, set dir on the document
@@ -27,9 +18,20 @@ function Direction({
   children,
   className,
   direction = "ltr",
-  render,
+  render: renderProp,
   ...props
-}: DirectionProps) {
+}: Omit<React.ComponentProps<"div">, "dir"> & {
+  /** Reading direction for the DOM subtree and Base UI keyboard behavior. */
+  direction?: TextDirection
+  /** Element that carries dir. It must forward its children and dir attribute. */
+  render?: React.ReactElement<{
+    className?: string
+    dir?: TextDirection
+    children?: React.ReactNode
+  }>
+}) {
+  // A `render` from a server component can be a lazy reference.
+  const render = resolveRender(renderProp)
   const elementProps = {
     "data-slot": "direction",
     ...props,
@@ -42,7 +44,11 @@ function Direction({
   return (
     <DirectionProvider direction={direction}>
       {render ? (
-        cloneElement(render, elementProps, children ?? render.props.children)
+        React.cloneElement(
+          render,
+          elementProps,
+          children ?? render.props.children
+        )
       ) : (
         <div {...elementProps}>{children}</div>
       )}

@@ -1,26 +1,26 @@
 "use client"
 
-import { IconCalendar, IconChevronDown, IconX } from "@tabler/icons-react"
-import { useEffect, useId, useRef, useState } from "react"
+import { cva } from "class-variance-authority"
+import { cn } from "cn"
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import type * as React from "react"
 import type { DateRange } from "react-day-picker"
 
 import { Button } from "@athene-x/ui/components/button"
 import { Calendar } from "@athene-x/ui/components/calendar"
+import { Field, FieldLabel } from "@athene-x/ui/components/field"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@athene-x/ui/components/popover"
 import { TimePicker } from "@athene-x/ui/components/time-picker"
-import { cn } from "@athene-x/ui/lib/utils"
+import {
+  labelWithoutId,
+  useEnclosingField,
+} from "@athene-x/ui/hooks/use-enclosing-field"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { warnOnce } from "@athene-x/ui/lib/warn"
-
-const sizes = {
-  sm: "h-8 px-2.5",
-  default: "h-9 px-3",
-  lg: "h-10 px-3.5",
-}
 
 type CalendarProps = React.ComponentProps<typeof Calendar>
 
@@ -31,8 +31,8 @@ type CalendarPassthrough<Mode extends "single" | "range"> = Omit<
 
 type CommonProps = {
   className?: string
-  /** Height of the trigger, matching Input and Select. */
-  size?: keyof typeof sizes
+  /** Height of the trigger, as a `Button` of the same size. The calendar in the popup takes it too. */
+  size?: "default" | "lg"
   /** Shown in the trigger while nothing is selected. */
   placeholder?: string
   /** Accessible name of the clear button. */
@@ -45,8 +45,9 @@ type CommonProps = {
   clearable?: boolean
   /** Closes the popup once a complete value has been picked. */
   closeOnSelect?: boolean
-  /** Submits the value as hidden inputs: `name` for a date, `name[from]` and `name[to]` for a range. */
+  /** Submits the value as hidden inputs, as local dates (`YYYY-MM-DD`, or `YYYY-MM-DDTHH:mm` with `withTime`): `name` for a date, `name[from]` and `name[to]` for a range. */
   name?: string
+  /** Inside a Field it follows the Field unless set. */
   disabled?: boolean
   /** Marks the trigger invalid. Inside a Field it follows the Field unless set. */
   invalid?: boolean
@@ -92,63 +93,24 @@ type RangeProps = CommonProps & {
 
 type DatePickerProps = SingleProps | RangeProps
 
-type FieldWiring = {
-  labelId?: string
-  describedBy?: string
-  invalid: boolean
-}
-
-const noFieldWiring: FieldWiring = { invalid: false }
-
-// The trigger is not a Base UI form control, so Field cannot label it; read the
-// enclosing Field's parts from the DOM instead and follow them as they change.
-function useFieldWiring(trigger: React.RefObject<HTMLElement | null>) {
-  const [wiring, setWiring] = useState(noFieldWiring)
-
-  useEffect(() => {
-    const field = trigger.current?.closest('[data-slot="field"]')
-    if (!field) return
-    const ownPart = (element: Element) =>
-      element.closest('[data-slot="field"]') === field
-    const read = () => {
-      const label = Array.from(
-        field.querySelectorAll('[data-slot="field-label"]')
-      ).find(ownPart)
-      const describedBy = Array.from(
-        field.querySelectorAll(
-          '[data-slot="field-description"], [data-slot="field-error"]'
-        )
-      )
-        .filter(ownPart)
-        .map((element) => element.id)
-        .filter(Boolean)
-        .join(" ")
-      const next: FieldWiring = {
-        labelId: label?.id || undefined,
-        describedBy: describedBy || undefined,
-        invalid: field.hasAttribute("data-invalid"),
-      }
-      setWiring((current) =>
-        current.labelId === next.labelId &&
-        current.describedBy === next.describedBy &&
-        current.invalid === next.invalid
-          ? current
-          : next
-      )
-    }
-    read()
-    const observer = new MutationObserver(read)
-    observer.observe(field, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["data-invalid", "id"],
-    })
-    return () => observer.disconnect()
-  }, [trigger])
-
-  return wiring
-}
+// The clear button sits over the trigger's end, so the trigger leaves room
+// for it: the widest the button and its inset are in any style at each size
+// (sera's icon-sm is size-9, so lg needs pe-10). Button's icon
+// padding (has-data-[icon=inline-start]:pl-2) is physical until the CLI's rtl
+// transform makes it ps-2, and under rtl that left side is the end, so the
+// rtl: twin keeps the room where that rule is still physical.
+const datePickerTriggerVariants = cva(
+  "w-full min-w-0 justify-start font-normal data-placeholder:text-muted-foreground",
+  {
+    variants: {
+      clearRoom: {
+        none: "",
+        default: "pe-8 rtl:has-data-[icon=inline-start]:pl-8",
+        lg: "pe-10 rtl:has-data-[icon=inline-start]:pl-10",
+      },
+    },
+  }
+)
 
 function isValidDate(date: Date | undefined | null): date is Date {
   return date instanceof Date && !Number.isNaN(date.getTime())
@@ -177,19 +139,102 @@ function withTimeOf(date: Date, time: Date | string | undefined) {
   return next
 }
 
+/**
+ * A TimePicker for a time the value always has. While a part of the time is
+ * cleared to be typed again, the browser reports "", which can't be set on
+ * a date. Holding that "" here, instead of the date's time, keeps the
+ * browser from snapping the old time back mid-edit; leaving the field with
+ * the time still unfinished shows the date's time again.
+ */
+function DraftTimePicker({
+  value,
+  onCommit,
+  onBlur,
+  ...props
+}: Omit<React.ComponentProps<typeof TimePicker>, "onValueChange"> & {
+  value: string
+  onCommit: (time: string) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  return (
+    <TimePicker
+      {...props}
+      value={draft ?? value}
+      onValueChange={(time) => {
+        if (time) {
+          setDraft(null)
+          onCommit(time)
+        } else {
+          setDraft("")
+        }
+      }}
+      onBlur={(event) => {
+        setDraft(null)
+        onBlur?.(event)
+      }}
+    />
+  )
+}
+
+function sameDay(a: Date, b: Date) {
+  return toInputValue(a, false) === toInputValue(b, false)
+}
+
+// On a single day the end is never before the start: the edge that was not
+// just edited gives way, so the range is not inverted.
+function keepOrder(range: DateRange, edited: "from" | "to"): DateRange {
+  const { from, to } = range
+  if (!from || !to || !sameDay(from, to) || from <= to) return range
+  return edited === "from"
+    ? { from, to: new Date(from) }
+    : { from: new Date(to), to }
+}
+
+// ICU puts thin and narrow no-break spaces around a range's dash and before
+// a time's day period, and the server's ICU and the browser's do not always
+// agree on them: plain spaces read the same and hydrate without a mismatch.
+// lib/gantt.ts has the same function: importing it would install the
+// gantt-dates item and date-fns with this one.
+function plainSpaces(text: string): string {
+  return text.replace(/[\u2009\u202f]/g, " ")
+}
+
 function formatValue(
   formatter: Intl.DateTimeFormat,
   value: Date | DateRange | undefined
 ) {
   if (!value) return undefined
   if (value instanceof Date) {
-    return isValidDate(value) ? formatter.format(value) : undefined
+    return isValidDate(value) ? plainSpaces(formatter.format(value)) : undefined
   }
   if (!isValidDate(value.from)) return undefined
-  if (!isValidDate(value.to)) return `${formatter.format(value.from)} –`
-  return formatter.formatRange(value.from, value.to)
+  if (!isValidDate(value.to)) {
+    return `${plainSpaces(formatter.format(value.from))} –`
+  }
+  return plainSpaces(formatter.formatRange(value.from, value.to))
 }
 
+function subscribeNothing() {
+  return () => {}
+}
+
+/**
+ * False on the server and while the page hydrates, true from then on. A
+ * value formatted in the server's time zone and locale would not match the
+ * browser's, so what depends on them waits for this.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false
+  )
+}
+
+/**
+ * A button that shows a date or a range and opens a calendar to pick it. The trigger is
+ * upstream's outline `Button`, so it looks like one in every style.
+ */
 function DatePicker(props: DatePickerProps) {
   const {
     className,
@@ -202,8 +247,8 @@ function DatePicker(props: DatePickerProps) {
     clearable = true,
     closeOnSelect = true,
     name,
-    disabled,
-    invalid,
+    disabled: disabledProp,
+    invalid: invalidProp,
     id: idProp,
     "aria-label": ariaLabel,
     "aria-labelledby": ariaLabelledBy,
@@ -221,7 +266,11 @@ function DatePicker(props: DatePickerProps) {
 
   const generatedId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const field = useFieldWiring(triggerRef)
+  // The trigger is not a Base UI field control, so the Field around it is
+  // read from the DOM. The caller's own props come first.
+  const field = useEnclosingField(triggerRef)
+  const disabled = disabledProp ?? field.disabled
+  const invalid = invalidProp ?? field.invalid
   const id = idProp ?? generatedId
   const labelId = `${generatedId}label`
   const valueId = `${generatedId}value`
@@ -233,6 +282,18 @@ function DatePicker(props: DatePickerProps) {
   ]
     .filter(Boolean)
     .join(" ")
+  useEffect(() => {
+    if (
+      labelWithoutId(triggerRef.current, {
+        ariaLabel,
+        ariaLabelledby: ariaLabelledBy,
+      })
+    ) {
+      warnOnce(
+        "DatePicker: its label has no `id`, so the label is not part of the trigger's name. Give `FieldLabel` an `id`."
+      )
+    }
+  })
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen ?? false)
   const open = openProp ?? uncontrolledOpen
   const setOpen = (next: boolean) => {
@@ -263,6 +324,11 @@ function DatePicker(props: DatePickerProps) {
         ? { dateStyle: "medium", timeStyle: "short" }
         : { dateStyle: "medium" })
   )
+  const hydrated = useHydrated()
+  // With both a locale and a time zone the text is the same everywhere, so
+  // the server writes it; without them it waits for the browser's.
+  const textReady =
+    hydrated || (locale !== undefined && formatOptions?.timeZone !== undefined)
   const text = formatValue(formatter, value)
   const hasValue = text !== undefined
 
@@ -282,18 +348,21 @@ function DatePicker(props: DatePickerProps) {
   }
 
   const range = value instanceof Date ? undefined : value
-  const single = value instanceof Date ? value : undefined
+  const single = value instanceof Date && isValidDate(value) ? value : undefined
   // A picked day keeps the time already chosen, so changing the date never resets the time.
   const pickSingle = (next: Date | undefined) =>
     commit(next && withTime ? withTimeOf(next, single ?? defaultTime) : next)
   const pickRange = (next: DateRange | undefined) =>
     commit(
       next && withTime
-        ? {
-            from:
-              next.from && withTimeOf(next.from, range?.from ?? defaultTime),
-            to: next.to && withTimeOf(next.to, range?.to ?? defaultTime),
-          }
+        ? keepOrder(
+            {
+              from:
+                next.from && withTimeOf(next.from, range?.from ?? defaultTime),
+              to: next.to && withTimeOf(next.to, range?.to ?? defaultTime),
+            },
+            "from"
+          )
         : next
     )
   const setSingleTime = (time: string) => {
@@ -302,23 +371,19 @@ function DatePicker(props: DatePickerProps) {
   const setRangeTime = (edge: "from" | "to", time: string) => {
     const date = range?.[edge]
     if (range && date && time) {
-      commit({ ...range, [edge]: withTimeOf(date, time) })
+      commit(keepOrder({ ...range, [edge]: withTimeOf(date, time) }, edge))
     }
   }
 
+  // Only a valid Date can open the calendar on its month.
   const defaultMonth =
-    value instanceof Date
-      ? value
-      : isValidDate(value?.from)
-        ? value.from
-        : undefined
+    single ?? (isValidDate(range?.from) ? range.from : undefined)
 
   const showClear = clearable && hasValue && !disabled
 
   return (
     <div
       data-slot="date-picker"
-      data-size={size}
       className={cn("relative inline-flex w-full min-w-0", className)}
     >
       <Popover open={open} onOpenChange={setOpen}>
@@ -328,45 +393,51 @@ function DatePicker(props: DatePickerProps) {
           disabled={disabled}
           aria-labelledby={labelledBy}
           aria-describedby={ariaDescribedBy ?? field.describedBy}
-          aria-invalid={(invalid ?? field.invalid) || undefined}
+          aria-invalid={invalid || undefined}
           data-slot="date-picker-trigger"
           data-placeholder={hasValue ? undefined : ""}
           data-empty={hasValue ? undefined : ""}
-          className={cn(
-            "inline-flex w-full min-w-0 items-center gap-2 rounded-md border-(length:--control-border-width) border-input bg-background text-start text-sm/relaxed font-(weight:--control-font-weight) text-foreground shadow-(--control-shadow) outline-none data-placeholder:text-muted-foreground",
-            "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/40 data-popup-open:border-ring motion-safe:transition-colors",
-            sizes[size],
-            // Leave room for the clear button, which sits over the trigger's end.
-            showClear && "pe-9"
-          )}
+          render={<Button variant="outline" size={size} />}
+          className={datePickerTriggerVariants({
+            clearRoom: showClear ? size : "none",
+          })}
         >
           {ariaLabel && !ariaLabelledBy && (
             <span id={labelId} className="sr-only">
               {ariaLabel}
             </span>
           )}
-          <IconCalendar
+          <IconPlaceholder
+            lucide="CalendarIcon"
+            tabler="IconCalendar"
+            hugeicons="CalendarIcon"
+            phosphor="CalendarBlankIcon"
+            remixicon="RiCalendarLine"
+            data-icon="inline-start"
             aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground"
           />
           <span
             id={valueId}
             data-slot="date-picker-value"
-            className="min-w-0 flex-1 truncate"
+            className="min-w-0 flex-1 truncate text-start"
           >
-            {text ?? placeholder}
+            {hasValue ? textReady && text : placeholder}
           </span>
           {!showClear && (
-            <IconChevronDown
+            <IconPlaceholder
+              lucide="ChevronDownIcon"
+              tabler="IconChevronDown"
+              hugeicons="ArrowDown01Icon"
+              phosphor="CaretDownIcon"
+              remixicon="RiArrowDownSLine"
+              data-icon="inline-end"
               aria-hidden="true"
-              className="size-4 shrink-0 text-muted-foreground"
             />
           )}
         </PopoverTrigger>
         <PopoverContent
           aria-label={popupLabel}
           align="start"
-          size="sm"
           className="w-auto p-0"
         >
           {props.mode === "range" ? (
@@ -376,7 +447,7 @@ function DatePicker(props: DatePickerProps) {
               mode="range"
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- moves focus into the popup's calendar, where keyboard users expect it
               autoFocus
-              size={size === "lg" ? "default" : size}
+              size={size}
               numberOfMonths={props.numberOfMonths ?? 2}
               selected={range}
               onSelect={pickRange}
@@ -389,7 +460,7 @@ function DatePicker(props: DatePickerProps) {
               mode="single"
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- moves focus into the popup's calendar, where keyboard users expect it
               autoFocus
-              size={size === "lg" ? "default" : size}
+              size={size}
               selected={single}
               onSelect={pickSingle}
               defaultMonth={defaultMonth ?? props.calendar?.defaultMonth}
@@ -399,46 +470,55 @@ function DatePicker(props: DatePickerProps) {
           {withTime && (
             <div
               data-slot="date-picker-time"
-              className="flex flex-wrap items-end gap-3 border-t border-border p-4"
+              className="flex flex-wrap items-end gap-3 border-t p-3"
             >
               {props.mode === "range" ? (
                 <>
-                  <label className="grid gap-1 text-xs text-muted-foreground">
-                    {startTimeLabel}
-                    <TimePicker
-                      size="sm"
+                  <Field className="w-auto" invalid={false}>
+                    <FieldLabel>{startTimeLabel}</FieldLabel>
+                    <DraftTimePicker
+                      controlSize={size}
                       className="w-32"
                       disabled={!range?.from}
+                      max={
+                        range?.from && range.to && sameDay(range.from, range.to)
+                          ? toTimeValue(range.to)
+                          : undefined
+                      }
                       value={range?.from ? toTimeValue(range.from) : ""}
-                      onValueChange={(time) => setRangeTime("from", time)}
+                      onCommit={(time) => setRangeTime("from", time)}
                     />
-                  </label>
-                  <label className="grid gap-1 text-xs text-muted-foreground">
-                    {endTimeLabel}
-                    <TimePicker
-                      size="sm"
+                  </Field>
+                  <Field className="w-auto" invalid={false}>
+                    <FieldLabel>{endTimeLabel}</FieldLabel>
+                    <DraftTimePicker
+                      controlSize={size}
                       className="w-32"
                       disabled={!range?.to}
+                      min={
+                        range?.from && range.to && sameDay(range.from, range.to)
+                          ? toTimeValue(range.from)
+                          : undefined
+                      }
                       value={range?.to ? toTimeValue(range.to) : ""}
-                      onValueChange={(time) => setRangeTime("to", time)}
+                      onCommit={(time) => setRangeTime("to", time)}
                     />
-                  </label>
+                  </Field>
                 </>
               ) : (
-                <label className="grid gap-1 text-xs text-muted-foreground">
-                  {timeLabel}
-                  <TimePicker
-                    size="sm"
+                <Field className="w-auto" invalid={false}>
+                  <FieldLabel>{timeLabel}</FieldLabel>
+                  <DraftTimePicker
+                    controlSize={size}
                     className="w-32"
                     disabled={!single}
                     value={single ? toTimeValue(single) : ""}
-                    onValueChange={setSingleTime}
+                    onCommit={setSingleTime}
                   />
-                </label>
+                </Field>
               )}
               <Button
                 type="button"
-                size="sm"
                 className="ms-auto"
                 onClick={() => setOpen(false)}
               >
@@ -452,24 +532,31 @@ function DatePicker(props: DatePickerProps) {
         <Button
           type="button"
           variant="ghost"
-          size={size === "sm" ? "icon-xs" : "icon-sm"}
+          size={size === "lg" ? "icon-sm" : "icon-xs"}
           aria-label={clearLabel}
           aria-controls={id}
           data-slot="date-picker-clear"
-          className={cn(
-            "absolute top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground",
-            size === "sm" ? "end-1" : "end-0.5"
-          )}
+          className="absolute end-1 top-1/2 -translate-y-1/2"
           onClick={() => {
             commit(undefined)
             // This button unmounts with the value, which would drop focus to the page.
             triggerRef.current?.focus()
           }}
         >
-          <IconX aria-hidden="true" />
+          <IconPlaceholder
+            lucide="XIcon"
+            tabler="IconX"
+            hugeicons="Cancel01Icon"
+            phosphor="XIcon"
+            remixicon="RiCloseLine"
+            aria-hidden="true"
+          />
         </Button>
       )}
-      {name && value instanceof Date && isValidDate(value) && (
+      {/* On the server a local date is the server's zone's. The inputs wait
+          for the browser, so a form sent before hydration (or without
+          JavaScript) submits no date rather than the server's. */}
+      {name && hydrated && value instanceof Date && isValidDate(value) && (
         <input
           type="hidden"
           name={name}
@@ -477,7 +564,7 @@ function DatePicker(props: DatePickerProps) {
           disabled={disabled}
         />
       )}
-      {name && value && !(value instanceof Date) && (
+      {name && hydrated && value && !(value instanceof Date) && (
         <>
           {isValidDate(value.from) && (
             <input

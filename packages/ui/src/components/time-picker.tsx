@@ -1,27 +1,27 @@
-"use client"
+import type { Input as InputPrimitive } from "@base-ui/react/input"
+import { cn } from "cn"
+import type * as React from "react"
 
-import { Input as InputPrimitive } from "@base-ui/react/input"
-import { IconClock } from "@tabler/icons-react"
-
-import { cn } from "@athene-x/ui/lib/utils"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@athene-x/ui/components/input-group"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
 import { warnOnce } from "@athene-x/ui/lib/warn"
 
-const sizes = {
-  sm: "h-8 ps-8 pe-2.5",
-  default: "h-9 ps-9 pe-3",
-  lg: "h-10 ps-10 pe-3.5",
-}
-
 type TimePickerProps = Omit<
-  InputPrimitive.Props,
-  "className" | "type" | "value" | "defaultValue" | "step" | "size"
+  React.ComponentProps<typeof InputGroupInput>,
+  "className" | "type" | "value" | "defaultValue" | "step" | "min" | "max"
 > & {
   className?: string
-  /** Height of the control, matching Input and Select. */
-  size?: keyof typeof sizes
-  /** Time as `HH:mm` in 24-hour notation, or `""` for none. The browser shows it in the person's own format. */
+  /** Height. `lg` is as high as a `Button` of size `lg`. */
+  controlSize?: "default" | "lg"
+  /** Time as `HH:mm` in 24-hour notation (`HH:mm:ss` with a `step` under a minute), or `""` for none. The browser shows it in the person's own format. */
   value?: string
   defaultValue?: string
+  /** Called with the new time, as `HH:mm`, `HH:mm:ss` with a `step` under a minute, or `""`. */
+  onValueChange?: InputPrimitive.Props["onValueChange"]
   /** Earliest and latest allowed time, as `HH:mm`. */
   min?: string
   max?: string
@@ -29,11 +29,13 @@ type TimePickerProps = Omit<
   step?: number
 }
 
-const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+// Seconds too: with a `step` under a minute the browser shows them and emits
+// `HH:mm:ss`, also when they are zero.
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,3})?)?$/
 
 function TimePicker({
   className,
-  size = "default",
+  controlSize = "default",
   value,
   defaultValue,
   min,
@@ -41,52 +43,44 @@ function TimePicker({
   step,
   ...props
 }: TimePickerProps) {
-  if (process.env.NODE_ENV !== "production") {
-    for (const [name, time] of Object.entries({
-      value,
-      defaultValue,
-      min,
-      max,
-    })) {
-      if (time && !timePattern.test(time)) {
-        warnOnce(
-          `TimePicker: ${name}="${time}" is not an HH:mm time in 24-hour notation, so the browser ignores it.`
-        )
-      }
+  for (const [name, time] of Object.entries({
+    value,
+    defaultValue,
+    min,
+    max,
+  })) {
+    if (time && !timePattern.test(time)) {
+      warnOnce(
+        `TimePicker: ${name}="${time}" is not an HH:mm or HH:mm:ss time in 24-hour notation, so the browser ignores it.`
+      )
     }
   }
 
   return (
-    <div
-      data-slot="time-picker"
-      data-size={size}
-      className={cn(
-        "group/time-picker relative inline-flex w-full min-w-0",
-        className
-      )}
-    >
-      <IconClock
-        aria-hidden="true"
-        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-has-disabled/time-picker:opacity-50"
-      />
-      <InputPrimitive
-        type="time"
-        data-slot="time-picker-input"
-        value={value}
-        defaultValue={defaultValue}
-        min={min}
-        max={max}
-        step={step !== undefined && step > 0 ? step * 60 : undefined}
-        {...props}
-        className={cn(
-          "peer w-full min-w-0 rounded-md border-(length:--control-border-width) border-input bg-background text-sm/relaxed text-foreground tabular-nums scheme-light shadow-(--control-shadow) transition-colors outline-none motion-reduce:transition-none dark:scheme-dark",
-          "focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground [&[readonly]]:bg-muted/50",
-          "aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/40 data-invalid:border-destructive data-invalid:focus-visible:ring-destructive/40",
+    <div data-slot="time-picker" className={cn("w-full min-w-0", className)}>
+      <InputGroup size={controlSize}>
+        <InputGroupAddon>
+          <IconPlaceholder
+            lucide="ClockIcon"
+            tabler="IconClock"
+            hugeicons="Clock01Icon"
+            phosphor="ClockIcon"
+            remixicon="RiTimeLine"
+            aria-hidden="true"
+          />
+        </InputGroupAddon>
+        <InputGroupInput
+          type="time"
+          value={value}
+          defaultValue={defaultValue}
+          min={min}
+          max={max}
+          step={step !== undefined && step > 0 ? step * 60 : undefined}
+          {...props}
           // The native picker indicator keeps its own icon; the clock on the start is ours.
-          "[&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 [&::-webkit-calendar-picker-indicator]:hover:opacity-100",
-          sizes[size]
-        )}
-      />
+          className="tabular-nums scheme-light dark:scheme-dark [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60 [&::-webkit-calendar-picker-indicator]:hover:opacity-100"
+        />
+      </InputGroup>
     </div>
   )
 }

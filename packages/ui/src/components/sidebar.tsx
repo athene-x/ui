@@ -1,438 +1,577 @@
 "use client"
 
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
-import { IconLayoutSidebar } from "@tabler/icons-react"
-import {
-  Children,
-  createContext,
-  isValidElement,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react"
-import type * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
+import * as React from "react"
+import { createPortal } from "react-dom"
 
-import { Button } from "@athene-x/ui/components/button"
+import { Button, buttonVariants } from "@athene-x/ui/components/button"
 import { Input } from "@athene-x/ui/components/input"
 import { Separator } from "@athene-x/ui/components/separator"
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@athene-x/ui/components/sheet"
 import { Skeleton } from "@athene-x/ui/components/skeleton"
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@athene-x/ui/components/tooltip"
 import { useIsMobile } from "@athene-x/ui/hooks/use-mobile"
-import { cn } from "@athene-x/ui/lib/utils"
+import { IconPlaceholder } from "@athene-x/ui/internal/icon-placeholder"
+import { renderElement, type RenderProp } from "@athene-x/ui/lib/render"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
-const cookieLifetime = 60 * 60 * 24 * 7
+const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
+const SIDEBAR_WIDTH = "16rem"
+const SIDEBAR_WIDTH_MOBILE = "18rem"
+const SIDEBAR_WIDTH_ICON = "3rem"
+const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
-type SidebarState = {
+type SidebarContextProps = {
   state: "expanded" | "collapsed"
   open: boolean
+  // Ours: the type now admits the updater that upstream's setOpen already runs.
   setOpen: (open: boolean | ((open: boolean) => boolean)) => void
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  /** The `id` of the panel (or the sheet on a phone) the trigger controls. */
   sidebarId: string
+  /** Ours: the sheet's width on a phone. */
   mobileWidth: string
-  keyboardShortcut: string | false
-  mobileHandle: DialogPrimitive.Handle<unknown>
+  /** Ours: the provider's `keyboardShortcut`, as passed. */
+  keyboardShortcut: string | false | undefined
 }
 
-const SidebarContext = createContext<SidebarState | null>(null)
+const SidebarContext = React.createContext<SidebarContextProps | null>(null)
+
+// Ours, not part of useSidebar. The first collapsible Sidebar claims the
+// panel the trigger controls (upstream renders no id, so only one may carry
+// the shared one); `panelOwner` is its key, null while none has.
+type SidebarSetup = {
+  panelOwner: string | null
+  claimPanel: (owner: string, id: string | undefined) => void
+  releasePanel: (owner: string) => void
+  customMobileWidth: boolean
+}
+
+const SidebarSetupContext = React.createContext<SidebarSetup>({
+  panelOwner: null,
+  claimPanel: () => {},
+  releasePanel: () => {},
+  customMobileWidth: false,
+})
+
+// Ours: the panel's container while the sidebar is `offcanvas`, where a
+// SidebarRail renders itself, outside the part that turns inert.
+const SidebarRailHostContext = React.createContext<HTMLElement | null>(null)
 
 function useSidebar() {
-  const sidebar = useContext(SidebarContext)
-  if (!sidebar)
-    throw new Error("Sidebar parts must be rendered within <SidebarProvider>.")
-  return sidebar
+  const context = React.useContext(SidebarContext)
+  if (!context) {
+    throw new Error("useSidebar must be used within a SidebarProvider.")
+  }
+
+  return context
 }
 
-type SidebarProviderProps = React.ComponentProps<"div"> & {
-  defaultOpen?: boolean
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  /** Desktop width, as a CSS length. */
-  width?: string
-  /** Width when only navigation icons are visible. */
-  iconWidth?: string
-  /** Width of the mobile sheet. */
-  mobileWidth?: string
-  /** Cookie used to remember desktop state. Pass false for an ephemeral sidebar. */
-  cookieName?: string | false
-  /** Toggles with Control or Command plus this key. Pass false to disable. */
-  keyboardShortcut?: string | false
+// Ours: with a key of the caller's, Control or Command plus that key, in
+// either case, outside text fields, not repeated and without Shift or Alt.
+function isGuardedShortcut(event: KeyboardEvent, key: string) {
+  const target = event.target
+  return (
+    (event.metaKey || event.ctrlKey) &&
+    !event.shiftKey &&
+    !event.altKey &&
+    !event.repeat &&
+    event.key.toLowerCase() === key.toLowerCase() &&
+    !(
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.matches("input, textarea, select"))
+    )
+  )
 }
 
 function SidebarProvider({
   defaultOpen = true,
-  open: controlledOpen,
-  onOpenChange,
-  width = "16rem",
-  iconWidth = "3.5rem",
-  mobileWidth = "18rem",
+  open: openProp,
+  onOpenChange: setOpenProp,
+  width = SIDEBAR_WIDTH,
+  iconWidth = SIDEBAR_WIDTH_ICON,
+  mobileWidth: mobileWidthProp,
   cookieName = SIDEBAR_COOKIE_NAME,
-  keyboardShortcut = "b",
-  children,
+  keyboardShortcut,
   className,
   style,
+  children,
   ...props
-}: SidebarProviderProps) {
-  const sidebarId = useId()
+}: React.ComponentProps<"div"> & {
+  defaultOpen?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** Width of the panel on a desktop, as a CSS length. */
+  width?: string
+  /** Width of the panel collapsed to its icons (`collapsible="icon"`). */
+  iconWidth?: string
+  /** Width of the sheet on a phone. */
+  mobileWidth?: string
+  /** Name of the cookie that keeps the state; `false` keeps none. */
+  cookieName?: string | false
+  /**
+   * Without it, Control or Command plus "b" toggles the sidebar, as in
+   * shadcn. A key makes Control or Command plus that key toggle it, except
+   * in a text field, while held, or with Shift or Alt, and the trigger
+   * announces it with `aria-keyshortcuts`. `false` turns the shortcut off.
+   */
+  keyboardShortcut?: string | false
+}) {
   const isMobile = useIsMobile()
-  const [internalOpen, setInternalOpen] = useState(defaultOpen)
-  const [openMobile, setOpenMobile] = useState(false)
-  const [mobileHandle] = useState(() => DialogPrimitive.createHandle())
-  const [previousIsMobile, setPreviousIsMobile] = useState(isMobile)
-  if (isMobile !== previousIsMobile) {
-    setPreviousIsMobile(isMobile)
-    if (!isMobile && openMobile) setOpenMobile(false)
-  }
-  const open = controlledOpen ?? internalOpen
-  const previousOpen = useRef(open)
-  const state = open ? "expanded" : "collapsed"
-
-  const setOpen = useCallback(
-    (value: boolean | ((open: boolean) => boolean)) => {
-      const next = typeof value === "function" ? value(open) : value
-      if (controlledOpen === undefined) setInternalOpen(next)
-      onOpenChange?.(next)
-    },
-    [controlledOpen, onOpenChange, open]
+  const [openMobile, setOpenMobile] = React.useState(false)
+  const generatedId = React.useId()
+  const [panel, setPanel] = React.useState<{
+    owner: string
+    id: string | undefined
+  } | null>(null)
+  const sidebarId = panel?.id ?? generatedId
+  const mobileWidth = mobileWidthProp ?? SIDEBAR_WIDTH_MOBILE
+  const claimPanel = React.useCallback(
+    (owner: string, id: string | undefined) =>
+      setPanel((current) =>
+        current && current.owner !== owner ? current : { owner, id }
+      ),
+    []
+  )
+  const releasePanel = React.useCallback(
+    (owner: string) =>
+      setPanel((current) => (current?.owner === owner ? null : current)),
+    []
+  )
+  const setup = React.useMemo<SidebarSetup>(
+    () => ({
+      panelOwner: panel?.owner ?? null,
+      claimPanel,
+      releasePanel,
+      customMobileWidth: mobileWidthProp !== undefined,
+    }),
+    [panel?.owner, claimPanel, releasePanel, mobileWidthProp]
   )
 
-  const toggleSidebar = useCallback(() => {
-    if (isMobile) setOpenMobile((current) => !current)
-    else setOpen(!open)
-  }, [isMobile, open, setOpen])
+  // This is the internal state of the sidebar.
+  // We use openProp and setOpenProp for control from outside the component.
+  const [_open, _setOpen] = React.useState(defaultOpen)
+  const open = openProp ?? _open
+  const setOpen = React.useCallback(
+    (value: boolean | ((value: boolean) => boolean)) => {
+      const openState = typeof value === "function" ? value(open) : value
+      if (setOpenProp) {
+        setOpenProp(openState)
+      } else {
+        _setOpen(openState)
+      }
 
-  useEffect(() => {
-    if (open === previousOpen.current) return
-    previousOpen.current = open
-    if (cookieName)
-      document.cookie = `${encodeURIComponent(cookieName)}=${open}; path=/; max-age=${cookieLifetime}; SameSite=Lax`
-  }, [cookieName, open])
+      // This sets the cookie to keep the sidebar state.
+      if (cookieName !== false) {
+        document.cookie = `${cookieName}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+      }
+    },
+    [setOpenProp, open, cookieName]
+  )
 
-  useEffect(() => {
-    if (!keyboardShortcut) return
-    const key = keyboardShortcut.toLowerCase()
-    function onKeyDown(event: KeyboardEvent) {
-      const target = event.target
-      if (
-        event.defaultPrevented ||
-        event.repeat ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.altKey ||
-        event.shiftKey ||
-        event.key.toLowerCase() !== key ||
-        (target instanceof HTMLElement &&
-          (target.isContentEditable || target.matches("input,textarea,select")))
-      )
-        return
-      event.preventDefault()
-      toggleSidebar()
+  // Helper to toggle the sidebar.
+  const toggleSidebar = React.useCallback(() => {
+    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
+  }, [isMobile, setOpen, setOpenMobile])
+
+  // Adds a keyboard shortcut to toggle the sidebar.
+  React.useEffect(() => {
+    if (keyboardShortcut === false) {
+      return
     }
 
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [keyboardShortcut, toggleSidebar])
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        keyboardShortcut === undefined
+          ? event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
+            (event.metaKey || event.ctrlKey)
+          : isGuardedShortcut(event, keyboardShortcut)
+      ) {
+        event.preventDefault()
+        toggleSidebar()
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [toggleSidebar, keyboardShortcut])
+
+  // We add a state so that we can do data-state="expanded" or "collapsed".
+  // This makes it easier to style the sidebar with Tailwind classes.
+  const state = open ? "expanded" : "collapsed"
+
+  const contextValue = React.useMemo<SidebarContextProps>(
+    () => ({
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      sidebarId,
+      mobileWidth,
+      keyboardShortcut,
+    }),
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      sidebarId,
+      mobileWidth,
+      keyboardShortcut,
+    ]
+  )
 
   return (
-    <SidebarContext.Provider
-      value={{
-        state,
-        open,
-        setOpen,
-        openMobile,
-        setOpenMobile,
-        isMobile,
-        toggleSidebar,
-        sidebarId,
-        mobileWidth,
-        keyboardShortcut,
-        mobileHandle,
-      }}
-    >
+    <SidebarContext.Provider value={contextValue}>
       <div
         data-slot="sidebar-wrapper"
-        {...props}
         style={
           {
             "--sidebar-width": width,
-            "--sidebar-icon-width": iconWidth,
+            "--sidebar-width-icon": iconWidth,
             ...style,
           } as React.CSSProperties
         }
         className={cn(
-          "group/sidebar-wrapper flex min-h-svh w-full min-w-0 bg-background has-[[data-variant=inset]]:bg-sidebar",
+          "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar",
           className
         )}
+        {...props}
       >
-        {children}
+        <SidebarSetupContext.Provider value={setup}>
+          {children}
+        </SidebarSetupContext.Provider>
       </div>
     </SidebarContext.Provider>
   )
-}
-
-type SidebarProps = React.ComponentProps<"aside"> & {
-  /** Physical edge on which the sidebar is placed. */
-  side?: "left" | "right"
-  variant?: "sidebar" | "floating" | "inset"
-  /** Desktop behavior. A noncollapsible sidebar stays in flow at every viewport. */
-  collapsible?: "offcanvas" | "icon" | "none"
-  /** Names the sidebar landmark and mobile dialog. */
-  sidebarLabel?: string
-  /** Names the mobile dialog's close button. */
-  closeLabel?: string
 }
 
 function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
-  sidebarLabel = "Navigation",
-  closeLabel = "Close navigation",
+  sidebarLabel,
+  closeLabel,
   className,
   children,
-  style,
-  ref,
-  "aria-label": accessibleName = sidebarLabel,
+  dir,
   ...props
-}: SidebarProps) {
-  const {
-    state,
-    isMobile,
-    openMobile,
-    setOpenMobile,
-    sidebarId,
-    mobileWidth,
-    mobileHandle,
-  } = useSidebar()
-  const collapsed =
-    collapsible === "none" || state === "expanded" ? undefined : collapsible
+}: React.ComponentProps<"div"> & {
+  side?: "left" | "right"
+  variant?: "sidebar" | "floating" | "inset"
+  collapsible?: "offcanvas" | "icon" | "none"
+  /**
+   * Makes the panel a `complementary` landmark with this name, and names the
+   * sheet on a phone (shadcn's title there is "Sidebar").
+   */
+  sidebarLabel?: string
+  /** Shows the sheet's close button on a phone, with this name. */
+  closeLabel?: string
+}) {
+  const { isMobile, state, openMobile, setOpenMobile, sidebarId, mobileWidth } =
+    useSidebar()
+  const { panelOwner, claimPanel, releasePanel, customMobileWidth } =
+    React.useContext(SidebarSetupContext)
+  // Ours: a collapsible Sidebar claims the panel the trigger controls, unless
+  // another one has; a `none` one toggles with nothing, so it never does.
+  // Its own `id`, if any, is the one the trigger points at.
+  const owner = React.useId()
+  const { id } = props
+  const mayClaim =
+    collapsible !== "none" && (panelOwner === null || panelOwner === owner)
+  React.useEffect(() => {
+    if (!mayClaim) {
+      return
+    }
+    claimPanel(owner, id)
+    return () => releasePanel(owner)
+  }, [mayClaim, owner, id, claimPanel, releasePanel])
+  const panelId = panelOwner === owner ? sidebarId : undefined
+  const offcanvas = collapsible === "offcanvas"
+  const [railHost, setRailHost] = React.useState<HTMLElement | null>(null)
+  const railHostRef = React.useCallback(
+    (inner: HTMLDivElement | null) => setRailHost(inner?.parentElement ?? null),
+    []
+  )
+  // Ours: the landmark, only with a label.
+  const landmark =
+    sidebarLabel === undefined
+      ? undefined
+      : { role: "complementary", "aria-label": sidebarLabel }
 
-  if (isMobile && collapsible !== "none") {
-    // The root lives here, not in the provider: a Dialog rendered inside
-    // another Dialog root counts as nested and Base UI drops its backdrop.
+  if (collapsible === "none") {
     return (
-      <Sheet
-        handle={mobileHandle}
-        open={openMobile}
-        onOpenChange={setOpenMobile}
+      <div
+        {...landmark}
+        data-slot="sidebar"
+        className={cn(
+          "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
+          className
+        )}
+        {...props}
       >
+        {children}
+      </div>
+    )
+  }
+
+  if (isMobile) {
+    return (
+      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
-          {...props}
-          // The popup is a div, which satisfies a ref to the aside's HTMLElement.
-          ref={ref as React.Ref<HTMLDivElement> | undefined}
-          aria-label={accessibleName}
-          id={sidebarId}
-          side={side}
-          size="sm"
-          closeLabel={closeLabel}
+          // a11y fix: what the trigger's aria-controls points at.
+          id={panelId}
+          dir={dir}
+          data-sidebar="sidebar"
           data-slot="sidebar"
-          data-mobile=""
+          data-mobile="true"
           className={cn(
-            "group/sidebar overflow-hidden bg-sidebar text-sidebar-foreground",
-            className
+            "w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground",
+            // Ours: closeLabel shows the X that shadcn hides.
+            closeLabel === undefined && "[&>button]:hidden"
           )}
-          style={{ width: mobileWidth, ...style }}
+          closeLabel={closeLabel}
+          style={
+            {
+              "--sidebar-width": mobileWidth,
+              // Ours: the sheet's own width rule wins over
+              // w-(--sidebar-width), so a mobileWidth of the caller's is set
+              // here; without one the sheet is shadcn's.
+              ...(customMobileWidth && {
+                width: mobileWidth,
+                maxWidth: "none",
+              }),
+            } as React.CSSProperties
+          }
+          side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>{accessibleName}</SheetTitle>
+            <SheetTitle>{sidebarLabel ?? "Sidebar"}</SheetTitle>
+            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
           </SheetHeader>
-          {children}
+          <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
       </Sheet>
     )
   }
 
-  // The rail stays outside the inner panel, which is inert while the
-  // sidebar is off canvas: the rail is how a pointer brings it back.
-  const parts = Children.toArray(children)
-  const rails = parts.filter(
-    (child) => isValidElement(child) && child.type === SidebarRail
-  )
-
-  // Scoped to the panel so moving between collapsed entries skips the open
-  // delay without changing tooltip timing elsewhere in the app.
   return (
-    <TooltipProvider>
-      <aside
-        aria-label={accessibleName}
-        id={sidebarId}
-        ref={ref}
-        {...props}
-        style={style}
-        data-slot="sidebar"
-        data-state={state}
-        data-side={side}
-        data-variant={variant}
-        data-collapsible={collapsed}
+    <div
+      className="group peer hidden text-sidebar-foreground md:block"
+      data-state={state}
+      data-collapsible={state === "collapsed" ? collapsible : ""}
+      data-variant={variant}
+      data-side={side}
+      data-slot="sidebar"
+    >
+      {/* This is what handles the sidebar gap on desktop */}
+      <div
+        data-slot="sidebar-gap"
         className={cn(
-          "group/sidebar sticky top-0 flex h-svh w-(--sidebar-width) shrink-0 flex-col text-sidebar-foreground data-[collapsible=icon]:w-(--sidebar-icon-width) data-[collapsible=offcanvas]:w-0 motion-safe:transition-[width] motion-safe:duration-200",
-          side === "left"
-            ? "order-first rtl:order-last"
-            : "order-last rtl:order-first",
-          collapsible !== "none" && "hidden md:flex",
-          variant === "floating" &&
-            "p-2 data-[collapsible=icon]:w-[calc(var(--sidebar-icon-width)+1rem)] data-[collapsible=offcanvas]:p-0",
+          "cn-sidebar-gap relative w-(--sidebar-width) bg-transparent",
+          "group-data-[collapsible=offcanvas]:w-0",
+          "group-data-[side=right]:rotate-180",
+          variant === "floating" || variant === "inset"
+            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
+            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
+        )}
+      />
+      <div
+        {...landmark}
+        // a11y fix: what the trigger's aria-controls points at.
+        id={panelId}
+        data-slot="sidebar-container"
+        data-side={side}
+        className={cn(
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          // Adjust the padding for floating and inset variants.
+          variant === "floating" || variant === "inset"
+            ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
+            : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
           className
         )}
+        {...props}
       >
         <div
+          data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          inert={collapsed === "offcanvas"}
-          className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col bg-sidebar group-data-[collapsible=offcanvas]/sidebar:overflow-hidden",
-            variant === "floating" &&
-              "rounded-xl border-(length:--surface-border-width) border-sidebar-border shadow-(--surface-shadow)",
-            variant === "sidebar" &&
-              (side === "left"
-                ? "border-r-(length:--surface-border-width) border-sidebar-border group-data-[collapsible=offcanvas]/sidebar:border-r-0"
-                : "border-l-(length:--surface-border-width) border-sidebar-border group-data-[collapsible=offcanvas]/sidebar:border-l-0")
-          )}
+          className="cn-sidebar-inner flex size-full flex-col"
+          // a11y fix: off canvas, the panel is inert, so it leaves the tab
+          // order and the accessibility tree. A SidebarRail renders itself
+          // into the container instead (see SidebarRailHostContext).
+          inert={offcanvas && state === "collapsed" ? true : undefined}
+          ref={offcanvas ? railHostRef : undefined}
         >
-          {rails.length > 0
-            ? parts.filter((child) => !rails.includes(child))
-            : children}
+          <SidebarRailHostContext.Provider value={offcanvas ? railHost : null}>
+            {children}
+          </SidebarRailHostContext.Provider>
         </div>
-        {rails}
-      </aside>
-    </TooltipProvider>
+      </div>
+    </div>
   )
 }
 
-type SidebarTriggerProps = React.ComponentProps<typeof Button> & {
-  /** Accessible name while the sidebar is collapsed or the sheet is closed. */
-  expandLabel?: string
-  /** Accessible name while the sidebar is expanded or the sheet is open. */
-  collapseLabel?: string
-}
+// Ours: the classes Button adds itself, whatever the variant; buttonVariants
+// starts with them.
+const buttonBase = buttonVariants({ variant: null, size: null })
 
 function SidebarTrigger({
-  expandLabel = "Open navigation",
-  collapseLabel = "Close navigation",
-  children = <IconLayoutSidebar aria-hidden="true" />,
+  className,
   onClick,
-  size = "icon",
-  variant = "ghost",
+  expandLabel,
+  collapseLabel,
   ...props
-}: SidebarTriggerProps) {
+}: React.ComponentProps<typeof Button> & {
+  /** Name while the sidebar is collapsed (or the sheet closed). */
+  expandLabel?: string
+  /** Name while the sidebar is expanded (or the sheet open). */
+  collapseLabel?: string
+}) {
   const {
-    open,
-    openMobile,
     toggleSidebar,
     isMobile,
+    open,
+    openMobile,
     sidebarId,
     keyboardShortcut,
-    mobileHandle,
   } = useSidebar()
-  const label = (isMobile ? openMobile : open) ? collapseLabel : expandLabel
-  const button = (
-    <Button
-      aria-label={label}
-      aria-keyshortcuts={
-        keyboardShortcut
-          ? `Meta+${keyboardShortcut.toUpperCase()} Control+${keyboardShortcut.toUpperCase()}`
-          : undefined
-      }
-      data-slot="sidebar-trigger"
-      size={size}
-      variant={variant}
-      {...props}
-    >
-      {children}
-    </Button>
-  )
+  const { panelOwner } = React.useContext(SidebarSetupContext)
+  // a11y fix: only with a collapsible Sidebar to point at.
+  const controls = panelOwner !== null
+  const expanded = isMobile ? openMobile : open
+  const shortcut =
+    typeof keyboardShortcut === "string"
+      ? keyboardShortcut.toUpperCase()
+      : undefined
+  // a11y fix: upstream's button variants paint aria-expanded="true" as
+  // pressed (ghost, outline, secondary), a look upstream's trigger never
+  // shows. With aria-expanded set, the trigger takes the variant's classes
+  // without those (and without the base classes Button adds anyway) and
+  // renders Button with no variant of its own, so a caller's classes merge
+  // with them as with upstream's.
+  const variant = "variant" in props ? props.variant : "ghost"
+  const size = "size" in props ? props.size : "icon-sm"
+  const full = buttonVariants({
+    variant: variant === undefined ? "default" : variant,
+    size: size === undefined ? "default" : size,
+  })
+  const look = controls
+    ? (full.startsWith(buttonBase) ? full.slice(buttonBase.length) : full)
+        .split(" ")
+        .filter((name) => !name.includes("aria-expanded:"))
+        .join(" ")
+    : undefined
 
-  if (isMobile) {
-    return (
-      <SheetTrigger
-        handle={mobileHandle}
-        render={button}
-        onClick={(event) => {
-          onClick?.(event)
-          // Base UI only skips its own handler on preventBaseUIHandler(), so
-          // pass the consumer's preventDefault() on, as the desktop path does.
-          if (event.defaultPrevented) event.preventBaseUIHandler()
-        }}
-      />
-    )
-  }
   return (
     <Button
-      {...button.props}
-      aria-controls={sidebarId}
-      aria-expanded={open}
+      data-sidebar="trigger"
+      data-slot="sidebar-trigger"
+      variant="ghost"
+      size="icon-sm"
+      // a11y fix: whether the panel is open, and which one.
+      aria-expanded={controls ? expanded : undefined}
+      aria-controls={controls ? sidebarId : undefined}
+      aria-keyshortcuts={shortcut && `Meta+${shortcut} Control+${shortcut}`}
+      className={cn(look, "cn-sidebar-trigger", className)}
       onClick={(event) => {
         onClick?.(event)
-        if (!event.defaultPrevented) toggleSidebar()
+        toggleSidebar()
       }}
-    />
+      {...props}
+      {...(look !== undefined && { variant: null })}
+    >
+      <IconPlaceholder
+        lucide="PanelLeftIcon"
+        tabler="IconLayoutSidebar"
+        hugeicons="SidebarLeftIcon"
+        phosphor="SidebarIcon"
+        remixicon="RiSideBarLine"
+        className="cn-rtl-flip"
+      />
+      <span className="sr-only">
+        {(expanded ? collapseLabel : expandLabel) ?? "Toggle Sidebar"}
+      </span>
+    </Button>
   )
 }
 
 function SidebarRail({
   className,
-  onClick,
-  railLabel = "Toggle navigation",
+  railLabel = "Toggle Sidebar",
   ...props
 }: React.ComponentProps<"button"> & {
-  /** Accessible name of the pointer shortcut at the panel edge. */
+  /** Name and title of the rail. */
   railLabel?: string
 }) {
   const { toggleSidebar } = useSidebar()
-  return (
+  const railHost = React.useContext(SidebarRailHostContext)
+
+  const rail = (
     <button
-      type="button"
+      data-sidebar="rail"
       data-slot="sidebar-rail"
       aria-label={railLabel}
       tabIndex={-1}
-      {...props}
+      onClick={toggleSidebar}
+      title={railLabel}
       className={cn(
-        // The cursor points the way the panel will move; a hairline marks the edge on hover.
-        "absolute inset-y-0 z-10 hidden w-4 bg-transparent outline-none group-data-[side=left]/sidebar:-right-2 group-data-[side=left]/sidebar:cursor-w-resize group-data-[side=right]/sidebar:-left-2 group-data-[side=right]/sidebar:cursor-e-resize group-data-[state=collapsed]/sidebar:group-data-[side=left]/sidebar:cursor-e-resize group-data-[state=collapsed]/sidebar:group-data-[side=right]/sidebar:cursor-w-resize after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring md:block",
+        "cn-sidebar-rail absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
+        "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
+        "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
+        "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
+        "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
+        "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
         className
       )}
-      onClick={(event) => {
-        onClick?.(event)
-        if (!event.defaultPrevented) toggleSidebar()
-      }}
+      {...props}
     />
   )
+
+  // a11y fix: off canvas, the rail sits in the panel's container, outside
+  // the inert part, so a pointer can still bring the panel back. The
+  // container is its containing block either way, so it stays in place.
+  return railHost ? createPortal(rail, railHost) : rail
 }
 
 function SidebarInset({
   className,
   render,
   ...props
-}: useRender.ComponentProps<"main">) {
-  return useRender({
-    defaultTagName: "main",
+}: React.ComponentProps<"main"> & RenderProp) {
+  // Ours: `render` replaces the <main>; without it, upstream's element.
+  return renderElement(
     render,
-    props: {
-      "data-slot": "sidebar-inset",
-      ...props,
-      className: cn(
-        "flex min-w-0 flex-1 flex-col bg-background md:group-has-[[data-variant=inset]]/sidebar-wrapper:m-2 md:group-has-[[data-variant=inset]]/sidebar-wrapper:rounded-xl md:group-has-[[data-variant=inset]]/sidebar-wrapper:shadow-(--surface-shadow)",
+    <main
+      data-slot="sidebar-inset"
+      className={cn(
+        "cn-sidebar-inset relative flex w-full flex-1 flex-col",
         className
-      ),
-    },
-  })
+      )}
+      {...props}
+    />
+  )
 }
 
 function SidebarInput({
@@ -442,21 +581,20 @@ function SidebarInput({
   return (
     <Input
       data-slot="sidebar-input"
+      data-sidebar="input"
+      className={cn("cn-sidebar-input", className)}
       {...props}
-      className={cn("group-data-[collapsible=icon]/sidebar:hidden", className)}
     />
   )
 }
-
-const chrome =
-  "flex shrink-0 flex-col gap-2 p-4 group-data-[collapsible=icon]/sidebar:px-2"
 
 function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-header"
+      data-sidebar="header"
+      className={cn("cn-sidebar-header flex flex-col", className)}
       {...props}
-      className={cn(chrome, "group-data-mobile/sidebar:pe-14", className)}
     />
   )
 }
@@ -465,8 +603,9 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-footer"
+      data-sidebar="footer"
+      className={cn("cn-sidebar-footer flex flex-col", className)}
       {...props}
-      className={cn(chrome, className)}
     />
   )
 }
@@ -478,8 +617,9 @@ function SidebarSeparator({
   return (
     <Separator
       data-slot="sidebar-separator"
+      data-sidebar="separator"
+      className={cn("cn-sidebar-separator w-auto", className)}
       {...props}
-      className={cn("mx-2 w-auto shrink-0 bg-sidebar-border", className)}
     />
   )
 }
@@ -488,11 +628,12 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-content"
-      {...props}
+      data-sidebar="content"
       className={cn(
-        "flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-contain p-2",
+        "cn-sidebar-content flex min-h-0 flex-1 flex-col overflow-auto group-data-[collapsible=icon]:overflow-hidden",
         className
       )}
+      {...props}
     />
   )
 }
@@ -501,8 +642,12 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-group"
+      data-sidebar="group"
+      className={cn(
+        "cn-sidebar-group relative flex w-full min-w-0 flex-col",
+        className
+      )}
       {...props}
-      className={cn("relative flex min-w-0 flex-col gap-1", className)}
     />
   )
 }
@@ -511,37 +656,48 @@ function SidebarGroupLabel({
   className,
   render,
   ...props
-}: useRender.ComponentProps<"div">) {
+}: useRender.ComponentProps<"div"> & React.ComponentProps<"div">) {
   return useRender({
     defaultTagName: "div",
+    props: mergeProps<"div">(
+      {
+        className: cn(
+          "cn-sidebar-group-label flex shrink-0 items-center outline-hidden [&>svg]:shrink-0",
+          className
+        ),
+      },
+      props
+    ),
     render,
-    props: {
-      "data-slot": "sidebar-group-label",
-      ...props,
-      className: cn(
-        "min-h-8 px-2 py-1.5 text-sm font-semibold wrap-anywhere group-data-[collapsible=icon]/sidebar:hidden",
-        className
-      ),
+    state: {
+      slot: "sidebar-group-label",
+      sidebar: "group-label",
     },
   })
 }
 
 function SidebarGroupAction({
   className,
+  render,
   ...props
-}: React.ComponentProps<typeof Button>) {
-  return (
-    <Button
-      data-slot="sidebar-group-action"
-      variant="ghost"
-      size="icon-xs"
-      {...props}
-      className={cn(
-        "absolute end-1 top-1 group-data-[collapsible=icon]/sidebar:hidden",
-        className
-      )}
-    />
-  )
+}: useRender.ComponentProps<"button"> & React.ComponentProps<"button">) {
+  return useRender({
+    defaultTagName: "button",
+    props: mergeProps<"button">(
+      {
+        className: cn(
+          "cn-sidebar-group-action flex aspect-square items-center justify-center outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 md:after:hidden [&>svg]:shrink-0",
+          className
+        ),
+      },
+      props
+    ),
+    render,
+    state: {
+      slot: "sidebar-group-action",
+      sidebar: "group-action",
+    },
+  })
 }
 
 function SidebarGroupContent({
@@ -551,8 +707,9 @@ function SidebarGroupContent({
   return (
     <div
       data-slot="sidebar-group-content"
+      data-sidebar="group-content"
+      className={cn("cn-sidebar-group-content w-full", className)}
       {...props}
-      className={cn("min-w-0", className)}
     />
   )
 }
@@ -561,8 +718,9 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
       data-slot="sidebar-menu"
+      data-sidebar="menu"
+      className={cn("cn-sidebar-menu flex w-full min-w-0 flex-col", className)}
       {...props}
-      className={cn("grid min-w-0 gap-1", className)}
     />
   )
 }
@@ -571,87 +729,116 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
   return (
     <li
       data-slot="sidebar-menu-item"
+      data-sidebar="menu-item"
+      className={cn("group/menu-item relative", className)}
       {...props}
-      className={cn("group/sidebar-item relative min-w-0", className)}
     />
   )
 }
 
-const menuSizes = { sm: "min-h-8", default: "min-h-9", lg: "min-h-10" }
-const menuControl =
-  "flex w-full min-w-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none motion-safe:transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground data-active:font-semibold [&>svg]:size-4 [&>svg]:shrink-0 [&>span]:truncate"
-
-type SidebarMenuButtonProps = useRender.ComponentProps<"button"> & {
-  isActive?: boolean
-  size?: keyof typeof menuSizes
-  variant?: "default" | "outline"
-  /** Visual hint for this entry in the collapsed sidebar. */
-  tooltip?: string | React.ComponentProps<typeof TooltipContent>
-}
+const sidebarMenuButtonVariants = cva(
+  "cn-sidebar-menu-button peer/menu-button group/menu-button flex w-full items-center overflow-hidden outline-hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate",
+  {
+    variants: {
+      variant: {
+        default: "cn-sidebar-menu-button-variant-default",
+        outline: "cn-sidebar-menu-button-variant-outline",
+      },
+      size: {
+        default: "cn-sidebar-menu-button-size-default",
+        sm: "cn-sidebar-menu-button-size-sm",
+        lg: "cn-sidebar-menu-button-size-lg",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+)
 
 function SidebarMenuButton({
   render,
-  isActive,
-  size = "default",
+  isActive = false,
   variant = "default",
-  className,
+  size = "default",
   tooltip,
+  className,
   ...props
-}: SidebarMenuButtonProps) {
+}: useRender.ComponentProps<"button"> &
+  React.ComponentProps<"button"> & {
+    isActive?: boolean
+    tooltip?: string | React.ComponentProps<typeof TooltipContent>
+  } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const { isMobile, state } = useSidebar()
-  const control = useRender({
+  const comp = useRender({
     defaultTagName: "button",
-    render,
-    props: {
-      type: render ? undefined : "button",
-      "data-slot": "sidebar-menu-button",
-      "data-size": size,
-      "data-active": isActive || undefined,
-      "aria-current": isActive ? "page" : undefined,
-      ...props,
-      className: cn(
-        menuControl,
-        menuSizes[size],
-        variant === "outline" &&
-          "border-(length:--control-border-width) border-sidebar-border shadow-(--control-shadow)",
-        "group-has-[[data-slot=sidebar-menu-action]]/sidebar-item:pe-9 group-has-[[data-slot=sidebar-menu-badge]]/sidebar-item:pe-9 group-data-[collapsible=icon]/sidebar:justify-center group-data-[collapsible=icon]/sidebar:px-1 group-data-[collapsible=icon]/sidebar:has-[>svg]:[&>span]:sr-only",
-        className
-      ),
+    props: mergeProps<"button">(
+      {
+        className: cn(sidebarMenuButtonVariants({ variant, size }), className),
+      },
+      props
+    ),
+    render: !tooltip ? render : <TooltipTrigger render={render} />,
+    state: {
+      slot: "sidebar-menu-button",
+      sidebar: "menu-button",
+      size,
+      active: isActive,
     },
   })
 
-  if (tooltip == null || isMobile || state !== "collapsed") return control
-  const tooltipProps =
-    typeof tooltip === "string" ? { children: tooltip } : tooltip
+  if (!tooltip) {
+    return comp
+  }
+
+  if (typeof tooltip === "string") {
+    tooltip = {
+      children: tooltip,
+    }
+  }
+
   return (
     <Tooltip>
-      <TooltipTrigger render={control} />
-      <TooltipContent side="right" {...tooltipProps} />
+      {comp}
+      <TooltipContent
+        side="right"
+        align="center"
+        hidden={state !== "collapsed" || isMobile}
+        {...tooltip}
+      />
     </Tooltip>
   )
 }
 
 function SidebarMenuAction({
   className,
-  showOnHover,
+  render,
+  showOnHover = false,
   ...props
-}: React.ComponentProps<typeof Button> & {
-  showOnHover?: boolean
-}) {
-  return (
-    <Button
-      data-slot="sidebar-menu-action"
-      variant="ghost"
-      size="icon-xs"
-      {...props}
-      className={cn(
-        "absolute end-1 top-1/2 -translate-y-1/2 shadow-none group-data-[collapsible=icon]/sidebar:hidden",
-        showOnHover &&
-          "md:opacity-0 md:group-focus-within/sidebar-item:opacity-100 md:group-hover/sidebar-item:opacity-100",
-        className
-      )}
-    />
-  )
+}: useRender.ComponentProps<"button"> &
+  React.ComponentProps<"button"> & {
+    showOnHover?: boolean
+  }) {
+  return useRender({
+    defaultTagName: "button",
+    props: mergeProps<"button">(
+      {
+        className: cn(
+          "cn-sidebar-menu-action flex items-center justify-center outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 md:after:hidden [&>svg]:shrink-0",
+          showOnHover &&
+            "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
+          className
+        ),
+      },
+      props
+    ),
+    render,
+    state: {
+      slot: "sidebar-menu-action",
+      sidebar: "menu-action",
+    },
+  })
 }
 
 function SidebarMenuBadge({
@@ -661,34 +848,49 @@ function SidebarMenuBadge({
   return (
     <div
       data-slot="sidebar-menu-badge"
-      {...props}
+      data-sidebar="menu-badge"
       className={cn(
-        "pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded-sm bg-sidebar-accent px-1.5 text-xs font-medium text-sidebar-accent-foreground tabular-nums group-data-[collapsible=icon]/sidebar:hidden",
+        "cn-sidebar-menu-badge flex items-center justify-center tabular-nums select-none group-data-[collapsible=icon]:hidden",
         className
       )}
+      {...props}
     />
   )
 }
 
 function SidebarMenuSkeleton({
   className,
-  showIcon,
+  showIcon = false,
   ...props
-}: React.ComponentProps<"div"> & { showIcon?: boolean }) {
+}: React.ComponentProps<"div"> & {
+  showIcon?: boolean
+}) {
+  // Random width between 50 to 90%.
+  const [width] = React.useState(() => {
+    return `${Math.floor(Math.random() * 40) + 50}%`
+  })
+
   return (
     <div
       data-slot="sidebar-menu-skeleton"
+      data-sidebar="menu-skeleton"
+      className={cn("cn-sidebar-menu-skeleton flex items-center", className)}
       {...props}
-      aria-hidden="true"
-      className={cn(
-        "flex h-9 items-center gap-2 px-2 group-data-[collapsible=icon]/sidebar:justify-center",
-        className
-      )}
     >
-      {showIcon && <Skeleton variant="circle" className="size-4" />}
+      {showIcon && (
+        <Skeleton
+          className="cn-sidebar-menu-skeleton-icon"
+          data-sidebar="menu-skeleton-icon"
+        />
+      )}
       <Skeleton
-        variant="text"
-        className="w-2/3 group-data-[collapsible=icon]/sidebar:hidden"
+        className="cn-sidebar-menu-skeleton-text max-w-(--skeleton-width) flex-1"
+        data-sidebar="menu-skeleton-text"
+        style={
+          {
+            "--skeleton-width": width,
+          } as React.CSSProperties
+        }
       />
     </div>
   )
@@ -698,11 +900,9 @@ function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
       data-slot="sidebar-menu-sub"
+      data-sidebar="menu-sub"
+      className={cn("cn-sidebar-menu-sub flex min-w-0 flex-col", className)}
       {...props}
-      className={cn(
-        "ms-4 grid gap-1 border-s border-sidebar-border ps-2 group-data-[collapsible=icon]/sidebar:hidden",
-        className
-      )}
     />
   )
 }
@@ -714,36 +914,41 @@ function SidebarMenuSubItem({
   return (
     <li
       data-slot="sidebar-menu-sub-item"
+      data-sidebar="menu-sub-item"
+      className={cn("group/menu-sub-item relative", className)}
       {...props}
-      className={cn("min-w-0", className)}
     />
   )
 }
 
 function SidebarMenuSubButton({
   render,
+  size = "md",
+  isActive = false,
   className,
-  isActive,
-  size = "default",
   ...props
-}: useRender.ComponentProps<"a"> & {
-  isActive?: boolean
-  size?: "sm" | "default"
-}) {
+}: useRender.ComponentProps<"a"> &
+  React.ComponentProps<"a"> & {
+    size?: "sm" | "md"
+    isActive?: boolean
+  }) {
   return useRender({
     defaultTagName: "a",
+    props: mergeProps<"a">(
+      {
+        className: cn(
+          "cn-sidebar-menu-sub-button flex min-w-0 -translate-x-px items-center overflow-hidden outline-hidden group-data-[collapsible=icon]:hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:shrink-0",
+          className
+        ),
+      },
+      props
+    ),
     render,
-    props: {
-      "data-slot": "sidebar-menu-sub-button",
-      "data-size": size,
-      "data-active": isActive || undefined,
-      "aria-current": isActive ? "page" : undefined,
-      ...props,
-      className: cn(
-        menuControl,
-        size === "sm" ? "min-h-8" : "min-h-9",
-        className
-      ),
+    state: {
+      slot: "sidebar-menu-sub-button",
+      sidebar: "menu-sub-button",
+      size,
+      active: isActive,
     },
   })
 }

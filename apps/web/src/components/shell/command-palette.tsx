@@ -51,7 +51,8 @@ export function CommandPalette() {
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      titleLabel="Go to page"
+      title="Go to page"
+      description="Search for a page to open"
       trigger={
         <Button
           variant="ghost"

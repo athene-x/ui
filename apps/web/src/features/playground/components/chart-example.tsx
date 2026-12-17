@@ -1,5 +1,7 @@
 "use client"
 
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+
 import {
   Card,
   CardContent,
@@ -8,16 +10,11 @@ import {
   CardTitle,
 } from "@athene-x/ui/components/card"
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-  XAxis,
-  YAxis,
 } from "@athene-x/ui/components/chart"
 
 const report = [
@@ -59,7 +56,7 @@ export function ChartExample() {
               tickLine={false}
             />
             <YAxis width={32} axisLine={false} tickLine={false} />
-            <ChartTooltip content={<ChartTooltipContent size="sm" />} />
+            <ChartTooltip content={<ChartTooltipContent spacing="sm" />} />
             <ChartLegend
               content={<ChartLegendContent aria-label="Signup channels" />}
             />

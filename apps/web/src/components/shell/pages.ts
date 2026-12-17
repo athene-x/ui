@@ -1,4 +1,5 @@
 import {
+  IconComponents,
   IconLayoutKanban,
   IconSettings,
   IconShape,
@@ -24,6 +25,12 @@ export const pages = [
     href: "/settings",
     icon: IconSettings,
     keywords: ["preferences"],
+  },
+  {
+    title: "Components",
+    href: "/components",
+    icon: IconComponents,
+    keywords: ["examples", "gallery"],
   },
   {
     title: "Playground",

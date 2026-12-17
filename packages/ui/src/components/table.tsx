@@ -1,31 +1,55 @@
-import type * as React from "react"
+"use client"
 
-import { cn } from "@athene-x/ui/lib/utils"
+import { cva, type VariantProps } from "class-variance-authority"
+import { cn } from "cn"
+import * as React from "react"
 
-type TableProps = React.ComponentProps<"table"> & {
-  /** Row density. */
-  size?: "default" | "sm"
-  /** Optional alternating row backgrounds. */
-  variant?: "default" | "striped"
-}
+// Ours: the head, body and cell read the table's `appearance` and `spacing`
+// and add their own cn-* name before the caller's className. `plain` and
+// `default` are upstream's look and have no rule; so are the parts outside a
+// Table.
+const tableHeadVariants = cva("", {
+  variants: { spacing: { default: "", sm: "cn-table-head-spacing-sm" } },
+})
+
+const tableBodyVariants = cva("", {
+  variants: {
+    appearance: { plain: "", striped: "cn-table-body-appearance-striped" },
+  },
+})
+
+const tableCellVariants = cva("", {
+  variants: { spacing: { default: "", sm: "cn-table-cell-spacing-sm" } },
+})
+
+type TableLook = VariantProps<typeof tableBodyVariants> &
+  VariantProps<typeof tableCellVariants>
+
+const TableContext = React.createContext<TableLook>({})
 
 function Table({
   className,
-  size = "default",
-  variant = "default",
+  appearance,
+  spacing,
   ...props
-}: TableProps) {
+}: React.ComponentProps<"table"> & TableLook) {
+  // Always provided, so a table nested in another does not take its look.
+  const look = React.useMemo(
+    () => ({ appearance, spacing }),
+    [appearance, spacing]
+  )
   return (
-    <table
-      data-slot="table"
-      data-size={size}
-      data-variant={variant}
-      {...props}
-      className={cn(
-        "group/table w-full caption-bottom border-collapse text-start text-sm/relaxed",
-        className
-      )}
-    />
+    <TableContext.Provider value={look}>
+      <div data-slot="table-container" className="cn-table-container">
+        <table
+          data-slot="table"
+          data-appearance={appearance === "striped" ? appearance : undefined}
+          data-spacing={spacing}
+          className={cn("cn-table", className)}
+          {...props}
+        />
+      </div>
+    </TableContext.Provider>
   )
 }
 
@@ -33,25 +57,23 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
+      className={cn("cn-table-header", className)}
       {...props}
-      className={cn(
-        "border-b-[length:var(--surface-border-width)] border-border bg-muted text-foreground",
-        className
-      )}
     />
   )
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+  const { appearance } = React.useContext(TableContext)
   return (
     <tbody
       data-slot="table-body"
-      {...props}
       className={cn(
-        "[&>tr+tr]:border-t-[length:var(--surface-border-width)] [&>tr+tr]:border-border",
-        "group-data-[variant=striped]/table:[&>tr:nth-child(even)]:bg-muted/50",
+        "cn-table-body",
+        tableBodyVariants({ appearance }),
         className
       )}
+      {...props}
     />
   )
 }
@@ -60,11 +82,8 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   return (
     <tfoot
       data-slot="table-footer"
+      className={cn("cn-table-footer", className)}
       {...props}
-      className={cn(
-        "border-t-[length:var(--surface-border-width)] border-border bg-muted font-medium text-foreground",
-        className
-      )}
     />
   )
 }
@@ -73,36 +92,30 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
     <tr
       data-slot="table-row"
+      className={cn("cn-table-row has-aria-expanded:bg-muted/50", className)}
       {...props}
-      className={cn("data-[state=selected]:bg-accent", className)}
     />
   )
 }
 
-const cellSpacing =
-  "px-3 py-3 wrap-anywhere align-middle group-data-[size=sm]/table:py-1"
-
-function TableHead({
-  className,
-  scope = "col",
-  ...props
-}: React.ComponentProps<"th">) {
+function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+  const { spacing } = React.useContext(TableContext)
   return (
     <th
       data-slot="table-head"
-      scope={scope}
+      className={cn("cn-table-head", tableHeadVariants({ spacing }), className)}
       {...props}
-      className={cn(cellSpacing, "text-start font-medium", className)}
     />
   )
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+  const { spacing } = React.useContext(TableContext)
   return (
     <td
       data-slot="table-cell"
+      className={cn("cn-table-cell", tableCellVariants({ spacing }), className)}
       {...props}
-      className={cn(cellSpacing, className)}
     />
   )
 }
@@ -114,19 +127,19 @@ function TableCaption({
   return (
     <caption
       data-slot="table-caption"
+      className={cn("cn-table-caption", className)}
       {...props}
-      className={cn("py-3 text-sm text-muted-foreground", className)}
     />
   )
 }
 
 export {
   Table,
+  TableHeader,
   TableBody,
-  TableCaption,
-  TableCell,
   TableFooter,
   TableHead,
-  TableHeader,
   TableRow,
+  TableCell,
+  TableCaption,
 }
