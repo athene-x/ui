@@ -16,7 +16,7 @@
     "@workspace/typescript-config": "workspace:*",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "catalog:"
   },
   "packageManager": "pnpm@11.29.0",

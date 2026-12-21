@@ -224,8 +224,10 @@ test("clearing part of the time to type it again keeps it cleared, and leaving i
   fireEvent.change(time, { target: { value: "15:45" } })
   expect(trigger).toMatchTextContent("Nov 12, 2026, 3:45 PM")
   fireEvent.change(time, { target: { value: "" } })
-  fireEvent.blur(time)
-  expect(time).toHaveValue("15:45")
+  // React's onBlur listens for focusout, which @testing-library/dom's blur
+  // does not fire, and the update it makes renders after the event.
+  fireEvent.focusOut(time)
+  await waitFor(() => expect(time).toHaveValue("15:45"))
 })
 
 function Form() {
