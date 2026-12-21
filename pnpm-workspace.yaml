@@ -3,7 +3,7 @@ packages:
   - "packages/*"
 
 catalog:
-  "@tabler/icons-react": ^3.56.0
+  "@tabler/icons-react": ^3.60.0
   "@tailwindcss/postcss": ^4.3.5
   "@tanstack/react-table": ^9.3.1
   "@types/node": ^26.6.12
